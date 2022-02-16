@@ -1,0 +1,547 @@
+package org.bioimageanalysis.icy.deepicy.ui.model_selection;
+
+import java.awt.Component;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.event.ActionListener;
+import java.awt.event.ItemListener;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.ComboBoxModel;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+
+import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
+import org.bioimageanalysis.icy.deepicy.ui.common.text.DescriptionTextArea;
+
+import icy.resource.ResourceUtil;
+import icy.resource.icon.IcyIcon;
+
+/**
+ * Panel allowing users to select an available trained deep learning model.
+ * 
+ * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
+ */
+public class ModelSelectionPanel extends JPanel
+{
+    private static final long serialVersionUID = -5792846218384099794L;
+
+    private JLabel lblTitle;
+
+    private ComboBoxSelector<String> comboModel;
+    private ComboBoxSelector<String> comboEngine;
+
+    private JPanel panelModelButtons;
+    private JButton btnImport;
+    private JButton btnDownload;
+
+    private JPanel panelLocation;
+    private JLabel lblLocation;
+
+    private DescriptionTextArea descriptionTextArea;
+
+    private JPanel panelProcessButtons;
+    private JButton btnNext;
+    private JButton btnCancel;
+
+    /**
+     * Creates the panel.
+     */
+    public ModelSelectionPanel()
+    {
+        createUI();
+    }
+
+    private void createUI()
+    {
+        setGridBagLayout();
+        addTitle();
+        addModelSelector();
+        addEngineSelector();
+        addModelButtons();
+        addModelDescription();
+        addProcessButtons();
+    }
+
+    private void setGridBagLayout()
+    {
+        GridBagLayout gridBagLayout = new GridBagLayout();
+        gridBagLayout.columnWidths = new int[] {0, 0};
+        gridBagLayout.rowHeights = new int[] {0, 0, 0, 0, 0, 0, 0};
+        gridBagLayout.columnWeights = new double[] {1.0, Double.MIN_VALUE};
+        gridBagLayout.rowWeights = new double[] {0.0, 0.0, 0.0, 0.0, 1.0, 0.0, Double.MIN_VALUE};
+        setLayout(gridBagLayout);
+    }
+
+    /**
+     * Adds the panel title.
+     */
+    private void addTitle()
+    {
+        lblTitle = new JLabel("Model Selection");
+        lblTitle.setHorizontalAlignment(SwingConstants.CENTER);
+        lblTitle.setFont(
+                new Font("Arial", lblTitle.getFont().getStyle() | Font.BOLD, lblTitle.getFont().getSize() + 5));
+        GridBagConstraints gbc_lblTitle = new GridBagConstraints();
+        gbc_lblTitle.insets = new Insets(0, 0, 5, 0);
+        gbc_lblTitle.gridx = 0;
+        gbc_lblTitle.gridy = 0;
+        add(lblTitle, gbc_lblTitle);
+    }
+
+    /**
+     * Adds the model selection combo box.
+     */
+    private void addModelSelector()
+    {
+        comboModel = new ComboBoxSelector<String>();
+        GridBagLayout gbl_comboModel = (GridBagLayout) comboModel.getLayout();
+        gbl_comboModel.rowHeights = new int[] {30, 0};
+        GridBagConstraints gbc_comboModel = new GridBagConstraints();
+        gbc_comboModel.insets = new Insets(0, 0, 5, 0);
+        gbc_comboModel.fill = GridBagConstraints.BOTH;
+        gbc_comboModel.gridx = 0;
+        gbc_comboModel.gridy = 1;
+        comboModel.setTitle("Model");
+        add(comboModel, gbc_comboModel);
+    }
+
+    /**
+     * Adds the engine (Deep Learning Framework) selection combo box.
+     */
+    private void addEngineSelector()
+    {
+    	comboEngine = new ComboBoxSelector<String>();
+        GridBagLayout gbl_comboModel = (GridBagLayout) comboEngine.getLayout();
+        gbl_comboModel.rowHeights = new int[] {30, 0};
+        GridBagConstraints gbc_comboModel = new GridBagConstraints();
+        gbc_comboModel.insets = new Insets(0, 0, 5, 0);
+        gbc_comboModel.fill = GridBagConstraints.BOTH;
+        gbc_comboModel.gridx = 0;
+        gbc_comboModel.gridy = 3;
+        comboEngine.setTitle("Engine");
+        add(comboEngine, gbc_comboModel);
+    }
+
+    /**
+     * Adds the Bioimage.io and import buttons.
+     */
+    private void addModelButtons()
+    {
+        panelModelButtons = new JPanel();
+        GridBagConstraints gbc_panelModelButtons = new GridBagConstraints();
+        gbc_panelModelButtons.insets = new Insets(0, 0, 5, 0);
+        gbc_panelModelButtons.fill = GridBagConstraints.BOTH;
+        gbc_panelModelButtons.gridx = 0;
+        gbc_panelModelButtons.gridy = 2;
+        add(panelModelButtons, gbc_panelModelButtons);
+
+        GridBagLayout gbl_panelModelButtons = new GridBagLayout();
+        gbl_panelModelButtons.columnWidths = new int[] {0, 100, 100, 0, 0};
+        gbl_panelModelButtons.rowHeights = new int[] {30, 0};
+        gbl_panelModelButtons.columnWeights = new double[] {1.0, 0.0, 0.0, 1.0, Double.MIN_VALUE};
+        gbl_panelModelButtons.rowWeights = new double[] {0.0, Double.MIN_VALUE};
+        panelModelButtons.setLayout(gbl_panelModelButtons);
+
+        addModelImportButton();
+        addModelDownloadButton();
+        // Set the buttons disabled until the models are found
+        // either in the local or Bioimage.io repo
+        setDownloadButtonEnabled(false);
+        setImportButtonEnabled(false);
+
+    }
+
+    /**
+     * Adds the import button.
+     */
+    private void addModelImportButton()
+    {
+        btnImport = new JButton("Local", new IcyIcon(ResourceUtil.ICON_OPEN));
+        GridBagConstraints gbc_btnImport = new GridBagConstraints();
+        gbc_btnImport.insets = new Insets(0, 0, 0, 5);
+        gbc_btnImport.gridx = 1;
+        gbc_btnImport.gridy = 0;
+        panelModelButtons.add(btnImport, gbc_btnImport);
+    }
+
+    /**
+     * Adds the bioimage.io button.
+     */
+    private void addModelDownloadButton()
+    {
+        btnDownload = new JButton("Bioimage.io", new IcyIcon(ResourceUtil.ICON_BROWSER));
+        GridBagConstraints gbc_btnDownload = new GridBagConstraints();
+        gbc_btnDownload.insets = new Insets(0, 0, 0, 5);
+        gbc_btnDownload.gridx = 2;
+        gbc_btnDownload.gridy = 0;
+        panelModelButtons.add(btnDownload, gbc_btnDownload);
+    }
+
+    /**
+     * Adds the text area containing the model description.
+     */
+    private void addModelDescription()
+    {
+        descriptionTextArea = new DescriptionTextArea();
+        GridBagConstraints gbc_descriptionTextArea = new GridBagConstraints();
+        gbc_descriptionTextArea.insets = new Insets(0, 0, 5, 0);
+        gbc_descriptionTextArea.fill = GridBagConstraints.BOTH;
+        gbc_descriptionTextArea.gridx = 0;
+        gbc_descriptionTextArea.gridy = 4;
+        add(descriptionTextArea, gbc_descriptionTextArea);
+    }
+
+    /**
+     * Adds the action buttons area at the bottom.
+     */
+    private void addProcessButtons()
+    {
+        panelProcessButtons = new JPanel();
+        GridBagConstraints gbc_panelProcessButtons = new GridBagConstraints();
+        gbc_panelProcessButtons.fill = GridBagConstraints.BOTH;
+        gbc_panelProcessButtons.gridx = 0;
+        gbc_panelProcessButtons.gridy = 5;
+        add(panelProcessButtons, gbc_panelProcessButtons);
+
+        GridBagLayout gbl_panelProcessButtons = new GridBagLayout();
+        gbl_panelProcessButtons.columnWidths = new int[] {0, 0, 0};
+        gbl_panelProcessButtons.rowHeights = new int[] {23, 0};
+        gbl_panelProcessButtons.columnWeights = new double[] {1.0, 0.0, 0.0};
+        gbl_panelProcessButtons.rowWeights = new double[] {0.0, Double.MIN_VALUE};
+        panelProcessButtons.setLayout(gbl_panelProcessButtons);
+
+        addProcessCancelButton();
+        addProcessNextButton();
+    }
+
+    /**
+     * Adds the cancel button on the button area.
+     */
+    private void addProcessCancelButton()
+    {
+        btnCancel = new JButton("Cancel");
+        GridBagConstraints gbc_btnCancel = new GridBagConstraints();
+        gbc_btnCancel.insets = new Insets(0, 0, 0, 5);
+        gbc_btnCancel.gridx = 1;
+        gbc_btnCancel.gridy = 0;
+        panelProcessButtons.add(btnCancel, gbc_btnCancel);
+    }
+
+    /**
+     * Adds the next button on the button area.
+     */
+    private void addProcessNextButton()
+    {
+        btnNext = new JButton("Next");
+        GridBagConstraints gbc_btnNext = new GridBagConstraints();
+        gbc_btnNext.gridx = 2;
+        gbc_btnNext.gridy = 0;
+        panelProcessButtons.add(btnNext, gbc_btnNext);
+    }
+
+    /**
+     * Sets the models shown on this component, that users can choose from.
+     * 
+     * @param modelList
+     *        List of model names or identifiers, shown as options to the users.
+     */
+    public void setAvailableModels(List<String> modelList)
+    {
+        comboModel.getComboBox().setModel(new DefaultComboBoxModel<>(modelList.toArray(new String[modelList.size()])));
+    }
+
+    /**
+     * Sets the availale Deep Learning frameworks to run the model
+     * 
+     * @param enginesList
+     *        List of Deep LEarning frameworks available
+     */
+    public void setAvailableEngines(List<String> enginesList)
+    {
+        comboEngine.getComboBox().setModel(new DefaultComboBoxModel<>(enginesList.toArray(new String[enginesList.size()])));
+    }
+
+    /**
+     * @return The list of available models in this component.
+     */
+    public List<String> getAvailableModels()
+    {
+        ComboBoxModel<String> model = comboModel.getComboBox().getModel();
+        List<String> modelList = new ArrayList<>(model.getSize());
+        for (int i = 0; i < model.getSize(); i++)
+            modelList.add(model.getElementAt(i));
+
+        return modelList;
+    }
+
+    /**
+     * Sets the selected model using its name.
+     * 
+     * @param modelName
+     *        Model item to be selected.
+     */
+    public void setSelectedModel(String modelName)
+    {
+        comboModel.getComboBox().setSelectedItem(modelName);
+    }
+
+    /**
+     * Sets the selected engine (Deep Learning framework)
+     * 
+     * @param engine
+     *        engine item to be selected.
+     */
+    public void setSelectedEngine(String engine)
+    {
+        comboEngine.getComboBox().setSelectedItem(engine);
+    }
+
+    /**
+     * @return The index of the currently selected model zero-based. If no selection, -1 is returned.
+     */
+    public int getSelectedModelIndex()
+    {
+        return comboModel.getComboBox().getSelectedIndex();
+    }
+
+    /**
+     * @return The index of the currently engine model zero-based. If no selection, -1 is returned.
+     */
+    public int getSelectedEngineIndex()
+    {
+        return comboEngine.getComboBox().getSelectedIndex();
+    }
+
+    /**
+     * @return The name of the currently selected model.
+     */
+    public String getSelectedModelName()
+    {
+        return (String) comboModel.getComboBox().getSelectedItem();
+    }
+
+    /**
+     * @return The name of the currently selected engine.
+     */
+    public String getSelectedEngineName()
+    {
+        return (String) comboEngine.getComboBox().getSelectedItem();
+    }
+
+    /**
+     * Adds a listener called when a model is selected.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addModelChangeListener(ItemListener listener)
+    {
+        comboModel.getComboBox().addItemListener(listener);
+    }
+
+    /**
+     * Removes a listener called when a model is selected.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void removeModelChangeListener(ItemListener listener)
+    {
+        comboModel.getComboBox().removeItemListener(listener);
+    }
+
+    /**
+     * Adds a listener called when the model import button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addImportButtonListener(ActionListener listener)
+    {
+        btnImport.addActionListener(listener);
+    }
+
+    /**
+     * Removes a listener called when the model import button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void removeImportButtonListener(ActionListener listener)
+    {
+        btnImport.removeActionListener(listener);
+    }
+
+    /**
+     * Adds a listener called when the model download button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addDownloadButtonListener(ActionListener listener)
+    {
+        btnDownload.addActionListener(listener);
+    }
+
+    /**
+     * Removes a listener called when the model download button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void removeDownloadButtonListener(ActionListener listener)
+    {
+        btnDownload.removeActionListener(listener);
+    }
+    
+    /**
+     * Enables or not the button that imports local models
+     * @param enabled
+     */
+    public void setImportButtonEnabled(boolean enabled) {
+    	btnImport.setEnabled(enabled);
+    }
+    
+    /**
+     * Enables or not the button that downloads models from the Bioimage.io
+     * @param enabled
+     */
+    public void setDownloadButtonEnabled(boolean enabled) {
+    	btnDownload.setEnabled(enabled);
+    }
+    
+    /**
+     * Maintains the button that imports local models selected
+     * @param enabled
+     */
+    public void setImportButtonSelected(boolean selected) {
+    	btnImport.setSelected(selected);
+    }
+    
+    /**
+     * Maintains the button that downloads models from the Bioimage.io selected
+     * @param enabled
+     */
+    public void setDownloadButtonSelected(boolean selected) {
+    	btnDownload.setSelected(selected);
+    }
+
+    /**
+     * REturns whether the Local button is selected or not
+     * @return if the Local button
+     */
+    public boolean isImportButtonSelected() {
+    	return btnImport.isSelected();
+    }
+
+    /**
+     * REturns whether the Download button is selected or not
+     * @return if the Download button
+     */
+    public boolean isDownloadButtonSelected() {
+    	return btnDownload.isSelected();
+    }
+    
+    /**
+     * Returns the label naming the button that imports local models
+     * @return the name of the button
+     */
+    public String getImportButtonLabel() {
+    	return btnImport.getText();
+    }
+    
+    /**
+     * Returns the label naming the button that downloads models from the Bioimage.io
+     * @return the name of the button
+     */
+    public String getDownloadButtonLabel() {
+    	return btnDownload.getText();
+    }
+
+    /**
+     * Gets the text on the model description text area.
+     * 
+     * @return The text on the model description text area.
+     */
+    public String getModelDescription()
+    {
+        return descriptionTextArea.getHtml();
+    }
+
+    /**
+     * Sets the model description on the description text area.
+     * 
+     * @param htmlDescription
+     *        The description in HTML format.
+     */
+    public void setModelDescription(String htmlDescription)
+    {
+
+        descriptionTextArea.setHtml(htmlDescription);
+    }
+
+    /**
+     * Adds a listener called when the next button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addNextButtonListener(ActionListener listener)
+    {
+        btnNext.addActionListener(listener);
+    }
+
+    /**
+     * Removes a listener called when the next button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void removeNextButtonListener(ActionListener listener)
+    {
+        btnNext.removeActionListener(listener);
+    }
+
+    /**
+     * Adds a listener called when the cancel button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addCancelButtonListener(ActionListener listener)
+    {
+        btnCancel.addActionListener(listener);
+    }
+
+    /**
+     * Removes a listener called when the cancel button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void removeCancelButtonListener(ActionListener listener)
+    {
+        btnCancel.removeActionListener(listener);
+    }
+
+    @Override
+    public void setEnabled(boolean enabled)
+    {
+        super.setEnabled(enabled);
+
+        this.comboModel.setEnabled(enabled);
+        this.btnImport.setEnabled(enabled);
+        this.btnDownload.setEnabled(enabled);
+        this.descriptionTextArea.setEnabled(enabled);
+        this.btnCancel.setEnabled(enabled);
+        this.btnNext.setEnabled(enabled);
+    }
+
+}

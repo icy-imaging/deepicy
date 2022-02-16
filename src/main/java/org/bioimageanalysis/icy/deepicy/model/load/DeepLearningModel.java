@@ -1,0 +1,247 @@
+/**
+ * 
+ */
+package org.bioimageanalysis.icy.deepicy.model.load;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import org.bioimageanalysis.icy.deeplearning.Model;
+import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
+import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
+import org.bioimageanalysis.icy.tensorflow.versionmanager.version.AvailableTensorFlowVersions;
+
+import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+
+/**
+ * Represents a deep learning model, that is created and loaded in memory using {@link #load(String, ModelDescriptor)}. From here, you can recover the loaded
+ * {@link Model} instance to launch inferences.
+ * 
+ * @author Carlos Garcia Lopez de Haro
+ */
+public class DeepLearningModel implements AutoCloseable
+{
+	/**
+	 * Name of the folder containing the Deep Learning frameworks
+	 * available
+	 */
+	private static String ENGINES_PATH = "engines";
+	/**
+	 * Model selected to make inference
+	 */
+    private Model model;
+    /**
+     * Data retrieved from the rdf.yaml defining the model
+     */
+    private ModelDescriptor descriptor;
+    /**
+     * String path to the folder where the rdf.yaml is located
+     */
+    private String basePath;
+    
+    /**
+     * Create Icy Deep Learning model
+     * 
+     * @param descriptor
+     * 	information retrieved from the yaml
+     * @param basePath
+     * 	String path to the folder where the rdf.yaml with all the metadata of the
+     * 	model is stored
+     * @throws Exception if there is an error loading the corresponding Deep Learning 
+     * 	engine from the JAR files or if there is an error loading the model or if the engine
+     * 	of the selected model is not among the supported ones
+     */
+    private DeepLearningModel(ModelDescriptor descriptor, String basePath) throws Exception {
+    	this.descriptor = descriptor;
+	    this.basePath = basePath;
+	    // Create a Deep Learning model and set it
+	    String engine = getModelEngine();
+	    String version = getModelTrainingVersion();
+	    String jarsDirectory = new File(ENGINES_PATH).getAbsolutePath();
+	    String modelSource = getModelSource();
+	    EngineInfo engineInfo = EngineInfo.defineDLEngine(engine, version, jarsDirectory);
+	    this.model = Model.createDeepLearningModel(basePath, modelSource, engineInfo);
+   
+    }
+
+	/**
+     * Load a model stored at the given path, using the model files and tags described in the model descriptor.
+     * 
+     * @param modelBasePath
+     *        Model base path (where the YAML file is located)
+     * @param descriptor
+     *        Descriptor of the model (Read from the YAML file)
+     * @return The loaded model ready to be used.
+	 * @throws Exception if there is an error loading the Deep Learning framework
+	 * 	from the JARs or if there is an error loading the model or if the engine
+     * 	of the selected model is not among the supported ones
+     */
+    public static DeepLearningModel load(String modelBasePath, ModelDescriptor descriptor) throws Exception
+    {
+        // Create the Icy model
+        DeepLearningModel loadedModel = new DeepLearningModel(descriptor, modelBasePath);
+        // Load the model
+        loadedModel.loadModel();
+        return loadedModel;
+    }
+    
+    /**
+     * Load on memory the actual model from the corresponding framework.
+     * 
+     * @throws LoadModelException if there is an error with the native
+     * 	libraries of the framework while loading the model
+     */
+    private void loadModel() throws LoadModelException {
+    	this.model.loadModel();
+    }
+    
+    /**
+     * Retrieve the Deep Learning framework (engine) of the model
+     * @return the Deep Learning framework of the model
+     */
+    public String getModelEngine() {
+        ModelWeight weights = descriptor.getWeights();
+        String engine = weights.getSelectedWeightsFormat();
+    	return engine;
+    }
+    
+    /**
+     * Return the version of the Deep Learning engine used to train the model,
+     * which is specified in the rdf.yaml
+     * 
+     * @return the training version of the model
+     * @throws IOException if the engine of the model is not found among
+     *  the supported engines
+     */
+    public String getModelTrainingVersion() throws IOException {
+        ModelWeight weights = descriptor.getWeights();
+        String engine = weights.getSelectedWeightsFormat();
+        String version = weights.getWeights(engine).getTrainingVersion();  
+        return version;
+    }
+    
+    /**
+     * Returns all the available Deep LEarning versions from different frameworks.
+     * 
+     * @return List of available versions
+     */
+    public static List<String> getAvailableDeepLearningVersions() {
+    	File enginesDir = new File(ENGINES_PATH);
+    	List<String> downloadedVersions = new ArrayList<String>();
+    	if (!enginesDir.isDirectory())
+    		return downloadedVersions;
+    	// GEt all the supported versions by the Deep Learning Manager
+        AvailableTensorFlowVersions availableVersions = AvailableTensorFlowVersions.loadCompatibleOnly();
+        for (String dir : enginesDir.list()) {
+    		if (availableVersions.checkVersionIsComplete(dir))
+    			downloadedVersions.add(dir);
+    	}
+    	return downloadedVersions;
+    }
+
+    public String getModelSource() throws IOException
+    {
+        ModelWeight weights = descriptor.getWeights();
+        String engine = weights.getSelectedWeightsFormat();
+    	String modelSource = weights.getWeights(engine).getSource();
+        modelSource = new File(basePath, modelSource).getAbsolutePath();
+        return modelSource;
+    }
+
+    /**
+     * @return The base path where the model descriptor is located .
+     */
+    public String getBasePath()
+    {
+        return basePath;
+    }
+
+    /**
+     * @return The mode descriptor.
+     */
+    public ModelDescriptor getDescriptor()
+    {
+        return descriptor;
+    }
+
+
+    /**
+     * @return The model created.
+     */
+    public Model  getSavedModelBundle()
+    {
+        return model;
+    }
+
+    /**
+     * Get the model input names. NOTE that for Pytorch, these names are given by the 
+     * creator of the model and cannot be retrieved from the model itself
+     * @return The list of readable output names in the model descriptor.
+     */
+    public List<String> geIntputNameList()
+    {
+        return descriptor.getInputTensors().stream().map(ts -> ts.getName()).collect(Collectors.toList());
+    }
+
+    /**
+     * Get the model output names. NOTE that for Pytorch, these names are given by the 
+     * creator of the model and cannot be retrieved from the model itself
+     * @return The list of readable output names in the model descriptor.
+     */
+    public List<String> getOutputNameList()
+    {
+        return descriptor.getOutputTensors().stream().map(ts -> ts.getName()).collect(Collectors.toList());
+    }
+
+    /**
+     * Retrieves the input tensor shape of the tensor associated to the given readable output name.
+     * NOTE that the shapes in Pytorch cannot be retrieved directly from the model itself
+     * @param inputName
+     *        Readable output name.
+     * @return The tensor axis order description.
+     */
+    public String getInputTensorShape(String inputName)
+    {
+        TensorSpec tensorSpec =
+                descriptor.getInputTensors().stream().filter(d -> d.getName().equals(inputName)).findFirst().get();
+        return tensorSpec.getAxesOrder();
+    }
+
+    /**
+     * Retrieves the output tensor shape of the tensor associated to the given readable output name.
+     * NOTE that the shapes in Pytorch cannot be retrieved directly from the model itself
+     * 
+     * @param outputName
+     *        Readable output name.
+     * @return The tensor axis order description.
+     */
+    public String getOutputTensorShape(String outputName)
+    {
+        TensorSpec tensorSpec =
+                descriptor.getOutputTensors().stream().filter(d -> d.getName().equals(outputName)).findFirst().get();
+        return tensorSpec.getAxesOrder();
+    }
+
+    /**
+     * Closes this model. This means closing the loaded {@link SavedModelBundle}.
+     */
+    @Override
+    public void close()
+    {
+    	model.closeModel();
+    	model = null;
+    }
+    
+    // TODO fill method
+    /**
+     * Unload the Deep Learning engine loaded from the JAR files.
+     */
+    public void unloadEngine() {
+    	
+    }
+}

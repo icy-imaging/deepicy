@@ -1,0 +1,385 @@
+package org.bioimageanalysis.icy.deepicy.ui.model_selection;
+
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.ItemEvent;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
+import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
+import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
+
+import icy.gui.dialog.MessageDialog;
+
+/**
+ * Controller class for {@link ModelSelectionPanel} instances.
+ * 
+ * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
+ */
+public class ModelSelectionPanelController
+{
+
+    /**
+     * Builder class for {@link ModelSelectionPanelController} instances.
+     * 
+     * @author Daniel Felipe Gonzalez Obando
+     */
+    public static class Builder
+    {
+        private ModelSelectionPanel panel;
+
+        /**
+         * Creates a builder with the target panel.
+         * 
+         * @param panel
+         *        The controlled panel.
+         */
+        public Builder(ModelSelectionPanel panel)
+        {
+            Objects.requireNonNull(panel, "Model selection panel is null");
+            this.panel = panel;
+        }
+
+        /**
+         * Builds the controller for the target panel.
+         * 
+         * @return The controller instance.
+         */
+        public ModelSelectionPanelController build()
+        {
+            ModelSelectionPanelController controller = new ModelSelectionPanelController();
+            controller.panel = this.panel;
+            panel.addModelChangeListener(controller::onModelSelectionChange);
+            panel.addImportButtonListener(controller::onImportBioimageioButton);
+            panel.addDownloadButtonListener(controller::onImportBioimageioButton);
+            return controller;
+        }
+    }
+
+    private ModelSelectionPanel panel;
+    /**
+     * List of Bioimage.io models downloaded in the local machine
+     */
+    private List<Map.Entry<Path, ModelDescriptor>> availableLocalModels;
+    /**
+     * List of all Bioimage.io models available in the Bioimage.io
+     * and compatible with DeepIcy
+     */
+    private List<Map.Entry<Path, ModelDescriptor>> availableBioimageioModels;
+    /**
+     * Sentence used to encourage the user to selet a model from the local repo
+     */
+    private String selectLocalModel = "Select a model from your local repo";
+    /**
+     * Sentence used to encourage the user to selet a model from the Bioimage.io model Zoo
+     */
+    private String selectBioimageioModel = "Select a model from the BioImage.io";
+    /**
+     * Auxiliary String in the combo box that encourages users to select a local model
+     */
+    private String pleaseSelectLocalModel = "Please select a local model from the list";
+    /**
+     * Auxiliary String in the combo box that encourages users to select a Bioimage.io
+     */
+    private String pleaseSelectBioimageioModel = "Please select a Bioimage.io model from the list";
+    /**
+     * Description that appears by default when the local button is selected, but no model is selected
+     */
+    private String defaultLocalModelDescription = "";
+    /**
+     * Description that appears by default when the Bioimage.io button is selected, but no model is selected
+     */
+    private String defaultBioimageioModelDescription = "";
+
+    /**
+     * Used by the builder.
+     */
+    private ModelSelectionPanelController()
+    {
+    }
+
+    public static final String MODELS_PATH = "models";
+
+    /**
+     * Searches on the model directory {@link #MODELS_PATH} for existing model folders containing a model.yaml file. Then, the model selection combo box is
+     * refreshed to show available models.
+     */
+    public void refreshAvailableModels() {
+    	// Get the date to be able to log with the time
+		System.out.println(Log.getCurrentTime() + " -- LOADING MODELS\n");
+    	// Look for models in the local directory
+    	Thread threadLocal = new Thread(){
+    		public void run(){
+    	    	refreshAvailableLocalModels();
+    	    }
+    	};
+    	threadLocal.start();
+    	// Look for models in the Bioimage.io directory
+    	Thread threadBioimageio = new Thread(){
+    		public void run(){
+    			refreshAvailableBioimageioModels();
+    	    }
+    	};
+    	threadBioimageio.start();
+    	
+    }
+
+    /**
+     * Searches on the model directory {@link #MODELS_PATH} for existing model folders containing a model.yaml file. Then, the model selection combo box is
+     * refreshed to show available models.
+     */
+    public void refreshAvailableLocalModels()
+    {
+    	// Update the list of local models
+    	getLocalModels();
+    	// UPdate the GUI
+        List<String> modelNames = getLocalModelsList();
+		// Add a selection String at the beginning of the array, please note that 
+		// all elements are now shifted
+		modelNames.add(0, pleaseSelectLocalModel);
+        panel.setAvailableModels(modelNames);
+        panel.setSelectedModel(modelNames.get(0));
+        // Set the available engines empty
+        panel.setAvailableEngines(new ArrayList<String>());
+        panel.setModelDescription(defaultLocalModelDescription);
+        // Activate the import button once the models are loaded
+        panel.setImportButtonEnabled(true);
+        // By default always select Local button at first
+        panel.setImportButtonSelected(true);
+    }
+
+    /**
+     * Refresh the list of models exiting in the Bioimage.io repo
+     */
+    public void refreshAvailableBioimageioModels()
+    {
+    	availableBioimageioModels = ModelRepo.listAllModels();
+        // Activate the download button once the models are loaded
+        panel.setDownloadButtonEnabled(true);
+        
+    }
+    
+    /**
+     * Gets a list of the models existing on Icy's local models ({@link #MODELS_PATH})
+     * repository with the corresponding description that contains the
+     * info from the yaml file
+     */
+    public void getLocalModels() {
+    	// Get the date to be able to log with the time
+    	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Looking for models in the Bioimage.io model Zoo");
+    	Path modelsDirectory = new File(MODELS_PATH).getAbsoluteFile().toPath();
+        System.out.println(Log.getCurrentTime() + " -- LOCAL: Looking for models in " + modelsDirectory.toString());
+        List<Path> modelDirectories;
+        try
+        {
+            modelDirectories = Files.list(modelsDirectory)
+                    .filter(Files::isDirectory)
+                    .filter(dir -> (Files.exists(dir.resolve("rdf.yaml")) || Files.exists(dir.resolve("model.yaml"))))
+                    .collect(Collectors.toList());
+        }
+        catch (IOException e)
+        {
+            MessageDialog.showDialog("Error updating available models",
+                    "Could not retrieve models directory at " + modelsDirectory, MessageDialog.ERROR_MESSAGE);
+            e.printStackTrace();
+            modelDirectories = Collections.emptyList();
+        }
+
+        System.out.println(Log.getCurrentTime() + " -- LOCAL: Found " + modelDirectories.size() + " model folders");
+        availableLocalModels = modelDirectories.stream()
+                .map(dir -> {
+                    try
+                    {
+                        return CollectionUtils.createEntry(dir,
+                                ModelDescriptor.loadFromLocalFile(dir.resolve("rdf.yaml").toString()));
+                    }
+                    catch (Exception e)
+                    {
+                        System.err.println("Could not load descriptor for " + dir + ": " + e.getMessage());
+                        e.printStackTrace();
+                        return null;
+                    }
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Retrieves the current model selection.
+     * 
+     * @return The entry with the base path and the descriptor for the selected model. If no selection has been made, null is returned.
+     */
+    public Map.Entry<Path, ModelDescriptor> getSelectedModel()
+    {
+    	// Substract one because the first index is an informative String
+    	if (panel.isDownloadButtonSelected())
+    		return availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
+    	else 
+    		return availableLocalModels.get(panel.getSelectedModelIndex() - 1);
+    }
+    
+    /**
+     * 
+     * @param localOrBioimageio
+     */
+    public void setDefaultGUI(String localOrBioimageio) {
+    	
+    }
+
+    /**
+     * Listener method called when either import or download (Bioimage.io) buttons are pressed
+     * 
+     * @param e
+     *        The action event.
+     */
+    private void onImportBioimageioButton(ActionEvent e)
+    {
+    	JButton btn = (JButton) e.getSource();
+        panel.setImportButtonSelected(btn.getText().contentEquals(panel.getImportButtonLabel()));
+        panel.setDownloadButtonSelected(btn.getText().contentEquals(panel.getDownloadButtonLabel()));
+    	
+    	if (btn.getText().contentEquals(panel.getImportButtonLabel())) {
+    		List<String> modelNames = getLocalModelsList();
+    		// Add a selection String at the beginning of the array, please note that 
+    		// all elements are now shifted
+    		modelNames.add(0, pleaseSelectLocalModel);
+            panel.setAvailableModels(modelNames);
+            panel.setSelectedModel(modelNames.get(0));
+            panel.setModelDescription(defaultLocalModelDescription);
+    	} else if (btn.getText().contentEquals(panel.getDownloadButtonLabel())) {
+    		List<String> modelNames = getBioimageioModelsList();
+    		// Add a selection String at the beginning of the array, please note that 
+    		// all elements are now shifted
+    		modelNames.add(0, pleaseSelectBioimageioModel);
+            panel.setAvailableModels(modelNames);
+            panel.setSelectedModel(modelNames.get(0));
+        	panel.setAvailableEngines(new ArrayList<String>());
+            panel.setModelDescription(defaultBioimageioModelDescription);
+    	}
+    }
+
+    /**
+     * Listener method called when a model is selected on the combo box.
+     * 
+     * @param e
+     *        The item event.
+     */
+    private void onModelSelectionChange(ItemEvent e)
+    {
+        if (e.getStateChange() == ItemEvent.SELECTED)
+        {
+            @SuppressWarnings("rawtypes")
+            JComboBox comboBox = (JComboBox) e.getSource();
+            // The first index is an auxiliary string to encourage selecting a model. See {@link #onImportBioimageioButton()}
+            int selectedIndex = (int) comboBox.getSelectedIndex();
+            int modelIndex = selectedIndex - 1;
+            String selectedString = (String) comboBox.getSelectedItem();
+            if (selectedIndex != 0 && panel.isImportButtonSelected()) 
+            {
+                Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
+                panel.setAvailableEngines(selectedModel.getValue().getWeights().getEnginesList());
+                panel.setModelDescription(selectedModel.getValue().buildInfo());
+            }
+            else if (selectedIndex != 0 && panel.isDownloadButtonSelected()) 
+            {
+                Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
+                panel.setAvailableEngines(selectedModel.getValue().getWeights().getEnginesList());
+                panel.setModelDescription(selectedModel.getValue().buildInfo());
+            }
+            else if (selectedString.contentEquals(selectLocalModel))
+            {
+            	panel.setAvailableEngines(new ArrayList<String>());
+                panel.setModelDescription(defaultLocalModelDescription);
+            }
+            else if (selectedString.contentEquals(selectBioimageioModel))
+            {
+            	panel.setAvailableEngines(new ArrayList<String>());
+                panel.setModelDescription(defaultBioimageioModelDescription);
+            }
+        }
+        else if (e.getStateChange() == ItemEvent.DESELECTED)
+        {
+            panel.setModelDescription("KKK");
+        }
+    }
+    
+    /**
+     * REturn a list containing the list of all local repo model names
+     * @return list of model names
+     */
+    public List<String> getLocalModelsList(){
+    	return IntStream.range(0, availableLocalModels.size())
+                .mapToObj(i -> "" + i + ". " + availableLocalModels.get(i).getValue().getName())
+                .collect(Collectors.toList());
+    }
+    
+    /**
+     * REturn a list containing the list of all Bioimage.io repo model names
+     * @return list of model names
+     */
+    public List<String> getBioimageioModelsList(){
+    	return IntStream.range(0, availableBioimageioModels.size())
+                .mapToObj(i -> "" + i + ". " + availableBioimageioModels.get(i).getValue().getName())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Adds a listener called when the cancel button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addCancelActionListener(ActionListener listener)
+    {
+        panel.addCancelButtonListener(listener);
+    }
+
+    /**
+     * Removes a listener called when the cancel button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void removeCancelActionListener(ActionListener listener)
+    {
+        panel.removeCancelButtonListener(listener);
+    }
+
+    /**
+     * Adds a listener called when the next button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addNextActionListener(ActionListener listener)
+    {
+        panel.addNextButtonListener(listener);
+    }
+
+    /**
+     * Removes a listener called when the next button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void removeNextActionListener(ActionListener listener)
+    {
+        panel.removeNextButtonListener(listener);
+    }
+
+}

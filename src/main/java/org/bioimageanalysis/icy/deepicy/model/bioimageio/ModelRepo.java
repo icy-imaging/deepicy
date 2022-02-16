@@ -1,0 +1,158 @@
+package org.bioimageanalysis.icy.deepicy.model.bioimageio;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import javax.net.ssl.HttpsURLConnection;
+
+import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
+import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
+
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+
+
+
+/**
+ * Class to interact with the Bioimage.io API. Used to get information
+ * about models and to download them
+ * @author Carlos Javier García López de Haro
+ *
+ */
+public class ModelRepo {
+	/**
+	 * URL to the file containing all the model zoo models
+	 */
+	public static String location = "https://raw.githubusercontent.com/deepimagej/models/gh-pages/manifest.bioimage.io.json";
+
+	public HashMap<String, ModelDescriptor> models = new HashMap<String, ModelDescriptor>();
+	
+	public static void main(String[] args) {
+		listAllModels();
+	}
+	
+	public ModelRepo() {
+		//connect();
+	}
+	
+	/**
+	 * Method that connects to the BioImage.io API and retrieves the models available
+	 * at the Bioimage.io model repository
+	 * @return an object containing the zip location of the model as key and the {@link ModelDescriptor}
+	 * 	with the yaml file information in the value
+	 */
+	public static List<Map.Entry<Path, ModelDescriptor>> listAllModels() {
+		System.out.println(Log.getCurrentTime() + " -- BioImage.io: Accessing the BioImage.io API to retrieve available models");
+		List<Map.Entry<Path, ModelDescriptor>> models = new ArrayList<Map.Entry<Path, ModelDescriptor>>();
+		String text = getJSONFromUrl(location);
+		if (text == null)
+			return null;
+		JsonObject json2 = (JsonObject) JsonParser.parseString(text);
+		// Iterate over the array corresponding to the key: "resources"
+		// which contains all the resources of the Bioimage.io
+		JsonArray resources2 = (JsonArray) json2.get("resources");
+		if (resources2 == null)
+			return null;
+		for (Object resource : resources2) {
+			Path modelPath = null;
+			try {
+				// Convert the resource yaml into a map 
+				HashMap<String, Object> yamlMap = new ObjectMapper().readValue(resource.toString(), HashMap.class);
+				if (yamlMap.get("type") == null || !yamlMap.get("type").equals("model"))
+					continue;
+				modelPath = createPathFromURLString((String) yamlMap.get("download_url"));
+				ModelDescriptor descriptor = ModelDescriptor.loadFromYamlTextString(getJSONFromUrl((String) yamlMap.get("source")));
+				models.add(CollectionUtils.createEntry(modelPath, descriptor));
+			} catch (Exception ex) {
+				// TODO Maybe add some error message? This should be responsibility of the BioImage.io user
+				// Only display error message if there was an error creating
+				// the descriptor from the yaml file
+				if (modelPath != null) {
+                    System.err.println("Could not load descriptor for the Bioimage.io model " + modelPath.getFileName() + ": " + ex.getMessage());
+                    ex.printStackTrace();
+				}
+			}
+		}
+		return models;
+	}
+
+	/**
+	 * Method used to read a yaml or json file from a server as a raw string
+	 * @param url
+	 * 	String url of the file
+	 * @return a String representation of the file. It is null if the file was not accessed
+	 */
+	private static String getJSONFromUrl(String url) {
+
+		HttpsURLConnection con = null;
+		try {
+			URL u = new URL(url);
+			con = (HttpsURLConnection) u.openConnection();
+			con.connect();
+			BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream()));
+			StringBuilder sb = new StringBuilder();
+			String line;
+			while ((line = br.readLine()) != null)
+				sb.append(line + "\n");
+			br.close();
+			return sb.toString();
+		} 
+		catch (MalformedURLException ex) {
+			System.out.println(Log.getCurrentTime() + " -- BioImage.io: There has been an error accessing the API. No model retrieved");
+			ex.printStackTrace();
+		} 
+		catch (IOException ex) {
+			System.out.println(Log.getCurrentTime() + " -- BioImage.io: There has been an error accessing the API. No model retrieved");
+			ex.printStackTrace();
+		} 
+		finally {
+			if (con != null) {
+				try {
+					con.disconnect();
+				} catch (Exception ex) {
+					ex.printStackTrace();
+				}
+			}
+		}
+		return null;
+	}
+	
+	/**
+	 * Create {@link Path} from Url String. This method removes the http:// or https://
+	 * at the begining because in windows machines it caused errors creating Paths
+	 * @param downloadUrl
+	 * 	String url of the model of interest
+	 * @return the path to the String url
+	 */
+	public static Path createPathFromURLString(String downloadUrl) {
+		Path path;
+		try {
+			if (downloadUrl.startsWith("https://")) {
+				downloadUrl = downloadUrl.substring(("https://").length());
+			} else if (downloadUrl.startsWith("http://")) {
+				downloadUrl = downloadUrl.substring(("http://").length());
+			}
+			path = new File(downloadUrl).toPath();
+		} catch (Exception ex) {
+			int startName = downloadUrl.lastIndexOf("/");
+			downloadUrl = downloadUrl.substring(startName + 1);
+			path = new File(downloadUrl).toPath();
+		}
+		return path;
+	}
+}

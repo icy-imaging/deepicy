@@ -1,0 +1,237 @@
+package org.bioimageanalysis.icy.deepicy.model.bioimageio;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
+import org.msgpack.jackson.dataformat.MessagePackFactory;
+
+import com.fasterxml.jackson.core.JsonParseException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import icy.gui.dialog.MessageDialog;
+
+
+/**
+ * Class manage outputs produced by a BioEngine server.
+ * The output of the BioEngine is an array of bytes that encode a Map with the actual
+ * outputs of the model and a field called "__info__" that contains the information
+ * about the output produced.
+ * There is an example defined in Python at: 
+ * https://gist.github.com/oeway/b6a6b810f94c91bb902e80a2f788b9e2#file-access_triton_service_hyhpa-py-L22
+ * 
+ * @author Carlos Javier García López de Haro
+ */
+public class BioEngineOutput {
+
+	/**
+	 * The deserialized output of the BioEngine server. The BioEngine encodes the
+	 * model output into bytes so it can post the result to local consumers
+	 * via Https Request. The deserialized output is basically the output of the
+	 * model before the encoding by the BioEngine. 
+	 * The output is a Map that consists on:
+	 *  - An information field "__info__" containing information about the name,
+	 *    shape and data type of the outputs
+	 *  - A map for each of the individual outputs, which can be ndarrays or 
+	 *    parameters
+	 */
+	public HashMap<String, Object> deserializedOutput = new HashMap<String, Object>();
+	/**
+	 * Key for the entry in the outputs HashMap that contains information
+	 * about the other outputs of the BioEngine. This information covers
+	 * the output names, the shape, the datatype and the size
+	 */
+	private String outputInfoKey = "__info__";
+	/**
+	 * Key to the information about the outputs inside the __info__
+	 * dictionary
+	 */
+	private String outputInfoListKey = "outputs";
+	/**
+	 * List of dictionaries, containing each of them information about
+	 * each of the outputs. This information corresponds to the name of the 
+	 * output, the datatype, the shape and the size
+	 */
+	private List<HashMap<String, Object>> outputsInfo;
+	/**
+	 * Key in the __info__ HashMap that contains the name of each
+	 * of teh outputs of the model
+	 */
+	private String outputInfoNameKey = "name";
+	/**
+	 * For each output,key that defined the output object that it is.
+	 * Currently it is only available for the type "ndarray" which corresponds
+	 * to an image. If it does not exist, te output is assumed to be a 
+	 * parameter
+	 */
+	private String outputRTypeKey = "_rtype";
+	/**
+	 * Value of the {@link #outputRTypeKey} that corresponds to an
+	 * image array
+	 */
+	private String imageArrayValue = "ndarray";
+	/**
+	 * List containing the output arrays of the BioEngine model
+	 * The entries are {@link BioEngineOuputArray}
+	 */
+	private List<BioEngineOutputArray> list = new ArrayList<BioEngineOutputArray>();
+	
+	/**
+	 * Create the Bioengine input 
+	 * @param modelName
+	 * 	name of the model that is going to be called
+	 * @throws IOException  if there is any error deserializing the raw output bytes
+	 * @throws JsonMappingException  if there is any error deserializing the raw output bytes
+	 * @throws JsonParseException  if there is any error deserializing the raw output bytes
+	 */
+	private BioEngineOutput(byte[] rawOutput) throws JsonParseException, 
+														JsonMappingException, 
+														IOException {
+		deserializeOutput(rawOutput);
+		// Remove the bytes from memory
+		rawOutput = null;
+		processOutputs();
+	}
+	
+	/**
+	 * Build the object that contains the inputs to
+	 * the BioEngine in the corresponding format
+	 * @param modelName
+	 * 	the name of the model of interest
+	 * @return an object that can be used to provide
+	 * 	inputs to the BioEngine
+	 * @throws IOException  if there is any error deserializing the raw output bytes
+	 * @throws JsonMappingException  if there is any error deserializing the raw output bytes
+	 * @throws JsonParseException  if there is any error deserializing the raw output bytes
+	 */
+	public static BioEngineOutput build(byte[] rawOutput) throws JsonParseException, JsonMappingException, IOException {
+		return new BioEngineOutput(rawOutput);
+	}
+	
+	/**
+	 * Creates readable outputs by the Java software from the BioEngine
+	 * output. The BioEngine output consists in bytes for every image and 
+	 * parameter. This method will create buffers of data that can easily be
+	 * transformed into an Icy sequence or Fiji/ImageJ image
+	 */
+	private void processOutputs() {
+		setOutputsInfo();
+		createOutputsFromInfo();
+	}
+	
+	/**
+	 * Create readable objects from the deserialized output of the BioEngine using
+	 * the information provided by the BioEngine
+	 */
+	private void createOutputsFromInfo() {
+		if (this.outputsInfo != null && this.outputsInfo.size() != 0)
+			for (HashMap<String, Object> output : this.outputsInfo) {
+				createOutput((String) output.get(outputInfoNameKey));
+		} else if (this.deserializedOutput != null && this.deserializedOutput.size() != 0) {
+			for (String outputName : this.deserializedOutput.keySet())
+				createOutput(outputName);
+		} else {
+			String msg = "The deserialized BioEngine output did not contain (or\n"
+					   + "the program could not find) any information.";
+			MessageDialog.showDialog("Empty/Incorrect BioEngine output", msg, MessageDialog.ERROR_MESSAGE);
+		}
+	}
+	
+	/**
+	 * Create an array output readable by Java from a single output map produced
+	 * by the BioEngine
+	 * @param outputName
+	 * 	the name of the output of interest
+	 * @param output
+	 * 	the map containing the info of interest
+	 */
+	private void createOutputFromMap(String outputName, HashMap<String, Object> output) {
+		if (output.get(outputRTypeKey) != null && output.get(outputRTypeKey).equals(imageArrayValue)) {
+			try {
+				this.list.add(BioEngineOutputArray.buildOutput(outputName, output));
+			} catch (IllegalArgumentException ex) {
+				ex.printStackTrace();
+				MessageDialog.showDialog("Invalid output", ex.getMessage(), MessageDialog.ERROR_MESSAGE);
+			} catch (Exception ex) {
+				ex.printStackTrace();
+				MessageDialog.showDialog("Invalid output", "Error retrieving output '" + outputName + "'.",
+						MessageDialog.ERROR_MESSAGE);
+			}
+		}
+	}
+	
+	/**
+	 * Create an array output readable by Java from a single output List produced
+	 * by the BioEngine
+	 * @param outputName
+	 * 	the name of the output of interest
+	 * @param output
+	 * 	the list containing the info of interest
+	 */
+	private void createOutputFromList(String outputName, List<?> output) {
+		//TODO
+	}
+	
+	/**
+	 * Create an array output readable by Java from a single entry of the output map produced
+	 * by the BioEngine
+	 * @param outputName
+	 * 	the name of the output of interest
+	 */
+	private void createOutput(String outputName) {
+		if (this.deserializedOutput.get(outputName) instanceof HashMap<?, ?>) {
+			HashMap<String, Object> output = (HashMap<String, Object>) this.deserializedOutput.get(outputName);
+			createOutputFromMap(outputName, output);
+		} else if (this.deserializedOutput.get(outputName) instanceof List<?>) {
+			// TODO what to do with other types of output
+		}
+	}
+	
+	/**
+	 * Set the information about the outputs.  This information is obtained
+	 * from the same output of the BioEngine
+	 */
+	public void setOutputsInfo() {
+		if (this.outputsInfo == null) {
+			HashMap<String, Object> __info__ = (HashMap<String, Object>) this.deserializedOutput.get(outputInfoKey);
+			this.outputsInfo = (List<HashMap<String, Object>>) __info__.get(outputInfoListKey );
+		}
+	}
+	
+	/**
+	 * DEserialize the byte output of the BioEngine server. Convert the bytes into the
+	 * objects that the server produced. Set the HashMap of objects as an attribute of the 
+	 * class
+	 * @param rawOutput
+	 * 	raw bytes outputed by the server
+	 * @throws JsonParseException if there is any error deserializing the raw output bytes
+	 * @throws JsonMappingException if there is any error deserializing the raw output bytes
+	 * @throws IOException if there is any error deserializing the raw output bytes
+	 */
+	private void deserializeOutput(byte[] rawOutput) throws JsonParseException, 
+															JsonMappingException, 
+															IOException {
+		ObjectMapper objectMapper = new ObjectMapper(new MessagePackFactory());
+		HashMap<String, Object> deserialized = objectMapper.readValue(rawOutput, new TypeReference<HashMap<String, Object>>() {});
+		this.deserializedOutput = deserialized;
+	}
+	
+	/**
+	 * REturns the output of the BioEngine server after deserialization.
+	 * @return the output of the BioEngine
+	 */
+	public HashMap<String, Object> getDeserializedOutput(){
+		return this.deserializedOutput;
+	}
+	
+	/**
+	 * Get the array outputs produced by the model called in the BioEngine
+	 * @return the array outputs produced
+	 */
+	public List<BioEngineOutputArray> getArrayOutputs(){
+		return this.list;
+	}
+}

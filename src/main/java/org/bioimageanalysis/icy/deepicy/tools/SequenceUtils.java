@@ -1,0 +1,352 @@
+package org.bioimageanalysis.icy.deepicy.tools;
+
+import java.util.stream.IntStream;
+
+import icy.image.IcyBufferedImage;
+import icy.sequence.Sequence;
+import icy.sequence.SequenceCursor;
+import icy.type.DataType;
+
+/**
+ * Utility class for {@link Sequence} objects.
+ * 
+ * @author Daniel Felipe Gonzalez Obando
+ */
+public final class SequenceUtils
+{
+
+    private SequenceUtils()
+    {
+    }
+
+    public static Sequence createSequence(DataType dataType, int[] size)
+    {
+        Sequence seq = new Sequence();
+        seq.beginUpdate();
+        for (int t = 0; t < size[4]; t++)
+        {
+            for (int z = 0; z < size[3]; z++)
+            {
+                seq.setImage(t, z, new IcyBufferedImage(size[0], size[1], size[2], dataType));
+            }
+        }
+        seq.endUpdate();
+        return seq;
+    }
+
+    /**
+     * Copies values from source to target sequences starting at the source offset position as the origin in target sequence and taking the given size. This
+     * method assumes the target sequence is already initialized with all the needed space.
+     * 
+     * @param sourceSequence
+     *        Source data sequence.
+     * @param targetSequence
+     *        Target sequence.
+     * @param sourceOffset
+     *        Position in source sequence to start the copy from. Must be of length 5.
+     * @param size
+     *        Size of the copied area. Must be of length 5 and only contain zero or positive values.
+     */
+    public static void copySequenceData(Sequence sourceSequence, Sequence targetSequence, int[] sourceOffset,
+            int[] size)
+    {
+        int[] sourceSequenceSize = new int[] {
+            sourceSequence.getSizeX(),
+            sourceSequence.getSizeY(),
+            sourceSequence.getSizeC(),
+            sourceSequence.getSizeZ(),
+            sourceSequence.getSizeT()
+        };
+        int[] internalSourceOffset = IntStream.range(0, sourceSequenceSize.length)
+                .map(i -> Math.min(sourceSequenceSize[i], Math.max(0, sourceOffset[i])))
+                .toArray();
+        int[] internalTargetOffset = IntStream.range(0, sourceSequenceSize.length)
+                .map(i -> internalSourceOffset[i] - sourceOffset[i])
+                .toArray();
+        int[] internalSize = IntStream.range(0, sourceSequenceSize.length)
+                .map(i -> Math.max(0,
+                        Math.min(sourceOffset[i] + size[i], sourceSequenceSize[i]) - internalSourceOffset[i]))
+                .toArray();
+
+        SequenceCursor sourceCursor = new SequenceCursor(sourceSequence);
+        SequenceCursor targetCursor = new SequenceCursor(targetSequence);
+        for (int t = 0; t < internalSize[4]; t++)
+        {
+            for (int z = 0; z < internalSize[3]; z++)
+            {
+                for (int c = 0; c < internalSize[2]; c++)
+                {
+                    for (int y = 0; y < internalSize[1]; y++)
+                    {
+                        for (int x = 0; x < internalSize[0]; x++)
+                        {
+                            targetCursor.setSafe(
+                                    internalTargetOffset[0] + x,
+                                    internalTargetOffset[1] + y,
+                                    internalTargetOffset[3] + z,
+                                    internalTargetOffset[4] + t,
+                                    internalTargetOffset[2] + c,
+                                    sourceCursor.get(
+                                            internalSourceOffset[0] + x,
+                                            internalSourceOffset[1] + y,
+                                            internalSourceOffset[3] + z,
+                                            internalSourceOffset[4] + t,
+                                            internalSourceOffset[2] + c));
+                        }
+                    }
+                }
+            }
+        }
+        targetCursor.commitChanges();
+    }
+
+    /**
+     * Creates an array containing the 5-dimensional size of the given sequence.
+     * 
+     * @param s
+     *        Target sequence
+     * @return Array of length 5 with the sequence size in XYCZT order.
+     */
+    public static int[] getSequenceSizeArray(Sequence s)
+    {
+        return new int[] {s.getSizeX(), s.getSizeY(), s.getSizeC(), s.getSizeZ(), s.getSizeT()};
+    }
+
+    /**
+     * Uses the {@code patchSequence} to fill the {@code resultSequence} at the {@code resultOffset} position. The copied interval in the patch is given by the
+     * {@code patchOffset} and the {@code patchSize}.</br>
+     * <b>Note:</b> The changes on the result sequence are not commited. Please call the {@link Sequence#dataChanged()} when done with the resultSequence.
+     * 
+     * @param resultSequence
+     *        The sequence where the data is pasted at.
+     * @param patchSequence
+     *        The sequence where the data is copied from.
+     * @param resultOffset
+     *        The position in the result sequence where the data is pasted.
+     * @param patchOffset
+     *        The position in the patch sequence where the copy starts.
+     * @param patchSize
+     *        The length on each axis to be copied from the patch sequence.
+     */
+    public static void fillSequenceAt(Sequence resultSequence, Sequence patchSequence, int[] resultOffset,
+            int[] patchOffset, int[] patchSize)
+    {
+        SequenceCursor resultIterator = new SequenceCursor(resultSequence);
+        SequenceCursor patchIterator = new SequenceCursor(patchSequence);
+        int xResult, yResult, cResult, zResult, tResult;
+        int x, y, c, z, t;
+        for (t = 0; t < patchSize[4]; t++)
+        {
+            tResult = resultOffset[4] + t;
+            if (tResult >= 0 && tResult < resultSequence.getSizeT())
+            {
+                for (z = 0; z < patchSize[3]; z++)
+                {
+                    zResult = resultOffset[3] + z;
+                    if (zResult >= 0 && zResult < resultSequence.getSizeZ())
+                    {
+                        for (c = 0; c < patchSize[2]; c++)
+                        {
+                            cResult = resultOffset[2] + c;
+                            if (cResult >= 0 && cResult < resultSequence.getSizeC())
+                            {
+                                for (y = 0; y < patchSize[1]; y++)
+                                {
+                                    yResult = resultOffset[1] + y;
+                                    if (yResult >= 0 && yResult < resultSequence.getSizeY())
+                                    {
+                                        for (x = 0; x < patchSize[0]; x++)
+                                        {
+                                            xResult = resultOffset[0] + x;
+                                            if (xResult >= 0 && xResult < resultSequence.getSizeX())
+                                            {
+                                                resultIterator.setSafe(
+                                                        xResult, yResult, zResult,
+                                                        tResult, cResult,
+                                                        patchIterator.get(
+                                                                patchOffset[0] + x, patchOffset[1] + y,
+                                                                patchOffset[3] + z,
+                                                                patchOffset[4] + t, patchOffset[2] + c));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Takes the {@code inputSequence} and adds a mirror on the areas out of the patch (specified by patchStart and patchSize). Boundaries are checked with both
+     * the input and the patch sequences. The result is added to the {@code patchSequence}.</br>
+     * <b>Note:</b> The changes made to the patch are not committed. Please call {@link Sequence#dataChanged()} when changed.
+     * 
+     * @param inputSequence
+     *        The sequence the patch was taken from.
+     * @param patchSequence
+     *        The patch extracted from the input sequence.
+     * @param patchStart
+     *        The patch position in the input sequence.
+     * @param patchSize
+     *        The patch size without any padding (the output patch size).
+     */
+    public static void addMirrorToPatchSequence(Sequence inputSequence, Sequence patchSequence, int[] patchStart,
+            int[] patchSize)
+    {
+        int[] inputSequenceSize = getSequenceSizeArray(inputSequence);
+        int[] paddingFront =
+                IntStream.range(0, patchStart.length).map(i -> patchStart[i] < 0 ? -patchStart[i] : 0).toArray();
+        int[] paddingBack = IntStream.range(0, patchStart.length)
+                .map(i -> patchStart[i] + patchSize[i] > inputSequenceSize[i]
+                    ? (patchStart[i] + patchSize[i]) - inputSequenceSize[i]
+                    : 0)
+                .toArray();
+        SequenceCursor patchCursorWrite = new SequenceCursor(patchSequence);
+        SequenceCursor patchCursorRead = new SequenceCursor(patchSequence);
+        for (int t = 0; t < patchSize[4]; t++)
+        {
+            for (int c = 0; c < patchSize[2]; c++)
+            {
+                mirrorSequenceCube(patchCursorRead, patchCursorWrite, patchSize, paddingFront, paddingBack, t, c);
+            }
+        }
+        patchCursorWrite.commitChanges();
+    }
+
+    private static void mirrorSequenceCube(SequenceCursor patchCursorRead, SequenceCursor patchCursorWrite,
+            int[] patchSize, int[] paddingFront, int[] paddingBack, int t, int c)
+    {
+        int paddingBackStartZ = patchSize[3] - paddingBack[3];
+        // top Z padding
+        for (int z = 0; z < paddingFront[3]; z++)
+        {
+            mirrorSequencePlane(patchCursorRead, patchCursorWrite, patchSize, paddingFront, paddingBack, z, t,
+                    c, mirrorPosition(z, paddingFront[3], paddingBackStartZ));
+        }
+
+        // internal Z padding
+        for (int z = paddingFront[3]; z < paddingBackStartZ; z++)
+        {
+            mirrorSequencePlane(patchCursorRead, patchCursorWrite, patchSize, paddingFront, paddingBack, z, t, c, z);
+        }
+
+        // bottom Z padding
+        for (int z = paddingBackStartZ; z < patchSize[3]; z++)
+        {
+            mirrorSequencePlane(patchCursorRead, patchCursorWrite, patchSize, paddingFront, paddingBack, z, t,
+                    c, mirrorPosition(z, paddingFront[3], paddingBackStartZ));
+        }
+    }
+
+    private static void mirrorSequencePlane(SequenceCursor patchCursorRead, SequenceCursor patchCursorWrite,
+            int[] patchSize, int[] paddingFront, int[] paddingBack, int z, int t, int c, int mirrorZ)
+    {
+        int paddingBackStartY = patchSize[1] - paddingBack[1];
+        int paddingBackStartX = patchSize[0] - paddingBack[0];
+
+        // front Y padding
+        for (int j = 0; j < paddingFront[1]; j++)
+        {
+            int mirrorY = mirrorPosition(j, paddingFront[1], paddingBackStartY);
+            // left X padding
+            for (int i = 0; i < paddingFront[0]; i++)
+            {
+                int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
+                patchCursorWrite.set(i, j, z, t, c,
+                        patchCursorRead.get(mirrorX, mirrorY, mirrorZ, t, c));
+            }
+
+            // center X padding
+            for (int i = paddingFront[0]; i < paddingBackStartX; i++)
+            {
+                patchCursorWrite.set(i, j, z, t, c,
+                        patchCursorRead.get(i, mirrorY, mirrorZ, t, c));
+            }
+
+            // right X padding
+            for (int i = paddingBackStartX; i < patchSize[0]; i++)
+            {
+                int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
+                patchCursorWrite.set(i, j, z, t, c,
+                        patchCursorRead.get(mirrorX, mirrorY, mirrorZ, t, c));
+            }
+        }
+
+        // center Y padding
+        for (int j = paddingFront[1]; j < paddingBackStartY; j++)
+        {
+            // left X padding
+            for (int i = 0; i < paddingFront[0]; i++)
+            {
+                int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
+                patchCursorWrite.set(i, j, z, t, c,
+                        patchCursorRead.get(mirrorX, j, mirrorZ, t, c));
+            }
+
+            // right X padding
+            for (int i = paddingBackStartX; i < patchSize[0]; i++)
+            {
+                int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
+                patchCursorWrite.set(i, j, z, t, c,
+                        patchCursorRead.get(mirrorX, j, mirrorZ, t, c));
+            }
+
+        }
+        // back Y padding
+        for (int j = paddingBackStartY; j < patchSize[1]; j++)
+        {
+            int mirrorY = mirrorPosition(j, paddingFront[1], paddingBackStartY);
+            // left X padding
+            for (int i = 0; i < paddingFront[0]; i++)
+            {
+                int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
+                patchCursorWrite.set(i, j, z, t, c,
+                        patchCursorRead.get(mirrorX, mirrorY, mirrorZ, t, c));
+            }
+
+            // center X padding
+            for (int i = paddingFront[0]; i < paddingBackStartX; i++)
+            {
+                patchCursorWrite.set(i, j, z, t, c,
+                        patchCursorRead.get(i, mirrorY, mirrorZ, t, c));
+            }
+
+            // right X padding
+            for (int i = paddingBackStartX; i < patchSize[0]; i++)
+            {
+                int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
+                patchCursorWrite.set(i, j, z, t, c,
+                        patchCursorRead.get(mirrorX, mirrorY, mirrorZ, t, c));
+            }
+        }
+    }
+
+    private static int mirrorPosition(int pos, int frontPaddingStart, int backPaddingStart)
+    {
+        if (pos < frontPaddingStart)
+        {
+            int period = backPaddingStart - frontPaddingStart; // valid interval length
+            int length = (frontPaddingStart - pos); // distance from front padding
+            length = length < 0 ? (-length) + 1 : length;
+            length = length % ((2 * period) - 1); // Reduce to 2 x period
+            length = (length >= period) ? 2 * period - length : length; // invert if >= period
+            return frontPaddingStart + length;
+        }
+        else if (pos >= backPaddingStart)
+        {
+            int period = backPaddingStart - frontPaddingStart; // valid interval length
+            int length = pos - backPaddingStart; // distance from back padding
+            length = length < 0 ? (-length) + 1 : length;
+            length = length % ((2 * period) - 1); // Reduce to 2 x period
+            length = (length >= period) ? 2 * period - 1 - length : length; // invert if >= period
+            return (backPaddingStart - 1) - length;
+        }
+        else
+        {
+            return pos;
+        }
+    }
+}
