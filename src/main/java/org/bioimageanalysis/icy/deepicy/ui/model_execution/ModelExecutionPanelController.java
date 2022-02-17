@@ -19,10 +19,11 @@ import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
-import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.TensorFlowlExecutionEnvironment;
+import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.load.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
+import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
 import org.w3c.dom.Document;
 
 import icy.gui.dialog.MessageDialog;
@@ -208,7 +209,7 @@ public class ModelExecutionPanelController
 
     private void loadDeepLearningModel() throws IOException
     {
-        //TODO dlModel = DeepLearningModel.load(modelBasePath, modelDescriptor);
+        EngineInfo engineInfo = EngineInfo.defineDLEngine(modelDescriptor.getSelectedEngine(), , );
     }
 
     private void unloadDeepLearningModel()
@@ -228,7 +229,7 @@ public class ModelExecutionPanelController
                 && dlModel.getDescriptor().getName().equals(descriptor.getName());
     }
 
-    private TensorFlowlExecutionEnvironment modelExecution;
+    private DeepLearningExecutionEnvironment modelExecution;
 
     private void prepareModelExecution()
     {
@@ -266,7 +267,7 @@ public class ModelExecutionPanelController
                 notifyProgress(Double.NaN, "Done.\n");
             }
 
-            modelExecution = new TensorFlowlExecutionEnvironment(dlModel, preWorkFlow, postWorkFlow);
+            modelExecution = new DeepLearningExecutionEnvironment(dlModel, preWorkFlow, postWorkFlow);
         }
         finally
         {

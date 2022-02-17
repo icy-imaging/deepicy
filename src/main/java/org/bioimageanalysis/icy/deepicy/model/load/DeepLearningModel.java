@@ -138,7 +138,7 @@ public class DeepLearningModel implements AutoCloseable
     	// GEt all the supported versions by the Deep Learning Manager
         AvailableTensorFlowVersions availableVersions = AvailableTensorFlowVersions.loadCompatibleOnly();
         for (String dir : enginesDir.list()) {
-    		if (availableVersions.checkVersionIsComplete(dir))
+    		//if (availableVersions.checkVersionIsComplete(dir))
     			downloadedVersions.add(dir);
     	}
     	return downloadedVersions;

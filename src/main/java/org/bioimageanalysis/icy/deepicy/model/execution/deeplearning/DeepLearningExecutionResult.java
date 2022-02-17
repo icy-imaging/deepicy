@@ -15,9 +15,9 @@ import icy.sequence.Sequence;
 /**
  * Holds the result of the execution of a TensorFlow model.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
-public class TensorFlowExecutionResult implements ModelExecutionResult
+public class DeepLearningExecutionResult implements ModelExecutionResult
 {
     private DeepLearningModel model;
     private Map<String, Tensor> resultMap;
@@ -27,7 +27,7 @@ public class TensorFlowExecutionResult implements ModelExecutionResult
     /**
      * Creates an instance with empty collections for results, resultObjects and chronometers.
      */
-    public TensorFlowExecutionResult()
+    public DeepLearningExecutionResult()
     {
         this.resultMap = new HashMap<>();
         this.resultObjectMap = new HashMap<>();
@@ -92,14 +92,15 @@ public class TensorFlowExecutionResult implements ModelExecutionResult
      * @return A sequence made out of the tensor.
      */
     public Sequence getSequence(String name)
-    {
+    {/*
         NDArray tensor = this.resultMap.get(name);
         if (tensor == null)
             throw new IllegalArgumentException("Tensor with name \"" + name + "\" is not present.");
 
         Sequence outputSequence = SequenceBuilder.build(tensor,
                 convertToTensorDimOrder(model.getOutputTensorShape(name)));
-        return outputSequence;
+                */
+        return null;
     }
 
     /**
@@ -175,6 +176,6 @@ public class TensorFlowExecutionResult implements ModelExecutionResult
     @Override
     public void close()
     {
-        resultMap.values().forEach(Tensor::close);
+        //resultMap.values().forEach(Tensor::close);
     }
 }

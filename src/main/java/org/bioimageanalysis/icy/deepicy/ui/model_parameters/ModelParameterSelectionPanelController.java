@@ -197,6 +197,8 @@ public class ModelParameterSelectionPanelController
                 throw new Exception("Please select a valid image.");
             // Now check that the patch has been defined correctly
             String patch = ((SequenceSelector) selector).getAxesSizeTextBox().getText();
+            if (patch == null || patch.trim().equals(""))
+            	throw new Exception("Please introduce a valid numeric axes size.");
             int[] patchArr = tensor.getPatchArrFromStr(patch);
             // Check if the patch is fine, if it is the method sets it for the tensor
             tensor.validate(patchArr, new int[]{sequence.getWidth(), sequence.getHeight(),
@@ -209,7 +211,8 @@ public class ModelParameterSelectionPanelController
 
         if (!valid)
         {
-            notifyInvalidParameter(tensor.getName() + " parameter is invalid." + errMsg);
+            notifyInvalidParameter("Parameters corresponding to tensor '" + tensor.getName()
+            					+ "' are invalid.\n" + errMsg);
         }
         return valid;
     }

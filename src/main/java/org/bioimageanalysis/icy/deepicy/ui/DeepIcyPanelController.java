@@ -26,7 +26,7 @@ import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelCo
  * It controls the steps involved on the deep icy workflow (Select model, select parameters, execute and results).
  * According to the current step and the actions the UI is set accordingly.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos Javier Garcia Lopez de Haro
  */
 public class DeepIcyPanelController
 {
@@ -185,7 +185,7 @@ public class DeepIcyPanelController
         }
         else
         {
-            System.out.println("Invalid parameters");
+            System.out.println(Log.getCurrentTime() + "Invalid parameters");
         }
     }
 
