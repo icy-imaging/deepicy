@@ -115,6 +115,7 @@ public class ModelWeight
 	 * @return the selected weights engine
 	 */
 	public String getSelectedWeightsFormat() {
+		selectedWeights = "pytorch_script";
 		return selectedWeights;
 	}
 	
@@ -124,7 +125,8 @@ public class ModelWeight
 	 * @throws IOException if the weights do not exist
 	 */
 	public String getSelectedVersion() throws IOException {
-		return getWeights(getSelectedWeightsFormat()).getTrainingVersion();
+		//return getWeights(getSelectedWeightsFormat()).getTrainingVersion();
+		return "1.7.1";
 	}
 
 	/**

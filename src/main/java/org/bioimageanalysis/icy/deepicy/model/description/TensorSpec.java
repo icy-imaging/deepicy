@@ -318,6 +318,14 @@ public class TensorSpec
     }
     
     /**
+     * REturn the patch for this tensor introduced by the user for processing
+     * @return the processing patch
+     */
+    public int[] getProcessingPatch() {
+    	return this.processingPatch;
+    }
+    
+    /**
      * Validate that the 
      * @param patch
      * @throws Exception

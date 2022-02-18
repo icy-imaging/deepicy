@@ -7,6 +7,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -211,8 +212,11 @@ public class ModelExecutionPanelController
 
     private void loadDeepLearningModel() throws Exception
     {
+    	EngineInfo.setStaticJarsDirectory(Paths.get("C:\\Users\\angel\\OneDrive\\Documentos\\pasteur\\test171").toString());
     	ModelWeight ww = modelDescriptor.getWeights();
-        EngineInfo engineInfo = EngineInfo.defineDLEngine(ww.getSelectedWeightsFormat(), ww.getSelectedVersion());
+    	String format = ww.getSelectedWeightsFormat();
+    	String version = ww.getSelectedVersion();
+        EngineInfo engineInfo = EngineInfo.defineDLEngine(format, version);
         dlModel = Model.createDeepLearningModel(modelBasePath.toString(), ww.getWeights(ww.getSelectedWeightsFormat()).getSource(), engineInfo);
         dlModel.setModelName(modelDescriptor.getName());
         dlModel.loadModel();

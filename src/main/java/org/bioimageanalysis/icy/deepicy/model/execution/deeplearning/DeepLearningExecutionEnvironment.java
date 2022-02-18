@@ -154,7 +154,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         timer = new Chronometer("Prediction");
 
         notifyProgress(0.01, "Computing patches...");
-        computePatchGrid();
 
         Map<String, Sequence> resultSequences = new HashMap<>();
         processPatches(targetModel, resultSequences);
@@ -231,37 +230,29 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 
     }
 
-    private PatchSpec gridSpecs;
-
-    private void computePatchGrid() throws RuntimeException
-    {
-        PatchGridCalculator gridCalculator =
-                new PatchGridCalculator.Builder(this.targetModel).inputMap(this.inputValuesMap).build();
-        gridSpecs = gridCalculator.call();
-    }
-
     private void processPatches(Model model, Map<String, Sequence> resultSequences) throws InterruptedException
     {
-        long patchCount = Arrays.stream(gridSpecs.getPatchGridSize()).asLongStream().reduce(1, (a, b) -> a * b);
+    	int[] patch = modelDescriptor.findInputTensor("input").getProcessingPatch();
+        long patchCount = Arrays.stream(patch).asLongStream().reduce(1, (a, b) -> a * b);
         notifyProgress(-1, "Total patch count to be processed = " + patchCount + "\n");
         long patchProcessed = 0;
 
         Map.Entry<TensorSpec, Sequence> inputTensorSequence = getInputTensorSequence();
 
         int[] patchIndex = new int[5];
-        for (int patchT = 0; patchT < gridSpecs.getPatchGridSize()[4]; patchT++)
+        for (int patchT = 0; patchT < patch[4]; patchT++)
         {
             patchIndex[4] = patchT;
-            for (int patchZ = 0; patchZ < gridSpecs.getPatchGridSize()[3]; patchZ++)
+            for (int patchZ = 0; patchZ < patch[3]; patchZ++)
             {
                 patchIndex[3] = patchZ;
-                for (int patchC = 0; patchC < gridSpecs.getPatchGridSize()[2]; patchC++)
+                for (int patchC = 0; patchC < patch[2]; patchC++)
                 {
                     patchIndex[2] = patchC;
-                    for (int patchY = 0; patchY < gridSpecs.getPatchGridSize()[1]; patchY++)
+                    for (int patchY = 0; patchY < patch[1]; patchY++)
                     {
                         patchIndex[1] = patchY;
-                        for (int patchX = 0; patchX < gridSpecs.getPatchGridSize()[0]; patchX++)
+                        for (int patchX = 0; patchX < patch[0]; patchX++)
                         {
                             patchIndex[0] = patchX;
                             long patchTimeStart = System.currentTimeMillis();
@@ -336,6 +327,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         List<TensorSpec> outputs = modelDescriptor.getOutputTensors();
 
         int[] inputTensorDim = convertToTensorDimOrder(inputTensorSpec.getAxesOrder());
+        List<Tensor> resultPatchTensors = new ArrayList<Tensor>();
         try 
         {
         	List<Tensor> inputList = new ArrayList<Tensor>();
@@ -354,10 +346,10 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             List<String> outputListNames = new ArrayList<String>();
             for (TensorSpec outputTensorSpec : outputs)
             {
-            	outputListNames.add((outputTensorSpec.getName()));
+            	resultPatchTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
             }
             // Run model
-			List<Tensor> outTensors = model.runModel(inputList, outTensors);
+            resultPatchTensors = model.runModel(inputList, resultPatchTensors);
             
         } catch (RunModelException ex) {
         	
@@ -373,7 +365,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                 // Image tensors
                 if (Objects.equals(outputTensorSpec.getType(), "image"))
                 {
-                    Sequence outputPatchSequence = ;
+                    Sequence outputPatchSequence = resultPatchTensors.get(i).getData();
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     patchSequences.add(outputPatchSequence);
 
@@ -391,13 +383,12 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                 {
                     patchSequences.add(null);
                 }
+                resultPatchTensors.get(i).close();
             }
         }
         finally
         {
             resultPatchTensors.forEach(tr -> tr.close());
-            resultPatchTensors.close();
-            manager.close();
         }
 
         // Join patches to result sequence.
@@ -420,11 +411,12 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                         resultSequence.beginUpdate();
                         resultSequences.put(outputTensorSpec.getName(), resultSequence);
                     }
+                    int[] patch = modelDescriptor.findInputTensor("input").getProcessingPatch();
                     int[] resultOffset =
-                            IntStream.range(0, 5).map(i -> patchIndex[i] * gridSpecs.getPatchOutputSize()[i]).toArray();
+                            IntStream.range(0, 5).map(i -> patchIndex[i] * patch[i]).toArray();
 
                     SequenceUtils.fillSequenceAt(resultSequence, outputPatchSequence,
-                            resultOffset, gridSpecs.getPatchPaddingSize(), gridSpecs.getPatchOutputSize());
+                            resultOffset, new int[] {0,0,0,0}, patch);
                 }
                 // Pyramidal result sequence, check result size.
                 else if (isModelPyramidal())
@@ -443,9 +435,9 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     private Sequence getSequencePatch(Sequence inputSequence, int[] patchIndex)
     {
         // int[] sequenceSize = SequenceUtils.getSequenceSizeArray(inputSequence);
-        int[] patchSize = gridSpecs.getPatchInputSize();
-        int[] patchOutSize = gridSpecs.getPatchOutputSize();
-        int[] patchPadSize = gridSpecs.getPatchPaddingSize();
+        int[] patchSize = modelDescriptor.findInputTensor("input").getProcessingPatch();
+        int[] patchOutSize = modelDescriptor.findInputTensor("input").getProcessingPatch();
+        int[] patchPadSize = new int[] {0,0,0,0};
         int[] patchStart = IntStream.range(0, 5)
                 .map(i -> patchOutSize[i] * patchIndex[i]
                         - patchPadSize[i])
