@@ -117,6 +117,15 @@ public class ModelWeight
 	public String getSelectedWeightsFormat() {
 		return selectedWeights;
 	}
+	
+	/**
+	 * GEt the training version of the selected weights
+	 * @return the training version of the selected weights
+	 * @throws IOException if the weights do not exist
+	 */
+	public String getSelectedVersion() throws IOException {
+		return getWeights(getSelectedWeightsFormat()).getTrainingVersion();
+	}
 
 	/**
 	 * Sets the Deep Learning framework of the weights of the

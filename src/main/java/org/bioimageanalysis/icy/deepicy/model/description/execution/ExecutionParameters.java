@@ -1,10 +1,14 @@
 package org.bioimageanalysis.icy.deepicy.model.description.execution;
 
+import java.io.IOException;
 import java.nio.file.Paths;
+import java.util.HashMap;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
+import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
 
 /**
  * Class that stores all the parameters that can be tuned by the user in
@@ -27,13 +31,9 @@ public class ExecutionParameters {
 	 */
 	private EngineInfo engineInfo;
 	/**
-	 * Axes size as introduced by the user, in form of a String
+	 * HashMap containing info about each tensor associated by name
 	 */
-	private String axesSizeString;
-	/**
-	 * Axes size adapted to the axes order of the tensor
-	 */
-	private int[] axesSizeArr;
+	private HashMap<String, TensorSpec> tensorSpecDic;
 	/**
 	 * Deep Learning framework (engine) selected to run the model. It can be
 	 * TEnsorflow, Pytorch, Onnx, ... or a server
@@ -71,8 +71,9 @@ public class ExecutionParameters {
 	 * is created
 	 * @param deepLearningEngine
 	 * 	deep Learning engine selected
+	 * @throws IOException if no weights are found for the wanted model
 	 */
-	public void setDeepLearningEngine(String deepLearningEngine) {
+	public void setDeepLearningEngine(String deepLearningEngine) throws IOException {
 		this.deepLearningEngine = deepLearningEngine;
 		setDeepLearningEngineVersion();
 		createEngineInfo();
@@ -86,11 +87,32 @@ public class ExecutionParameters {
 	 * engine has been loaded; the version that the rdf.yaml specifies for
 	 * the model; the immediately higher version downloaded to the specified
 	 * in the yaml or finally, if only one has been downloaded, that one.
+	 * @throws IOException if no weights are found for the wanted model
 	 * 
 	 */
-	private void setDeepLearningEngineVersion() {
-		String trainingVersion = "";
+	private void setDeepLearningEngineVersion() throws IOException {
+		String trainingVersion = weights.getSelectedVersion();
 		String preLoadedEngineVersion = EngineInfo.getLoadedVersions(deepLearningEngine, trainingVersion);
+		if (preLoadedEngineVersion != null) {
+			this.deepLearningEngineVersion = preLoadedEngineVersion;
+			return;
+		}
+		// Get the available downloaded engine version that fits the best with the training one
+		this.deepLearningEngineVersion = getMostConvenientEngineVersion(trainingVersion);
+	}
+	
+	/**
+	 * Return the most convenient engine version to load the model trained with
+	 * the version specified in the yaml file. The most convenient is either the 
+	 * actual training version, the closest higher version existing or in the case 
+	 * only one version is downloaded, the only one downloaded.
+	 * @param trainingVersion
+	 * 	the version used to train the model
+	 * @return the most convenient version
+	 */
+	private String getMostConvenientEngineVersion(String trainingVersion) {
+		AvailableDeepLearningVersions downloadedVersions = AvailableDeepLearningVersions.loadCompatibleEngineOnly(this.deepLearningEngine);
+		return trainingVersion;
 	}
 	
 	/**
@@ -99,5 +121,14 @@ public class ExecutionParameters {
 	 */
 	private void createEngineInfo() {
 		this.engineInfo = EngineInfo.defineDLEngine(this.deepLearningEngine, this.deepLearningEngineVersion, this.MODELS_DIRECTORY);
+	}
+	
+	/**
+	 * Set all the information to be used by the tensor associated to its name
+	 * @param tensor
+	 * 	tensor of interest
+	 */
+	public void setAxesSize(TensorSpec tensor) {
+		tensorSpecDic.put(tensor.getName(), tensor);		
 	}
 }

@@ -14,7 +14,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deeplearning.Model;
 import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
 import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
-import org.bioimageanalysis.icy.tensorflow.versionmanager.version.AvailableTensorFlowVersions;
+import org.bioimageanalysis.icy.tensorflow.versionmanager.version.AvailableDeepLearningVersions;
 
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 
@@ -136,7 +136,7 @@ public class DeepLearningModel implements AutoCloseable
     	if (!enginesDir.isDirectory())
     		return downloadedVersions;
     	// GEt all the supported versions by the Deep Learning Manager
-        AvailableTensorFlowVersions availableVersions = AvailableTensorFlowVersions.loadCompatibleOnly();
+        AvailableDeepLearningVersions availableVersions = AvailableDeepLearningVersions.loadCompatibleOnly();
         for (String dir : enginesDir.list()) {
     		//if (availableVersions.checkVersionIsComplete(dir))
     			downloadedVersions.add(dir);

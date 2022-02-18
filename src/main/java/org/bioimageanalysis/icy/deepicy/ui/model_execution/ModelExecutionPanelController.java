@@ -18,11 +18,13 @@ import java.util.concurrent.TimeUnit;
 import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.load.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
+import org.bioimageanalysis.icy.deeplearning.Model;
 import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
 import org.w3c.dom.Document;
 
@@ -168,7 +170,7 @@ public class ModelExecutionPanelController
         });
     }
 
-    private void initModel() throws IOException
+    private void initModel() throws Exception
     {
         notifyProgress(Double.NaN, "Loading model...");
         Chronometer initChronometer = new Chronometer("Model loading");
@@ -205,16 +207,20 @@ public class ModelExecutionPanelController
 
     }
 
-    private DeepLearningModel dlModel;
+    private Model dlModel;
 
-    private void loadDeepLearningModel() throws IOException
+    private void loadDeepLearningModel() throws Exception
     {
-        EngineInfo engineInfo = EngineInfo.defineDLEngine(modelDescriptor.getSelectedEngine(), , );
+    	ModelWeight ww = modelDescriptor.getWeights();
+        EngineInfo engineInfo = EngineInfo.defineDLEngine(ww.getSelectedWeightsFormat(), ww.getSelectedVersion());
+        dlModel = Model.createDeepLearningModel(modelBasePath.toString(), ww.getWeights(ww.getSelectedWeightsFormat()).getSource(), engineInfo);
+        dlModel.setModelName(modelDescriptor.getName());
+        dlModel.loadModel();
     }
 
     private void unloadDeepLearningModel()
     {
-        dlModel.close();
+        dlModel.closeModel();
         dlModel = null;
     }
 
@@ -223,10 +229,22 @@ public class ModelExecutionPanelController
         return dlModel != null;
     }
 
-    private boolean isModelEqualToLoadedModule(Path basePath, ModelDescriptor descriptor)
+    /**
+     * Checks if the wanted model is theone that has just previously been loaded
+     * @param basePath
+     * 	the path to the folder of the new model
+     * @param descriptor
+     * 	the descriptor of the new model
+     * @return true if it is the same model or false otherwise
+     * @throws IOException if the weights do not exist in the new model
+     */
+    private boolean isModelEqualToLoadedModule(Path basePath, ModelDescriptor descriptor) throws IOException
     {
-        return dlModel.getBasePath().equals(basePath)
-                && dlModel.getDescriptor().getName().equals(descriptor.getName());
+    	ModelWeight weights = descriptor.getWeights();
+    	String modelSource = weights.getWeights(weights.getSelectedWeightsFormat()).getSource();
+        return dlModel.getModelName().equals(descriptor.getName()) 
+        		&& dlModel.getModelFolder().equals(basePath.toString())
+                && dlModel.getModelSource().equals(modelSource);
     }
 
     private DeepLearningExecutionEnvironment modelExecution;
@@ -278,7 +296,7 @@ public class ModelExecutionPanelController
 
     private void setInput()
     {
-        dlModel.getDescriptor().getInputTensors().forEach(t -> {
+    	modelDescriptor.getInputTensors().forEach(t -> {
             Entry<String, Object> inputEntry =
                     modelExecutionParameters.getOrDefault(t.getName(), CollectionUtils.createEntry(null, null));
             modelExecution.addInput(t.getName(), inputEntry.getValue());
