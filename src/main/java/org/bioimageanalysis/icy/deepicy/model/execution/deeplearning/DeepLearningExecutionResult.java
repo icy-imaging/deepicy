@@ -8,6 +8,7 @@ import java.util.Set;
 
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
 import org.bioimageanalysis.icy.deepicy.model.load.DeepLearningModel;
+import org.bioimageanalysis.icy.deeplearning.Model;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 
 import icy.sequence.Sequence;
@@ -19,7 +20,7 @@ import icy.sequence.Sequence;
  */
 public class DeepLearningExecutionResult implements ModelExecutionResult
 {
-    private DeepLearningModel model;
+    private Model model;
     private Map<String, Tensor> resultMap;
     private Map<String, Object> resultObjectMap;
     private List<Map.Entry<String, Long>> chronometers;
@@ -53,7 +54,7 @@ public class DeepLearningExecutionResult implements ModelExecutionResult
      * @param model
      *        The model.
      */
-    public void setDescription(DeepLearningModel model)
+    public void setDescription(Model model)
     {
         this.model = model;
     }

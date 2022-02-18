@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
@@ -52,6 +53,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     private WorkFlow preProcessingProtocol;
     private WorkFlow postProcessingProtocol;
     private List<MessageProgressListener> progressListeners;
+    private ModelDescriptor modelDescriptor;
 
     /**
      * Creates an execution instance for the target model.
@@ -64,13 +66,14 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      *        Non-standard post-processing protocol (can be null).
      */
     public DeepLearningExecutionEnvironment(Model targetModel, WorkFlow preProcessingProtocol,
-            WorkFlow postProcessingProtocol)
+            WorkFlow postProcessingProtocol, ModelDescriptor modelDescriptor)
     {
         this.targetModel = targetModel;
         this.preProcessingProtocol = preProcessingProtocol;
         this.postProcessingProtocol = postProcessingProtocol;
         this.inputValuesMap = new HashMap<>();
         this.progressListeners = new ArrayList<>();
+        this.modelDescriptor = modelDescriptor;
     }
 
     /**
@@ -153,9 +156,8 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         notifyProgress(0.01, "Computing patches...");
         computePatchGrid();
 
-        Model modelBundle = targetModel.getSavedModelBundle();
         Map<String, Sequence> resultSequences = new HashMap<>();
-        processPatches(modelBundle, resultSequences);
+        processPatches(targetModel, resultSequences);
         resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
 
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
@@ -298,7 +300,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     private Map.Entry<TensorSpec, Sequence> getInputTensorSequence() throws NoSuchElementException
     {
 
-        TensorSpec inputTensor = this.targetModel.getDescriptor().getInputTensors().stream()
+        TensorSpec inputTensor = modelDescriptor.getInputTensors().stream()
                 .filter(tr -> tr.getType() == "image")
                 .findFirst()
                 .get();
@@ -331,13 +333,12 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         // Icy.getMainInterface().addSequence(sequenceInputPatch);
 
         // Prepare runner and run it
-        List<TensorSpec> outputs = targetModel.getDescriptor().getOutputTensors();
-/*
-        int[] inputTensorDim = convertToTensorDimOrder(inputTensorSpec.getAxisOrder());
+        List<TensorSpec> outputs = modelDescriptor.getOutputTensors();
+
+        int[] inputTensorDim = convertToTensorDimOrder(inputTensorSpec.getAxesOrder());
         try 
         {
         	List<Tensor> inputList = new ArrayList<Tensor>();
-            inputList.add();
             List<String> inputListNames = new ArrayList<String>();
         	inputListNames.add(inputTensorSpec.getName());
             sequenceInputPatch = null;
@@ -346,7 +347,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             {
                 if (inputName != inputTensorSpec.getName())
                 {
-                	inputList.add(getInputTensor(inputName, manager));
+                	inputList.add(getInputTensor(inputName));
                 	inputListNames.add(inputName);
                 }
             }
@@ -356,7 +357,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             	outputListNames.add((outputTensorSpec.getName()));
             }
             // Run model
-			List<Tensor> outTensors = model.runModel(inTensors, outTensors);
+			List<Tensor> outTensors = model.runModel(inputList, outTensors);
             
         } catch (RunModelException ex) {
         	
@@ -436,7 +437,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                     // TODO Check result sequence size with tensor specification
                 }
             }
-        }*/
+        }
     }
 
     private Sequence getSequencePatch(Sequence inputSequence, int[] patchIndex)
@@ -455,26 +456,26 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         SequenceUtils.addMirrorToPatchSequence(inputSequence, patchSequence, patchStart, patchSize);
         return patchSequence;
     }
-/*
-    public NDArray getInputTensor(String inputName, NDManager manager) throws IllegalArgumentException
+
+    public Tensor getInputTensor(String inputName) throws IllegalArgumentException
     {
-        TensorSpec tensorSpec = targetModel.getDescriptor().findInputTensor(inputName);
+    	TensorSpec tensorSpec = modelDescriptor.findInputTensor(inputName);
         if (tensorSpec == null)
             throw new IllegalArgumentException("Could not find input tensor with name " + inputName);
         Object inputValue = getInput(inputName);
         // int[] size = tensorSpec.getShape().getPatchRecomendedSize();
-        String dimOrder = tensorSpec.getAxisOrder();
+        String dimOrder = tensorSpec.getAxesOrder();
         int[] tensorDimOrder = convertToTensorDimOrder(dimOrder);
 
         if (inputValue instanceof Sequence)
         {
         	// TODO adapt for other type of inputs
-            return TensorBuilder.build((Sequence) inputValue, tensorDimOrder, manager, "");
+            return Tensor.build(inputName, dimOrder, (Sequence) inputValue);
         }
         else
             throw new RuntimeException("Incompatible conversion to tensor of " + inputName + " of type "
                     + (inputValue != null ? inputValue.getClass().getSimpleName() : "null"));
-    }*/
+    }
 
     private int[] convertToTensorDimOrder(String dimOrder) throws IllegalArgumentException
     {
@@ -522,12 +523,12 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 
     private boolean isModelPyramidal()
     {
-        return targetModel.getDescriptor().getConfig().getDeepImageJ().isPyramidalModel();
+        return modelDescriptor.getConfig().getDeepImageJ().isPyramidalModel();
     }
 
     private boolean isModelTilingEnabled()
     {
-        return targetModel.getDescriptor().getConfig().getDeepImageJ().isAllowTiling();
+        return modelDescriptor.getConfig().getDeepImageJ().isAllowTiling();
     }
 
     private Sequence createResultSequence(TensorSpec outputTensorSpec, TensorSpec inputTensorSpec,

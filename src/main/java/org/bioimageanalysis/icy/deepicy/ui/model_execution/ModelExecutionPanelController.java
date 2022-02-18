@@ -285,7 +285,7 @@ public class ModelExecutionPanelController
                 notifyProgress(Double.NaN, "Done.\n");
             }
 
-            modelExecution = new DeepLearningExecutionEnvironment(dlModel, preWorkFlow, postWorkFlow);
+            modelExecution = new DeepLearningExecutionEnvironment(dlModel, preWorkFlow, postWorkFlow, modelDescriptor);
         }
         finally
         {
