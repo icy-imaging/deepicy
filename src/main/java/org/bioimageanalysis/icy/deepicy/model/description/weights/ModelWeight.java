@@ -1,7 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.model.description.weights;
 
 import java.io.IOException;
-import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -9,14 +10,21 @@ import java.util.Set;
 /**
  * The model weights information for the current model.
  * 
- * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
+ * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
 public class ModelWeight
 {
+    private String selectedWeights;
 	/**
-	 * Lis containing all the frameworks where the weights for the model are available
+	 * Map with all the engines defined in the rdf.yaml
 	 */
-	private List<String> enginesList;
+    private HashMap<String, WeightFormatInterface> weightsDic; 
+    private static String kerasIdentifier = "keras_hdf5";
+    private static String onnxIdentifier = "onnx";
+    private static String torchIdentifier = "pytorch_state_dict";
+    private static String tfIdentifier = "tensorflow_saved_model_bundle_vUnknown0";
+    private static String tfJsIdentifier = "tensorflow_js";
+    private static String torchscriptIdentifier = "pytorch_script";
 
     /**
      * Builds a weight information element from the element map.
@@ -30,67 +38,191 @@ public class ModelWeight
         ModelWeight model = new ModelWeight();
         Set<String> weightsFormats = yamlFieldElements.keySet();
         // Reset the list with the inlcuded frameworks
-        model.enginesList = new ArrayList<String>();
+        model.weightsDic = new HashMap<String, WeightFormatInterface>();
         for (String ww : weightsFormats) {
         	Map<String, Object> weights = (Map<String, Object>) yamlFieldElements.get(ww);
 	        if (ww.contentEquals(kerasIdentifier)) {
-	        	model.kerasWeights = new KerasWeights(weights);
-	        	model.enginesList.add(kerasIdentifier);
+	        	KerasWeights weightsObject = new KerasWeights(weights);
+	        	model.weightsDic.put(model.kerasEngineName(weightsObject), weightsObject);
 	    	} else if (ww.contentEquals(onnxIdentifier)) {
-	    		model.onnxWeights = new OnnxWeights(weights);
-	        	model.enginesList.add(onnxIdentifier);
+	    		OnnxWeights weightsObject = new OnnxWeights(weights);
+	    		model.weightsDic.put(model.onnxEngineName(weightsObject), weightsObject);
 	    	} else if (ww.contentEquals(torchIdentifier)) {
-	    		model.ptWeights = new PytorchWeights(weights);
-	        	model.enginesList.add(torchIdentifier);
+	    		PytorchWeights weightsObject = new PytorchWeights(weights);
+	    		model.weightsDic.put(model.torchEngineName(weightsObject), weightsObject);
 	    	} else if (ww.contentEquals(tfIdentifier)) {
-	    		model.tfWeights = new TfWeights(weights);
-	        	model.enginesList.add(tfIdentifier);
+	    		TfWeights weightsObject = new TfWeights(weights);
+	    		model.weightsDic.put(model.tfEngineName(weightsObject), weightsObject);
 	    	} else if (ww.contentEquals(tfJsIdentifier)) {
-	    		model.tfJsWeights = new TfJsWeights(weights);
-	        	model.enginesList.add(tfJsIdentifier);
+	    		TfJsWeights weightsObject = new TfJsWeights(weights);
+	    		model.weightsDic.put(model.tfJsEngineName(weightsObject), weightsObject);
 	    	} else if (ww.contentEquals(torchscriptIdentifier)) {
-	    		model.torchscriptWeights = new TorchscriptWeights(weights);
-	        	model.enginesList.add(torchscriptIdentifier);
+	    		TorchscriptWeights weightsObject = new TorchscriptWeights(weights);
+	    		model.weightsDic.put(model.torchscriptEngineName(weightsObject), weightsObject);
 	    	}
         }
         return model;
     }
 
-    private String selectedWeights;
-    private KerasWeights kerasWeights; 
-    private TfWeights tfWeights;
-    private PytorchWeights ptWeights;
-    private TorchscriptWeights torchscriptWeights;
-    private OnnxWeights onnxWeights;
-    private TfJsWeights tfJsWeights;
-    private static String kerasIdentifier = "keras_hdf5";
-    private static String onnxIdentifier = "onnx";
-    private static String torchIdentifier = "pytorch_state_dict";
-    private static String tfIdentifier = "tensorflow_saved_model_bundle";
-    private static String tfJsIdentifier = "tensorflow_js";
-    private static String torchscriptIdentifier = "pytorch_script";
+    /**
+     * Create the name of a pair of torchscript names. The name contains the name of the weights and
+     * version number. If no version is provided, "Unknown" is used as version identifier
+     * @param ww
+     * 	weights object
+     * @return the complete weights name
+     */
+    private String torchscriptEngineName(TorchscriptWeights ww) {
+    	String name = torchscriptIdentifier + "_v";
+    	String suffix = ww.getTrainingVersion();
+    	if (suffix == null) {
+    		boolean exist = true;
+    		suffix = "Unknown";
+    		int c = 0;
+    		while (exist) {
+    			if (!this.weightsDic.keySet().contains(name + suffix + c)) {
+    				suffix = suffix + c;
+    				exist = false;
+    			}
+    			c ++;
+    		}
+    	}
+		return name + suffix;
+	}
 
     /**
+     * Create the name of a pair of torchscript names. The name contains the name of the weights and
+     * version number. If no version is provided, "Unknown" is used as version identifier
+     * @param ww
+     * 	weights object
+     * @return the complete weights name
+     */
+	private String tfJsEngineName(TfJsWeights ww) {
+    	String name = tfJsIdentifier + "_v";
+    	String suffix = ww.getTrainingVersion();
+    	if (suffix == null) {
+    		boolean exist = true;
+    		suffix = "Unknown";
+    		int c = 0;
+    		while (exist) {
+    			if (!this.weightsDic.keySet().contains(name + suffix + c)) {
+    				suffix = suffix + c;
+    				exist = false;
+    			}
+    			c ++;
+    		}
+    	}
+		return name + suffix;
+	}
+
+    /**
+     * Create the name of a pair of torchscript names. The name contains the name of the weights and
+     * version number. If no version is provided, "Unknown" is used as version identifier
+     * @param ww
+     * 	weights object
+     * @return the complete weights name
+     */
+	private String onnxEngineName(OnnxWeights ww) {
+    	String name = onnxIdentifier + "_v";
+    	String suffix = ww.getTrainingVersion();
+    	if (suffix == null) {
+    		boolean exist = true;
+    		suffix = "Unknown";
+    		int c = 0;
+    		while (exist) {
+    			if (!this.weightsDic.keySet().contains(name + suffix + c)) {
+    				suffix = suffix + c;
+    				exist = false;
+    			}
+    			c ++;
+    		}
+    	}
+		return name + suffix;
+	}
+
+    /**
+     * Create the name of a pair of torchscript names. The name contains the name of the weights and
+     * version number. If no version is provided, "Unknown" is used as version identifier
+     * @param ww
+     * 	weights object
+     * @return the complete weights name
+     */
+	private String tfEngineName(TfWeights ww) {
+    	String name = tfIdentifier + "_v";
+    	String suffix = ww.getTrainingVersion();
+    	if (suffix == null) {
+    		boolean exist = true;
+    		suffix = "Unknown";
+    		int c = 0;
+    		while (exist) {
+    			if (!weightsDic.keySet().contains(name + suffix + c)) {
+    				suffix = suffix + c;
+    				exist = false;
+    			}
+    			c ++;
+    		}
+    	}
+		return name + suffix;
+	}
+
+    /**
+     * Create the name of a pair of torchscript names. The name contains the name of the weights and
+     * version number. If no version is provided, "Unknown" is used as version identifier
+     * @param ww
+     * 	weights object
+     * @return the complete weights name
+     */
+	private String torchEngineName(PytorchWeights ww) {
+    	String name = torchIdentifier + "_v";
+    	String suffix = ww.getTrainingVersion();
+    	if (suffix == null) {
+    		boolean exist = true;
+    		suffix = "Unknown";
+    		int c = 0;
+    		while (exist) {
+    			if (!weightsDic.keySet().contains(name + suffix + c)) {
+    				suffix = suffix + c;
+    				exist = false;
+    			}
+    			c ++;
+    		}
+    	}
+		return name + suffix;
+	}
+
+    /**
+     * Create the name of a pair of torchscript names. The name contains the name of the weights and
+     * version number. If no version is provided, "Unknown" is used as version identifier
+     * @param ww
+     * 	weights object
+     * @return the complete weights name
+     */
+	private String kerasEngineName(KerasWeights ww) {
+    	String name = kerasIdentifier + "_v";
+    	String suffix = ww.getTrainingVersion();
+    	if (suffix == null) {
+    		boolean exist = true;
+    		suffix = "Unknown";
+    		int c = 0;
+    		while (exist) {
+    			if (!weightsDic.keySet().contains(name + suffix + c)) {
+    				suffix = suffix + c;
+    				exist = false;
+    			}
+    			c ++;
+    		}
+    	}
+		return name + suffix;
+	}
+
+	/**
      * Return the corresponding weight format
      * @return the corresponding weight format.
      * @throws Exception if the set of wanted weights is not present
      */
     public WeightFormatInterface getWeights(String weightsFormat) throws IOException
     {
-    	WeightFormatInterface ww = null;
-    	if (weightsFormat.contentEquals(kerasIdentifier)) {
-    		ww = kerasWeights;
-    	} else if (weightsFormat.contentEquals(onnxIdentifier)) {
-    		ww = onnxWeights;
-    	} else if (weightsFormat.contentEquals(torchIdentifier)) {
-    		ww = ptWeights;
-    	} else if (weightsFormat.contentEquals(tfIdentifier)) {
-    		ww = tfWeights;
-    	} else if (weightsFormat.contentEquals(tfJsIdentifier)) {
-    		ww = tfJsWeights;
-    	} else if (weightsFormat.contentEquals(torchscriptIdentifier)) {
-    		ww = torchscriptWeights;
-    	}
+    	WeightFormatInterface ww = weightsDic.get(weightsFormat);
+    	
     	if (ww == null) {
     		throw new IOException("The selected model does not contain "
     				+ "a set of " + weightsFormat + " weights.");
@@ -103,7 +235,8 @@ public class ModelWeight
      * @return list of supported Deep Learning frameworks
      */
     public List<String> getEnginesList(){
-    	return this.enginesList;
+    	String[] arr = new String[this.weightsDic.keySet().size()];
+    	return Arrays.asList(this.weightsDic.keySet().toArray(arr));
     }
 
 	/**
@@ -115,7 +248,6 @@ public class ModelWeight
 	 * @return the selected weights engine
 	 */
 	public String getSelectedWeightsFormat() {
-		selectedWeights = "pytorch_script";
 		return selectedWeights;
 	}
 	

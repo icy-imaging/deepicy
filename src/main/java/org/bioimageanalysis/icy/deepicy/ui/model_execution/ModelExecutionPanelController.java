@@ -38,7 +38,7 @@ import plugins.adufour.blocks.lang.WorkFlow;
 import plugins.adufour.blocks.util.BlocksML;
 
 /**
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
 public class ModelExecutionPanelController
 {
