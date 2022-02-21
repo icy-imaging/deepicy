@@ -21,6 +21,8 @@ import org.bioimageanalysis.icy.deepicy.ui.model_results.ModelResultsPanelContro
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
 
+import icy.gui.dialog.MessageDialog;
+
 /**
  * Controller associated to {@link DeepIcyPanel}s.
  * It controls the steps involved on the deep icy workflow (Select model, select parameters, execute and results).
@@ -118,6 +120,13 @@ public class DeepIcyPanelController
         Entry<Path, ModelDescriptor> selectedModel = modelSelectionPanelController.getSelectedModel();
         modelBasePath = selectedModel.getKey();
         modelDescriptor = selectedModel.getValue();
+        String selectedWeights = modelSelectionPanelController.getSelectedEngine();
+        if (selectedWeights == null) {
+        	String errMsg = "Please select a valid Deep Learning framework (engine).";
+        	MessageDialog.showDialog("Select a valid engine", errMsg, MessageDialog.ERROR_MESSAGE);
+        	return;
+        }
+        modelDescriptor.getWeights().setSelectedWeightsFormat(selectedWeights);
 
         modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
         setModelParameterSelectionPanel();

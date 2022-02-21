@@ -105,6 +105,10 @@ public class ModelSelectionPanelController
      * Description that appears by default when the Bioimage.io button is selected, but no model is selected
      */
     private String defaultBioimageioModelDescription = "";
+    /**
+     * Default message used to ask the user to select a Deep Learning framework
+     */
+    private String selectEngineDefault = "Please select a Deep Learning framework";
 
     /**
      * Used by the builder.
@@ -155,7 +159,7 @@ public class ModelSelectionPanelController
         panel.setAvailableModels(modelNames);
         panel.setSelectedModel(modelNames.get(0));
         // Set the available engines empty
-        panel.setAvailableEngines(new ArrayList<String>());
+        panel.setAvailableEngines(getEmptyEnginesArray());
         panel.setModelDescription(defaultLocalModelDescription);
         // Activate the import button once the models are loaded
         panel.setImportButtonEnabled(true);
@@ -233,6 +237,14 @@ public class ModelSelectionPanelController
     		return availableLocalModels.get(panel.getSelectedModelIndex() - 1);
     }
     
+    public String getSelectedEngine() {
+    	String selection = panel.getSelectedEngineName();
+    	if (selection.equals(selectEngineDefault)) {
+    		return  null;
+    	}
+    	return selection;
+    }
+    
     /**
      * 
      * @param localOrBioimageio
@@ -260,6 +272,7 @@ public class ModelSelectionPanelController
     		modelNames.add(0, pleaseSelectLocalModel);
             panel.setAvailableModels(modelNames);
             panel.setSelectedModel(modelNames.get(0));
+            panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultLocalModelDescription);
     	} else if (btn.getText().contentEquals(panel.getDownloadButtonLabel())) {
     		List<String> modelNames = getBioimageioModelsList();
@@ -268,7 +281,7 @@ public class ModelSelectionPanelController
     		modelNames.add(0, pleaseSelectBioimageioModel);
             panel.setAvailableModels(modelNames);
             panel.setSelectedModel(modelNames.get(0));
-        	panel.setAvailableEngines(new ArrayList<String>());
+            panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultBioimageioModelDescription);
     	}
     }
@@ -292,13 +305,17 @@ public class ModelSelectionPanelController
             if (selectedIndex != 0 && panel.isImportButtonSelected()) 
             {
                 Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
-                panel.setAvailableEngines(selectedModel.getValue().getWeights().getEnginesList());
+                List<String> engines = selectedModel.getValue().getWeights().getEnginesList();
+                engines.add(0, selectEngineDefault);
+                panel.setAvailableEngines(engines);
                 panel.setModelDescription(selectedModel.getValue().buildInfo());
             }
             else if (selectedIndex != 0 && panel.isDownloadButtonSelected()) 
             {
                 Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
-                panel.setAvailableEngines(selectedModel.getValue().getWeights().getEnginesList());
+                List<String> engines = selectedModel.getValue().getWeights().getEnginesList();
+                engines.add(0, selectEngineDefault);
+                panel.setAvailableEngines(engines);
                 panel.setModelDescription(selectedModel.getValue().buildInfo());
             }
             else if (selectedString.contentEquals(selectLocalModel))
@@ -316,6 +333,16 @@ public class ModelSelectionPanelController
         {
             panel.setModelDescription("KKK");
         }
+    }
+    
+    /**
+     * Array that only displays the default empty engines string
+     * @return an array with only information asking to select an engine
+     */
+    private ArrayList<String> getEmptyEnginesArray() {
+        ArrayList<String> emptyEngines = new ArrayList<String>();
+        emptyEngines.add(selectEngineDefault);
+        return emptyEngines;
     }
     
     /**

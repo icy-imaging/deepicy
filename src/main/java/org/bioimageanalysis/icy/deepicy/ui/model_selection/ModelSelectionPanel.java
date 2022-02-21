@@ -107,7 +107,7 @@ public class ModelSelectionPanel extends JPanel
         gbc_comboModel.insets = new Insets(0, 0, 5, 0);
         gbc_comboModel.fill = GridBagConstraints.BOTH;
         gbc_comboModel.gridx = 0;
-        gbc_comboModel.gridy = 1;
+        gbc_comboModel.gridy = 2;
         comboModel.setTitle("Model");
         add(comboModel, gbc_comboModel);
     }
@@ -139,7 +139,7 @@ public class ModelSelectionPanel extends JPanel
         gbc_panelModelButtons.insets = new Insets(0, 0, 5, 0);
         gbc_panelModelButtons.fill = GridBagConstraints.BOTH;
         gbc_panelModelButtons.gridx = 0;
-        gbc_panelModelButtons.gridy = 2;
+        gbc_panelModelButtons.gridy = 1;
         add(panelModelButtons, gbc_panelModelButtons);
 
         GridBagLayout gbl_panelModelButtons = new GridBagLayout();

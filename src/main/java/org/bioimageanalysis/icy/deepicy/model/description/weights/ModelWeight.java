@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.description.weights;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -14,7 +15,14 @@ import java.util.Set;
  */
 public class ModelWeight
 {
+	/**
+	 * String representing the selected weight by the user in the DeepIcy GUI
+	 */
     private String selectedWeights;
+	/**
+	 * String representing the selected weight version by the user in the DeepIcy GUI
+	 */
+    private String selectedVersion;
 	/**
 	 * Map with all the engines defined in the rdf.yaml
 	 */
@@ -86,7 +94,7 @@ public class ModelWeight
      */
     public List<String> getEnginesList(){
     	String[] arr = new String[this.weightsDic.keySet().size()];
-    	return Arrays.asList(this.weightsDic.keySet().toArray(arr));
+    	return new ArrayList(Arrays.asList(this.weightsDic.keySet().toArray(arr)));
     }
 
 	/**
@@ -119,7 +127,33 @@ public class ModelWeight
 	 * @param selectedWeights the format (framework) of the weights 
 	 */
 	public void setSelectedWeightsFormat(String selectedWeights) {
-		this.selectedWeights = selectedWeights;
+		if (selectedWeights.startsWith(kerasIdentifier)) {
+			this.selectedWeights = kerasIdentifier;
+		} else if (selectedWeights.startsWith(onnxIdentifier)) {
+			this.selectedWeights = onnxIdentifier;
+		} else if (selectedWeights.startsWith(torchIdentifier)) {
+			this.selectedWeights = torchIdentifier;
+		} else if (selectedWeights.startsWith(tfIdentifier)) {
+			this.selectedWeights = tfIdentifier;
+		} else if (selectedWeights.startsWith(tfJsIdentifier)) {
+			this.selectedWeights = tfJsIdentifier;
+		} else if (selectedWeights.startsWith(torchscriptIdentifier)) {
+			this.selectedWeights = torchscriptIdentifier;
+		} else {
+			throw new IllegalArgumentException("Unsupported Deep Learning framework.");
+		}
+		setSelectedVersion(selectedWeights);
+	}
+	
+	/**
+	 * Sets the Deep Learning engine version selected by the user
+	 * @param selectedWeights
+	 * 	the selected weights format and version by the user in the GUI
+	 */
+	private void setSelectedVersion(String selectedWeights) {
+		String preffix = this.selectedWeights + "_v";
+		this.selectedVersion = selectedWeights.substring(preffix.length());
+		
 	}
 
     /**
