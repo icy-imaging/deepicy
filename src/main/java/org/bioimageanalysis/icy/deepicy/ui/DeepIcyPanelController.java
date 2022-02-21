@@ -2,6 +2,7 @@ package org.bioimageanalysis.icy.deepicy.ui;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -126,7 +127,13 @@ public class DeepIcyPanelController
         	MessageDialog.showDialog("Select a valid engine", errMsg, MessageDialog.ERROR_MESSAGE);
         	return;
         }
-        modelDescriptor.getWeights().setSelectedWeightsFormat(selectedWeights);
+        try {
+			modelDescriptor.getWeights().setSelectedWeightsFormat(selectedWeights);
+		} catch (IOException e) {
+			String errMsg = "The selected Deep Learning framework is not supported by DeepIcy.";
+        	MessageDialog.showDialog("Select a valid engine", errMsg, MessageDialog.ERROR_MESSAGE);
+        	return;
+		}
 
         modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
         setModelParameterSelectionPanel();

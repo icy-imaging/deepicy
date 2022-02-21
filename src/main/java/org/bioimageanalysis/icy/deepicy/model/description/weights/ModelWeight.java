@@ -18,11 +18,15 @@ public class ModelWeight
 	/**
 	 * String representing the selected weight by the user in the DeepIcy GUI
 	 */
-    private String selectedWeights;
+    private String selectedEngine;
 	/**
 	 * String representing the selected weight version by the user in the DeepIcy GUI
 	 */
     private String selectedVersion;
+	/**
+	 * Object containing the information about the weights selected
+	 */
+    private WeightFormatInterface selectedWeights;
 	/**
 	 * Map with all the engines defined in the rdf.yaml
 	 */
@@ -106,7 +110,7 @@ public class ModelWeight
 	 * @return the selected weights engine
 	 */
 	public String getSelectedWeightsFormat() {
-		return selectedWeights;
+		return selectedEngine;
 	}
 	
 	/**
@@ -115,7 +119,15 @@ public class ModelWeight
 	 * @throws IOException if the weights do not exist
 	 */
 	public String getSelectedVersion() throws IOException {
-		return getWeights(getSelectedWeightsFormat()).getTrainingVersion();
+		return selectedVersion;
+	}
+	
+	/**
+	 * Return the object containing the information about the selected weights
+	 * @return the yaml information about the selected weights
+	 */
+	public WeightFormatInterface getSelectedWeights() {
+		return this.selectedWeights;
 	}
 
 	/**
@@ -125,24 +137,26 @@ public class ModelWeight
 	 * from different frameworks in the
 	 * 
 	 * @param selectedWeights the format (framework) of the weights 
+	 * @throws IOException if the weights are not found in the avaiable ones
 	 */
-	public void setSelectedWeightsFormat(String selectedWeights) {
+	public void setSelectedWeightsFormat(String selectedWeights) throws IOException {
 		if (selectedWeights.startsWith(kerasIdentifier)) {
-			this.selectedWeights = kerasIdentifier;
+			this.selectedEngine = kerasIdentifier;
 		} else if (selectedWeights.startsWith(onnxIdentifier)) {
-			this.selectedWeights = onnxIdentifier;
+			this.selectedEngine = onnxIdentifier;
 		} else if (selectedWeights.startsWith(torchIdentifier)) {
-			this.selectedWeights = torchIdentifier;
+			this.selectedEngine = torchIdentifier;
 		} else if (selectedWeights.startsWith(tfIdentifier)) {
-			this.selectedWeights = tfIdentifier;
+			this.selectedEngine = tfIdentifier;
 		} else if (selectedWeights.startsWith(tfJsIdentifier)) {
-			this.selectedWeights = tfJsIdentifier;
+			this.selectedEngine = tfJsIdentifier;
 		} else if (selectedWeights.startsWith(torchscriptIdentifier)) {
-			this.selectedWeights = torchscriptIdentifier;
+			this.selectedEngine = torchscriptIdentifier;
 		} else {
 			throw new IllegalArgumentException("Unsupported Deep Learning framework.");
 		}
 		setSelectedVersion(selectedWeights);
+		setSelectedWeights(selectedWeights);
 	}
 	
 	/**
@@ -151,9 +165,20 @@ public class ModelWeight
 	 * 	the selected weights format and version by the user in the GUI
 	 */
 	private void setSelectedVersion(String selectedWeights) {
-		String preffix = this.selectedWeights + "_v";
+		String preffix = this.selectedEngine + "_v";
 		this.selectedVersion = selectedWeights.substring(preffix.length());
 		
+	}
+	
+	/**
+	 * Set the pair of weights selected by the user by saving the object that contains the info
+	 * about them
+	 * @param selectedWeights
+	 * 	the string selected by the user as weights
+	 * @throws IOException if the weights are not found in the avaiable ones
+	 */
+	private void setSelectedWeights(String selectedWeights) throws IOException {
+		this.selectedWeights = getWeights(selectedWeights);
 	}
 
     /**
