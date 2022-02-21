@@ -22,7 +22,7 @@ public class ModelWeight
     private static String kerasIdentifier = "keras_hdf5";
     private static String onnxIdentifier = "onnx";
     private static String torchIdentifier = "pytorch_state_dict";
-    private static String tfIdentifier = "tensorflow_saved_model_bundle_vUnknown0";
+    private static String tfIdentifier = "tensorflow_saved_model_bundle";
     private static String tfJsIdentifier = "tensorflow_js";
     private static String torchscriptIdentifier = "pytorch_script";
 
@@ -63,6 +63,64 @@ public class ModelWeight
         }
         return model;
     }
+
+	/**
+     * Return the corresponding weight format
+     * @return the corresponding weight format.
+     * @throws Exception if the set of wanted weights is not present
+     */
+    public WeightFormatInterface getWeights(String weightsFormat) throws IOException
+    {
+    	WeightFormatInterface ww = weightsDic.get(weightsFormat);
+    	
+    	if (ww == null) {
+    		throw new IOException("The selected model does not contain "
+    				+ "a set of " + weightsFormat + " weights.");
+    	}
+    	return ww;
+    }
+    
+    /**
+     * Return a list containing all the frameworks (engines) where the model has weights
+     * @return list of supported Deep Learning frameworks
+     */
+    public List<String> getEnginesList(){
+    	String[] arr = new String[this.weightsDic.keySet().size()];
+    	return Arrays.asList(this.weightsDic.keySet().toArray(arr));
+    }
+
+	/**
+	 * Get the weights format selected to make inference.
+	 * For models that contain several sets of weights
+	 * from different frameworks in the
+	 * same model folder
+	 * 
+	 * @return the selected weights engine
+	 */
+	public String getSelectedWeightsFormat() {
+		return selectedWeights;
+	}
+	
+	/**
+	 * GEt the training version of the selected weights
+	 * @return the training version of the selected weights
+	 * @throws IOException if the weights do not exist
+	 */
+	public String getSelectedVersion() throws IOException {
+		return getWeights(getSelectedWeightsFormat()).getTrainingVersion();
+	}
+
+	/**
+	 * Sets the Deep Learning framework of the weights of the
+	 * model selected. 
+	 * For models that contain several sets of weights
+	 * from different frameworks in the
+	 * 
+	 * @param selectedWeights the format (framework) of the weights 
+	 */
+	public void setSelectedWeightsFormat(String selectedWeights) {
+		this.selectedWeights = selectedWeights;
+	}
 
     /**
      * Create the name of a pair of torchscript names. The name contains the name of the weights and
@@ -212,64 +270,5 @@ public class ModelWeight
     		}
     	}
 		return name + suffix;
-	}
-
-	/**
-     * Return the corresponding weight format
-     * @return the corresponding weight format.
-     * @throws Exception if the set of wanted weights is not present
-     */
-    public WeightFormatInterface getWeights(String weightsFormat) throws IOException
-    {
-    	WeightFormatInterface ww = weightsDic.get(weightsFormat);
-    	
-    	if (ww == null) {
-    		throw new IOException("The selected model does not contain "
-    				+ "a set of " + weightsFormat + " weights.");
-    	}
-    	return ww;
-    }
-    
-    /**
-     * Return a list containing all the frameworks (engines) where the model has weights
-     * @return list of supported Deep Learning frameworks
-     */
-    public List<String> getEnginesList(){
-    	String[] arr = new String[this.weightsDic.keySet().size()];
-    	return Arrays.asList(this.weightsDic.keySet().toArray(arr));
-    }
-
-	/**
-	 * Get the weights format selected to make inference.
-	 * For models that contain several sets of weights
-	 * from different frameworks in the
-	 * same model folder
-	 * 
-	 * @return the selected weights engine
-	 */
-	public String getSelectedWeightsFormat() {
-		return selectedWeights;
-	}
-	
-	/**
-	 * GEt the training version of the selected weights
-	 * @return the training version of the selected weights
-	 * @throws IOException if the weights do not exist
-	 */
-	public String getSelectedVersion() throws IOException {
-		//return getWeights(getSelectedWeightsFormat()).getTrainingVersion();
-		return "1.7.1";
-	}
-
-	/**
-	 * Sets the Deep Learning framework of the weights of the
-	 * model selected. 
-	 * For models that contain several sets of weights
-	 * from different frameworks in the
-	 * 
-	 * @param selectedWeights the format (framework) of the weights 
-	 */
-	public void setSelectedWeightsFormat(String selectedWeights) {
-		this.selectedWeights = selectedWeights;
 	}
 }

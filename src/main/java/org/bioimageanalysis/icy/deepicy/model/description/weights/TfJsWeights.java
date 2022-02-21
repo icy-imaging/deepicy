@@ -80,6 +80,14 @@ public class TfJsWeights implements WeightFormatInterface{
 	public void setTrainingVersion(Object v) {
 		if (v instanceof String)
 			this.trainingVersion = (String) v;
+		else if (v instanceof Double)
+			this.trainingVersion = "" + v;
+		else if (v instanceof Float)
+			this.trainingVersion = "" + v;
+		else if (v instanceof Long)
+			this.trainingVersion = "" + v;
+		else if (v instanceof Integer)
+			this.trainingVersion = "" + v;
 	}
 
 	private String sha256;
