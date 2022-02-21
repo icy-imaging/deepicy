@@ -45,7 +45,7 @@ public class TensorSpec
         List<?> haloList = (List<?>) tensorSpecMap.get("halo");
         tensor.halo = (input
             ? null
-            : (haloList == null ? new int[tensor.axes.length()] : YAMLUtils.castListToIntArray(haloList)));
+            : (haloList == null ? new float[tensor.axes.length()] : YAMLUtils.castListToFloatArray(haloList)));
         tensor.shape = ShapeSpec.build(tensorSpecMap.get("shape"), input);
         tensor.type = "image";
         if ((tensor.axes == null) ||
@@ -91,7 +91,7 @@ public class TensorSpec
     private String axes;
     private String dataType;
     private String description;
-    private int[] halo;
+    private float[] halo;
     private ShapeSpec shape;
     private String type;
     private List<TransformSpec> preprocessing;
@@ -196,7 +196,7 @@ public class TensorSpec
      * @return The halo size on each axis used to crop the output tile.
      *         It is the padding used on each axis at both begin and end on each axis of the image.
      */
-    public int[] getHalo()
+    public float[] getHalo()
     {
         return halo;
     }
@@ -411,7 +411,7 @@ public class TensorSpec
      * @param halo
      * 	total halo
      */
-    public void setTotalHalo(int[] halo){
+    public void setTotalHalo(float[] halo){
     	this.halo = halo;
     }
     

@@ -233,7 +233,7 @@ public class ModelDescriptor
                     	modelDescription.setInputTensors(buildInputTensors((List<?>) yamlElements.get(field)));
                         break;
                     case "outputs":
-                        modelDescription.output_tensors = modelDescription.buildOutputTensors((List<?>) yamlElements.get(field));
+                        modelDescription.setOutputTensors(buildOutputTensors((List<?>) yamlElements.get(field)));
                         break;
                     case "config":
                         modelDescription.config = buildConfig((Map<String, Object>) yamlElements.get(field));
@@ -357,14 +357,15 @@ public class ModelDescriptor
      * 	the input tensors
      */
     public void setInputTensors(List<TensorSpec> inputTensors) {
-    	boolean tiling = getConfig().getDeepImageJ().isAllowTiling();
+    	boolean tiling = getConfig() == null ? false : 
+    				(getConfig().getDeepImageJ() == null ? false : getConfig().getDeepImageJ().isAllowTiling());
     	for (TensorSpec tt : inputTensors)
     		tt.setTiling(tiling);
     	this.input_tensors = inputTensors;
     }
 
     @SuppressWarnings("unchecked")
-    private List<TensorSpec> buildOutputTensors(List<?> list) throws Exception
+    private static List<TensorSpec> buildOutputTensors(List<?> list) throws Exception
     {
     	if (!(list instanceof List<?>))
     		return null;
@@ -374,6 +375,31 @@ public class ModelDescriptor
             tensors.add(TensorSpec.build((Map<String, Object>) elem, false));
         }
         return tensors;
+    }
+    
+    /**
+     * This method sets the output tensors and creates a total halo that is used
+     * by the inputs
+     * @param outputTensors
+     */
+    private void setOutputTensors(List<TensorSpec> outputTensors) {
+    	String[] targetForm = "XYCZB".split("");
+		float[] halo = new float[targetForm.length];
+		for (TensorSpec out: outputTensors) {
+			for (int i = 0; i < targetForm.length; i ++) {
+				int ind = out.getAxesOrder().indexOf(targetForm[i]);
+				if (ind == -1)
+					continue;
+				float inputHalo = (float) ((1.0) * out.getHalo()[ind]);
+				float inputOffset = -1 * out.getShape().getOffset()[ind];
+				float possibleHalo = (inputHalo + inputOffset) / out.getShape().getScale()[ind];
+				if (possibleHalo > halo[i])
+					halo[i] = possibleHalo;
+			}
+		}
+		for (TensorSpec inp : this.input_tensors)
+			inp.setTotalHalo(halo);
+		this.output_tensors = outputTensors;
     }
 
     private static ExecutionConfig buildConfig(Map<String, Object> yamlFieldElements)
