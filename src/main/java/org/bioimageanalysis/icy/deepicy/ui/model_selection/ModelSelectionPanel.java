@@ -1,6 +1,5 @@
 package org.bioimageanalysis.icy.deepicy.ui.model_selection;
 
-import java.awt.Component;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -40,9 +39,6 @@ public class ModelSelectionPanel extends JPanel
     private JPanel panelModelButtons;
     private JButton btnImport;
     private JButton btnDownload;
-
-    private JPanel panelLocation;
-    private JLabel lblLocation;
 
     private DescriptionTextArea descriptionTextArea;
 

@@ -4,6 +4,7 @@
 package org.bioimageanalysis.icy.deepicy.ui.model_parameters;
 
 import java.awt.event.ActionListener;
+import java.awt.event.ItemEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -11,8 +12,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Map.Entry;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import javax.swing.JComboBox;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -20,6 +24,7 @@ import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
 
+import icy.gui.component.sequence.SequenceChooser;
 import icy.gui.dialog.MessageDialog;
 import icy.sequence.Sequence;
 
@@ -119,13 +124,28 @@ public class ModelParameterSelectionPanelController
     private void setInputs()
     {
         modelDescriptor.getInputTensors().forEach(tensor -> {
-            addInput(tensor);
+            try {
+				addInput(tensor);
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
         });
     }
 
-    private void addInput(TensorSpec tensor)
+    /**
+     * Create a selector for each of the input tensors
+     * @param tensor
+     * 	the input tensor
+     * @throws Exception if the input tensor name is not found or it is doubled
+     */
+    private void addInput(TensorSpec tensor) throws Exception
     {
         panel.addInputSequenceSelector(tensor);
+        // If the active sequence is selected, fill automatically the optimal patch of the last 
+        // selector (the selector we just added will be the last in the list)
+        SequenceSelector selector = (SequenceSelector) panel.getInputParameterSelectors().get(panel.getInputParameterSelectors().size() - 1);
+        setOptimalPatch(selector.getSequenceChooser().getSelectedSequence(), tensor.getName());
+        panel.addSequenceChangeListener(this::onSequenceChange, tensor.getName());
     }
 
     private void setPreProcessingProtocol()
@@ -266,5 +286,47 @@ public class ModelParameterSelectionPanelController
     public Path getPostProcessingProtocolPath()
     {
         return panel.getPostprocessingProtocolPath();
+    }
+    
+    /**
+     * Sets the optimal patch in the corresponding SequenceSelector axes size
+     * @param seq
+     * 	the image for which the optimal patch is calculated
+     * @param tensorName
+     * 	the name of the tensor that the sequence represents
+     */
+    private void setOptimalPatch(Sequence seq, String tensorName) {
+        if (seq == null)
+        	return;
+        TensorSpec tensorSpecs = modelDescriptor.findInputTensor(tensorName);
+        try {
+        	// Set the SequenceSelector axes size to the optimal patch size
+			((SequenceSelector) panel.getSelectorList().getSelectorByName(tensorName))
+														.getAxesSizeTextBox()
+														.setText(tensorSpecs.getDisplayableOptimalPatch(seq));
+		} catch (Exception e1) {
+			// If the tensor selected by name is not present do not update anything
+		}
+    }
+
+    /**
+     * Listener method called when a sequence is chosen in the sequence selector
+     * 
+     * @param e
+     *        The item event.
+     */
+    private void onSequenceChange(ItemEvent e)
+    {
+    	if (e.getStateChange() == ItemEvent.SELECTED)
+        {
+            @SuppressWarnings("rawtypes")
+            SequenceChooser seqChooser = (SequenceChooser) e.getSource();
+            Sequence seq = seqChooser.getSelectedSequence();
+        	String tensorName = seqChooser.getName();
+            setOptimalPatch(seq, tensorName);
+        }
+        else if (e.getStateChange() == ItemEvent.DESELECTED)
+        {
+        }
     }
 }

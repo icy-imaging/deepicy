@@ -5,6 +5,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.ActionListener;
+import java.awt.event.ItemListener;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
@@ -413,6 +414,21 @@ public class ModelParameterSelectionPanel extends JPanel
      */
     public SelectorList getSelectorList() {
     	return selectorList;
+    }
+
+    /**
+     * Adds a listener called when a sequence is selected.
+     * 
+     * @param listener
+     *        The listener.
+     * @throws Exception if the name chosen is repeated or missing
+     */
+    public void addSequenceChangeListener(ItemListener listener, String tensorName) throws Exception
+    {
+    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	// Set the tensor name to the chooser so it can be identified later
+    	seqSelector.getSequenceChooser().setName(tensorName);
+    	seqSelector.getSequenceChooser().addItemListener(listener);
     }
 
     /**
