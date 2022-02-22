@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
@@ -225,55 +224,52 @@ public class TensorSpec
      * @return the String containing a patch in the format 256,256,3
      */
     public String getDisplayableOptimalPatch(Sequence seq) {
-    	return null;
+    	int[] seqSize= new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
+    								seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
+    	int[] patch = getOptimalPatch(seqSize);
+    	// In case -1 is shown, display auto to be more human uunderstandable
+    	String patchStr = Arrays.toString(patch).replace("-1", "auto");
+    	// Remove the begining and end "[" "]"
+    	patchStr = patchStr.substring(1,  patchStr.length() - 1);
+    	return patchStr;
     }
     
     /**
-     * TODO
      * REturn an array containing the optimal patch for the given sequence.
      * An optimal patch has the arbitrary requirement of not being bigger than
      * 10^6 pixels
      * @param seqSize
-     * 	array containing the size of the sequence
+     * 	array containing the size of the sequence with the axes order "xyczb"
      * @return the array with the pathc of interest
      */
-    public int[] getOptimalPatch(int[] seqSize)
-    {
-        int[] size = IntStream.range(0, 6).map(i -> -1).toArray();
-        int[] recommendedSize = shape.getPatchRecomendedSize();
-        for (int i = 0; i < axes.length(); i++)
-        {
-            switch (axes.charAt(i))
-            {
-                case 'b':
-                    size[0] = recommendedSize[i];
-                    break;
-
-                case 't':
-                    size[1] = recommendedSize[i];
-                    break;
-
-                case 'c':
-                    size[2] = recommendedSize[i];
-                    break;
-
-                case 'z':
-                    size[3] = recommendedSize[i];
-                    break;
-
-                case 'y':
-                    size[4] = recommendedSize[i];
-                    break;
-
-                case 'x':
-                    size[5] = recommendedSize[i];
-                    break;
-                default:
-                    System.err.println("Unknown axis " + axes.charAt(i));
-                    break;
-            }
-        }
-        return seqSize;
+    public int[] getOptimalPatch(int[] seqSize) {
+    	int[] patch = new int[axes.length()];
+    	String seqSizeAxes = "XYCZB";
+    	String[] axesArr = axes.toUpperCase().split("");
+		for (int ii = 0; ii < axesArr.length; ii ++) {
+			float haloVal = halo[ii];
+			int min = shape.getPatchMinimumSize()[ii];
+			int step = shape.getPatchPositionStep()[ii];
+			int ind = seqSizeAxes.indexOf(axesArr[ii]);
+			int size = seqSize[ind];
+			if (step != 0 && this.tiling) {
+				patch[ii] = (int)Math.ceil((size + 2 * haloVal) / step) * step;
+				// The patch cannot be 3 times bigger than the size of the image, because then
+				// mirroring would stop working
+				if (patch[ii] > 3 * size) 
+					patch[ii] = patch[ii] - step;
+				if (patch[ii] > 3 * size) 
+					patch[ii] = (int)Math.ceil((double)size / (double)step) * step;
+			} else if (step != 0 && !this.tiling){
+				// If tiling is not allowed and the step can vary, the patch size for that
+				// dimension is left to -1 and then calculated automatically after pre-processing
+				// just in case pre-processing changes the image size
+				patch[ii] = -1;
+			} else if (step == 0){
+				patch[ii] = min;
+			}
+		}
+		return patch;
     }
     
     /**
@@ -411,8 +407,15 @@ public class TensorSpec
      * @param halo
      * 	total halo
      */
-    public void setTotalHalo(float[] halo){
-    	this.halo = halo;
+    public void setTotalHalo(float[] totalHalo){
+    	this.halo = new float[axes.length()];
+    	// The total halo is expressed with dimensions "xyczb"
+    	String totalHaloAxesOrder = "XYCZB".toLowerCase();
+    	String[] axesArr = axes.toLowerCase().split("");
+    	for (int i = 0; i < axesArr.length; i ++) {
+    		int ind = totalHaloAxesOrder.indexOf(axesArr[i]);
+    		this.halo[i] = totalHalo[ind];
+    	}
     }
     
     /**

@@ -217,23 +217,6 @@ public class ModelParameterSelectionPanelController
         return valid;
     }
 
-    // private boolean validateInputSequence(TensorSpec tensor, Sequence sequence)
-    // {
-    //
-    // int size[] = tensor.getSize();
-    // if (size[5] != -1 && sequence.getSizeX() != size[5])
-    // return false;
-    // if (size[4] != -1 && sequence.getSizeY() != size[4])
-    // return false;
-    // if (size[3] != -1 && sequence.getSizeZ() != size[3])
-    // return false;
-    // if (size[2] != -1 && sequence.getSizeC() != size[2])
-    // return false;
-    // if (size[1] != -1 && sequence.getSizeT() != size[1])
-    // return false;
-    // return true;
-    // }
-
     private void notifyInvalidParameter(String message)
     {
         MessageDialog.showDialog("Invalid Parameter", message, MessageDialog.ERROR_MESSAGE);

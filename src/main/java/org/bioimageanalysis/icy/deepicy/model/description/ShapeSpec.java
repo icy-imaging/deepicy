@@ -9,7 +9,7 @@ import org.bioimageanalysis.icy.deepicy.tools.YAMLUtils;
 /**
  * Holds the information of the shape of a tensor. i.e. The size of a patch when processing an image.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
 public class ShapeSpec
 {
@@ -52,13 +52,9 @@ public class ShapeSpec
             }
             else
             {
+            	// If scale and offset are not defined in the yaml, create the default (non-affecting) ones
                 shape.scale = new float[shape.patchRecomendedSize.length];
-                /* TODO
-                for (int i = 0; i < shape.scale.length; i++)
-                {
-                    shape.scale[i] = 1f;
-                }
-                */
+                for (int i = 0; i < shape.scale.length; i ++) {shape.scale[i] = 1;}
                 shape.offset = new float[shape.patchRecomendedSize.length];
             }
             shape.fixedSize = true;

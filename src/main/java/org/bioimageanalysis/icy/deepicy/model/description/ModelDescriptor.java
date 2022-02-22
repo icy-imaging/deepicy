@@ -390,7 +390,7 @@ public class ModelDescriptor
 				int ind = out.getAxesOrder().indexOf(targetForm[i]);
 				if (ind == -1)
 					continue;
-				float inputHalo = (float) ((1.0) * out.getHalo()[ind]);
+				float inputHalo = out.getHalo()[ind];
 				float inputOffset = -1 * out.getShape().getOffset()[ind];
 				float possibleHalo = (inputHalo + inputOffset) / out.getShape().getScale()[ind];
 				if (possibleHalo > halo[i])
