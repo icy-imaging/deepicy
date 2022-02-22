@@ -12,11 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Map.Entry;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
-import javax.swing.JComboBox;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -205,25 +202,28 @@ public class ModelParameterSelectionPanelController
         return true;
     }
     
+    /**
+     * Check that the parameters introduced for the given tensor are valid
+     * @param tensor
+     * 	the tensor of interest
+     * @return true if the parameters are valid or false otherwise
+     */
     private boolean validateInput(TensorSpec tensor)
     {
-        Selector selector;
         boolean valid = true;
         String errMsg = "";
 		try {
-			selector = panel.getSelectorList().getSelectorByName(tensor.getName());
-	        Sequence sequence = ((SequenceSelector) selector).getSequenceChooser().getSelectedSequence();
+			SequenceSelector selector = (SequenceSelector) panel.getSelectorList().getSelectorByName(tensor.getName());
+	        Sequence sequence = selector.getSequenceChooser().getSelectedSequence();
             if (sequence == null)
                 throw new Exception("Please select a valid image.");
             // Now check that the patch has been defined correctly
-            String patch = ((SequenceSelector) selector).getAxesSizeTextBox().getText();
+            String patch = selector.getAxesSizeTextBox().getText();
             if (patch == null || patch.trim().equals(""))
             	throw new Exception("Please introduce a valid numeric axes size.");
             int[] patchArr = tensor.getPatchArrFromStr(patch);
             // Check if the patch is fine, if it is the method sets it for the tensor
-            tensor.validate(patchArr, new int[]{sequence.getWidth(), sequence.getHeight(),
-            							sequence.getSizeZ(), sequence.getSizeT(),
-            							sequence.getSizeC()});
+            tensor.validate(patchArr, sequence);
 		} catch (Exception e) {
 			valid = false;
 			errMsg += e.getMessage();

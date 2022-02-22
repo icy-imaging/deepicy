@@ -296,6 +296,22 @@ public class TensorSpec
      * If it is valid, it sets the value as the {@link #processingPatch}
      * @param patch
      * 	the patch array to validate
+     * @param seq
+     * 	the sequence of interest
+     * @throws Exception 
+     */
+    public void validate(int[] patch, Sequence sequence) throws Exception {
+    	int[] seqSize = new int[]{sequence.getWidth(), sequence.getHeight(),
+				sequence.getSizeZ(), sequence.getSizeT(),
+				sequence.getSizeC()};
+    	validate(patch, seqSize);
+    }
+    
+    /**
+     * Validates if a given patch array fulfills the conditions specified in the yaml file.
+     * If it is valid, it sets the value as the {@link #processingPatch}
+     * @param patch
+     * 	the patch array to validate
      * @param seqSize
      * 	array containing the dimensions of the sequence that is going to be processed
      * @throws Exception 
