@@ -48,7 +48,20 @@ public class DeepLearningModel implements AutoCloseable
      * NAme of the model as defined in the rdf.yaml
      */
     private String name;
-    
+    /**
+     * Deep Learning framework used for this model
+     */
+    private String engine;
+    /**
+     * VErsion of the framework used to train the model
+     */
+    private String trainingVersion;
+    /**
+     * VErsion of the framework that is going to be used to execute the model.
+     * It depends on which version was previously loaded in the same session, on the 
+     * available versions and on the training version
+     */
+    private String executionVersion;
     /**
      * Create Icy Deep Learning model
      * 
@@ -62,7 +75,7 @@ public class DeepLearningModel implements AutoCloseable
      * 	of the selected model is not among the supported ones
      */
     private DeepLearningModel(ModelDescriptor descriptor, String basePath) throws Exception {
-    	this.descriptor = descriptor;
+    	setModelDescriptor(descriptor);
 	    this.basePath = basePath;
 	    this.name = descriptor.getName();
 	    // Create a Deep Learning model and set it
@@ -73,6 +86,44 @@ public class DeepLearningModel implements AutoCloseable
     	EngineInfo engineInfo = EngineInfo.defineDLEngine(engine, version);
 	    this.model = Model.createDeepLearningModel(basePath, modelSource, engineInfo);
    
+    }
+    
+    /**
+     * 
+     * @param descriptor
+     */
+    private void setModelDescriptor(ModelDescriptor descriptor) {
+    	this.descriptor = descriptor;
+    }
+    
+    private void setModelBasePath(String basePath) {
+    	this.basePath = basePath;
+    }
+    
+    private void setModelName() {
+    	this.name = descriptor.getName();
+    }
+    
+    private void setDlEngine() {
+        ModelWeight weights = descriptor.getWeights();
+        this.engine = weights.getSelectedWeightsFormat();
+    }
+
+    
+    /**
+     * Sets the version of the Deep Learning engine used to train the model,
+     * which is specified in the rdf.yaml
+     * 
+     * @throws IOException if the engine of the model is not found among
+     *  the supported engines
+     */
+    private void setTrainingVersion() throws IOException {
+    	ModelWeight weights = descriptor.getWeights();
+    	this.trainingVersion = weights.getSelectedVersion();
+    }
+    
+    private void setExecutionVersion() {
+    	
     }
 
 	/**
@@ -109,9 +160,7 @@ public class DeepLearningModel implements AutoCloseable
      * @return the Deep Learning framework of the model
      */
     public String getModelEngine() {
-        ModelWeight weights = descriptor.getWeights();
-        String engine = weights.getSelectedWeightsFormat();
-    	return engine;
+        return this.engine;
     }
     
     /**
@@ -119,12 +168,9 @@ public class DeepLearningModel implements AutoCloseable
      * which is specified in the rdf.yaml
      * 
      * @return the training version of the model
-     * @throws IOException if the engine of the model is not found among
-     *  the supported engines
      */
-    public String getModelTrainingVersion() throws IOException {
-        ModelWeight weights = descriptor.getWeights();
-        return weights.getSelectedVersion();
+    public String getModelTrainingVersion() {
+        return this.trainingVersion;
     }
     
     /**
