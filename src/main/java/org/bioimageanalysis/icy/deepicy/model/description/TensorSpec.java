@@ -341,15 +341,15 @@ public class TensorSpec {
     private void validatePatchVsImageSize(int[] patch, int[] seqSize) throws Exception {
     	boolean tooBig = IntStream.range(0, patch.length).anyMatch(i -> patch[i] > seqSize[i] * 3);
     	if (tooBig) {
-    		int[] maxPatch = seqSize;
-    		Arrays.stream(maxPatch).forEach(i -> i = i * 3);
+    		int[] maxPatch = new int[seqSize.length];
+    		IntStream.range(0, patch.length).forEach(i -> maxPatch[i] = seqSize[i] * 3);
     		throw new Exception("Error in the axes size selected.\n"
     						+ "The axes size introduced in any of the dimensions cannot\n"
     						+ "be bigger than 3 times the Sequence size.\n"
     						+ "The Sequence selected for tensor '" + name + "' has\n"
 							+ "the following dimensions: " + getDisplayableSizesString(seqSize) + ".\n"
 							+ "With those dimensions the biggest axes size \n"
-							+ "of each dimension should be: " + getDisplayableSizesString(maxPatch) + ".\n"
+							+ "for each dimension should be: " + getDisplayableSizesString(maxPatch) + ".\n"
 							+ "However, the axes size introduced is: " + getDisplayableSizesString(patch) + ".");
     	}
     }
@@ -388,7 +388,7 @@ public class TensorSpec {
      * @throws Exception if any of the constraints is not fulfilled
      */
     private void validatePatchVsImageChannel(int[] patch, int[] seqSize) throws Exception {
-    	int channelInd = axes.toLowerCase().indexOf("b");
+    	int channelInd = axes.toLowerCase().indexOf("c");
     	if (channelInd != -1 && patch[channelInd] != seqSize[channelInd]) {
     		throw new Exception("Error in the axes size selected.\n"
 					+ "DeepIcy does not allow tiling along the channels dimension.\n"
