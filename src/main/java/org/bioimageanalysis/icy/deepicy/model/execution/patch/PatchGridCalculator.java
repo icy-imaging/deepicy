@@ -9,9 +9,9 @@ import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deepicy.model.load.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.tools.stream.StreamUtils;
 
 import icy.sequence.Sequence;

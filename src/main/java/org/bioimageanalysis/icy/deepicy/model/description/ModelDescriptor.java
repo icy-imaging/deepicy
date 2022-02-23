@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
-import org.bioimageanalysis.icy.deepicy.model.load.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.tools.YAMLUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 

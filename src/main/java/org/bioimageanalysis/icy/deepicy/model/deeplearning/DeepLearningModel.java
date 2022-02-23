@@ -1,7 +1,7 @@
 /**
  * 
  */
-package org.bioimageanalysis.icy.deepicy.model.load;
+package org.bioimageanalysis.icy.deepicy.model.deeplearning;
 
 import java.io.File;
 import java.io.IOException;
@@ -15,7 +15,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deeplearning.Model;
 import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
 import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
-import org.bioimageanalysis.icy.tensorflow.versionmanager.version.AvailableDeepLearningVersions;
+import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
 
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 
@@ -145,6 +145,62 @@ public class DeepLearningModel implements AutoCloseable
     	}
     	return downloadedVersions;
     }
+    
+	/**
+	 * Sets the Deep Learning engine selected to run the model. With
+	 * that information, it looks at the available versions of that
+	 * Deep Learning engine and selects the most convenient one,
+	 * in order of preference, from more preference to less preference:
+	 * the one that is already loaded if it another model of the same
+	 * engine has been loaded; the version that the rdf.yaml specifies for
+	 * the model; the immediately higher version downloaded to the specified
+	 * in the yaml or finally, if only one has been downloaded, that one.
+	 * After finding the Deep Learning engine version, the {@link #engineInfo} 
+	 * is created
+	 * @param deepLearningEngine
+	 * 	deep Learning engine selected
+	 * @throws IOException if no weights are found for the wanted model
+	 */
+	public void setDeepLearningEngine(String deepLearningEngine) throws IOException {
+		setDeepLearningEngineVersion();
+	}
+	/**
+	 * Sets the Deep Learning engine version knowing the Deep Learning
+	 * engine selected. Version selection is done automatically and it
+	 * depends on several criteria.
+	 * The order of preference for a criteria from more to less is:
+	 * the one that is already loaded if it another model of the same
+	 * engine has been loaded; the version that the rdf.yaml specifies for
+	 * the model; the immediately higher version downloaded to the specified
+	 * in the yaml or finally, if only one has been downloaded, that one.
+	 * @throws IOException if no weights are found for the wanted model
+	 * 
+	 */
+	private void setDeepLearningEngineVersion() throws IOException {
+		String trainingVersion = descriptor.getWeights().getSelectedVersion();
+		String deepLearningEngine = descriptor.getWeights().getSelectedWeightsFormat();
+		String preLoadedEngineVersion = EngineInfo.getLoadedVersions(deepLearningEngine, trainingVersion);
+		if (preLoadedEngineVersion != null) {
+			String deepLearningEngineVersion = preLoadedEngineVersion;
+			return;
+		}
+		// Get the available downloaded engine version that fits the best with the training one
+		String deepLearningEngineVersion = getMostConvenientEngineVersion(trainingVersion);
+	}
+	
+	/**
+	 * Return the most convenient engine version to load the model trained with
+	 * the version specified in the yaml file. The most convenient is either the 
+	 * actual training version, the closest higher version existing or in the case 
+	 * only one version is downloaded, the only one downloaded.
+	 * @param trainingVersion
+	 * 	the version used to train the model
+	 * @return the most convenient version
+	 */
+	private String getMostConvenientEngineVersion(String trainingVersion) {
+		AvailableDeepLearningVersions downloadedVersions = AvailableDeepLearningVersions.loadCompatibleEngineOnly("");
+		return trainingVersion;
+	}
 
     public String getModelSource() throws IOException
     {
