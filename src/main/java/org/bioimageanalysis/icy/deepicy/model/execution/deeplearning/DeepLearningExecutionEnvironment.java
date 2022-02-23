@@ -48,7 +48,7 @@ import plugins.adufour.vars.lang.Var;
 public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironment
 {
 
-    private Model targetModel;
+    private DeepLearningModel targetModel;
     private Map<String, Object> inputValuesMap;
     private WorkFlow preProcessingProtocol;
     private WorkFlow postProcessingProtocol;
@@ -65,7 +65,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      * @param postProcessingProtocol
      *        Non-standard post-processing protocol (can be null).
      */
-    public DeepLearningExecutionEnvironment(Model targetModel, WorkFlow preProcessingProtocol,
+    public DeepLearningExecutionEnvironment(DeepLearningModel targetModel, WorkFlow preProcessingProtocol,
             WorkFlow postProcessingProtocol, ModelDescriptor modelDescriptor)
     {
         this.targetModel = targetModel;

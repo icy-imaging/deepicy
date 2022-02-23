@@ -263,47 +263,43 @@ public class ModelParameterSelectionPanelController
     /**
      * Print an error message if any of the parameters introduced was wrong
      * @param message
-     * 	the message to be displayed to the user
+     * 	the 
      */
     private void notifyInvalidParameter(String message)
     {
         MessageDialog.showDialog("Invalid Parameter", message, MessageDialog.ERROR_MESSAGE);
     }
 
+    /**
+     * Create a map containing for each tensor name, the type of tensor that it is
+     * and the object that is represents the tensor
+     * @return a map containing the inputs and the values which represent them
+     */
     public Map<String, Map.Entry<String, Object>> getModelParameters()
     {
-    	// TODO arreglar esto
         Map<String, Selector> selectorMap = panel.getInputParameterSelectors().stream()
                 .collect(Collectors.toMap(selector -> selector.getTitle(), Function.identity()));
         return modelDescriptor.getInputTensors().stream()
                 .collect(Collectors.toMap(tensor -> tensor.getName(),
-                        tensor -> getSelectorValue(tensor, selectorMap.get(tensor.getName()))));
+                        tensor -> getSelectorValue(selectorMap.get(tensor.getName()))));
     }
 
-    private Map.Entry<String, Object> getSelectorValue(TensorSpec tensor, Selector selector)
+    /**
+     * Create a map entry for tensor that contains the type of input that the tensor is 
+     * and the actual object. 
+     * TODO at the moment only input sequences are supported
+     * @param selector
+     * 	the selector where the info of the object is retrieved
+     * @return a map entry containing the type of object and actual object
+     */
+    private Map.Entry<String, Object> getSelectorValue(Selector selector)
     {
         String type = "sequence";
-        Object value;
-        if (selector != null)
-        {
-            switch (type)
-            {
-                case "sequence":
-                    value = ((SequenceSelector) selector).getSequenceChooser().getSelectedSequence();
-                    break;
-
-                default:
-                    value = null;
-                    break;
-            }
+        Object value = null;
+        if (selector != null){
+            value = ((SequenceSelector) selector).getSequenceChooser().getSelectedSequence();
         }
-        else
-        {
-            value = null;
-        }
-
-        return CollectionUtils
-                .createEntry(type, value);
+        return CollectionUtils.createEntry(type, value);
     }
 
     public Path getPreProcessingProtocolPath()

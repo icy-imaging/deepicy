@@ -5,6 +5,7 @@ package org.bioimageanalysis.icy.deepicy.model.load;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -30,7 +31,7 @@ public class DeepLearningModel implements AutoCloseable
 	 * Name of the folder containing the Deep Learning frameworks
 	 * available
 	 */
-	private static String ENGINES_PATH = "engines";
+	private static String ENGINES_PATH = new File(".", "engines").getAbsolutePath();
 	/**
 	 * Model selected to make inference
 	 */
@@ -43,6 +44,10 @@ public class DeepLearningModel implements AutoCloseable
      * String path to the folder where the rdf.yaml is located
      */
     private String basePath;
+    /**
+     * NAme of the model as defined in the rdf.yaml
+     */
+    private String name;
     
     /**
      * Create Icy Deep Learning model
@@ -59,12 +64,13 @@ public class DeepLearningModel implements AutoCloseable
     private DeepLearningModel(ModelDescriptor descriptor, String basePath) throws Exception {
     	this.descriptor = descriptor;
 	    this.basePath = basePath;
+	    this.name = descriptor.getName();
 	    // Create a Deep Learning model and set it
 	    String engine = getModelEngine();
 	    String version = getModelTrainingVersion();
-	    String jarsDirectory = new File(ENGINES_PATH).getAbsolutePath();
 	    String modelSource = getModelSource();
-	    EngineInfo engineInfo = EngineInfo.defineDLEngine(engine, version, jarsDirectory);
+    	EngineInfo.setStaticJarsDirectory(ENGINES_PATH);
+    	EngineInfo engineInfo = EngineInfo.defineDLEngine(engine, version);
 	    this.model = Model.createDeepLearningModel(basePath, modelSource, engineInfo);
    
     }
@@ -81,13 +87,11 @@ public class DeepLearningModel implements AutoCloseable
 	 * 	from the JARs or if there is an error loading the model or if the engine
      * 	of the selected model is not among the supported ones
      */
-    public static DeepLearningModel load(String modelBasePath, ModelDescriptor descriptor) throws Exception
+    public static DeepLearningModel define(String modelBasePath, ModelDescriptor descriptor) throws Exception
     {
         // Create the Icy model
-        DeepLearningModel loadedModel = new DeepLearningModel(descriptor, modelBasePath);
-        // Load the model
-        loadedModel.loadModel();
-        return loadedModel;
+        DeepLearningModel model = new DeepLearningModel(descriptor, modelBasePath);
+        return model;
     }
     
     /**
@@ -96,7 +100,7 @@ public class DeepLearningModel implements AutoCloseable
      * @throws LoadModelException if there is an error with the native
      * 	libraries of the framework while loading the model
      */
-    private void loadModel() throws LoadModelException {
+    public void load() throws LoadModelException {
     	this.model.loadModel();
     }
     
@@ -120,9 +124,7 @@ public class DeepLearningModel implements AutoCloseable
      */
     public String getModelTrainingVersion() throws IOException {
         ModelWeight weights = descriptor.getWeights();
-        String engine = weights.getSelectedWeightsFormat();
-        String version = weights.getWeights(engine).getTrainingVersion();  
-        return version;
+        return weights.getSelectedVersion();
     }
     
     /**
@@ -147,10 +149,17 @@ public class DeepLearningModel implements AutoCloseable
     public String getModelSource() throws IOException
     {
         ModelWeight weights = descriptor.getWeights();
-        String engine = weights.getSelectedWeightsFormat();
-    	String modelSource = weights.getWeights(engine).getSource();
+        String modelSource = weights.getSelectedWeights().getSource();
         modelSource = new File(basePath, modelSource).getAbsolutePath();
         return modelSource;
+    }
+    
+    public void setName(String name) {
+    	this.name = name;
+    }
+    
+    public String getName() {
+    	return name;
     }
 
     /**
@@ -173,7 +182,7 @@ public class DeepLearningModel implements AutoCloseable
     /**
      * @return The model created.
      */
-    public Model  getSavedModelBundle()
+    public Model  getModel()
     {
         return model;
     }

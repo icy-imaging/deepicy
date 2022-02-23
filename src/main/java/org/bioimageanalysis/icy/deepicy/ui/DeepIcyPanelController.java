@@ -201,7 +201,7 @@ public class DeepIcyPanelController
         }
         else
         {
-            System.out.println(Log.getCurrentTime() + "Invalid parameters");
+            System.out.println(Log.getCurrentTime() + ": Invalid parameters");
         }
     }
 

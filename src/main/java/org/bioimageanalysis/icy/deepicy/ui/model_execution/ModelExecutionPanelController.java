@@ -72,9 +72,19 @@ public class ModelExecutionPanelController
 
     }
 
+    /**
+     * Panel containing the GUI of the execution
+     */
     private ModelExecutionPanel panel;
+    /**
+     * Listeners to the execution buttons
+     */
     private List<ActionListener> modelExecutionFinishListeners;
 
+    /**
+     * Start the controller of the execution panel, which is basically
+     * all the listeners needed run or stop the model
+     */
     private ModelExecutionPanelController()
     {
         modelExecutionFinishListeners = new ArrayList<>();
@@ -90,48 +100,68 @@ public class ModelExecutionPanelController
         modelExecutionFinishListeners.remove(listener);
     }
 
-    public void resetLog()
-    {
-        panel.resetLog();
-    }
-
-    public void resetProgress()
-    {
-        panel.resetProgress();
-    }
-
+    /**
+     * Icy object that handles all the operations that a Deep Learning
+     * model can do
+     */
+    private DeepLearningModel dlModel;
+    /**
+     * Path to the model folder
+     */
     private Path modelBasePath;
+    /**
+     * Object containing the model information defined in the rdf.yaml
+     */
     private ModelDescriptor modelDescriptor;
-
+    /**
+     * Parameters defined by the user to execute the model
+     */
+    private Map<String, Entry<String, Object>> modelExecutionParameters;
+    /**
+     * Path to the pre-processing Icy protocol file
+     */
+    private Path preProcessingProtocolPath;
+    /**
+     * Path to the post-processing Icy protocol file
+     */
+    private Path postProcessingProtocolPath;
+    /**
+     * Pool of threads where the model is goinf to be executed
+     */
+    private ForkJoinPool threadPool;
+    /**
+     * Timer to measure the execution time
+     */
+    private List<Map.Entry<String, Long>> chronometers;
+    /**
+     * Environment used to execute the model
+     */
+    private DeepLearningExecutionEnvironment modelExecution;
+    /**
+     * Class that retrieves the results of the execution
+     */
+    private ModelExecutionResult modelExecutionResult;
+    
     public void setModel(Path modelBasePath, ModelDescriptor modelDescriptor)
     {
         this.modelBasePath = modelBasePath;
         this.modelDescriptor = modelDescriptor;
     }
 
-    private Map<String, Entry<String, Object>> modelExecutionParameters;
-
     public void setModelExecutionParameters(Map<String, Entry<String, Object>> modelExecutionParameters)
     {
         this.modelExecutionParameters = modelExecutionParameters;
     }
-
-    private Path preProcessingProtocolPath;
 
     public void setPreProcessingProtocolFile(Path protocolPath)
     {
         this.preProcessingProtocolPath = protocolPath;
     }
 
-    private Path postProcessingProtocolPath;
-
     public void setPostProcessingProtocolFile(Path protocolPath)
     {
         this.postProcessingProtocolPath = protocolPath;
     }
-
-    private ForkJoinPool threadPool;
-    private List<Map.Entry<String, Long>> chronometers;
 
     public void startExecution()
     {
@@ -171,6 +201,11 @@ public class ModelExecutionPanelController
         });
     }
 
+    /** 
+     * MEthod that calls the needed actions to load a model if necessary or to revocer it
+     * from memory if it is already loaded
+     * @throws Exception if any error happens when loading the model
+     */
     private void initModel() throws Exception
     {
         notifyProgress(Double.NaN, "Loading model...");
@@ -208,23 +243,15 @@ public class ModelExecutionPanelController
 
     }
 
-    private Model dlModel;
-
     private void loadDeepLearningModel() throws Exception
     {
-    	EngineInfo.setStaticJarsDirectory(Paths.get("C:\\Users\\angel\\OneDrive\\Documentos\\pasteur\\test171").toString());
-    	ModelWeight ww = modelDescriptor.getWeights();
-    	String format = ww.getSelectedWeightsFormat();
-    	String version = ww.getSelectedVersion();
-        EngineInfo engineInfo = EngineInfo.defineDLEngine(format, version);
-        dlModel = Model.createDeepLearningModel(modelBasePath.toString(), ww.getWeights(ww.getSelectedWeightsFormat()).getSource(), engineInfo);
-        dlModel.setModelName(modelDescriptor.getName());
-        dlModel.loadModel();
+    	dlModel = DeepLearningModel.define(modelBasePath.toString(), modelDescriptor);
+        dlModel.load();
     }
 
     private void unloadDeepLearningModel()
     {
-        dlModel.closeModel();
+        dlModel.close();
         dlModel = null;
     }
 
@@ -246,12 +273,11 @@ public class ModelExecutionPanelController
     {
     	ModelWeight weights = descriptor.getWeights();
     	String modelSource = weights.getWeights(weights.getSelectedWeightsFormat()).getSource();
-        return dlModel.getModelName().equals(descriptor.getName()) 
-        		&& dlModel.getModelFolder().equals(basePath.toString())
-                && dlModel.getModelSource().equals(modelSource);
+        return dlModel.getName().equals(descriptor.getName()) 
+        		&& dlModel.getBasePath().equals(basePath.toString())
+                && dlModel.getModelSource().equals(modelSource)
+                && dlModel.getDescriptor().toString().contentEquals(descriptor.toString());
     }
-
-    private DeepLearningExecutionEnvironment modelExecution;
 
     private void prepareModelExecution()
     {
@@ -306,8 +332,6 @@ public class ModelExecutionPanelController
             modelExecution.addInput(t.getName(), inputEntry.getValue());
         });
     }
-
-    private ModelExecutionResult modelExecutionResult;
 
     private void runModel() throws Exception
     {
@@ -411,6 +435,22 @@ public class ModelExecutionPanelController
             unloadDeepLearningModel();
         }
 
+    }
+
+    /**
+     * Reset the information displayed in the execution GUI
+     */
+    public void resetLog()
+    {
+        panel.resetLog();
+    }
+
+    /**
+     * Reset the progress information contained in the execution GUI
+     */
+    public void resetProgress()
+    {
+        panel.resetProgress();
     }
 
     public String getExecutionLog()
