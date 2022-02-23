@@ -214,29 +214,57 @@ public class ModelParameterSelectionPanelController
         String errMsg = "";
 		try {
 			SequenceSelector selector = (SequenceSelector) panel.getSelectorList().getSelectorByName(tensor.getName());
-	        Sequence sequence = selector.getSequenceChooser().getSelectedSequence();
-            if (sequence == null)
-                throw new Exception("Please select a valid image.");
+			validateSequenceExists(selector);
             // Now check that the patch has been defined correctly
-            String patch = selector.getAxesSizeTextBox().getText();
-            if (patch == null || patch.trim().equals(""))
-            	throw new Exception("Please introduce a valid numeric axes size.");
-            int[] patchArr = tensor.getPatchArrFromStr(patch);
-            // Check if the patch is fine, if it is the method sets it for the tensor
-            tensor.validate(patchArr, sequence);
+			validateIntroducedPatchWithTensor(selector, tensor);
 		} catch (Exception e) {
 			valid = false;
 			errMsg += e.getMessage();
 		}
 
-        if (!valid)
-        {
+        if (!valid) {
             notifyInvalidParameter("Parameters corresponding to tensor '" + tensor.getName()
             					+ "' are invalid.\n" + errMsg);
         }
         return valid;
     }
+    
+    /**
+     * Method that validates that the sequence selected by the user using the GUI exists
+     * @param selector
+     * 	the SequenceSeletor where the image is selected
+     * @throws Exception if an image is not selected
+     */
+    private void validateSequenceExists(SequenceSelector selector) throws Exception {
+    	Sequence sequence = selector.getSequenceChooser().getSelectedSequence();
+        if (sequence == null)
+            throw new Exception("Please select a valid image.");
+    }
+    
+    /**
+     * Method that validates if patching information has been introduced and that it 
+     * follows the tensor specifications
+     * @param selector
+     * 	the SequenceSelector where info about the tensor is indicated
+     * @param tensor
+     * 	the tensor specifications
+     * @throws Exception if no patch is introduced or if it is incorrect
+     */
+    private void validateIntroducedPatchWithTensor(SequenceSelector selector, TensorSpec tensor) throws Exception {
+    	Sequence sequence = selector.getSequenceChooser().getSelectedSequence();
+    	String patch = selector.getAxesSizeTextBox().getText();
+        if (patch == null || patch.trim().equals(""))
+        	throw new Exception("Please introduce a valid numeric axes size.");
+        int[] patchArr = tensor.getPatchArrFromStr(patch);
+        // Check if the patch is fine, if it is the method sets it for the tensor
+        tensor.validate(patchArr, sequence);
+    }
 
+    /**
+     * Print an error message if any of the parameters introduced was wrong
+     * @param message
+     * 	the message to be displayed to the user
+     */
     private void notifyInvalidParameter(String message)
     {
         MessageDialog.showDialog("Invalid Parameter", message, MessageDialog.ERROR_MESSAGE);

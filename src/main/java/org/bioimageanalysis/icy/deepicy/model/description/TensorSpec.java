@@ -17,8 +17,57 @@ import icy.sequence.Sequence;
  * 
  * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
-public class TensorSpec
-{
+public class TensorSpec {
+	/**
+	 * Whether the tensor represents an input or an output
+	 */
+    private boolean input;
+    /**
+     * The name of the tensor
+     */
+    private String name;
+    /**
+     * The String axes order of the tensor (Ex: bcyx, xyc...)
+     */
+    private String axes;
+    /**
+     * The data type of the tensor
+     */
+    private String dataType;
+    /**
+     * The description of the tensor
+     */
+    private String description;
+    /**
+     * For inputs, the total padding that the outputs have (halo + offset) and for outputs
+     * the halo of a particualr tensor
+     */
+    private float[] halo;
+    /**
+     * The shape information of a tensor
+     */
+    private ShapeSpec shape;
+    /**
+     * The type of tensor (image, list)
+     */
+    private String type;
+    /**
+     * The list of pre-processing routines
+     */
+    private List<TransformSpec> preprocessing;
+    /**
+     * The list of post-processing routines
+     */
+    private List<TransformSpec> postprocessing;
+    /**
+     * Whether this tensor allows tiling or not.
+     * Tiling is always allowed unless the contrary is defined
+     */
+    private boolean tiling  = true;
+    /**
+     * Patch array selected by the user and used to process the image
+     */
+    private int[] processingPatch;
 
     /**
      * Builds the tensor specification instance from the tensor map and an input flag.
@@ -84,53 +133,6 @@ public class TensorSpec
 
         return tensor;
     }
-
-    private boolean input;
-    private String name;
-    private String axes;
-    private String dataType;
-    private String description;
-    private float[] halo;
-    private ShapeSpec shape;
-    private String type;
-    private List<TransformSpec> preprocessing;
-    private List<TransformSpec> postprocessing;
-    /**
-     * Whether this tensor allows tiling or not.
-     * Tiling is always allowed unless the contrary is defined
-     */
-    private boolean tiling  = true;
-    /**
-     * Patch array selected by the user and used to process the image
-     */
-    private int[] processingPatch;
-
-    /**
-     * @return True if this instance describes an input tensor. False if it's an output tensor.
-     */
-    public boolean isInput()
-    {
-        return input;
-    }
-
-    /**
-     * @return The name of this tensor. It is usually the name found in the saved model.
-     */
-    public String getName()
-    {
-        return name;
-    }
-
-    /**
-     * A string containing the axis order. Can contain characters "bitczyx". It has no specific size, but it must not be more than 7 and must contain each
-     * character at most once.
-     * 
-     * @return axis order.
-     */
-    public String getAxesOrder()
-    {
-        return axes;
-    }
     
     /**
      * REturn the axes order in a readable format for humans
@@ -181,40 +183,6 @@ public class TensorSpec
     	stepStr = stepStr.substring(0, stepStr.length() - ", ".length());
     	return minStr + "    " + stepStr;
     }
-
-    /**
-     * @return The data type accepted by the tensor. It can be float32, float64, (u)int8, (u)int16, (u)int32, (u)int64. However, when passing the tensor to the
-     *         model it must be of type float.
-     */
-    public String getDataType()
-    {
-        return dataType;
-    }
-
-    /**
-     * @return The halo size on each axis used to crop the output tile.
-     *         It is the padding used on each axis at both begin and end on each axis of the image.
-     */
-    public float[] getHalo()
-    {
-        return halo;
-    }
-
-    /**
-     * @return The shape specification of the tensor. It holds either the recommended tensor size or the elements to establish the correct size.
-     */
-    public ShapeSpec getShape()
-    {
-        return shape;
-    }
-
-    /**
-     * @return the description of the tensor.
-     */
-    public String getDescription()
-    {
-        return description;
-    }
     
     /**
      * Return a String containing the dimensions of the optimal
@@ -226,7 +194,8 @@ public class TensorSpec
     public String getDisplayableOptimalPatch(Sequence seq) {
     	int[] seqSize= new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
     								seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
-    	int[] patch = getOptimalPatch(seqSize);
+    	// Remove the B axes from the optimal patch size
+    	int[] patch = getDisplayableSizes(getOptimalPatch(seqSize));
     	// In case -1 is shown, display auto to be more human uunderstandable
     	String patchStr = Arrays.toString(patch).replace("-1", "auto");
     	// Remove the begining and end "[" "]"
@@ -314,6 +283,7 @@ public class TensorSpec
      * 	the patch array to validate
      * @param seqSize
      * 	array containing the dimensions of the sequence that is going to be processed
+     * 	seqSize is defined following the Icy axes order (xyztc)
      * @throws Exception 
      */
     public void validate(int[] patch, int[] seqSize) throws Exception {
@@ -326,21 +296,15 @@ public class TensorSpec
     	}
     	// VAlidate that the minimum size and step constraints are fulfilled
     	validateStepMin(patch);
+    	// Finally validate that the sequence size complies with the patch size selected
     	this.processingPatch = patch;
     }
     
     /**
-     * REturn the patch for this tensor introduced by the user for processing
-     * @return the processing patch
-     */
-    public int[] getProcessingPatch() {
-    	return this.processingPatch;
-    }
-    
-    /**
-     * Validate that the 
+     * Validate that the  patch size is a product of min_size + step * n where n can be any integer >= 0
      * @param patch
-     * @throws Exception
+     * 	the patch introduced by the user
+     * @throws Exception if the patch does not fulfill the min and step conditions
      */
     public void validateStepMin(int[] patch) throws Exception {
     	boolean badSize = IntStream.range(0, patch.length)
@@ -393,6 +357,30 @@ public class TensorSpec
 					+ "image without tiling.");
     	}
     }
+    
+    /**
+     * Sets the total halo for the inputs defined by the outputs
+     * @param halo
+     * 	total halo
+     */
+    public void setTotalHalo(float[] totalHalo){
+    	this.halo = new float[axes.length()];
+    	// The total halo is expressed with dimensions "xyczb"
+    	String totalHaloAxesOrder = "XYCZB".toLowerCase();
+    	String[] axesArr = axes.toLowerCase().split("");
+    	for (int i = 0; i < axesArr.length; i ++) {
+    		int ind = totalHaloAxesOrder.indexOf(axesArr[i]);
+    		this.halo[i] = totalHalo[ind];
+    	}
+    }
+    
+    /**
+     * REturn the patch for this tensor introduced by the user for processing
+     * @return the processing patch
+     */
+    public int[] getProcessingPatch() {
+    	return this.processingPatch;
+    }
 
     /**
      * @return The type of tensor. As of now it can hold "image" or "list" values.
@@ -419,28 +407,73 @@ public class TensorSpec
     }
     
     /**
-     * Sets the total halo for the inputs defined by the outputs
-     * @param halo
-     * 	total halo
-     */
-    public void setTotalHalo(float[] totalHalo){
-    	this.halo = new float[axes.length()];
-    	// The total halo is expressed with dimensions "xyczb"
-    	String totalHaloAxesOrder = "XYCZB".toLowerCase();
-    	String[] axesArr = axes.toLowerCase().split("");
-    	for (int i = 0; i < axesArr.length; i ++) {
-    		int ind = totalHaloAxesOrder.indexOf(axesArr[i]);
-    		this.halo[i] = totalHalo[ind];
-    	}
-    }
-    
-    /**
      * Sets whether tiling is allowed or not
      * @param tiling
      * 	whether tiling is allowed or not
      */
     public void setTiling(boolean tiling) {
     	this.tiling = tiling;
+    }
+
+    /**
+     * @return The data type accepted by the tensor. It can be float32, float64, (u)int8, (u)int16, (u)int32, (u)int64. However, when passing the tensor to the
+     *         model it must be of type float.
+     */
+    public String getDataType()
+    {
+        return dataType;
+    }
+
+    /**
+     * @return The halo size on each axis used to crop the output tile.
+     *         It is the padding used on each axis at both begin and end on each axis of the image.
+     */
+    public float[] getHalo()
+    {
+        return halo;
+    }
+
+    /**
+     * @return The shape specification of the tensor. It holds either the recommended tensor size or the elements to establish the correct size.
+     */
+    public ShapeSpec getShape()
+    {
+        return shape;
+    }
+
+    /**
+     * @return the description of the tensor.
+     */
+    public String getDescription()
+    {
+        return description;
+    }
+
+    /**
+     * @return True if this instance describes an input tensor. False if it's an output tensor.
+     */
+    public boolean isInput()
+    {
+        return input;
+    }
+
+    /**
+     * @return The name of this tensor. It is usually the name found in the saved model.
+     */
+    public String getName()
+    {
+        return name;
+    }
+
+    /**
+     * A string containing the axis order. Can contain characters "bitczyx". It has no specific size, but it must not be more than 7 and must contain each
+     * character at most once.
+     * 
+     * @return axis order.
+     */
+    public String getAxesOrder()
+    {
+        return axes;
     }
 
     @Override
