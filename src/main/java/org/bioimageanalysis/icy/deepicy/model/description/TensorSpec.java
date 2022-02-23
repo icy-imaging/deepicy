@@ -162,6 +162,20 @@ public class TensorSpec {
         .map(i -> arr[i])
         .toArray();
     }
+    
+    /**
+     * REturn a String of an array of sizes separated by commas and without the batch size
+     * Example: byxc and [1,256,256,3] -> 256,256,3
+     * @return the patch size in a String displayable (without b dimension) format
+     */
+    public String getDisplayableSizesString(int[] arr) {
+    	int[] displayableArr = getDisplayableSizes(arr);
+    	// In case -1 is shown, display auto to be more human uunderstandable
+    	String patchStr = Arrays.toString(displayableArr).replace("-1", "auto");
+    	// Remove the begining and end "[" "]"
+    	patchStr = patchStr.substring(1,  patchStr.length() - 1);
+    	return patchStr;
+    }
 
     /**
      * Set the constraints for each of the axes regarding step and minimum size
@@ -194,12 +208,8 @@ public class TensorSpec {
     public String getDisplayableOptimalPatch(Sequence seq) {
     	int[] seqSize= new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
     								seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
-    	// Remove the B axes from the optimal patch size
-    	int[] patch = getDisplayableSizes(getOptimalPatch(seqSize));
-    	// In case -1 is shown, display auto to be more human uunderstandable
-    	String patchStr = Arrays.toString(patch).replace("-1", "auto");
-    	// Remove the begining and end "[" "]"
-    	patchStr = patchStr.substring(1,  patchStr.length() - 1);
+    	// Remove the B axes from the optimal patch size and get the String representation
+    	String patchStr = getDisplayableSizesString(getOptimalPatch(seqSize));
     	return patchStr;
     }
     
@@ -297,7 +307,97 @@ public class TensorSpec {
     	// VAlidate that the minimum size and step constraints are fulfilled
     	validateStepMin(patch);
     	// Finally validate that the sequence size complies with the patch size selected
+    	validatePatchVsImage(patch, seqSize);
     	this.processingPatch = patch;
+    }
+    
+    /**
+     * VAlidate that the patch selected, is compatible with the image size.
+     * The patch cannot be 3 times bigger than the image size because mirroring
+     * would not work, cannot be smaller than total halo * 2, and patching cannot
+     * exist along the channels dimension
+     * @param patch
+     * 	the proposed patch size
+     * @param seqSize
+     * 	the sequence size
+     * @throws Exception if any of the constraints is not fulfilled
+     */
+    private void validatePatchVsImage(int[] patch, int[] seqSize) throws Exception {
+    	validatePatchVsImageSize(patch, seqSize);
+    	validatePatchVsHalo(patch);
+    	validatePatchVsImageChannel(patch, seqSize);
+    }
+    
+    /**
+     * VAlidate that the patch selected, is compatible with the image size.
+     * The patch cannot be 3 times bigger than the image size because mirroring
+     * would not work.
+     * @param patch
+     * 	the proposed patch size
+     * @param seqSize
+     * 	the sequence size
+     * @throws Exception if any of the constraints is not fulfilled
+     */
+    private void validatePatchVsImageSize(int[] patch, int[] seqSize) throws Exception {
+    	boolean tooBig = IntStream.range(0, patch.length).anyMatch(i -> patch[i] > seqSize[i] * 3);
+    	if (tooBig) {
+    		int[] maxPatch = seqSize;
+    		Arrays.stream(maxPatch).forEach(i -> i = i * 3);
+    		throw new Exception("Error in the axes size selected.\n"
+    						+ "The axes size introduced in any of the dimensions cannot\n"
+    						+ "be bigger than 3 times the Sequence size.\n"
+    						+ "The Sequence selected for tensor '" + name + "' has\n"
+							+ "the following dimensions: " + getDisplayableSizesString(seqSize) + ".\n"
+							+ "With those dimensions the biggest axes size \n"
+							+ "of each dimension should be: " + getDisplayableSizesString(maxPatch) + ".\n"
+							+ "However, the axes size introduced is: " + getDisplayableSizesString(patch) + ".");
+    	}
+    }
+    
+    /**
+     * VAlidate that the patch selected, is compatible with the image size.
+     * The patch cannot be smaller than total halo * 2.
+     * @param patch
+     * 	the proposed patch size
+     * @param seqSize
+     * 	the sequence size
+     * @throws Exception if any of the constraints is not fulfilled
+     */
+    private void validatePatchVsHalo(int[] patch) throws Exception {
+    	boolean tooSmall = IntStream.range(0, patch.length).anyMatch(i -> patch[i] <= halo[i] * 2);
+    	if (tooSmall) {
+    		int[] minPatch = new int[halo.length];
+    		for (int i = 0; i < halo.length; i ++) {minPatch[i] = (int) (halo[i] * 2);}
+    		throw new Exception("Error in the axes size selected.\n"
+    						+ "The axes size introduced in any of the dimensions cannot\n"
+    						+ "be smaller than 2 times the total halo size.\n"
+    						+ "Regarding the total halo (max(offset + halo)) of"
+    						+ "tensor '" + name + "' the minimum size for each \n"
+							+ "dimension should be: " + getDisplayableSizesString(minPatch) + ".\n"
+							+ "However, the axes size introduced is: " + getDisplayableSizesString(patch) + ".");
+    	}
+    }
+    
+    /**
+     * VAlidate that the patch selected, is compatible with the image size.
+     * The patch cannot be different than the image size along the channel dimension
+     * @param patch
+     * 	the proposed patch size
+     * @param seqSize
+     * 	the sequence size
+     * @throws Exception if any of the constraints is not fulfilled
+     */
+    private void validatePatchVsImageChannel(int[] patch, int[] seqSize) throws Exception {
+    	int channelInd = axes.toLowerCase().indexOf("b");
+    	if (channelInd != -1 && patch[channelInd] != seqSize[channelInd]) {
+    		throw new Exception("Error in the axes size selected.\n"
+					+ "DeepIcy does not allow tiling along the channels dimension.\n"
+					+ "The axes size introduced for axis 'C' should be equal to\n"
+					+ "the number of channels in the image.\n"
+					+ "For input tensor '" + name + "', the sequence selected\n"
+					+ "has '" + seqSize[channelInd] + "' channels whereas the\n"
+					+ "axes size for 'C' is '" + patch[channelInd] + "'.");
+    	}
     }
     
     /**
@@ -306,7 +406,7 @@ public class TensorSpec {
      * 	the patch introduced by the user
      * @throws Exception if the patch does not fulfill the min and step conditions
      */
-    public void validateStepMin(int[] patch) throws Exception {
+    private void validateStepMin(int[] patch) throws Exception {
     	boolean badSize = IntStream.range(0, patch.length)
 				.anyMatch(i -> 
 				shape.getPatchPositionStep()[i] != 0 ?
@@ -314,10 +414,10 @@ public class TensorSpec {
 						: patch[i] != shape.getPatchMinimumSize()[i]
 				);
     	if (badSize) {
-    		throw new Exception("Error in the tiling size selected.\n"
+    		throw new Exception("Error in the axes size selected.\n"
     				+ "Tensor " + getName() + " with the following requirements:\n"
     				+ getDisplayableStepMinConstraints() + " are not compatible with\n"
-					+ "the introduced patch size (" + getDisplayableSizes(patch) + ").\n"
+					+ "the introduced patch size (" + getDisplayableSizesString(patch) + ").\n"
 					+ "Regard that when step = 0, the patch size has to be equal\n"
 					+ "to the minimum size");
     	}
@@ -332,7 +432,7 @@ public class TensorSpec {
      * 	size of the image following the tensor axes order
      * @throws Exception if there is any issue with the validation
      */
-    public void validateNoTiling(int[] patch, int[] seqSize) throws Exception {
+    private void validateNoTiling(int[] patch, int[] seqSize) throws Exception {
     	int[] optimalPatch = getOptimalPatch(seqSize);
     	boolean patchEqualsOptimal = IntStream.range(0, patch.length)
 				.mapToObj(i -> optimalPatch[i] != patch[i])
@@ -341,7 +441,7 @@ public class TensorSpec {
 				.mapToObj(i -> seqSize[i] > patch[i])
 				.findAny().get();
     	if (!patchEqualsOptimal && !seqBiggerThanPatch){
-    		throw new Exception(" Error in the tiling size selected.\n"
+    		throw new Exception(" Error in the axes size selected.\n"
     				+ "Tensor " + getName() + " does not allow tiling and due to the tensor specs\n"
 					+ "and image size (" + getDisplayableSizes(seqSize) + ") the tile size can\n"
 					+ "only be (" + getDisplayableSizes(optimalPatch) + ") in order to process the\n"
