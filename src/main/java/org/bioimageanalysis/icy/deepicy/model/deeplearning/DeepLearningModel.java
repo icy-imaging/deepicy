@@ -63,6 +63,15 @@ public class DeepLearningModel implements AutoCloseable
      */
     private String executionVersion;
     /**
+     * Source of the model weights as defined in the rdf.yaml
+     */
+    private String modelSource;
+    /**
+     * Information needed to load a Deep LEarningn model with the Deep Learning framework
+     */
+    private EngineInfo engineInfo;
+    
+    /**
      * Create Icy Deep Learning model
      * 
      * @param descriptor
@@ -76,37 +85,74 @@ public class DeepLearningModel implements AutoCloseable
      */
     private DeepLearningModel(ModelDescriptor descriptor, String basePath) throws Exception {
     	setModelDescriptor(descriptor);
-	    this.basePath = basePath;
-	    this.name = descriptor.getName();
-	    // Create a Deep Learning model and set it
-	    String engine = getModelEngine();
-	    String version = getModelTrainingVersion();
-	    String modelSource = getModelSource();
-    	EngineInfo.setStaticJarsDirectory(ENGINES_PATH);
-    	EngineInfo engineInfo = EngineInfo.defineDLEngine(engine, version);
-	    this.model = Model.createDeepLearningModel(basePath, modelSource, engineInfo);
-   
+    	setModelBasePath(basePath);
+    	setModel();
     }
     
     /**
-     * 
+     * Set the model descriptor and extract from it all the relevant information
+     * contained in it regarding the weights
      * @param descriptor
+     * 	infomration contained in the rdf.yaml
+     * @throws IOException  if the weights selected are not found in the rdf.yaml info
      */
-    private void setModelDescriptor(ModelDescriptor descriptor) {
+    private void setModelDescriptor(ModelDescriptor descriptor) throws IOException {
     	this.descriptor = descriptor;
+    	setModelName();
+    	setDlEngine();
+    	setExecutionVersion();
+    	setModelSource();
     }
     
+    /**
+     * Sets the path to the model folder
+     * @param basePath
+     * 	path to the folder of the model
+     */
     private void setModelBasePath(String basePath) {
     	this.basePath = basePath;
     }
     
+    /**
+     * Set the name of the model using the name defined in the rdf.yaml
+     */
     private void setModelName() {
     	this.name = descriptor.getName();
     }
     
+    /**
+     * Sets the Deep Learning used by the selected weights
+     */
     private void setDlEngine() {
         ModelWeight weights = descriptor.getWeights();
         this.engine = weights.getSelectedWeightsFormat();
+    }
+    
+    /**
+     * Sets the source of the model where the file is going to be found
+     * as per the rdf.yaml
+     */
+    private void setModelSource() {
+        ModelWeight weights = descriptor.getWeights();
+        String modelSource = weights.getSelectedWeights().getSource();
+        this.modelSource = new File(basePath, modelSource).getAbsolutePath();
+    }
+    
+    /**
+     * Creates and sets the EngineInfo object that is needed to load a Deep Learing model
+     */
+    private void setEngineInfo() {
+    	EngineInfo.setStaticJarsDirectory(ENGINES_PATH);
+    	this.engineInfo = EngineInfo.defineDLEngine(this.engine, this.executionVersion);
+    }
+    
+    /**
+     * Creates a Deep Learning model readable by the Deep Learning Framework
+     * @throws Exception if there was any problem loading the Deep Learning framework to load the model
+     */
+    private void setModel() throws Exception {
+    	setEngineInfo();
+	    this.model = Model.createDeepLearningModel(basePath, modelSource, engineInfo);
     }
 
     
@@ -122,7 +168,12 @@ public class DeepLearningModel implements AutoCloseable
     	this.trainingVersion = weights.getSelectedVersion();
     }
     
-    private void setExecutionVersion() {
+    /**
+     * Sets the version that isgoing to be used to load the 
+     * @throws IOException
+     */
+    private void setExecutionVersion() throws IOException {
+    	setTrainingVersion();
     	
     }
 
@@ -250,14 +301,7 @@ public class DeepLearningModel implements AutoCloseable
 
     public String getModelSource() throws IOException
     {
-        ModelWeight weights = descriptor.getWeights();
-        String modelSource = weights.getSelectedWeights().getSource();
-        modelSource = new File(basePath, modelSource).getAbsolutePath();
-        return modelSource;
-    }
-    
-    public void setName(String name) {
-    	this.name = name;
+        return this.modelSource;
     }
     
     public String getName() {
