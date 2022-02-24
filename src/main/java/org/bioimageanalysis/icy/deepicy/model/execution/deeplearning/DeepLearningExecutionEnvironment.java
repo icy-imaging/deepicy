@@ -17,8 +17,6 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
-import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
-import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
@@ -230,7 +228,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 
     }
 
-    private void processPatches(Model model, Map<String, Sequence> resultSequences) throws InterruptedException
+    private void processPatches(DeepLearningModel model, Map<String, Sequence> resultSequences) throws InterruptedException
     {
     	int[] patch = modelDescriptor.findInputTensor("input").getProcessingPatch();
         long patchCount = Arrays.stream(patch).asLongStream().reduce(1, (a, b) -> a * b);
@@ -306,7 +304,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         return CollectionUtils.createEntry(inputTensor, inputImage);
     }
 
-    private void processPatch(Model model, Map<String, Sequence> resultSequences, TensorSpec inputTensorSpec,
+    private void processPatch(DeepLearningModel model, Map<String, Sequence> resultSequences, TensorSpec inputTensorSpec,
             Sequence inputSequence, int[] patchIndex)
             throws InterruptedException
     {
@@ -432,14 +430,17 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         }
     }
 
-    private Sequence getSequencePatch(Sequence inputSequence, int[] patchIndex)
+    private Sequence getSequencePatch(TensorSpec tensor, Sequence inputSequence, int[] patchIndex)
     {
         // int[] sequenceSize = SequenceUtils.getSequenceSizeArray(inputSequence);
-        int[] patchSize = modelDescriptor.findInputTensor("input").getProcessingPatch();
-        int[] patchOutSize = modelDescriptor.findInputTensor("input").getProcessingPatch();
-        int[] patchPadSize = new int[] {0,0,0,0};
+        int[] patchSize = tensor.getProcessingPatch();
+        float[] patchPadSize = tensor.getHalo();
+        int[] leftUpperPad = new int[patchPadSize.length];
+        for (int i = 0; i < leftUpperPad.length; i ++) {leftUpperPad[i] = (int) Math.ceil(patchPadSize[i]);}
+        int[] rightDownPad = new int[patchPadSize.length];
+        for (int i = 0; i < rightDownPad.length; i ++) {rightDownPad[i] = (int) Math.floor(patchPadSize[i]);}
         int[] patchStart = IntStream.range(0, 5)
-                .map(i -> patchOutSize[i] * patchIndex[i]
+                .map(i -> patchSize[i] * patchIndex[i]
                         - patchPadSize[i])
                 .toArray();
 
