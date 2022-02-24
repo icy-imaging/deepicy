@@ -243,18 +243,29 @@ public class ModelExecutionPanelController
 
     }
 
+    /**
+     * Load the selecetd Deep Learning model
+     * @throws Exception if there is any error loading the model
+     */
     private void loadDeepLearningModel() throws Exception
     {
     	dlModel = DeepLearningModel.define(modelBasePath.toString(), modelDescriptor);
         dlModel.load();
     }
 
+    /**
+     * Unload Deep Learning model
+     */
     private void unloadDeepLearningModel()
     {
         dlModel.close();
         dlModel = null;
     }
 
+    /**
+     * Checks if there is any model existing in the memory
+     * @return true if there is any model in memory or false otherwise
+     */
     private boolean isModelAlreadyLoaded()
     {
         return dlModel != null;
@@ -279,6 +290,9 @@ public class ModelExecutionPanelController
                 && dlModel.getDescriptor().toString().contentEquals(descriptor.toString());
     }
 
+    /**
+     * Prepare DeepIcy to execute a model
+     */
     private void prepareModelExecution()
     {
         Chronometer prepostChronometer = new Chronometer("Pre/Post-processing loading");
@@ -324,6 +338,9 @@ public class ModelExecutionPanelController
 
     }
 
+    /**
+     * Prepare the inputs for the model execution
+     */
     private void setInput()
     {
     	modelDescriptor.getInputTensors().forEach(t -> {
@@ -333,6 +350,10 @@ public class ModelExecutionPanelController
         });
     }
 
+    /**
+     * Run a Deep Learning model on the inputs selected
+     * @throws Exception if there is any error running the model
+     */
     private void runModel() throws Exception
     {
         notifyProgress(Double.NaN, "Execution started.\n");
@@ -355,6 +376,9 @@ public class ModelExecutionPanelController
         }
     }
 
+    /**
+     * Show the results of the model inference
+     */
     private void showResults()
     {
         if (!modelExecutionResult.getAvailableObjectOutputs().isEmpty() && !Icy.getMainInterface().isHeadLess())
@@ -370,6 +394,9 @@ public class ModelExecutionPanelController
         }
     }
 
+    /**
+     * Notify if the model execution has ben finished
+     */
     private void notifyExecutionFinished()
     {
         modelExecutionFinishListeners.forEach(l -> l.actionPerformed(null));
