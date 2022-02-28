@@ -36,7 +36,7 @@ public class ModelWeight
     private static String torchIdentifier = "pytorch_state_dict";
     private static String tfIdentifier = "tensorflow_saved_model_bundle";
     private static String tfJsIdentifier = "tensorflow_js";
-    private static String torchscriptIdentifier = "pytorch_script";
+    private static String torchscriptIdentifier = "torchscript";
 
     /**
      * Builds a weight information element from the element map.

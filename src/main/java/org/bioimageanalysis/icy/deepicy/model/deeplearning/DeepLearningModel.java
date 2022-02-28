@@ -6,6 +6,7 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,7 +33,7 @@ public class DeepLearningModel implements AutoCloseable
 	 * Name of the folder containing the Deep Learning frameworks
 	 * available
 	 */
-	private static String ENGINES_PATH = new File(".", "engines").getAbsolutePath();
+	private static String ENGINES_PATH = new File("engines").getAbsolutePath();
 	/**
 	 * Model selected to make inference
 	 */
@@ -85,8 +86,8 @@ public class DeepLearningModel implements AutoCloseable
      * 	of the selected model is not among the supported ones
      */
     private DeepLearningModel(ModelDescriptor descriptor, String basePath) throws Exception {
-    	setModelDescriptor(descriptor);
     	setModelBasePath(basePath);
+    	setModelDescriptor(descriptor);
     	setModel();
     }
     
@@ -174,7 +175,7 @@ public class DeepLearningModel implements AutoCloseable
 	 * 	the version used to train the model
 	 */
 	private void getMostCompatibleEngineVersion() {
-		List<String> downloadedVersions = AvailableDeepLearningVersions.getAvailableCompatiblePythonVersionsForEngine(engine);
+		List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(engine);
 		this.executionVersion = getMostCompatibleEngineVersion(this.trainingVersion, downloadedVersions, this.engine);
 	}
 
@@ -191,31 +192,60 @@ public class DeepLearningModel implements AutoCloseable
 		List<Integer> intVersionList = versionList.stream()
 												.map(DeepLearningModel::convertVersionIntoInteger)
 												.collect(Collectors.toList());
-		int intVersion = convertVersionIntoInteger(version);
+		int intVersion = convertVersionIntoIntegerOrGetFromList(version, intVersionList);
 		// Substract the version of interest to the version list to find the closest higher version
 		List<Integer> versionDists = intVersionList.stream()
-												.map(v -> v = v - intVersion >=0 ? v - intVersion : 999)
+												.map(v -> v = v - intVersion)
 												.collect(Collectors.toList());
 		// Find the closest version if the wanted version is not available
 		int closestBiggerInd = indexOfBiggerClosestVersion(versionDists);
-		if (closestBiggerInd == -1 ) {
+		if (closestBiggerInd != -1 ) {
 			int possibleVersion = intVersionList.get(closestBiggerInd);
 			// Make sure that for Tensorflow, there is no interference between Tf1 and Tf2
-			if (engine.equals(EngineInfo.getTfKey()) && Math.floor(possibleVersion / 100) == Math.floor(intVersion / 100))
+			if (engine.toLowerCase().contains(EngineInfo.getTfKey().toLowerCase()) && Math.floor(possibleVersion / 100) == Math.floor(intVersion / 100))
 				return versionList.get(closestBiggerInd);
 			else if (!engine.equals(EngineInfo.getTfKey()))
 				return versionList.get(closestBiggerInd);
 		}
 		int closestSmallerInd = indexOfSmallerClosestVersion(versionDists);
-		if (closestSmallerInd == -1 ) {
+		if (closestSmallerInd != -1 ) {
 			int possibleVersion = intVersionList.get(closestSmallerInd);
 			// Make sure that for Tensorflow, there is no interference between Tf1 and Tf2
-			if (engine.equals(EngineInfo.getTfKey()) && Math.floor(possibleVersion / 100) == Math.floor(intVersion / 100))
+			if (engine.toLowerCase().contains(EngineInfo.getTfKey().toLowerCase()) && Math.floor(possibleVersion / 100) == Math.floor(intVersion / 100))
 				return versionList.get(closestSmallerInd);
 			else if (!engine.equals(EngineInfo.getTfKey()))
 				return versionList.get(closestSmallerInd);
 		}
 		return null;
+	}
+	
+	/**
+	 * Retrieves the version integer from a String and in the case that the String does not
+	 * contain an integer, get the highest version from the list
+	 * @param version
+	 * 	version of interest
+	 * @param intVersionList
+	 * 	list of available versions
+	 * @return version of interest in int format
+	 */
+	private static int convertVersionIntoIntegerOrGetFromList(String version, List<Integer> intVersionList){
+		int versionInt = convertVersionIntoInteger(version);
+		if (versionInt == -1)
+			versionInt = getHighestAvailable(intVersionList);
+		return versionInt;
+	}
+	
+	/**
+	 * Returns the highest number of a list of versions
+	 * @param versions
+	 * 	the list of versions
+	 * @return the highest version
+	 */
+	private static int getHighestAvailable(List<Integer> versions) {
+		ArrayList<Integer> versionsAux = new ArrayList<Integer>(versions);
+		Collections.sort(versionsAux);
+		int highestVersion = versionsAux.get(versionsAux.size() - 1);
+		return highestVersion;
 	}
 	
 	/**
@@ -266,11 +296,19 @@ public class DeepLearningModel implements AutoCloseable
 	 * all converted to 100, 2.2 to 220 and 2.2.3 to 223
 	 * @param version
 	 * 	the version string
-	 * @return the version written in integer format
+	 * @return the version written in integer format. If the version is not a number,
+	 * 	-1 is returned
 	 */
 	public static int convertVersionIntoInteger(String version) {
+		if (version.toLowerCase().contains("unknown"))
+			return -1;
 		String noPoints = version.replace(".", "");
-		int intV = Integer.parseInt(noPoints);
+		int intV;
+		try {
+			intV = Integer.parseInt(noPoints);
+		} catch (NumberFormatException ex) {
+			return -1;
+		}
 		if (intV < 10)
 			intV *=10;
 		if (intV < 100)

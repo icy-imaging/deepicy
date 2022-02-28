@@ -66,7 +66,7 @@ public interface WeightFormatInterface {
 	 * @return the parent of the weights. This is the source weights
 	 * used as input for converting the weights to this format. For 
 	 * example, if the weights were converted from the format 
-	 * pytorch_state_dict to pytorch_script, the parent is pytorch_state_dict. 
+	 * pytorch_state_dict to torchscript, the parent is pytorch_state_dict. 
 	 * All weight entries except one (the initial set of weights 
 	 * resulting from training the model), need to have this field.
 	 */

@@ -158,7 +158,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
 
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
-        result.setDescription(targetModel);
+        result.setDescription(targetModel.getModel());
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
 
         notifyProgress(0.9, "Executing post-processing...\n");
@@ -315,7 +315,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         }
 
         // Crop current patch
-        Sequence sequenceInputPatch = getSequencePatch(inputSequence, patchIndex);
+        Sequence sequenceInputPatch = getSequencePatch(inputTensorSpec, inputSequence, patchIndex);
 
         sequenceInputPatch = SequenceUtil.convertToType(sequenceInputPatch, DataType.FLOAT, false);
         // sequenceInputPatch.updateChannelsBounds();
@@ -347,7 +347,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             	resultPatchTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
             }
             // Run model
-            resultPatchTensors = model.runModel(inputList, resultPatchTensors);
+            resultPatchTensors = model.getModel().runModel(inputList, resultPatchTensors);
             
         } catch (RunModelException ex) {
         	
@@ -435,13 +435,15 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         // int[] sequenceSize = SequenceUtils.getSequenceSizeArray(inputSequence);
         int[] patchSize = tensor.getProcessingPatch();
         float[] patchPadSize = tensor.getHalo();
+        // In the case that paddind is asymetrical, the left upper padding has the extra pixel
         int[] leftUpperPad = new int[patchPadSize.length];
         for (int i = 0; i < leftUpperPad.length; i ++) {leftUpperPad[i] = (int) Math.ceil(patchPadSize[i]);}
         int[] rightDownPad = new int[patchPadSize.length];
+        // In the case that paddind is asymetrical, the right bottom padding has one pixel less
         for (int i = 0; i < rightDownPad.length; i ++) {rightDownPad[i] = (int) Math.floor(patchPadSize[i]);}
         int[] patchStart = IntStream.range(0, 5)
                 .map(i -> patchSize[i] * patchIndex[i]
-                        - patchPadSize[i])
+                        - leftUpperPad[i])
                 .toArray();
 
         Sequence patchSequence = SequenceUtils.createSequence(inputSequence.getDataType_(), patchSize);
