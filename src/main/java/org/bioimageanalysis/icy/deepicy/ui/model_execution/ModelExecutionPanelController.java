@@ -280,7 +280,7 @@ public class ModelExecutionPanelController
     private boolean isModelEqualToLoadedModule(Path basePath, ModelDescriptor descriptor) throws IOException
     {
     	ModelWeight weights = descriptor.getWeights();
-    	String modelSource = weights.getWeights(weights.getSelectedWeightsFormat()).getSource();
+    	String modelSource = weights.getSelectedWeights().getSource();
         return dlModel.getName().equals(descriptor.getName()) 
         		&& dlModel.getBasePath().equals(basePath.toString())
                 && dlModel.getModelSource().equals(modelSource)

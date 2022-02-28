@@ -81,7 +81,7 @@ public class ModelWeight
      * @return the corresponding weight format.
      * @throws Exception if the set of wanted weights is not present
      */
-    public WeightFormatInterface getWeights(String weightsFormat) throws IOException
+    public WeightFormatInterface getWeightsByIdentifier(String weightsFormat) throws IOException
     {
     	WeightFormatInterface ww = weightsDic.get(weightsFormat);
     	
@@ -109,7 +109,7 @@ public class ModelWeight
 	 * 
 	 * @return the selected weights engine
 	 */
-	public String getSelectedWeightsFormat() {
+	public String getSelectedWeightsIdentifier() {
 		return selectedEngine;
 	}
 	
@@ -118,7 +118,7 @@ public class ModelWeight
 	 * @return the training version of the selected weights
 	 * @throws IOException if the weights do not exist
 	 */
-	public String getSelectedVersion() throws IOException {
+	public String getWeightsSelectedVersion() throws IOException {
 		return selectedVersion;
 	}
 	
@@ -178,7 +178,7 @@ public class ModelWeight
 	 * @throws IOException if the weights are not found in the avaiable ones
 	 */
 	private void setSelectedWeights(String selectedWeights) throws IOException {
-		this.selectedWeights = getWeights(selectedWeights);
+		this.selectedWeights = getWeightsByIdentifier(selectedWeights);
 	}
 
     /**

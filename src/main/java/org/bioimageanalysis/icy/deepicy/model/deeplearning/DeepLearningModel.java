@@ -338,7 +338,7 @@ public class DeepLearningModel implements AutoCloseable
      */
     private void setDlEngine() {
         ModelWeight weights = descriptor.getWeights();
-        this.engine = weights.getSelectedWeightsFormat();
+        this.engine = weights.getSelectedWeightsIdentifier();
     }
     
     /**
@@ -378,7 +378,7 @@ public class DeepLearningModel implements AutoCloseable
      */
     private void setTrainingVersion() throws IOException {
     	ModelWeight weights = descriptor.getWeights();
-    	this.trainingVersion = weights.getSelectedVersion();
+    	this.trainingVersion = weights.getWeightsSelectedVersion();
     }
     
     /**
