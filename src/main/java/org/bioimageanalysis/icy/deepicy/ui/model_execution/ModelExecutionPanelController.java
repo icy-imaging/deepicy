@@ -235,12 +235,9 @@ public class ModelExecutionPanelController
                 loadDeepLearningModel();
                 notifyProgress(0, "Model loaded.\n");
             }
-        }
-        finally
-        {
+        } finally {
             chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
         }
-
     }
 
     /**
