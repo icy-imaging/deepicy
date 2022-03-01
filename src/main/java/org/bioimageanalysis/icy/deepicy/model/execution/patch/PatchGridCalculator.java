@@ -36,8 +36,25 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     {
     	this.descriptor = descriptor;
     }
-     public static PatchGridCalculator build(DeepLearningModel model) {
+    
+    /**
+     * Create the patch specifications for the provided model
+     * @param model
+     * 	model that needs pathing specs
+     * @return the object that creates a list of patch specs for each tensor
+     */
+    public static PatchGridCalculator build(DeepLearningModel model) {
     	 return new PatchGridCalculator(model.getDescriptor());
+     }
+    
+    /**
+     * Create the patch specifications for the model spces
+     * @param model
+     * 	model specs
+     * @return the object that creates a list of patch specs for each tensor
+     */
+    public static PatchGridCalculator build(ModelDescriptor model) {
+    	 return new PatchGridCalculator(model);
      }
 
     /**
