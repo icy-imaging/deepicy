@@ -64,23 +64,40 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * @return The patch specifications to use for this model and the input sequence.
      */
     @Override
-    public List<PatchSpec> call() throws RuntimeException
+    public List<PatchSpec> call() throws RuntimeException, IllegalArgumentException
     {
     	List<TensorSpec> inputTensors = findInputImageTensorSpec();
         List<Sequence> inputSequences = findInputSequences(inputTensors);
         List<PatchSpec> listPatchSpecs = computePatchSpecsForEveryTensor(inputTensors, inputSequences);
         // Check that the obtained patch specs are not going to cause errors
+        checkPatchSpecs(listPatchSpecs);
         return listPatchSpecs;
     }
     
-    public void checkPatchSpecs(List<PatchSpec> listPatchSpecs) {
+    /**
+     * Check that the relationship between tensor and image is the same for all the tensors
+     * that allow tiling
+     * @param listPatchSpecs
+     * 	specs for each of the tensors
+     * @throws IllegalArgumentException if one tensor that allows tiling needs more patches
+     * 	in any given axis than the others
+     */
+    public void checkPatchSpecs(List<PatchSpec> listPatchSpecs) throws IllegalArgumentException {
     	int[] grid = null;
+    	String firstName = null;
     	for (PatchSpec spec : listPatchSpecs) {
     		int[] nGrid = spec.getPatchGridSize();
-    		if (grid == null)
+    		TensorSpec tt = this.descriptor.findInputTensor(spec.getTensorName());
+    		if (grid == null && tt.getTiling()) {
     			grid = nGrid;
-    		IntStream.range(0, grid.length)
-    			.mapToObj(i -> Integer.compare(grid[i], nGrid[i])).;
+    			firstName = spec.getTensorName();
+    		}
+    		if (tt.getTiling() && !compareTwoArrays(nGrid, grid));{
+    			throw new IllegalArgumentException("All the input images must be processed with the same number of patches.\n"
+						+ "The relationship between the patch size and image size should be the same for every input that allows patching/tiling.\n"
+						+ "Tensors '" + firstName + "' and '" + spec.getTensorName() + "' need different number of patches to "
+						+ "process their images and that is not supported at the moment.");
+    		}
     	}
     	
     }

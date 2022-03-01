@@ -59,6 +59,14 @@ public class PatchSpec
     private PatchSpec()
     {
     }
+    
+    /**
+     * GEt the name of the tensor
+     * @return the name of the tensor
+     */
+    public String getTensorName() {
+    	return tensorName;
+    }
 
     /**
      * @return Input patch size. The patch taken from the input sequence including the halo.
