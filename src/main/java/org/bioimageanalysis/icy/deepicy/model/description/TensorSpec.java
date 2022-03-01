@@ -522,6 +522,14 @@ public class TensorSpec {
     public void setTiling(boolean tiling) {
     	this.tiling = tiling;
     }
+    
+    /**
+     * Gets whether tiling is allowed or not
+     * @return whether tiling is allowed or not
+     */
+    public boolean getTiling() {
+    	return tiling;
+    }
 
     /**
      * @return The data type accepted by the tensor. It can be float32, float64, (u)int8, (u)int16, (u)int32, (u)int64. However, when passing the tensor to the

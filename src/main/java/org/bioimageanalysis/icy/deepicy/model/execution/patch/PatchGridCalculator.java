@@ -103,9 +103,12 @@ public class PatchGridCalculator implements Callable<PatchSpec>
         int[] inputPatchSize = inputTensorSpec.getProcessingPatch();
 
         float[][] paddingSize = new float[2][5];
+        // REgard that the input halo represents the output halo + offset 
+        // and must be divisible by 0.5. The input halo always follows the "xyzct"
+        // Axes order
         float[] halo = inputTensorSpec.getHalo();
 
-        if (!isPyramidalModel()) {
+        if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
             paddingSize = outputTensorSpecs.stream()
                     .map(StreamUtils.wrapFunction(outTensorSpec -> computePadding(outTensorSpec)))
                     .reduce((res, p) -> {
@@ -285,13 +288,28 @@ public class PatchGridCalculator implements Callable<PatchSpec>
      */
     public static int[] icySeqAxesOrderToWantedOrder(int[] seqSize, String axes) {
     	String icyAxesOrder = "xyzbc".toUpperCase();
-    	String[] axesArr = axes.toUpperCase().split("");
-    	int[] finalSize = new int[axes.length()];
+    	return convertArrayToWantedAxesOrder(seqSize, icyAxesOrder, axes);
+    }
+    
+    /**
+     * Convert the array following given axes order into
+     *  another int[] which follows the target axes order
+     * @param size
+     * 	original array following the original axes order
+     * @param orginalAxes
+     * 	axes order of the original array
+     * @param targetAxes
+     * 	axes order of the target array
+     * @return a size array in the order of the tensor of interest
+     */
+    public static int[] convertArrayToWantedAxesOrder(int[] size, String orginalAxes, String targetAxes) {
+    	String[] axesArr = targetAxes.toUpperCase().split("");
+    	int[] finalSize = new int[targetAxes.length()];
     	for (int i = 0; i < finalSize.length; i ++) {
-    		int ind = icyAxesOrder.indexOf(axesArr[i]);
+    		int ind = orginalAxes.indexOf(axesArr[i]);
     		if (ind == -1)
     			continue;
-    		finalSize[i] = seqSize[ind];
+    		finalSize[i] = size[ind];
     	}
     	return finalSize;
     }
