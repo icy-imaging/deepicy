@@ -100,7 +100,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     			grid = nGrid;
     			firstName = spec.getTensorName();
     		}
-    		if (tt.getTiling() && !compareTwoArrays(nGrid, grid));{
+    		if (tt.getTiling() && !compareTwoArrays(nGrid, grid)){
     			throw new IllegalArgumentException("All the input images must be processed with the same number of patches.\n"
 						+ "The relationship between the patch size and image size should be the same for every input that allows patching/tiling.\n"
 						+ "Tensors '" + firstName + "' and '" + spec.getTensorName() + "' need different number of patches to "
@@ -272,7 +272,6 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     	orginalAxes = orginalAxes.toLowerCase();
     	String[] axesArr = targetAxes.toLowerCase().split("");
     	int[] finalSize = new int[targetAxes.length()];
-    	for (int i = 0; i < finalSize.length; i ++) {finalSize[i] = 1;}
     	for (int i = 0; i < finalSize.length; i ++) {
     		int ind = orginalAxes.indexOf(axesArr[i]);
     		if (ind == -1) {
@@ -302,11 +301,9 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     	float[] finalSize = new float[targetAxes.length()];
     	for (int i = 0; i < finalSize.length; i ++) {
     		int ind = orginalAxes.indexOf(axesArr[i]);
-    		if (ind == -1) {
-    			finalSize[i] = 1;
-    		} else {
-    			finalSize[i] = size[ind];
-    		}
+    		if (ind == -1) 
+    			continue;
+    		finalSize[i] = size[ind];
     	}
     	return finalSize;
     }

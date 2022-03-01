@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
@@ -274,7 +275,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         notifyProgress(-1, "Total patch count to be processed = " + patchCount + "\n");
         long patchProcessed = 0;
 
-        Map.Entry<TensorSpec, Sequence> inputTensorSequence = getInputTensorSequence();
+        getInputTensorSequence();
 
         int[] patchIndex = new int[5];
         for (int patchT = 0; patchT < patch[4]; patchT++)
@@ -298,9 +299,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 
                             try
                             {
-                                processPatch(model, resultSequences, inputTensorSequence.getKey(),
-                                        inputTensorSequence.getValue(),
-                                        patchIndex);
+                                processPatch(resultSequences, patchIndex);
                             }
                             catch (InterruptedException e)
                             {
@@ -325,26 +324,29 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         }
     }
 
-    private Map.Entry<TensorSpec, Sequence> getInputTensorSequence() throws NoSuchElementException
+    /**
+     * Add the tensor images to the inputs HashMap
+     * @throws NoSuchElementException if the image is not found
+     */
+    private void getInputTensorSequence() throws NoSuchElementException
     {
 
-        TensorSpec inputTensor = modelDescriptor.getInputTensors().stream()
+        List<TensorSpec> inputTensors = modelDescriptor.getInputTensors().stream()
                 .filter(tr -> tr.getType() == "image")
-                .findFirst()
-                .get();
-
-        Sequence inputImage = (Sequence) inputValuesMap.get(inputTensor.getName());
-        if (inputImage == null)
-        {
-            throw new NoSuchElementException(
-                    "Input image (" + inputTensor.getName() + ") is not found in model parameters");
+                .collect(Collectors.toList());
+        
+        for (TensorSpec tt : inputTensors) {
+            Sequence inputImage = (Sequence) inputValuesMap.get(tt.getName());
+            if (inputImage == null) {
+                throw new NoSuchElementException(
+                        "Input image corresponding to " + tt.getName() + " is not found in model parameters");
+            } else {
+            	addInput(tt.getName(), inputImage);
+            }
         }
-
-        return CollectionUtils.createEntry(inputTensor, inputImage);
     }
 
-    private void processPatch(DeepLearningModel model, Map<String, Sequence> resultSequences, TensorSpec inputTensorSpec,
-            Sequence inputSequence, int[] patchIndex)
+    private void processPatch(Map<String, Sequence> resultSequences, int[] patchIndex)
             throws InterruptedException
     {
         if (Thread.interrupted())
