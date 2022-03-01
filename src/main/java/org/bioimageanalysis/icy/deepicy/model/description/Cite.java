@@ -106,7 +106,7 @@ public class Cite
 		if (doi != null)
 			str += " doi=" + doi.toString();
 		if (url != null)
-			str += " doi=" + doi.toString();
+			str += " url=" + url.toString();
 		str += " }";
         return str;
     }

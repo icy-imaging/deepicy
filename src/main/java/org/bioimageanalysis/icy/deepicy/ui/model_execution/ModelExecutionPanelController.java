@@ -281,10 +281,12 @@ public class ModelExecutionPanelController
     {
     	ModelWeight weights = descriptor.getWeights();
     	String modelSource = weights.getSelectedWeights().getSource();
-        return dlModel.getName().equals(descriptor.getName()) 
-        		&& dlModel.getBasePath().equals(basePath.toString())
-                && dlModel.getModelSource().equals(modelSource)
-                && dlModel.getDescriptor().toString().contentEquals(descriptor.toString());
+    	boolean check1 = dlModel.getName().equals(descriptor.getName());
+    	boolean check2 = dlModel.getBasePath().equals(basePath.toString());
+    	boolean check3 = dlModel.getModelSource().equals(modelSource);
+    	boolean check4 = dlModel.getDescriptor().toString().contentEquals(descriptor.toString());
+    	
+        return check1 & check2 && check3 && check4;
     }
 
     /**

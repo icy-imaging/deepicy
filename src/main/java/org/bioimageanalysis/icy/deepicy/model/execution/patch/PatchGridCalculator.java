@@ -271,9 +271,11 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     	int[] finalSize = new int[targetAxes.length()];
     	for (int i = 0; i < finalSize.length; i ++) {
     		int ind = orginalAxes.indexOf(axesArr[i]);
-    		if (ind == -1)
-    			continue;
-    		finalSize[i] = size[ind];
+    		if (ind == -1) {
+    			finalSize[i] = 1;
+    		} else {
+    			finalSize[i] = size[ind];
+    		}
     	}
     	return finalSize;
     }
