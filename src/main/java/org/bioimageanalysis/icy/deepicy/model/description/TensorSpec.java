@@ -15,7 +15,7 @@ import icy.sequence.Sequence;
  * A tensor specification descriptor. It holds the information of an input or output tensor (name, shape, axis order, data type, halo, etc.).
  * It is built from a input or output tensor map element in the yaml file.
  * 
- * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
+ * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando
  */
 public class TensorSpec {
 	/**

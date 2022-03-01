@@ -1,21 +1,16 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.patch;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deepicy.tools.stream.StreamUtils;
 
 import icy.sequence.Sequence;
 import icy.type.dimension.Dimension5D;
@@ -23,7 +18,7 @@ import icy.type.dimension.Dimension5D;
 /**
  * A calculator for the size of each patch and the patch grid associated to input images when applying a given TensorFlow model.
  * 
- * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
+ * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
 public class PatchGridCalculator implements Callable<List<PatchSpec>>
 {

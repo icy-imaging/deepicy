@@ -8,18 +8,34 @@ import java.util.Arrays;
 /**
  * Patch specification providing information about the patch size and patch grid size.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
 public class PatchSpec
 {
+	/**
+	 * Size of the input patch. Following "xyczb" axes order
+	 */
     private int[] patchInputSize;
+    /**
+     * Size of the number of patches per axis. Following "xyczb" axes order
+     */
     private int[] patchGridSize;
-    private int[] patchPaddingSize;
-    private int[] patchOutputSize;
+    /**
+     * Size of the padding for the tensor. The first row represents the padding
+     * the left or upper side, and the second on the bottom or right. 
+     * Following "xyczb" axes order on each row
+     */
+    private int[][] patchPaddingSize;
+    /**
+     * Name of the tensor to whom these specs correspond
+     */
+    private String tensorName;
 
     /**
      * Creates a patch size specification.
      * 
+      * @param tensorName
+     *        Name of the tensor .
      * @param patchInputSize
      *        Input patch size. The patch taken from the input sequence including the halo.
      * @param patchGridSize
@@ -27,18 +43,16 @@ public class PatchSpec
      *        sequence sizes.
      * @param patchPaddingSize
      *        The padding size used on each patch.
-     * @param patchOutputSize
-     *        The output patch size. The patch size taken from the output tensor and put into the result sequence. It does not include the halo.
-     * @return The create patch specification.
+    * @return The create patch specification.
      */
-    public static PatchSpec create(int[] patchInputSize, int[] patchGridSize, int[] patchPaddingSize,
-            int[] patchOutputSize)
+    public static PatchSpec create(String tensorName, int[] patchInputSize, int[] patchGridSize, 
+    		int[][] patchPaddingSize)
     {
         PatchSpec ps = new PatchSpec();
         ps.patchInputSize = patchInputSize;
         ps.patchGridSize = patchGridSize;
         ps.patchPaddingSize = patchPaddingSize;
-        ps.patchOutputSize = patchOutputSize;
+        ps.tensorName = tensorName;
         return ps;
     }
 
@@ -66,27 +80,22 @@ public class PatchSpec
     /**
      * @return The padding size used on each patch.
      */
-    public int[] getPatchPaddingSize()
+    public int[][] getPatchPaddingSize()
     {
         return patchPaddingSize;
-    }
-
-    /**
-     * @return The output patch size. The patch size taken from the output tensor and put into the result sequence. It does not include the halo.
-     */
-    public int[] getPatchOutputSize()
-    {
-        return patchOutputSize;
     }
 
     @Override
     public String toString()
     {
+    	String[] paddingStrArr = new String[patchPaddingSize[0].length];
+    	for (int i = 0; i < paddingStrArr.length; i ++)
+    		paddingStrArr[i] = patchPaddingSize[0][i] + "," + patchPaddingSize[1][i];
         StringBuilder builder = new StringBuilder();
-        builder.append("PatchSpec [patchInputSize=").append(Arrays.toString(patchInputSize))
+        builder.append("PatchSpec of '" + tensorName + "'"
+        		+ "[patchInputSize=").append(Arrays.toString(patchInputSize))
                 .append(", patchGridSize=").append(Arrays.toString(patchGridSize))
-                .append(", patchPaddingSize=").append(Arrays.toString(patchPaddingSize))
-                .append(", patchOutputSize=").append(Arrays.toString(patchOutputSize))
+                .append(", patchPaddingSize=").append(Arrays.toString(paddingStrArr))
                 .append("]");
         return builder.toString();
     }
