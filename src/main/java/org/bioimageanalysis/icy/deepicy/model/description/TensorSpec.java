@@ -464,16 +464,12 @@ public class TensorSpec {
     
     /**
      * Sets the total halo for the inputs defined by the outputs.
-     * REgard that the input halo follows the "xyczt" axes order
-     * whereas the output follows the tensor axes order.
-     * This is done because for several inputs the axes order might change
-     * for each of them
+     * REgard that the input halo follows the tensor axes order
      * @param halo
      * 	total halo
      */
     public void setTotalHalo(float[] totalHalo){
     	this.halo = new float[axes.length()];
-    	// The total halo is expressed with dimensions "xyczb"
     	String totalHaloAxesOrder = "XYCZB".toLowerCase();
     	String[] axesArr = axes.toLowerCase().split("");
     	for (int i = 0; i < axesArr.length; i ++) {

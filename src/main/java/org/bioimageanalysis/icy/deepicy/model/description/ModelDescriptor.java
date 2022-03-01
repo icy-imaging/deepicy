@@ -391,17 +391,17 @@ public class ModelDescriptor
     
     /**
      * Calculate the total input halo once the output tensors are set.
-     * NOte that the total halo is calculated following "xyczt" axes order,
+     * NOte that the total halo is calculated following "xyczb" axes order,
      * not the input axes order, as for several inputs the axes order might change
      * for each of them
-     * @return the total input halo in "xyczt" axes order
+     * @return the total input halo in "xyczb" axes order
      */
     private float[] calculateTotalInputHalo() {
     	String[] targetForm = "XYCZB".split("");
 		float[] halo = new float[targetForm.length];
 		for (TensorSpec out: output_tensors) {
 			for (int i = 0; i < targetForm.length; i ++) {
-				int ind = out.getAxesOrder().indexOf(targetForm[i]);
+				int ind = out.getAxesOrder().toUpperCase().indexOf(targetForm[i]);
 				if (ind == -1)
 					continue;
 				float inputHalo = out.getHalo()[ind];

@@ -191,14 +191,16 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Sequence inputSequence)
     {
     	String processingAxesOrder = "xyczb";
-        int[] inputPatchSize = convertArrayToWantedAxesOrder(inputTensorSpec.getProcessingPatch(),
+        int[] inputPatchSize = convertArrayToWantedAxesOrderAddingOnes(inputTensorSpec.getProcessingPatch(),
 				        										inputTensorSpec.getAxesOrder(), 
 				        										processingAxesOrder);
         int[][] paddingSize = new int[2][5];
         // REgard that the input halo represents the output halo + offset 
         // and must be divisible by 0.5. The input halo always follows the "xyzct"
         // Axes order
-        float[] halo = inputTensorSpec.getHalo();
+        float[] halo = convertArrayToWantedAxesOrderAddingZeros(inputTensorSpec.getHalo(),
+												        		inputTensorSpec.getAxesOrder(), 
+																processingAxesOrder);
         if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
         	// In the case that paddind is asymetrical, the left upper padding has the extra pixel
             for (int i = 0; i < halo.length; i ++) {paddingSize[0][i] = (int) Math.ceil(halo[i]);}
@@ -251,12 +253,13 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      */
     public static int[] icySeqAxesOrderToWantedOrder(int[] seqSize, String axes) {
     	String icyAxesOrder = "xyzbc".toUpperCase();
-    	return convertArrayToWantedAxesOrder(seqSize, icyAxesOrder, axes);
+    	return convertArrayToWantedAxesOrderAddingOnes(seqSize, icyAxesOrder, axes);
     }
     
     /**
      * Convert the array following given axes order into
      *  another int[] which follows the target axes order
+     *  The newly added components will be ones.
      * @param size
      * 	original array following the original axes order
      * @param orginalAxes
@@ -265,10 +268,38 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * 	axes order of the target array
      * @return a size array in the order of the tensor of interest
      */
-    public static int[] convertArrayToWantedAxesOrder(int[] size, String orginalAxes, String targetAxes) {
+    public static int[] convertArrayToWantedAxesOrderAddingOnes(int[] size, String orginalAxes, String targetAxes) {
     	orginalAxes = orginalAxes.toLowerCase();
     	String[] axesArr = targetAxes.toLowerCase().split("");
     	int[] finalSize = new int[targetAxes.length()];
+    	for (int i = 0; i < finalSize.length; i ++) {finalSize[i] = 1;}
+    	for (int i = 0; i < finalSize.length; i ++) {
+    		int ind = orginalAxes.indexOf(axesArr[i]);
+    		if (ind == -1) {
+    			finalSize[i] = 1;
+    		} else {
+    			finalSize[i] = size[ind];
+    		}
+    	}
+    	return finalSize;
+    }
+    
+    /**
+     * Convert the array following given axes order into
+     *  another int[] which follows the target axes order.
+     *  The newly added components will be zeros.
+     * @param size
+     * 	original array following the original axes order
+     * @param orginalAxes
+     * 	axes order of the original array
+     * @param targetAxes
+     * 	axes order of the target array
+     * @return a size array in the order of the tensor of interest
+     */
+    public static float[] convertArrayToWantedAxesOrderAddingZeros(float[] size, String orginalAxes, String targetAxes) {
+    	orginalAxes = orginalAxes.toLowerCase();
+    	String[] axesArr = targetAxes.toLowerCase().split("");
+    	float[] finalSize = new float[targetAxes.length()];
     	for (int i = 0; i < finalSize.length; i ++) {
     		int ind = orginalAxes.indexOf(axesArr[i]);
     		if (ind == -1) {
