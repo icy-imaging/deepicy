@@ -97,91 +97,38 @@ public class PatchGridCalculator implements Callable<PatchSpec>
         return seqList;
     }
 
-    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, List<TensorSpec> outputTensorSpecs,
-            Sequence inputSequence)
+    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Sequence inputSequence)
     {
-        int[] inputPatchSize = inputTensorSpec.getProcessingPatch();
-
-        float[][] paddingSize = new float[2][5];
+    	String processingAxesOrder = "xyczb";
+        int[] inputPatchSize = convertArrayToWantedAxesOrder(inputTensorSpec.getProcessingPatch(),
+				        										inputTensorSpec.getAxesOrder(), 
+				        										processingAxesOrder);
+        int[][] paddingSize = new int[2][5];
         // REgard that the input halo represents the output halo + offset 
         // and must be divisible by 0.5. The input halo always follows the "xyzct"
         // Axes order
         float[] halo = inputTensorSpec.getHalo();
-
         if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
-            paddingSize = outputTensorSpecs.stream()
-                    .map(StreamUtils.wrapFunction(outTensorSpec -> computePadding(outTensorSpec)))
-                    .reduce((res, p) -> {
-                        for (int i = 0; i < res.length; i++)
-                        {
-                            res[i] = Math.max(res[i], p[i]);
-                        }
-                        return res;
-                    })
-                    .get();
+        	// In the case that paddind is asymetrical, the left upper padding has the extra pixel
+            for (int i = 0; i < halo.length; i ++) {paddingSize[0][i] = (int) Math.ceil(halo[i]);}
+            // In the case that paddind is asymetrical, the right bottom padding has one pixel less
+            for (int i = 0; i < halo.length; i ++) {paddingSize[1][i] = (int) Math.floor(halo[i]);}
+            
         }
-
-        int[] outputPatchSize =
-                IntStream.range(0, inputPatchSize.length).map(i -> inputPatchSize[i] - 2 * paddingSize[i]).toArray();
         int[] inputSequenceSize = convertDimenision5dToIntArray(inputSequence.getDimension5D());
-
-        int[] patchGridSize;
-
-        if (isTilingEnabled())
-        {
-            patchGridSize = IntStream.range(0, outputPatchSize.length)
-                    .map(i -> (int) Math.ceil((double) inputSequenceSize[i] / (double) outputPatchSize[i]))
+        int[] patchGridSize = new int[] {1, 1, 1, 1, 1};
+        if (isTilingEnabled()) {
+            patchGridSize = IntStream.range(0, inputPatchSize.length)
+                    .map(i -> (int) Math.ceil((double) inputSequenceSize[i] / ((double) inputPatchSize[i] - halo[i] * 2)))
                     .toArray();
         }
-        else
-        {
-            patchGridSize = new int[] {1, 1, 1, 1, 1};
-        }
 
-        return PatchSpec.create(inputPatchSize, patchGridSize, paddingSize, outputPatchSize);
-    }
-
-    private int[] computeInputPatchSize(TensorSpec inputTensorSpec, Sequence inputSequence)
-    {
-        int[] inputSequenceSize = convertDimenision5dToIntArray(inputSequence.getDimension5D());
-
-        int[] patchSize = new int[] {1, 1, 1, 1, 1};
-        int[] patchMinSize = new int[] {1, 1, 1, 1, 1};
-        int[] patchStepSize = new int[] {1, 1, 1, 1, 1};
-        initializePatchSizes(inputTensorSpec, patchSize, patchMinSize, patchStepSize, inputSequenceSize);
-        adaptInputPatchSize(patchSize, patchMinSize, patchStepSize, inputSequenceSize);
-        return patchSize;
+        return PatchSpec.create(inputTensorSpec.getName() ,inputPatchSize, patchGridSize, paddingSize);
     }
 
     private int[] convertDimenision5dToIntArray(Dimension5D.Integer dim)
     {
         return new int[] {dim.sizeX, dim.sizeY, dim.sizeC, dim.sizeZ, dim.sizeT};
-    }
-
-    private void initializePatchSizes(TensorSpec inputTensorSpec, int[] patchSize, int[] patchMinSize,
-            int[] patchStepSize, int[] inputSequenceSize)
-    {
-        int[] inputAxesIndices = getTensorAxesIndices(inputTensorSpec);
-        for (int i = 0; i < inputAxesIndices.length; i++)
-        {
-            if (inputAxesIndices[i] != -1)
-            {
-            	ShapeSpec aa = inputTensorSpec.getShape();
-            	int[] bb = aa.getPatchRecomendedSize();
-            	int[] cc = aa.getPatchMinimumSize();
-            	int[] dd = aa.getPatchPositionStep();
-            	int recommendedP = bb[inputAxesIndices[i]];
-            	if (bb[inputAxesIndices[i]] == 0 && dd[inputAxesIndices[i]] != 0) {
-            		int aux = (int) Math.floor((inputSequenceSize[i] - cc[inputAxesIndices[i]]) / dd[inputAxesIndices[i]]);
-            		recommendedP = aux * dd[inputAxesIndices[i]] + cc[inputAxesIndices[i]];
-            	} else if (bb[inputAxesIndices[i]] == 0 && dd[inputAxesIndices[i]] == 0) {
-            		recommendedP = cc[inputAxesIndices[i]];
-            	}
-                patchSize[i] = recommendedP;
-                patchMinSize[i] = inputTensorSpec.getShape().getPatchMinimumSize()[inputAxesIndices[i]];
-                patchStepSize[i] = inputTensorSpec.getShape().getPatchPositionStep()[inputAxesIndices[i]];
-            }
-        }
     }
 
     private int[] getTensorAxesIndices(TensorSpec inputTensorSpec)
@@ -215,31 +162,6 @@ public class PatchGridCalculator implements Callable<PatchSpec>
         return axesIndices;
     }
 
-    private void adaptInputPatchSize(int[] patchSize, int[] patchMinSize, int[] patchStepSize,
-            int[] inputSequenceSize)
-    {
-    	boolean pyramidal = isPyramidalModel();
-    	boolean isTiling = isTilingEnabled();
-        if (pyramidal || !isTiling)
-        {
-            for (int i = 0; i < 5; i++)
-            {
-                if (patchStepSize[i] != 0 && patchSize[i] != inputSequenceSize[i])
-                {
-                    patchSize[i] = (int) Math.ceil((double) (inputSequenceSize[i] - patchMinSize[i]) / patchStepSize[i])
-                            * patchStepSize[i] + patchMinSize[i];
-                }
-                else if (patchSize[i] < inputSequenceSize[i] && patchStepSize[i] == 0)
-                {
-                    throw new RuntimeException(
-                            "This model does not accept images larger than " + Arrays.toString(patchSize)
-                                    + " (xyczt).");
-                }
-            }
-        }
-
-    }
-
     /**
      * Find out whether the model has pyramidal structure or not
      * @return whether the model has pyramidal structure or not
@@ -256,25 +178,6 @@ public class PatchGridCalculator implements Callable<PatchSpec>
     private boolean isTilingEnabled()
     {
         return descriptor.getConfig().getDeepImageJ().isAllowTiling();
-    }
-
-    private int[] computePadding(TensorSpec outTensorSpec)
-    {
-        int[] padding = new int[] {0, 0, 0, 0, 0};
-
-        int[] outputAxesIndices = getTensorAxesIndices(outTensorSpec);
-        for (int i = 0; i < outputAxesIndices.length; i++)
-        {
-            if (outputAxesIndices[i] != -1 && i != 2)
-            {
-
-                padding[i] = (int) Math.ceil(-1 * (double) outTensorSpec.getShape().getOffset()[outputAxesIndices[i]]
-                        / (double) outTensorSpec.getShape().getScale()[outputAxesIndices[i]])
-                        + (int) Math.ceil((double) outTensorSpec.getHalo()[outputAxesIndices[i]]
-                                / (double) outTensorSpec.getShape().getScale()[outputAxesIndices[i]]);
-            }
-        }
-        return padding;
     }
     
     /**
@@ -303,7 +206,8 @@ public class PatchGridCalculator implements Callable<PatchSpec>
      * @return a size array in the order of the tensor of interest
      */
     public static int[] convertArrayToWantedAxesOrder(int[] size, String orginalAxes, String targetAxes) {
-    	String[] axesArr = targetAxes.toUpperCase().split("");
+    	orginalAxes = orginalAxes.toLowerCase();
+    	String[] axesArr = targetAxes.toLowerCase().split("");
     	int[] finalSize = new int[targetAxes.length()];
     	for (int i = 0; i < finalSize.length; i ++) {
     		int ind = orginalAxes.indexOf(axesArr[i]);
