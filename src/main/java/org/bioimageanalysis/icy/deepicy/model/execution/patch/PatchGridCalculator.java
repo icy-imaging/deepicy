@@ -56,10 +56,12 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * Create the patch specifications for the model spces
      * @param model
      * 	model specs
+     * @param inputValuesMap
+     * 	mapt containing the input images associated to their input tensors
      * @return the object that creates a list of patch specs for each tensor
      */
-    public static PatchGridCalculator build(ModelDescriptor model) {
-    	 return new PatchGridCalculator(model);
+    public static PatchGridCalculator build(ModelDescriptor model, Map<String, Object> inputValuesMap) {
+    	 return new PatchGridCalculator(model, inputValuesMap);
      }
 
     /**

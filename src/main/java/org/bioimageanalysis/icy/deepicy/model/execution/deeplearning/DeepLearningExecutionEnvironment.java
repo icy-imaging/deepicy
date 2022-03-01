@@ -17,10 +17,11 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
+import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
+import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
-import org.bioimageanalysis.icy.deeplearning.Model;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
@@ -46,12 +47,31 @@ import plugins.adufour.vars.lang.Var;
 public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironment
 {
 
+	/**
+	 * Model containing the actual Deep LEarning model and its info
+	 */
     private DeepLearningModel targetModel;
+    /**
+     * Map containing the input tensor associated to the corresponding Icy object
+     */
     private Map<String, Object> inputValuesMap;
+    /**
+     * Icy protocol for pre-processing
+     */
     private WorkFlow preProcessingProtocol;
+    /**
+     * Icy protocol for post-processing
+     */
     private WorkFlow postProcessingProtocol;
     private List<MessageProgressListener> progressListeners;
+    /**
+     * Info of the model
+     */
     private ModelDescriptor modelDescriptor;
+    /**
+     * Specifications regarding the patching strategy of the inputs
+     */
+    private List<PatchSpec> gridSpecs;
 
     /**
      * Creates an execution instance for the target model.
@@ -152,6 +172,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         timer = new Chronometer("Prediction");
 
         notifyProgress(0.01, "Computing patches...");
+        computePatchGrid();
 
         Map<String, Sequence> resultSequences = new HashMap<>();
         processPatches(targetModel, resultSequences);
@@ -170,6 +191,16 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         result.setChronometers(chronometers);
         return result;
 
+    }
+    
+    /**
+     * Calculate the specs needed to make patching correctly
+     * @throws RuntimeException
+     */
+    private void computePatchGrid() throws RuntimeException
+    {
+        PatchGridCalculator gridCalculator = PatchGridCalculator.build(this.targetModel, this.inputValuesMap);
+        gridSpecs = gridCalculator.call();
     }
 
     /**
@@ -228,10 +259,17 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 
     }
 
+    /**
+     * Scaffold for the patching strategy.
+     * @param model
+     * 	the model
+     * @param resultSequences
+     * 	map with the expected results with their names
+     * @throws InterruptedException if the execution was interrupted manually
+     */
     private void processPatches(DeepLearningModel model, Map<String, Sequence> resultSequences) throws InterruptedException
     {
-    	// TODO get size of all patches
-    	int[] patch = modelDescriptor.findInputTensor("input").getProcessingPatch();
+    	int[] patch = PatchSpec.getGridSize(gridSpecs);
         long patchCount = Arrays.stream(patch).asLongStream().reduce(1, (a, b) -> a * b);
         notifyProgress(-1, "Total patch count to be processed = " + patchCount + "\n");
         long patchProcessed = 0;

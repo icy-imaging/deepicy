@@ -4,6 +4,7 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.patch;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Patch specification providing information about the patch size and patch grid size.
@@ -58,6 +59,30 @@ public class PatchSpec
 
     private PatchSpec()
     {
+    }
+    
+    /**
+     * Obtain the number of patches in each axes for a list of input patch specs.
+     * When tiling is allowed, only one patch grid is permitted. If among the tensors
+     * there are one or more that do not allow tiling, then two patch sizes are allowed,
+     * the one for the tensors that allow tiling and the one for the ones that not (that will
+     * just be 1s in every axes).
+     * In the case there exist tensors that allow tiling, the grid size for those will be the
+     * one returned
+     * @param patches
+     * 	list of specs for the tiling strategy of a list of tensors
+     * @return the number of patches in each axes
+     */
+    public static int[] getGridSize(List<PatchSpec> patches) {
+    	// The minimum possible grid is just one patch in every direction. This is the
+    	// grid if no tiling is allowed
+    	int[] grid = new int[]{1, 1, 1, 1, 1};
+    	// If there is any different grid, that will be the absolute one
+    	for (PatchSpec pp : patches) {
+    		if (!PatchGridCalculator.compareTwoArrays(grid, pp.getPatchGridSize()))
+    			return pp.getPatchGridSize();
+    	}
+    	return grid;
     }
     
     /**
