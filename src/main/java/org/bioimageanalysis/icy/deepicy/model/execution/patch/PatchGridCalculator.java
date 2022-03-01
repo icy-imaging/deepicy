@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.patch;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -10,6 +11,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
+import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.tools.stream.StreamUtils;
@@ -20,74 +22,27 @@ import icy.type.dimension.Dimension5D;
 /**
  * A calculator for the size of each patch and the patch grid associated to input images when applying a given TensorFlow model.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
 public class PatchGridCalculator implements Callable<PatchSpec>
 {
 
-    /**
-     * Builder class for {@link PatchGridCalculator} instances.
-     * 
-     * @author Daniel Felipe Gonzalez Obando
-     */
-    public static class Builder
-    {
-
-        private DeepLearningModel targetModel;
-        private Map<String, Object> inputValuesMap;
-
-        /**
-         * Creates a builder instance associating a TF model.
-         * 
-         * @param targetModel
-         *        The model associated for this builder.
-         */
-        public Builder(DeepLearningModel targetModel)
-        {
-            Objects.requireNonNull(targetModel, "Target model is null");
-            this.targetModel = targetModel;
-        }
-
-        /**
-         * Sets the inputs map to be used during the grid calculation.
-         * 
-         * @param inputValuesMap
-         *        Inputs map.
-         * @return This builder with the inputs map set.
-         */
-        public Builder inputMap(Map<String, Object> inputValuesMap)
-        {
-            Objects.requireNonNull(inputValuesMap, "Inputs map is null");
-            this.inputValuesMap = inputValuesMap;
-            return this;
-        }
-
-        /**
-         * Creates the grid calculator instance ready to be called.
-         * 
-         * @return Grid calculator instance.
-         */
-        public PatchGridCalculator build()
-        {
-            Objects.requireNonNull(inputValuesMap, "Inputs map is null");
-
-            PatchGridCalculator calculator = new PatchGridCalculator();
-            calculator.targetModel = targetModel;
-            calculator.inputValuesMap = inputValuesMap;
-            return calculator;
-        }
-
-    }
-
-    private DeepLearningModel targetModel;
+    private ModelDescriptor descriptor;
     private Map<String, Object> inputValuesMap;
 
     /**
-     * Use the Builder class instead.
+     * Class to calculate the patch specifications given a series of inputs
+     * and their specifications
+     * @param descriptor
+     * 	the specifications of each input
      */
-    private PatchGridCalculator()
+    private PatchGridCalculator(ModelDescriptor descriptor)
     {
+    	this.descriptor = descriptor;
     }
+     public static PatchGridCalculator build(DeepLearningModel model) {
+    	 return new PatchGridCalculator(model.getDescriptor());
+     }
 
     /**
      * Computes the patch size adapted for the input sequence using the model tensor specification.
@@ -97,35 +52,49 @@ public class PatchGridCalculator implements Callable<PatchSpec>
     @Override
     public PatchSpec call() throws RuntimeException
     {
-        TensorSpec inputTensorSpec = findInputImageTensorSpec();
-        Sequence inputSequence = findInputSequence(inputTensorSpec);
-        List<TensorSpec> outputTensorSpecs = findOutputImageTensorsForInput(inputTensorSpec);
+    	List<TensorSpec> inputTensors = findInputImageTensorSpec();
+        List<Sequence>inputSequence = findInputSequences(inputTensors);
+        List<TensorSpec> outputTensorSpecs = findOutputImageTensorsForInput(inputTensors);
         PatchSpec patchSpecs = computePatchSpecs(inputTensorSpec, outputTensorSpecs, inputSequence);
         return patchSpecs;
     }
 
-    private TensorSpec findInputImageTensorSpec() throws NoSuchElementException
+    /**
+     * Get the input tensors that correspond to images
+     * @return list of tensor specs corresponding to each of the input image tensors
+     */
+    private List<TensorSpec> findInputImageTensorSpec()
     {
-        return this.targetModel.getDescriptor().getInputTensors().stream().filter(tr -> tr.getType() == "image")
-                .findFirst()
-                .get();
-    }
-
-    private Sequence findInputSequence(TensorSpec inputTensorSpec) throws NoSuchElementException
-    {
-        Sequence inputSequence = (Sequence) inputValuesMap.get(inputTensorSpec.getName());
-        if (inputSequence == null)
-            throw new NoSuchElementException("Could not find input sequence for tensor " + inputTensorSpec.getName());
-
-        return inputSequence;
-    }
-
-    private List<TensorSpec> findOutputImageTensorsForInput(TensorSpec inputTensorSpec)
-    {
-        String inputName = inputTensorSpec.getName();
-        return targetModel.getDescriptor().getOutputTensors().stream()
-                .filter(tr -> inputName.equals(tr.getShape().getReferenceInput()))
+        return this.descriptor.getInputTensors().stream().filter(tr -> tr.getType() == "image")
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Get the list of sequences that correspond to each of the tensors
+     * @param inputTensorSpec
+     * 	the list of input tensors
+     * @return the list of input images
+     * @throws NoSuchElementException if there is an image missing for each of the input tensors
+     */
+    private List<Sequence> findInputSequences(List<TensorSpec> inputTensorSpec) throws NoSuchElementException
+    {
+    	List<Sequence> seqList = inputTensorSpec.stream()
+							    	.filter(t -> inputValuesMap.get(t.getName()) != null)
+							    	.map(im -> (Sequence) inputValuesMap.get(im.getName()))
+									.collect(Collectors.toList());
+        if (seqList.size() != inputTensorSpec.size()) {
+        	List<String> missing = inputTensorSpec.stream()
+							    	.filter(t -> inputValuesMap.get(t.getName()) == null)
+							    	.map(im -> im.getName())
+									.collect(Collectors.toList());
+        	String errMsg = "Could not find input sequence for the following tensors:\n";
+        	for (int i = 0; i < missing.size(); i ++) {
+        		errMsg += " -" + missing.get(i);
+        	}
+            throw new NoSuchElementException(errMsg);
+        }
+
+        return seqList;
     }
 
     private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, List<TensorSpec> outputTensorSpecs,
@@ -274,12 +243,12 @@ public class PatchGridCalculator implements Callable<PatchSpec>
 
     private boolean isPyramidalModel()
     {
-        return targetModel.getDescriptor().getConfig().getDeepImageJ().isPyramidalModel();
+        return descriptor.getConfig().getDeepImageJ().isPyramidalModel();
     }
 
     private boolean isTilingEnabled()
     {
-        return targetModel.getDescriptor().getConfig().getDeepImageJ().isAllowTiling();
+        return descriptor.getConfig().getDeepImageJ().isAllowTiling();
     }
 
     private int[] computePadding(TensorSpec outTensorSpec)

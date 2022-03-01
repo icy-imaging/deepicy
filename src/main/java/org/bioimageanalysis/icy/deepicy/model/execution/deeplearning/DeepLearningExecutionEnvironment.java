@@ -230,6 +230,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 
     private void processPatches(DeepLearningModel model, Map<String, Sequence> resultSequences) throws InterruptedException
     {
+    	// TODO get size of all patches
     	int[] patch = modelDescriptor.findInputTensor("input").getProcessingPatch();
         long patchCount = Arrays.stream(patch).asLongStream().reduce(1, (a, b) -> a * b);
         notifyProgress(-1, "Total patch count to be processed = " + patchCount + "\n");
