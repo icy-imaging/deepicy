@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.patch;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -24,7 +25,7 @@ import icy.type.dimension.Dimension5D;
  * 
  * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
-public class PatchGridCalculator implements Callable<PatchSpec>
+public class PatchGridCalculator implements Callable<List<PatchSpec>>
 {
 
     private ModelDescriptor descriptor;
@@ -50,13 +51,12 @@ public class PatchGridCalculator implements Callable<PatchSpec>
      * @return The patch specifications to use for this model and the input sequence.
      */
     @Override
-    public PatchSpec call() throws RuntimeException
+    public List<PatchSpec> call() throws RuntimeException
     {
     	List<TensorSpec> inputTensors = findInputImageTensorSpec();
-        List<Sequence>inputSequence = findInputSequences(inputTensors);
-        List<TensorSpec> outputTensorSpecs = findOutputImageTensorsForInput(inputTensors);
-        PatchSpec patchSpecs = computePatchSpecs(inputTensorSpec, outputTensorSpecs, inputSequence);
-        return patchSpecs;
+        List<Sequence> inputSequences = findInputSequences(inputTensors);
+        List<PatchSpec> listPatchSpecs = computePatchSpecsForEveryTensor(inputTensors, inputSequences);
+        return listPatchSpecs;
     }
 
     /**
@@ -96,7 +96,33 @@ public class PatchGridCalculator implements Callable<PatchSpec>
 
         return seqList;
     }
+    
+    /**
+     * Create list of patch specifications for every tensor aking into account the
+     * corresponding image
+     * @param tensors
+     * 	the tensor information
+     * @param images
+     * 	the images corresponding to each tensor
+     * @return the list of patch specifications for each tensor
+     */
+    private List<PatchSpec> computePatchSpecsForEveryTensor(List<TensorSpec> tensors, List<Sequence> images){
+    	List<PatchSpec> patchInfoList = new ArrayList<PatchSpec>();
+    	for (int i = 0; i < tensors.size(); i ++)
+    		patchInfoList.add(computePatchSpecs(tensors.get(i), images.get(i)));
+    	return patchInfoList;
+    }
 
+    /**
+     * Compute the patch details needed to perform the tiling strategy. The calculations
+     * obtain the input patch, the padding needed at each side and teh number of patches
+     * needed for every tensor
+     * @param inputTensorSpec
+     * 	specs of the tensor
+     * @param inputSequence
+     * 	sequence that is going to be patched
+     * @return an object containing the specs needed to perform patching for the particular tensor
+     */
     private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Sequence inputSequence)
     {
     	String processingAxesOrder = "xyczb";
@@ -129,37 +155,6 @@ public class PatchGridCalculator implements Callable<PatchSpec>
     private int[] convertDimenision5dToIntArray(Dimension5D.Integer dim)
     {
         return new int[] {dim.sizeX, dim.sizeY, dim.sizeC, dim.sizeZ, dim.sizeT};
-    }
-
-    private int[] getTensorAxesIndices(TensorSpec inputTensorSpec)
-    {
-        int[] axesIndices = new int[] {-1, -1, -1, -1, -1};
-        int axesLength = inputTensorSpec.getAxesOrder().length();
-        for (int i = 0; i < axesLength; i++)
-        {
-            switch (Character.toLowerCase(inputTensorSpec.getAxesOrder().charAt(i)))
-            {
-                case 'x':
-                    axesIndices[0] = i;
-                    break;
-                case 'y':
-                    axesIndices[1] = i;
-                    break;
-                case 'c':
-                    axesIndices[2] = i;
-                    break;
-                case 'z':
-                    axesIndices[3] = i;
-                    break;
-                case 't':
-                    axesIndices[4] = i;
-                    break;
-
-                default:
-                    break;
-            }
-        }
-        return axesIndices;
     }
 
     /**
