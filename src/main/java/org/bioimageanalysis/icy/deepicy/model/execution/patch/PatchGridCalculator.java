@@ -62,6 +62,8 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * Computes the patch size adapted for the input sequence using the model tensor specification.
      * 
      * @return The patch specifications to use for this model and the input sequence.
+     * @throws IllegalArgumentException if one tensor that allows tiling needs more patches
+     * 	in any given axis than the others
      */
     @Override
     public List<PatchSpec> call() throws RuntimeException, IllegalArgumentException
