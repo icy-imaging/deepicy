@@ -31,20 +31,25 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * and their specifications
      * @param descriptor
      * 	the specifications of each input
+     * @param inputValuesMap
+     * 	mapt containing the input images associated to their input tensors
      */
-    private PatchGridCalculator(ModelDescriptor descriptor)
+    private PatchGridCalculator(ModelDescriptor descriptor, Map<String, Object> inputValuesMap)
     {
     	this.descriptor = descriptor;
+    	this.inputValuesMap = inputValuesMap;
     }
     
     /**
      * Create the patch specifications for the provided model
      * @param model
-     * 	model that needs pathing specs
+     * 	model that needs patching specs
+     * @param inputValuesMap
+     * 	mapt containing the input images associated to their input tensors
      * @return the object that creates a list of patch specs for each tensor
      */
-    public static PatchGridCalculator build(DeepLearningModel model) {
-    	 return new PatchGridCalculator(model.getDescriptor());
+    public static PatchGridCalculator build(DeepLearningModel model, Map<String, Object> inputValuesMap) {
+    	 return new PatchGridCalculator(model.getDescriptor(), inputValuesMap);
      }
     
     /**
