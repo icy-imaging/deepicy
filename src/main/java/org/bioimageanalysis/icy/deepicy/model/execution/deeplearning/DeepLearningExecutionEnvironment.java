@@ -389,31 +389,27 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         List<Sequence> patchSequences = new ArrayList<>();
         try
         {
-            for (int i : IntStream.range(0, outputs.size()).toArray())
-            {
-                TensorSpec outputTensorSpec = outputs.get(i);
+        	int count = 0;
+            for (TensorSpec outputTensorSpec : this.modelDescriptor.getOutputTensors()) {
                 // Image tensors
-                if (Objects.equals(outputTensorSpec.getType(), "image"))
-                {
-                    Sequence outputPatchSequence = outputTensors.get(i).getData();
+                if (Objects.equals(outputTensorSpec.getType(), "image")) {
+                    Sequence outputPatchSequence = outputTensors.get(count).getData();
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     patchSequences.add(outputPatchSequence);
 
                     // Else, no more tiles, patch is the actual result sequence.
-                    if (isModelPyramidal() || !isModelTilingEnabled())
-                    {
+                    if (isModelPyramidal() || !isModelTilingEnabled()) {
                         outputPatchSequence.setName(outputTensorSpec.getName());
                         outputPatchSequence.beginUpdate();
                         resultSequences.put(outputTensorSpec.getName(), outputPatchSequence);
                     }
-                }
-                // Other tensors
-                // TODO handle list tensors
-                else
-                {
+                } else {
+                    // Other tensors
+                    // TODO handle list tensors
                     patchSequences.add(null);
                 }
-                outputTensors.get(i).close();
+                outputTensors.get(count).close();
+                count ++;
             }
         }
         finally
@@ -422,10 +418,8 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         }
 
         // Join patches to result sequence.
-        for (int iOut : IntStream.range(0, outputs.size()).toArray())
-        {
-
-            TensorSpec outputTensorSpec = outputs.get(iOut);
+        for (int iOut = 0; iOut < this.modelDescriptor.getOutputTensors().size(); iOut ++) {
+        	TensorSpec outputTensorSpec = this.modelDescriptor.getOutputTensors().get(iOut);
             if (Objects.equals(outputTensorSpec.getType(), "image"))
             {
                 Sequence outputPatchSequence = patchSequences.get(iOut);
