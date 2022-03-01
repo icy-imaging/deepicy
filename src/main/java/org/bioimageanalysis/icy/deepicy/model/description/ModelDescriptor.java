@@ -383,9 +383,23 @@ public class ModelDescriptor
      * @param outputTensors
      */
     private void setOutputTensors(List<TensorSpec> outputTensors) {
+		this.output_tensors = outputTensors;
+		float[] halo = calculateTotalInputHalo();
+		for (TensorSpec inp : this.input_tensors)
+			inp.setTotalHalo(halo);
+    }
+    
+    /**
+     * Calculate the total input halo once the output tensors are set.
+     * NOte that the total halo is calculated following "xyczt" axes order,
+     * not the input axes order, as for several inputs the axes order might change
+     * for each of them
+     * @return the total input halo in "xyczt" axes order
+     */
+    private float[] calculateTotalInputHalo() {
     	String[] targetForm = "XYCZB".split("");
 		float[] halo = new float[targetForm.length];
-		for (TensorSpec out: outputTensors) {
+		for (TensorSpec out: output_tensors) {
 			for (int i = 0; i < targetForm.length; i ++) {
 				int ind = out.getAxesOrder().indexOf(targetForm[i]);
 				if (ind == -1)
@@ -397,9 +411,7 @@ public class ModelDescriptor
 					halo[i] = possibleHalo;
 			}
 		}
-		for (TensorSpec inp : this.input_tensors)
-			inp.setTotalHalo(halo);
-		this.output_tensors = outputTensors;
+		return halo;
     }
 
     private static ExecutionConfig buildConfig(Map<String, Object> yamlFieldElements)

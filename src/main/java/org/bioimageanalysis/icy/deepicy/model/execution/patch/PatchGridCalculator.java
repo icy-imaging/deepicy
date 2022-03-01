@@ -100,16 +100,12 @@ public class PatchGridCalculator implements Callable<PatchSpec>
     private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, List<TensorSpec> outputTensorSpecs,
             Sequence inputSequence)
     {
-        int[] inputPatchSize = computeInputPatchSize(inputTensorSpec, inputSequence);
+        int[] inputPatchSize = inputTensorSpec.getProcessingPatch();
 
-        int[] paddingSize;
+        float[][] paddingSize = new float[2][5];
+        float[] halo = inputTensorSpec.getHalo();
 
-        if (isPyramidalModel())
-        {
-            paddingSize = new int[5];
-        }
-        else
-        {
+        if (!isPyramidalModel()) {
             paddingSize = outputTensorSpecs.stream()
                     .map(StreamUtils.wrapFunction(outTensorSpec -> computePadding(outTensorSpec)))
                     .reduce((res, p) -> {
@@ -241,11 +237,19 @@ public class PatchGridCalculator implements Callable<PatchSpec>
 
     }
 
+    /**
+     * Find out whether the model has pyramidal structure or not
+     * @return whether the model has pyramidal structure or not
+     */
     private boolean isPyramidalModel()
     {
         return descriptor.getConfig().getDeepImageJ().isPyramidalModel();
     }
 
+    /**
+     * Whether the model allows tiling or not
+     * @return whether the model allows tiling or not
+     */
     private boolean isTilingEnabled()
     {
         return descriptor.getConfig().getDeepImageJ().isAllowTiling();

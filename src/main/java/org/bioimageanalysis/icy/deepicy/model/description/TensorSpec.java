@@ -40,7 +40,11 @@ public class TensorSpec {
     private String description;
     /**
      * For inputs, the total padding that the outputs have (halo + offset) and for outputs
-     * the halo of a particualr tensor
+     * the halo of a particualr tensor.
+     * REgard that the input halo follows the "xyczt" axes order
+     * whereas the output follows the tensor axes order.
+     * This is done because for several inputs the axes order might change
+     * for each of them
      */
     private float[] halo;
     /**
@@ -459,7 +463,11 @@ public class TensorSpec {
     }
     
     /**
-     * Sets the total halo for the inputs defined by the outputs
+     * Sets the total halo for the inputs defined by the outputs.
+     * REgard that the input halo follows the "xyczt" axes order
+     * whereas the output follows the tensor axes order.
+     * This is done because for several inputs the axes order might change
+     * for each of them
      * @param halo
      * 	total halo
      */
