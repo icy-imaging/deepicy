@@ -86,6 +86,18 @@ public class PatchSpec
     }
     
     /**
+     * Return the PatchSpec corresponding to the tensor called by the name defined
+     * @param specs
+     * 	list of patch specs
+     * @param name
+     * 	name of the tensor of interest
+     * @return the patch specs of the tensor if interest
+     */
+    public static PatchSpec getPathSpecFromListByName(List<PatchSpec> specs, String name) {
+    	return specs.stream().filter(pp -> pp.getTensorName().equals(name)).findAny().orElse(null);
+    }
+    
+    /**
      * GEt the name of the tensor
      * @return the name of the tensor
      */

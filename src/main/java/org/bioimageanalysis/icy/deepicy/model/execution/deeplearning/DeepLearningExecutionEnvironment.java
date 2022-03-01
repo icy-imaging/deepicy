@@ -344,11 +344,18 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         }
     }
 
+    /**
+     * Creates the corresponding patches from the images and executes the model on them
+     * @param resultSequences
+     * 	output sequences
+     * @param patchIndex
+     * 	index of the patch in each direction that is going to be executed
+     * @throws InterruptedException if the execution is stopped
+     */
     private void processPatch(Map<String, Sequence> resultSequences, int[] patchIndex)
             throws InterruptedException
     {
-        if (Thread.interrupted())
-        {
+        if (Thread.interrupted()) {
             throw new InterruptedException(
                     "Interrupted before processing patch " + Arrays.toString(patchIndex) + " (xyczt)");
         }
@@ -362,20 +369,15 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         List<String> outputTensorNames = this.modelDescriptor.getOutputTensors().stream()
         						.map(TensorSpec::getName).collect(Collectors.toList());
         List<Tensor> outputTensors = new ArrayList<Tensor>();
-        try 
-        {
-
-            for (String inputName : inputValuesMap.keySet())
-            {
-                if (patchInputs.keySet().contains(inputName))
-                {
+        try  {
+            for (String inputName : inputValuesMap.keySet()) {
+                if (patchInputs.keySet().contains(inputName)) {
                 	inputTensors.add(getImageInputTensor(inputName, patchInputs.get(inputName)));
                 } else {
                 	// TODO create non-image input tensor
                 }
             }
-            for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors())
-            {
+            for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
             	outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
             }
             // Run model
@@ -475,20 +477,24 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     	return inputPatchesMap;
     }
 
+    /**
+     * Extract the specified patch from the image
+     * @param tensor
+     * 	tensor corresponding to the patch
+     * @param inputSequence
+     * 	sequence from which the patch is going to be extracted
+     * @param patchIndex
+     * 	index representing which patch goes now in each axis
+     * @return the patch of interest
+     */
     private Sequence getSequencePatch(TensorSpec tensor, Sequence inputSequence, int[] patchIndex)
     {
-        // int[] sequenceSize = SequenceUtils.getSequenceSizeArray(inputSequence);
-        int[] patchSize = tensor.getProcessingPatch();
-        float[] patchPadSize = tensor.getHalo();
-        // In the case that paddind is asymetrical, the left upper padding has the extra pixel
-        int[] leftUpperPad = new int[patchPadSize.length];
-        for (int i = 0; i < leftUpperPad.length; i ++) {leftUpperPad[i] = (int) Math.ceil(patchPadSize[i]);}
-        int[] rightDownPad = new int[patchPadSize.length];
-        // In the case that paddind is asymetrical, the right bottom padding has one pixel less
-        for (int i = 0; i < rightDownPad.length; i ++) {rightDownPad[i] = (int) Math.floor(patchPadSize[i]);}
+    	PatchSpec grid = PatchSpec.getPathSpecFromListByName(gridSpecs, tensor.getName());
+        int[] patchSize = grid.getPatchInputSize();
+        int[][] patchPadSize = grid.getPatchPaddingSize();
         int[] patchStart = IntStream.range(0, 5)
                 .map(i -> patchSize[i] * patchIndex[i]
-                        - leftUpperPad[i])
+                        - patchPadSize[0][i])
                 .toArray();
 
         Sequence patchSequence = SequenceUtils.createSequence(inputSequence.getDataType_(), patchSize);
