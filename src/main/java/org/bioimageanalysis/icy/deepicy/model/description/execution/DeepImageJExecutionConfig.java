@@ -40,7 +40,7 @@ public class DeepImageJExecutionConfig
         return config;
     }
 
-    private boolean pyramidalModel;
+    private boolean pyramidalModel = false;
     /**
      * Tiling is always allowed unless the contrary is specified
      */
