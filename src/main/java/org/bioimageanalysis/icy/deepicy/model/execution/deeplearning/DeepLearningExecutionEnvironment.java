@@ -330,11 +330,9 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      */
     private void getInputTensorSequence() throws NoSuchElementException
     {
-
         List<TensorSpec> inputTensors = modelDescriptor.getInputTensors().stream()
                 .filter(tr -> tr.getType() == "image")
                 .collect(Collectors.toList());
-        
         for (TensorSpec tt : inputTensors) {
             Sequence inputImage = (Sequence) inputValuesMap.get(tt.getName());
             if (inputImage == null) {
@@ -355,40 +353,33 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                     "Interrupted before processing patch " + Arrays.toString(patchIndex) + " (xyczt)");
         }
 
-        // Crop current patch
-        Sequence sequenceInputPatch = getSequencePatch(inputTensorSpec, inputSequence, patchIndex);
-
-        sequenceInputPatch = SequenceUtil.convertToType(sequenceInputPatch, DataType.FLOAT, false);
-        // sequenceInputPatch.updateChannelsBounds();
-        // Icy.getMainInterface().addSequence(sequenceInputPatch);
-
-        // Prepare runner and run it
-        List<TensorSpec> outputs = modelDescriptor.getOutputTensors();
-
-        int[] inputTensorDim = convertToTensorDimOrder(inputTensorSpec.getAxesOrder());
-        List<Tensor> resultPatchTensors = new ArrayList<Tensor>();
+        // Crop the needed patches from input images
+        HashMap<String, Sequence> patchInputs = getSecuencePatchesList(patchIndex);
+        
+        // Prepare tensors and run it
+    	List<Tensor> inputTensors = new ArrayList<Tensor>();
+        List<String> inputTensorNames = new ArrayList<String>(inputValuesMap.keySet());
+        List<String> outputTensorNames = this.modelDescriptor.getOutputTensors().stream()
+        						.map(TensorSpec::getName).collect(Collectors.toList());
+        List<Tensor> outputTensors = new ArrayList<Tensor>();
         try 
         {
-        	List<Tensor> inputList = new ArrayList<Tensor>();
-            List<String> inputListNames = new ArrayList<String>();
-        	inputListNames.add(inputTensorSpec.getName());
-            sequenceInputPatch = null;
 
             for (String inputName : inputValuesMap.keySet())
             {
-                if (inputName != inputTensorSpec.getName())
+                if (patchInputs.keySet().contains(inputName))
                 {
-                	inputList.add(getInputTensor(inputName));
-                	inputListNames.add(inputName);
+                	inputTensors.add(getImageInputTensor(inputName, patchInputs.get(inputName)));
+                } else {
+                	// TODO create non-image input tensor
                 }
             }
-            List<String> outputListNames = new ArrayList<String>();
-            for (TensorSpec outputTensorSpec : outputs)
+            for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors())
             {
-            	resultPatchTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
+            	outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
             }
             // Run model
-            resultPatchTensors = model.getModel().runModel(inputList, resultPatchTensors);
+            outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
             
         } catch (RunModelException ex) {
         	
@@ -404,7 +395,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                 // Image tensors
                 if (Objects.equals(outputTensorSpec.getType(), "image"))
                 {
-                    Sequence outputPatchSequence = resultPatchTensors.get(i).getData();
+                    Sequence outputPatchSequence = outputTensors.get(i).getData();
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     patchSequences.add(outputPatchSequence);
 
@@ -422,12 +413,12 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                 {
                     patchSequences.add(null);
                 }
-                resultPatchTensors.get(i).close();
+                outputTensors.get(i).close();
             }
         }
         finally
         {
-            resultPatchTensors.forEach(tr -> tr.close());
+        	outputTensors.forEach(tr -> tr.close());
         }
 
         // Join patches to result sequence.
@@ -470,6 +461,25 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             }
         }
     }
+    
+    /**
+     * Create a HashMap containing the patches and of each of the image input tensors
+     * @param patchIndex
+     * 	index representing which patch goes now in each axis
+     * @return the map with the needed patches
+     */
+    private HashMap<String, Sequence> getSecuencePatchesList(int[] patchIndex) {
+    	HashMap<String, Sequence> inputPatchesMap = new HashMap<String, Sequence>();
+    	for (String kk : this.inputValuesMap.keySet()) {
+    		if (!(this.inputValuesMap.get(kk) instanceof Sequence))
+    			continue;
+    		Sequence seq = (Sequence) this.inputValuesMap.get(kk);
+            Sequence sequenceInputPatch = getSequencePatch(this.modelDescriptor.findInputTensor(kk),
+            												seq, patchIndex);
+            inputPatchesMap.put(kk, sequenceInputPatch);
+    	}
+    	return inputPatchesMap;
+    }
 
     private Sequence getSequencePatch(TensorSpec tensor, Sequence inputSequence, int[] patchIndex)
     {
@@ -493,20 +503,19 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         return patchSequence;
     }
 
-    public Tensor getInputTensor(String inputName) throws IllegalArgumentException
+	// TODO adapt for other type of inputs
+    public Tensor getImageInputTensor(String inputName, Sequence seq) throws IllegalArgumentException
     {
     	TensorSpec tensorSpec = modelDescriptor.findInputTensor(inputName);
         if (tensorSpec == null)
             throw new IllegalArgumentException("Could not find input tensor with name " + inputName);
         Object inputValue = getInput(inputName);
-        // int[] size = tensorSpec.getShape().getPatchRecomendedSize();
         String dimOrder = tensorSpec.getAxesOrder();
-        int[] tensorDimOrder = convertToTensorDimOrder(dimOrder);
-
+        // Convert to 32 bits before creating the tensor
+        seq = SequenceUtil.convertToType(seq, DataType.FLOAT, false);
         if (inputValue instanceof Sequence)
         {
-        	// TODO adapt for other type of inputs
-            return Tensor.build(inputName, dimOrder, (Sequence) inputValue);
+            return Tensor.build(inputName, dimOrder, seq);
         }
         else
             throw new RuntimeException("Incompatible conversion to tensor of " + inputName + " of type "
