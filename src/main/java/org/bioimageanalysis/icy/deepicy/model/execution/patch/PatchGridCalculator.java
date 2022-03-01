@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.patch;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -68,7 +69,34 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     	List<TensorSpec> inputTensors = findInputImageTensorSpec();
         List<Sequence> inputSequences = findInputSequences(inputTensors);
         List<PatchSpec> listPatchSpecs = computePatchSpecsForEveryTensor(inputTensors, inputSequences);
+        // Check that the obtained patch specs are not going to cause errors
         return listPatchSpecs;
+    }
+    
+    public void checkPatchSpecs(List<PatchSpec> listPatchSpecs) {
+    	int[] grid = null;
+    	for (PatchSpec spec : listPatchSpecs) {
+    		int[] nGrid = spec.getPatchGridSize();
+    		if (grid == null)
+    			grid = nGrid;
+    		IntStream.range(0, grid.length)
+    			.mapToObj(i -> Integer.compare(grid[i], nGrid[i])).;
+    	}
+    	
+    }
+    
+    /**
+     * Check whether or not two arrays are equal
+     * @param arr1
+     * 	one array
+     * @param arr2
+     * 	another array
+     * @return true if the arrays are the same or false otherwise
+     */
+    public static boolean compareTwoArrays(int[] arr1, int[] arr2) {
+    	return (arr1.length == arr2.length &&
+    	        IntStream.range(0, arr1.length)
+    	                 .allMatch(i -> arr1[i] == arr2[i]));
     }
 
     /**
