@@ -26,6 +26,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
+import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceUtil;
 import icy.system.profile.Chronometer;
@@ -73,6 +74,10 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      * Specifications regarding the patching strategy of the inputs
      */
     private List<PatchSpec> gridSpecs;
+    /**
+     * Map containing the result sequences associated to their name
+     */
+    private Map<String, Sequence> resultSequences = new HashMap<>();
 
     /**
      * Creates an execution instance for the target model.
@@ -175,8 +180,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         notifyProgress(0.01, "Computing patches...");
         computePatchGrid();
 
-        Map<String, Sequence> resultSequences = new HashMap<>();
-        processPatches(targetModel, resultSequences);
+        processPatches(targetModel);
         resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
 
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
@@ -264,11 +268,9 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      * Scaffold for the patching strategy.
      * @param model
      * 	the model
-     * @param resultSequences
-     * 	map with the expected results with their names
      * @throws InterruptedException if the execution was interrupted manually
      */
-    private void processPatches(DeepLearningModel model, Map<String, Sequence> resultSequences) throws InterruptedException
+    private void processPatches(DeepLearningModel model) throws InterruptedException
     {
     	int[] patch = PatchSpec.getGridSize(gridSpecs);
         long patchCount = Arrays.stream(patch).asLongStream().reduce(1, (a, b) -> a * b);
@@ -299,7 +301,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 
                             try
                             {
-                                processPatch(resultSequences, patchIndex);
+                                processPatch(patchIndex);
                             }
                             catch (InterruptedException e)
                             {
@@ -346,13 +348,11 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 
     /**
      * Creates the corresponding patches from the images and executes the model on them
-     * @param resultSequences
-     * 	output sequences
      * @param patchIndex
      * 	index of the patch in each direction that is going to be executed
      * @throws InterruptedException if the execution is stopped
      */
-    private void processPatch(Map<String, Sequence> resultSequences, int[] patchIndex)
+    private void processPatch(int[] patchIndex)
             throws InterruptedException
     {
         if (Thread.interrupted()) {
@@ -392,18 +392,21 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         try
         {
         	int count = 0;
-            for (TensorSpec outputTensorSpec : this.modelDescriptor.getOutputTensors()) {
+            for (TensorSpec outTensorSpec : this.modelDescriptor.getOutputTensors()) {
+            	String tensorName = outTensorSpec.getName();
                 // Image tensors
-                if (Objects.equals(outputTensorSpec.getType(), "image")) {
-                    Sequence outputPatchSequence = outputTensors.get(count).getData();
+                if (Objects.equals(outTensorSpec.getType(), "image")) {
+                	Tensor outTensorOfInterest = Tensor.getTensorByNameFromList(outputTensors, tensorName);
+                    Sequence outputPatchSequence = outTensorOfInterest.getData();
+                    outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     patchSequences.add(outputPatchSequence);
 
                     // Else, no more tiles, patch is the actual result sequence.
                     if (isModelPyramidal() || !isModelTilingEnabled()) {
-                        outputPatchSequence.setName(outputTensorSpec.getName());
+                        outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
                         outputPatchSequence.beginUpdate();
-                        resultSequences.put(outputTensorSpec.getName(), outputPatchSequence);
+                        resultSequences.put(tensorName, outputPatchSequence);
                     }
                 } else {
                     // Other tensors
@@ -432,7 +435,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                     // Initialize result sequence if not initialized.
                     if (resultSequence == null)
                     {
-                        resultSequence = createResultSequence(outputTensorSpec, inputTensorSpec, inputSequence,
+                        resultSequence = createResultSequence(outputTensorSpec, null, null,
                                 outputPatchSequence);
                         resultSequence.beginUpdate();
                         resultSequences.put(outputTensorSpec.getName(), resultSequence);
@@ -455,6 +458,39 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                     // TODO Check result sequence size with tensor specification
                 }
             }
+        }
+    }
+    
+    private void addPatchToResultsMap(Sequence patch, String name, TensorSpec tensor) {
+    	// Result image is tiled, merge patch with the result image.
+        if (!isModelPyramidal() && isModelTilingEnabled())
+        {
+            Sequence finalSeq = resultSequences.get(name);
+            // Initialize result sequence if not initialized.
+            if (finalSeq == null)
+            {
+            	finalSeq = createResultSequence(outputTensorSpec, null, null,
+                        outputPatchSequence);
+            	finalSeq.beginUpdate();
+                resultSequences.put(name, finalSeq);
+            }
+            int[] patch = modelDescriptor.findInputTensor("input").getProcessingPatch();
+            int[] resultOffset =
+                    IntStream.range(0, 5).map(i -> patchIndex[i] * patch[i]).toArray();
+
+            SequenceUtils.fillSequenceAt(resultSequence, outputPatchSequence,
+                    resultOffset, new int[] {0,0,0,0}, patch);
+        }
+        // Pyramidal result sequence, check result size.
+        else if (isModelPyramidal())
+        {
+        	patch.setName(name);
+            resultSequences.put(name, patch);
+        }
+        // Neither Pyramid nor Tiling allowed, check result size.
+        else
+        {
+            // TODO Check result sequence size with tensor specification
         }
     }
     
@@ -500,6 +536,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         Sequence patchSequence = SequenceUtils.createSequence(inputSequence.getDataType_(), patchSize);
         SequenceUtils.copySequenceData(inputSequence, patchSequence, patchStart, patchSize);
         SequenceUtils.addMirrorToPatchSequence(inputSequence, patchSequence, patchStart, patchSize);
+        Icy.addSequence(patchSequence);
         return patchSequence;
     }
 
