@@ -45,7 +45,7 @@ import plugins.adufour.vars.lang.Var;
  * Instances of this class are responsible for the orchestration the model prediction (pre/post processing (standard or not), model execution, tensor
  * conversions, patch processing, etc.)
  * 
- * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
+ * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
 public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironment
 {
@@ -550,12 +550,14 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         if (tensorSpec == null)
             throw new IllegalArgumentException("Could not find input tensor with name " + inputName);
         Object inputValue = getInput(inputName);
-        String dimOrder = tensorSpec.getAxesOrder();
+        String axesOrder = tensorSpec.getAxesOrder();
+        // Check that the axes order is accepted by DeepIcy
+        checkAxesOrder(axesOrder);
         // Convert to 32 bits before creating the tensor
         seq = SequenceUtil.convertToType(seq, DataType.FLOAT, false);
         if (inputValue instanceof Sequence)
         {
-            return Tensor.build(inputName, dimOrder, seq);
+            return Tensor.build(inputName, axesOrder, seq);
         }
         else
             throw new RuntimeException("Incompatible conversion to tensor of " + inputName + " of type "
