@@ -198,8 +198,12 @@ public final class SequenceUtils
             int[] patchStart, int[][] padding)
     {
     	int[] patchSize = getSequenceSizeArray(patchSequence);
-        int[] paddingFront = padding[0];
-        int[] paddingBack = padding[1];
+    	int[] imSize = getSequenceSizeArray(inputSequence);
+        int[] paddingFront = IntStream.range(0, patchStart.length)
+        						.map(i -> patchStart[i] < 0 ? patchStart[i] * -1 : 0).toArray();
+        int[] paddingBack = IntStream.range(0, patchStart.length)
+							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
+											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
         SequenceCursor patchCursorWrite = new SequenceCursor(patchSequence);
         SequenceCursor patchCursorRead = new SequenceCursor(patchSequence);
         for (int t = 0; t < patchSize[4]; t++)
