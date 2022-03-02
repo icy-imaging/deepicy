@@ -464,10 +464,18 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             // GEt the size of interest of the output patch. 
             // The area not affected by halo or offset
             int[] patchSize = SequenceUtils.getSequenceSizeArray(patch);
+            // Convert the tensor offset and scale into image offset and scale
+            String seqAxesOrder = "XYCZB".toLowerCase();
+            float[] offset = PatchGridCalculator.convertArrayToWantedAxesOrderAddingZeros(shape.getOffset(),
+															tensor.getAxesOrder().toLowerCase(),
+															seqAxesOrder);
+            float[] scale = PatchGridCalculator.convertArrayToWantedAxesOrderAddingOnes(shape.getScale(),
+															tensor.getAxesOrder().toLowerCase(),
+															seqAxesOrder);
             int[] areaOfInterestSize = IntStream.range(0, 5)
                 	.map(i -> patchSize[i] 
-                			- (int)(2 * shape.getOffset()[i])
-                			- (int)((padding[0][i] + padding[1][i]) * shape.getScale()[i]))
+                			- (int)(2 * offset[i])
+                			- (int)((padding[0][i] + padding[1][i]) * scale[i]))
                 	.toArray();
             // Results offset measures up to which pixel in each axis is already painted
             // in the final output image. Regard that the number of pixels painted in each axis
@@ -634,18 +642,23 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         String sequenceAxesOrder = "XYCZB".toLowerCase();
         String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
         ShapeSpec shape = outputTensorSpec.getShape();
-        for (int a = 0; a < outTensorAxesOrderArr.length; a++)
-        {
-        	int ind = sequenceAxesOrder.indexOf(outTensorAxesOrderArr[a]);
-			if (inputTensorSpec != null && !shape.isFixedSize() && ind != -1) {
+        
+        if (inputTensorSpec != null && !shape.isFixedSize()) {
+        	for (int a = 0; a < outTensorAxesOrderArr.length; a++) {
+            	int ind = sequenceAxesOrder.indexOf(outTensorAxesOrderArr[a]);
+    			if (ind == -1) 
+    				continue;
 				outSeqSize[ind] = 
 						(int) (inputSeqSize[ind] * shape.getScale()[a]);
-			} else if (inputTensorSpec != null && shape.isFixedSize()) {
-				outSeqSize = getTotalSequenceExplicitSize(inputTensorSpec, inputSeqSize, outSeqSize);
-			} else if (shape.isFixedSize()) {
-				outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize);
-			}
-        }
+            }
+		} else if (inputTensorSpec != null && shape.isFixedSize()) {
+			outSeqSize = getTotalSequenceExplicitSize(inputTensorSpec, inputSeqSize, outSeqSize);
+		} else if (shape.isFixedSize()) {
+			outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize);
+		} else {
+			// TODO this should never happen with a correct yaml
+			outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize);
+		}
 
         Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, outSeqSize);
         seq.setName(outputTensorSpec.getName());
@@ -675,8 +688,9 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     			break;
     		}
     	}
-    	return getTotalSequenceExplicitSize(this.modelDescriptor.findInputTensor(selectedRef),
-    									inputSeqSize, outSeqSize);
+    	TensorSpec tensor = this.modelDescriptor.findInputTensor(selectedRef);
+    	inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) this.inputValuesMap.get(tensor.getName()));
+    	return getTotalSequenceExplicitSize(tensor, inputSeqSize, outSeqSize);
     }
     
     /**
