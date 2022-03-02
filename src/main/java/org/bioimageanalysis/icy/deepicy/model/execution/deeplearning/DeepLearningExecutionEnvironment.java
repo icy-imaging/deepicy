@@ -183,6 +183,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 
         processPatches(targetModel);
         resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
+        resultSequences.entrySet().stream().forEach(e -> e.getValue().updateChannelsBounds());
 
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
         result.setDescription(targetModel.getModel());
@@ -539,7 +540,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         Sequence patchSequence = SequenceUtils.createSequence(inputSequence.getDataType_(), patchSize);
         SequenceUtils.copySequenceData(inputSequence, patchSequence, patchStart, patchSize);
         SequenceUtils.addMirrorToPatchSequence(inputSequence, patchSequence, patchStart, patchSize);
-        Icy.addSequence(patchSequence);
         return patchSequence;
     }
 
