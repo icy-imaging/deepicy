@@ -1,6 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import icy.image.IcyBufferedImage;
 import icy.main.Icy;
@@ -43,30 +45,32 @@ public final class SequenceUtils
      *        Source data sequence.
      * @param targetSequence
      *        Target sequence.
-     * @param sourceOffset
+     * @param newSourceOffset
      *        Position in source sequence to start the copy from. Must be of length 5.
-     * @param size
-     *        Size of the copied area. Must be of length 5 and only contain zero or positive values.
+     * @param paddingBottomRight
+     *        the size of the padding at the bottom or right sides for the special case
+     *        of the last patch at which some extra memory can be saved
      */
     public static void copySequenceData(Sequence sourceSequence, Sequence targetSequence, int[] sourceOffset,
-            int[] size)
+            int[] paddingBottomRight)
     {
-        int[] sourceSequenceSize = new int[] {
-            sourceSequence.getSizeX(),
-            sourceSequence.getSizeY(),
-            sourceSequence.getSizeC(),
-            sourceSequence.getSizeZ(),
-            sourceSequence.getSizeT()
-        };
+        int[] sourceSequenceSize = getSequenceSizeArray(sourceSequence);
+        int[] size = getSequenceSizeArray(targetSequence);
+        // Recalculate the source offset for the case it is the last patch,
+        // so no extra memory is used during memory and only the halo has to be
+        // mirrored
+        int[] newSourceOffset = IntStream.range(0, sourceOffset.length)
+        		.map(i -> Math.min(sourceOffset[i], sourceSequenceSize[i] + paddingBottomRight[i] - size[i]))
+        		.toArray();
         int[] internalSourceOffset = IntStream.range(0, sourceSequenceSize.length)
-                .map(i -> Math.min(sourceSequenceSize[i], Math.max(0, sourceOffset[i])))
+                .map(i -> Math.min(sourceSequenceSize[i], Math.max(0, newSourceOffset[i])))
                 .toArray();
         int[] internalTargetOffset = IntStream.range(0, sourceSequenceSize.length)
-                .map(i -> internalSourceOffset[i] - sourceOffset[i])
+                .map(i -> internalSourceOffset[i] - newSourceOffset[i])
                 .toArray();
         int[] internalSize = IntStream.range(0, sourceSequenceSize.length)
                 .map(i -> Math.max(0,
-                        Math.min(sourceOffset[i] + size[i], sourceSequenceSize[i]) - internalSourceOffset[i]))
+                        Math.min(newSourceOffset[i] + size[i], sourceSequenceSize[i]) - internalSourceOffset[i]))
                 .toArray();
 
         SequenceCursor sourceCursor = new SequenceCursor(sourceSequence);

@@ -534,9 +534,9 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                 .toArray();
 
         Sequence patchSequence = SequenceUtils.createSequence(inputSequence.getDataType_(), patchSize);
-        SequenceUtils.copySequenceData(inputSequence, patchSequence, patchStart, patchSize);
+        SequenceUtils.copySequenceData(inputSequence, patchSequence, patchStart, padSize[1]);
         SequenceUtils.addMirrorToPatchSequence(inputSequence, patchSequence, patchStart, padSize);
-        //Icy.getMainInterface().addSequence(patchSequence);
+        Icy.getMainInterface().addSequence(patchSequence);
         return patchSequence;
     }
 
