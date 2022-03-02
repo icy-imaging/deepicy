@@ -312,8 +312,8 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                             catch (Exception e)
                             {
                                 throw new RuntimeException(
-                                        "Error processing patch #" + patchProcessed + "(" + patchX
-                                                + "," + patchY + "," + patchC + "," + patchZ + "," + patchT + ")",
+                                        "Error processing patch #" + patchProcessed + "(" + (patchX ++)
+                                                + "," + (patchY ++) + "," + (patchC ++) + "," + (patchZ ++) + "," + (patchT ++) + ")",
                                         e);
                             }
                             long patchTimeEnd = System.currentTimeMillis();
@@ -367,9 +367,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         
         // Prepare tensors and run it
     	List<Tensor> inputTensors = new ArrayList<Tensor>();
-        List<String> inputTensorNames = new ArrayList<String>(inputValuesMap.keySet());
-        List<String> outputTensorNames = this.modelDescriptor.getOutputTensors().stream()
-        						.map(TensorSpec::getName).collect(Collectors.toList());
         List<Tensor> outputTensors = new ArrayList<Tensor>();
         try  {
             for (String inputName : inputValuesMap.keySet()) {
@@ -390,7 +387,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         }
 
         // Collect patch results
-        List<Sequence> patchSequences = new ArrayList<>();
         try
         {
         	int count = 0;
@@ -402,9 +398,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                 		&& isModelTilingEnabled()
                 		&& !isModelPyramidal()) {
                     Sequence outputPatchSequence = outTensorOfInterest.getData();
-                    outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
-                    patchSequences.add(outputPatchSequence);
                     addPatchToResultsMap(outputPatchSequence, tensorName, outTensorSpec, patchIndex);
                     // Else, no more tiles, patch is the actual result sequence.
                     if (isModelPyramidal() || !isModelTilingEnabled()) {
@@ -421,7 +415,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                 } else {
                     // Other tensors
                     // TODO handle list tensors
-                    patchSequences.add(null);
                 }
                 outputTensors.get(count).close();
                 count ++;
@@ -484,6 +477,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             // first row, which contains the upper and left padding
             SequenceUtils.fillSequenceAt(finalSeq, patch, resultOffset,
             							padding[0], areaOfInterestSize);
+            finalSeq.updateChannelsBounds();
         }
         // Pyramidal result sequence, check result size.
         else if (isModelPyramidal())
@@ -531,15 +525,18 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     {
     	PatchSpec grid = PatchSpec.getPathSpecFromListByName(gridSpecs, tensor.getName());
         int[] patchSize = grid.getPatchInputSize();
-        int[][] patchPadSize = grid.getPatchPaddingSize();
+        int[][] padSize = grid.getPatchPaddingSize();
+        int[] roiSize = IntStream.range(0, patchSize.length)
+        		.map(i -> patchSize[i] - padSize[0][i] - padSize[1][i]).toArray();
         int[] patchStart = IntStream.range(0, 5)
-                .map(i -> patchSize[i] * patchIndex[i]
-                        - patchPadSize[0][i])
+                .map(i -> roiSize[i] * patchIndex[i]
+                        - padSize[0][i])
                 .toArray();
 
         Sequence patchSequence = SequenceUtils.createSequence(inputSequence.getDataType_(), patchSize);
         SequenceUtils.copySequenceData(inputSequence, patchSequence, patchStart, patchSize);
-        SequenceUtils.addMirrorToPatchSequence(inputSequence, patchSequence, patchStart, patchSize);
+        SequenceUtils.addMirrorToPatchSequence(inputSequence, patchSequence, patchStart, padSize);
+        Icy.getMainInterface().addSequence(patchSequence);
         return patchSequence;
     }
 

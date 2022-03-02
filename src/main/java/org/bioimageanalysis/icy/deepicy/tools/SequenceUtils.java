@@ -3,6 +3,7 @@ package org.bioimageanalysis.icy.deepicy.tools;
 import java.util.stream.IntStream;
 
 import icy.image.IcyBufferedImage;
+import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import icy.type.DataType;
@@ -193,17 +194,12 @@ public final class SequenceUtils
      * @param patchSize
      *        The patch size without any padding (the output patch size).
      */
-    public static void addMirrorToPatchSequence(Sequence inputSequence, Sequence patchSequence, int[] patchStart,
-            int[] patchSize)
+    public static void addMirrorToPatchSequence(Sequence inputSequence, Sequence patchSequence,
+            int[] patchStart, int[][] padding)
     {
-        int[] inputSequenceSize = getSequenceSizeArray(inputSequence);
-        int[] paddingFront =
-                IntStream.range(0, patchStart.length).map(i -> patchStart[i] < 0 ? -patchStart[i] : 0).toArray();
-        int[] paddingBack = IntStream.range(0, patchStart.length)
-                .map(i -> patchStart[i] + patchSize[i] > inputSequenceSize[i]
-                    ? (patchStart[i] + patchSize[i]) - inputSequenceSize[i]
-                    : 0)
-                .toArray();
+    	int[] patchSize = getSequenceSizeArray(patchSequence);
+        int[] paddingFront = padding[0];
+        int[] paddingBack = padding[1];
         SequenceCursor patchCursorWrite = new SequenceCursor(patchSequence);
         SequenceCursor patchCursorRead = new SequenceCursor(patchSequence);
         for (int t = 0; t < patchSize[4]; t++)
