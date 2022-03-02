@@ -469,8 +469,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             // Initialize result sequence if not initialized.
             if (finalSeq == null)
             {
-            	finalSeq = createResultSequence(outputTensorSpec, null, null,
-                        outputPatchSequence);
+            	finalSeq = createResultSequence(outputTensorSpec, outputPatchSequence);
             	finalSeq.beginUpdate();
                 resultSequences.put(name, finalSeq);
             }
@@ -613,18 +612,20 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         return modelDescriptor.getConfig().getDeepImageJ().isAllowTiling();
     }
 
-    private Sequence createResultSequence(TensorSpec outputTensorSpec, TensorSpec inputTensorSpec,
-            Sequence inputSequence, Sequence outputPatchSequence)
+    private Sequence createResultSequence(TensorSpec outputTensorSpec, Sequence outputPatchSequence)
     {
-        int[] inputSequenceSize = SequenceUtils.getSequenceSizeArray(inputSequence);
-        int[] outputPatchSequenceSize = SequenceUtils.getSequenceSizeArray(outputPatchSequence);
-        float[] seqSize = new float[5];
-        IntStream.range(0, seqSize.length).forEach(i -> seqSize[i] = outputPatchSequenceSize[i]);
-
-        int[] outTensorAxes = convertToTensorDimOrder(outputTensorSpec.getAxesOrder());
-        int[] inTensorAxes = convertToTensorDimOrder(inputTensorSpec.getAxesOrder());
-        for (int a = 0; a < inTensorAxes.length; a++)
+    	TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
+        int[] seqSize = SequenceUtils.getSequenceSizeArray(outputPatchSequence);
+        int[] inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) this.inputValuesMap.get(inputTensorSpec.getName()));
+        // Sequence axes order is the same both for input and output sequences
+        String sequenceAxesOrder = "XYCZB".toLowerCase();
+        String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
+        for (int a = 0; a < outTensorAxesOrderArr.length; a++)
         {
+        	int ind = sequenceAxesOrder.indexOf(outTensorAxesOrderArr[a]);
+			if (inputTensorSpec != null && ind != -1) {
+				seqSize[ind] = inputSeqSize[ind]
+			}
             if (outTensorAxes[a] != -1 && inTensorAxes[a] != -1)
             {
                 seqSize[outTensorAxes[a]] =
