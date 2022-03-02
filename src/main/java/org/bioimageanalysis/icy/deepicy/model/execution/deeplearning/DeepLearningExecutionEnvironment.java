@@ -613,11 +613,22 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         return modelDescriptor.getConfig().getDeepImageJ().isAllowTiling();
     }
 
+    /**
+     * Creates the result sequence that is going to be obtained after patching
+     * for tensors where tiling is allowed
+     * @param outputTensorSpec
+     * 	the specs for the output tensor of interest
+     * @param outputPatchSequence
+     * 	the output sequence produced after processing a patch
+     * @return an empty sequence with the dimensions required by the rdf.yaml (specs)
+     */
     private Sequence createResultSequence(TensorSpec outputTensorSpec, Sequence outputPatchSequence)
     {
     	TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
         int[] seqSize = SequenceUtils.getSequenceSizeArray(outputPatchSequence);
-        int[] inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) this.inputValuesMap.get(inputTensorSpec.getName()));
+        int[] inputSeqSize = new int[5];
+        if (inputTensorSpec != null)
+        	inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) this.inputValuesMap.get(inputTensorSpec.getName()));
         // Sequence axes order is the same both for input and output sequences
         String sequenceAxesOrder = "XYCZB".toLowerCase();
         String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
@@ -627,17 +638,72 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         	int ind = sequenceAxesOrder.indexOf(outTensorAxesOrderArr[a]);
 			if (inputTensorSpec != null && !shape.isFixedSize() && ind != -1) {
 				seqSize[ind] = 
-						(int) (inputSeqSize[ind] * shape.getScale()[a] 
-								+ shape.getOffset()[a] * 2);
-			} else if (shape.isFixedSize()) {
-				
+						(int) (inputSeqSize[ind] * shape.getScale()[a]);
+			} else if (inputTensorSpec != null && shape.isFixedSize()) {
+				PatchSpec patch = PatchSpec.getPathSpecFromListByName(gridSpecs, inputTensorSpec.getName());
+				Arrays.asList(null)
+				IntStream.range(0, seqSize.length)
+						.forEach(i -> seqSize[i] = inputSeqSize[i]*5);
+						/*(int) Math.floor(
+								( inputSeqSize[i] * seqSize[i]) 
+									/ (double) patch.getPatchInputSize()[i]
+											));*/
 			}
         }
 
-        int[] seqSizeInt = IntStream.range(0, seqSize.length).map(i -> (int) Math.floor(seqSize[i])).toArray();
-        Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, seqSizeInt);
+        Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, seqSize);
         seq.setName(outputTensorSpec.getName());
         return seq;
+    }
+    
+    /**
+     * Finds the output image size of an output tensor that does not have a reference tensor
+     * and has fixed output size. 
+     * As there is no reference input, the method looks for the first image tensor
+     * that allows tiling. With this reference input the method obtains the 
+     * relationship between the total input size and total output size.
+	 * In order to know the relationship between input and output images we find
+	 * the relationship between input and output patch and apply it to the the images
+     * @param inputSeqSize
+     * 	total size of the input image
+     * @param seqSize
+     * 	total size of the output patch
+     * @return the final size of the output image corresponding to the wanted tensor
+     */
+    private int[] getTotalSequenceExplicitSize(int[] inputSeqSize,
+    											int[] seqSize) {
+    	String selectedRef = null;
+    	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
+    		if (tt.getType().toLowerCase().equals("image") && tt.getTiling()) {
+    			selectedRef = tt.getName();
+    			break;
+    		}
+    	}
+    	return getTotalSequenceExplicitSize(this.modelDescriptor.findInputTensor(selectedRef),
+    									inputSeqSize, seqSize);
+    }
+    
+    /**
+     * Finds the output image size of an output tensor that has a reference tensor
+     * and fixed output size. 
+	 * In order to know the relationship between input and output images we find
+	 * the relationship between input and output patch and apply it the the images
+     * @param inputTensorSpec
+     * 	specs of the input tensor of reference
+     * @param inputSeqSize
+     * 	total size of the input image
+     * @param seqSize
+     * 	total size of the output patch
+     * @return the final size of the output image corresponding to the wanted tensor
+     */
+    private int[] getTotalSequenceExplicitSize(TensorSpec inputTensorSpec, int[] inputSeqSize,
+    											int[] seqSize) {
+    	PatchSpec patch = PatchSpec.getPathSpecFromListByName(gridSpecs, inputTensorSpec.getName());
+		for (int i = 0; i < seqSize.length; i ++) {
+			seqSize[i] = 
+				(int) Math.ceil((inputSeqSize[i] * seqSize[i]) / (double) patch.getPatchInputSize()[i]);
+		}
+    	return seqSize;
     }
 
     /**
