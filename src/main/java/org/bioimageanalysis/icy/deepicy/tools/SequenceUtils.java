@@ -126,43 +126,52 @@ public final class SequenceUtils
      *        The sequence where the data is pasted at.
      * @param patchSequence
      *        The sequence where the data is copied from.
-     * @param resultOffset
+     * @param newResultOffset
      *        The position in the result sequence where the data is pasted.
      * @param patchOffset
      *        The position in the patch sequence where the copy starts.
-     * @param patchSize
+     * @param areaOfInterestSize
      *        The length on each axis to be copied from the patch sequence.
+     *        This size only corresponds to the area of interest, the pixels
+     *        corresponding to padding are left out
      */
     public static void fillSequenceAt(Sequence resultSequence, Sequence patchSequence, int[] resultOffset,
-            int[] patchOffset, int[] patchSize)
+            int[] patchOffset, int[] areaOfInterestSize)
     {
+    	int[] finalSize = getSequenceSizeArray(resultSequence);
+    	// Recalculate the source offset for the case it is the last patch,
+        // so no extra memory is used during memory and only the halo has to be
+        // mirrored
+        int[] newResultOffset = IntStream.range(0, resultOffset.length)
+        		.map(i -> Math.min(resultOffset[i], finalSize[i] - areaOfInterestSize[i]))
+        		.toArray();
         SequenceCursor resultIterator = new SequenceCursor(resultSequence);
         SequenceCursor patchIterator = new SequenceCursor(patchSequence);
         int xResult, yResult, cResult, zResult, tResult;
         int x, y, c, z, t;
-        for (t = 0; t < patchSize[4]; t++)
+        for (t = 0; t < areaOfInterestSize[4]; t++)
         {
-            tResult = resultOffset[4] + t;
+            tResult = newResultOffset[4] + t;
             if (tResult >= 0 && tResult < resultSequence.getSizeT())
             {
-                for (z = 0; z < patchSize[3]; z++)
+                for (z = 0; z < areaOfInterestSize[3]; z++)
                 {
-                    zResult = resultOffset[3] + z;
+                    zResult = newResultOffset[3] + z;
                     if (zResult >= 0 && zResult < resultSequence.getSizeZ())
                     {
-                        for (c = 0; c < patchSize[2]; c++)
+                        for (c = 0; c < areaOfInterestSize[2]; c++)
                         {
-                            cResult = resultOffset[2] + c;
+                            cResult = newResultOffset[2] + c;
                             if (cResult >= 0 && cResult < resultSequence.getSizeC())
                             {
-                                for (y = 0; y < patchSize[1]; y++)
+                                for (y = 0; y < areaOfInterestSize[1]; y++)
                                 {
-                                    yResult = resultOffset[1] + y;
+                                    yResult = newResultOffset[1] + y;
                                     if (yResult >= 0 && yResult < resultSequence.getSizeY())
                                     {
-                                        for (x = 0; x < patchSize[0]; x++)
+                                        for (x = 0; x < areaOfInterestSize[0]; x++)
                                         {
-                                            xResult = resultOffset[0] + x;
+                                            xResult = newResultOffset[0] + x;
                                             if (xResult >= 0 && xResult < resultSequence.getSizeX())
                                             {
                                                 resultIterator.setSafe(
@@ -199,10 +208,16 @@ public final class SequenceUtils
      *        The patch size without any padding (the output patch size).
      */
     public static void addMirrorToPatchSequence(Sequence inputSequence, Sequence patchSequence,
-            int[] patchStart, int[][] padding)
+            int[] newPatchStart, int[][] padding)
     {
     	int[] patchSize = getSequenceSizeArray(patchSequence);
     	int[] imSize = getSequenceSizeArray(inputSequence);
+    	// Recalculate when the patch starts w.r.t. the source image for the case it is the last patch,
+        // so no extra memory is used during memory and only the halo has to be
+        // mirrored
+        int[] patchStart = IntStream.range(0, newPatchStart.length)
+        		.map(i -> Math.min(newPatchStart[i], imSize[i] + padding[1][i] - patchSize[i]))
+        		.toArray();
         int[] paddingFront = IntStream.range(0, patchStart.length)
         						.map(i -> patchStart[i] < 0 ? patchStart[i] * -1 : 0).toArray();
         int[] paddingBack = IntStream.range(0, patchStart.length)
