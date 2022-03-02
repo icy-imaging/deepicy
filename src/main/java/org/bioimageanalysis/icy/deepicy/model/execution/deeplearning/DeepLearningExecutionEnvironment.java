@@ -395,20 +395,28 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         	int count = 0;
             for (TensorSpec outTensorSpec : this.modelDescriptor.getOutputTensors()) {
             	String tensorName = outTensorSpec.getName();
+            	Tensor outTensorOfInterest = Tensor.getTensorByNameFromList(outputTensors, tensorName);
                 // Image tensors
-                if (Objects.equals(outTensorSpec.getType(), "image")) {
-                	Tensor outTensorOfInterest = Tensor.getTensorByNameFromList(outputTensors, tensorName);
+                if (Objects.equals(outTensorSpec.getType(), "image") 
+                		&& isModelTilingEnabled()
+                		&& !isModelPyramidal()) {
                     Sequence outputPatchSequence = outTensorOfInterest.getData();
                     outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     patchSequences.add(outputPatchSequence);
-
+                    addPatchToResultsMap(outputPatchSequence, tensorName, outTensorSpec, patchIndex);
                     // Else, no more tiles, patch is the actual result sequence.
                     if (isModelPyramidal() || !isModelTilingEnabled()) {
                         outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
                         outputPatchSequence.beginUpdate();
                         resultSequences.put(tensorName, outputPatchSequence);
                     }
+                } else if (Objects.equals(outTensorSpec.getType(), "image") 
+                		&& (isModelPyramidal() || !isModelTilingEnabled())) {
+                    Sequence outputPatchSequence = outTensorOfInterest.getData();
+                    outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
+                    outputPatchSequence.beginUpdate();
+                    resultSequences.put(tensorName, outputPatchSequence);
                 } else {
                     // Other tensors
                     // TODO handle list tensors
@@ -417,52 +425,25 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                 outputTensors.get(count).close();
                 count ++;
             }
-        }
-        finally
-        {
+                
+        } finally {
         	outputTensors.forEach(tr -> tr.close());
-        }
-
-        // Join patches to result sequence.
-        for (int iOut = 0; iOut < this.modelDescriptor.getOutputTensors().size(); iOut ++) {
-        	TensorSpec outputTensorSpec = this.modelDescriptor.getOutputTensors().get(iOut);
-            if (Objects.equals(outputTensorSpec.getType(), "image"))
-            {
-                Sequence outputPatchSequence = patchSequences.get(iOut);
-                // Result image is tiled, merge patch with the result image.
-                if (!isModelPyramidal() && isModelTilingEnabled())
-                {
-                    Sequence resultSequence = resultSequences.get(outputTensorSpec.getName());
-                    // Initialize result sequence if not initialized.
-                    if (resultSequence == null)
-                    {
-                        resultSequence = createResultSequence(outputTensorSpec, null, null,
-                                outputPatchSequence);
-                        resultSequence.beginUpdate();
-                        resultSequences.put(outputTensorSpec.getName(), resultSequence);
-                    }
-                    int[] patch = modelDescriptor.findInputTensor("input").getProcessingPatch();
-                    int[] resultOffset =
-                            IntStream.range(0, 5).map(i -> patchIndex[i] * patch[i]).toArray();
-
-                    SequenceUtils.fillSequenceAt(resultSequence, outputPatchSequence,
-                            resultOffset, new int[] {0,0,0,0}, patch);
-                }
-                // Pyramidal result sequence, check result size.
-                else if (isModelPyramidal())
-                {
-                    // TODO Check result sequence size with tensor specification
-                }
-                // Neither Pyramid nor Tiling allowed, check result size.
-                else
-                {
-                    // TODO Check result sequence size with tensor specification
-                }
-            }
         }
     }
     
-    private void addPatchToResultsMap(Sequence patch, String name, TensorSpec tensor) {
+    /**
+     * This method adds the outputted patch by the model to the final image corresponding to the
+     * same tensor as the patch
+     * @param patch
+     * 	output patch of the model
+     * @param name
+     * 	name of the tensor
+     * @param tensor
+     * 	specs of the tensor
+     * @param patchIndex
+     * 	array specifying which patch is being processed along every axis
+     */
+    private void addPatchToResultsMap(Sequence patch, String name, TensorSpec tensor, int[] patchIndex) {
     	// Result image is tiled, merge patch with the result image.
         if (!isModelPyramidal() && isModelTilingEnabled())
         {
@@ -470,16 +451,36 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             // Initialize result sequence if not initialized.
             if (finalSeq == null)
             {
-            	finalSeq = createResultSequence(outputTensorSpec, outputPatchSequence);
+            	finalSeq = createResultSequence(tensor, patch);
             	finalSeq.beginUpdate();
                 resultSequences.put(name, finalSeq);
             }
-            int[] patch = modelDescriptor.findInputTensor("input").getProcessingPatch();
+            // Get the total halo, which is the same for every input. As long as it is not
+            // It can be used for every output as long as the tiling is done correctly (removing
+            // correct pixels that are going to be replaced later by other correct pixels
+            // coming from other patch does not matter)
+            int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
+            ShapeSpec shape = tensor.getShape();
+            // GEt the size of interest of the output patch. 
+            // The area not affected by halo or offset
+            int[] patchSize = SequenceUtils.getSequenceSizeArray(patch);
+            int[] areaOfInterestSize = IntStream.range(0, 5)
+                	.map(i -> patchSize[i] 
+                			- (int)(2 * shape.getOffset()[i])
+                			- (int)((padding[0][i] + padding[1][i]) * shape.getScale()[i]))
+                	.toArray();
+            // Results offset measures up to which pixel in each axis is already painted
+            // in the final output image. Regard that the number of pixels painted in each axis
+            // not only depends on the number of patches but on the offset and the padding too
             int[] resultOffset =
-                    IntStream.range(0, 5).map(i -> patchIndex[i] * patch[i]).toArray();
+                    IntStream.range(0, 5)
+                    	.map(i -> patchIndex[i] * areaOfInterestSize[i]).toArray();
 
-            SequenceUtils.fillSequenceAt(resultSequence, outputPatchSequence,
-                    resultOffset, new int[] {0,0,0,0}, patch);
+            // Fill the final sequence with the area of interest of the patch.
+            // Regard that with respect to the padding, we are using only the
+            // first row, which contains the upper and left padding
+            SequenceUtils.fillSequenceAt(finalSeq, patch, resultOffset,
+            							padding[0], areaOfInterestSize);
         }
         // Pyramidal result sequence, check result size.
         else if (isModelPyramidal())
@@ -625,7 +626,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     private Sequence createResultSequence(TensorSpec outputTensorSpec, Sequence outputPatchSequence)
     {
     	TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
-        int[] seqSize = SequenceUtils.getSequenceSizeArray(outputPatchSequence);
+        int[] outSeqSize = SequenceUtils.getSequenceSizeArray(outputPatchSequence);
         int[] inputSeqSize = new int[5];
         if (inputTensorSpec != null)
         	inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) this.inputValuesMap.get(inputTensorSpec.getName()));
@@ -637,21 +638,16 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         {
         	int ind = sequenceAxesOrder.indexOf(outTensorAxesOrderArr[a]);
 			if (inputTensorSpec != null && !shape.isFixedSize() && ind != -1) {
-				seqSize[ind] = 
+				outSeqSize[ind] = 
 						(int) (inputSeqSize[ind] * shape.getScale()[a]);
 			} else if (inputTensorSpec != null && shape.isFixedSize()) {
-				PatchSpec patch = PatchSpec.getPathSpecFromListByName(gridSpecs, inputTensorSpec.getName());
-				Arrays.asList(null)
-				IntStream.range(0, seqSize.length)
-						.forEach(i -> seqSize[i] = inputSeqSize[i]*5);
-						/*(int) Math.floor(
-								( inputSeqSize[i] * seqSize[i]) 
-									/ (double) patch.getPatchInputSize()[i]
-											));*/
+				outSeqSize = getTotalSequenceExplicitSize(inputTensorSpec, inputSeqSize, outSeqSize);
+			} else if (shape.isFixedSize()) {
+				outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize);
 			}
         }
 
-        Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, seqSize);
+        Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, outSeqSize);
         seq.setName(outputTensorSpec.getName());
         return seq;
     }
@@ -666,12 +662,12 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 	 * the relationship between input and output patch and apply it to the the images
      * @param inputSeqSize
      * 	total size of the input image
-     * @param seqSize
+     * @param outSeqSize
      * 	total size of the output patch
      * @return the final size of the output image corresponding to the wanted tensor
      */
     private int[] getTotalSequenceExplicitSize(int[] inputSeqSize,
-    											int[] seqSize) {
+    											int[] outSeqSize) {
     	String selectedRef = null;
     	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
     		if (tt.getType().toLowerCase().equals("image") && tt.getTiling()) {
@@ -680,7 +676,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     		}
     	}
     	return getTotalSequenceExplicitSize(this.modelDescriptor.findInputTensor(selectedRef),
-    									inputSeqSize, seqSize);
+    									inputSeqSize, outSeqSize);
     }
     
     /**
@@ -692,18 +688,18 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      * 	specs of the input tensor of reference
      * @param inputSeqSize
      * 	total size of the input image
-     * @param seqSize
+     * @param outSeqSize
      * 	total size of the output patch
      * @return the final size of the output image corresponding to the wanted tensor
      */
     private int[] getTotalSequenceExplicitSize(TensorSpec inputTensorSpec, int[] inputSeqSize,
-    											int[] seqSize) {
+    											int[] outSeqSize) {
     	PatchSpec patch = PatchSpec.getPathSpecFromListByName(gridSpecs, inputTensorSpec.getName());
-		for (int i = 0; i < seqSize.length; i ++) {
-			seqSize[i] = 
-				(int) Math.ceil((inputSeqSize[i] * seqSize[i]) / (double) patch.getPatchInputSize()[i]);
+		for (int i = 0; i < outSeqSize.length; i ++) {
+			outSeqSize[i] = 
+				(int) Math.ceil((inputSeqSize[i] * outSeqSize[i]) / (double) patch.getPatchInputSize()[i]);
 		}
-    	return seqSize;
+    	return outSeqSize;
     }
 
     /**
