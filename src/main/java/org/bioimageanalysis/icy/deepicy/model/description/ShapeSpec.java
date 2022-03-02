@@ -19,7 +19,7 @@ public class ShapeSpec
     private int[] patchMinimumSize;
     private int[] patchPositionStep;
     private int[] tensorShape;
-    private boolean fixedSize;
+    private boolean fixedSize = false;
 
     private String referenceInput;
     private float[] scale;
@@ -75,8 +75,6 @@ public class ShapeSpec
                     else
                         shape.tensorShape[i] = -1;
                 }
-
-                shape.fixedSize = false;
             }
             else
             {
@@ -84,6 +82,7 @@ public class ShapeSpec
                 shape.scale = YAMLUtils.castListToFloatArray((List<?>) map.get("scale"));
                 shape.setOffset(YAMLUtils.castListToFloatArray((List<Integer>) map.get("offset")));
             }
+            shape.fixedSize = false;
         }
         return shape;
     }

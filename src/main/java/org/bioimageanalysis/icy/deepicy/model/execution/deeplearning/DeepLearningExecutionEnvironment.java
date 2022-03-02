@@ -15,6 +15,7 @@ import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
@@ -620,25 +621,18 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         // Sequence axes order is the same both for input and output sequences
         String sequenceAxesOrder = "XYCZB".toLowerCase();
         String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
+        ShapeSpec shape = outputTensorSpec.getShape();
         for (int a = 0; a < outTensorAxesOrderArr.length; a++)
         {
         	int ind = sequenceAxesOrder.indexOf(outTensorAxesOrderArr[a]);
-			if (inputTensorSpec != null && ind != -1) {
-				seqSize[ind] = inputSeqSize[ind]
+			if (inputTensorSpec != null && !shape.isFixedSize() && ind != -1) {
+				seqSize[ind] = 
+						(int) (inputSeqSize[ind] * shape.getScale()[a] 
+								+ shape.getOffset()[a] * 2);
+			} else if (shape.isFixedSize()) {
+				
 			}
-            if (outTensorAxes[a] != -1 && inTensorAxes[a] != -1)
-            {
-                seqSize[outTensorAxes[a]] =
-                        inputSequenceSize[inTensorAxes[a]] * outputTensorSpec.getShape().getScale()[a];
-
-                // Special case of channel index
-                if (outTensorAxes[a] == 2)
-                {
-                    seqSize[outTensorAxes[a]] += 2 * outputTensorSpec.getShape().getOffset()[a];
-                }
-            }
         }
-        seqSize[4] = outputPatchSequenceSize[4];
 
         int[] seqSizeInt = IntStream.range(0, seqSize.length).map(i -> (int) Math.floor(seqSize[i])).toArray();
         Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, seqSizeInt);
