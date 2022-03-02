@@ -191,14 +191,14 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Sequence inputSequence)
     {
     	String processingAxesOrder = "xyczb";
-        int[] inputPatchSize = convertArrayToWantedAxesOrderAddingOnes(inputTensorSpec.getProcessingPatch(),
+        int[] inputPatchSize = arrayToWantedAxesOrderAddOnes(inputTensorSpec.getProcessingPatch(),
 				        										inputTensorSpec.getAxesOrder(), 
 				        										processingAxesOrder);
         int[][] paddingSize = new int[2][5];
         // REgard that the input halo represents the output halo + offset 
         // and must be divisible by 0.5. The input halo always follows the "xyzct"
         // Axes order
-        float[] halo = convertArrayToWantedAxesOrderAddingZeros(inputTensorSpec.getHalo(),
+        float[] halo = arrayToWantedAxesOrderAddZeros(inputTensorSpec.getHalo(),
 												        		inputTensorSpec.getAxesOrder(), 
 																processingAxesOrder);
         if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
@@ -253,7 +253,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      */
     public static int[] icySeqAxesOrderToWantedOrder(int[] seqSize, String axes) {
     	String icyAxesOrder = "xyzbc".toUpperCase();
-    	return convertArrayToWantedAxesOrderAddingOnes(seqSize, icyAxesOrder, axes);
+    	return arrayToWantedAxesOrderAddOnes(seqSize, icyAxesOrder, axes);
     }
     
     /**
@@ -268,7 +268,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * 	axes order of the target array
      * @return a size array in the order of the tensor of interest
      */
-    public static int[] convertArrayToWantedAxesOrderAddingOnes(int[] size, String orginalAxes, String targetAxes) {
+    public static int[] arrayToWantedAxesOrderAddOnes(int[] size, String orginalAxes, String targetAxes) {
     	orginalAxes = orginalAxes.toLowerCase();
     	String[] axesArr = targetAxes.toLowerCase().split("");
     	int[] finalSize = new int[targetAxes.length()];
@@ -295,7 +295,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * 	axes order of the target array
      * @return a size array in the order of the tensor of interest
      */
-    public static float[] convertArrayToWantedAxesOrderAddingOnes(float[] size, String orginalAxes, String targetAxes) {
+    public static float[] arrayToWantedAxesOrderAddOnes(float[] size, String orginalAxes, String targetAxes) {
     	orginalAxes = orginalAxes.toLowerCase();
     	String[] axesArr = targetAxes.toLowerCase().split("");
     	float[] finalSize = new float[targetAxes.length()];
@@ -322,7 +322,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * 	axes order of the target array
      * @return a size array in the order of the tensor of interest
      */
-    public static float[] convertArrayToWantedAxesOrderAddingZeros(float[] size, String orginalAxes, String targetAxes) {
+    public static float[] arrayToWantedAxesOrderAddZeros(float[] size, String orginalAxes, String targetAxes) {
     	orginalAxes = orginalAxes.toLowerCase();
     	String[] axesArr = targetAxes.toLowerCase().split("");
     	float[] finalSize = new float[targetAxes.length()];

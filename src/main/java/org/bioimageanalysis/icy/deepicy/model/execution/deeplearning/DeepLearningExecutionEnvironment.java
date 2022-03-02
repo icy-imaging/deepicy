@@ -460,18 +460,12 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             // correct pixels that are going to be replaced later by other correct pixels
             // coming from other patch does not matter)
             int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
-            ShapeSpec shape = tensor.getShape();
             // GEt the size of interest of the output patch. 
             // The area not affected by halo or offset
             int[] patchSize = SequenceUtils.getSequenceSizeArray(patch);
             // Convert the tensor offset and scale into image offset and scale
-            String seqAxesOrder = "XYCZB".toLowerCase();
-            float[] offset = PatchGridCalculator.convertArrayToWantedAxesOrderAddingZeros(shape.getOffset(),
-															tensor.getAxesOrder().toLowerCase(),
-															seqAxesOrder);
-            float[] scale = PatchGridCalculator.convertArrayToWantedAxesOrderAddingOnes(shape.getScale(),
-															tensor.getAxesOrder().toLowerCase(),
-															seqAxesOrder);
+            float[] offset = createImageOffset(tensor);
+            float[] scale = createImageScale(tensor);
             int[] areaOfInterestSize = IntStream.range(0, 5)
                 	.map(i -> patchSize[i] 
                 			- (int)(2 * offset[i])
@@ -568,48 +562,22 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
                     + (inputValue != null ? inputValue.getClass().getSimpleName() : "null"));
     }
 
-    private int[] convertToTensorDimOrder(String dimOrder) throws IllegalArgumentException
+    /**
+     * Check that only one of the axes that might cause conflict is used.
+     * At the moment in DeepIcy it is only possible to use either "b", "i" 
+     * or "t" in a particular axes order definition
+     * @param axesOrder
+     * 	the axes order of a tensor
+     * @throws IllegalArgumentException if the requirement is violated
+     */
+    private void checkAxesOrder(String axesOrder) throws IllegalArgumentException
     {
-        int[] tensorDimOrder = new int[dimOrder.length()];
-
-        int hasB = 0, hasI = 0, hasT = 0;
-        for (int i = 0; i < dimOrder.length(); i++)
-        {
-            switch (dimOrder.charAt(i))
-            {
-                case 'b':
-                    tensorDimOrder[i] = 4;
-                    hasB = 1;
-                    break;
-                case 'i':
-                    tensorDimOrder[i] = 4;
-                    hasI = 1;
-                    break;
-                case 't':
-                    tensorDimOrder[i] = 4;
-                    hasT = 1;
-                    break;
-                case 'z':
-                    tensorDimOrder[i] = 3;
-                    break;
-                case 'c':
-                    tensorDimOrder[i] = 2;
-                    break;
-                case 'y':
-                    tensorDimOrder[i] = 1;
-                    break;
-                case 'x':
-                    tensorDimOrder[i] = 0;
-                    break;
-                default:
-                    throw new IllegalArgumentException(
-                            "Illegal axis for tensor dim order " + dimOrder + " (" + dimOrder.charAt(i)
-                                    + ")");
-            }
-        }
-        if (hasB + hasI + hasT > 1)
+    	boolean hasB = axesOrder.toLowerCase().contains("b");
+    	boolean hasI = axesOrder.toLowerCase().contains("i");
+    	boolean hasT = axesOrder.toLowerCase().contains("t");
+        
+        if ((hasB && (hasI || hasT)) || (hasI && hasT) )
             throw new IllegalArgumentException("Has at least two of b, i or t at the same time.");
-        return tensorDimOrder;
     }
 
     private boolean isModelPyramidal()
@@ -714,6 +682,38 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
 				(int) Math.ceil((inputSeqSize[i] * outSeqSize[i]) / (double) patch.getPatchInputSize()[i]);
 		}
     	return outSeqSize;
+    }
+    
+    /**
+     * Convert the tensor offset and scale into image offset and scale.
+     * This means adapting the offset to the DeepIcy axes order ("XYCZB")
+     * @param tensor
+     * 	the tensor owning the offset
+     * @return adapted scale
+     */
+    private float[] createImageOffset(TensorSpec tensor) {
+        ShapeSpec shape = tensor.getShape();
+        String seqAxesOrder = "XYCZB".toLowerCase();
+        float[] offset = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(shape.getOffset(),
+														tensor.getAxesOrder().toLowerCase(),
+														seqAxesOrder);
+        return offset;
+    }
+    
+    /**
+     * Convert the tensor offset and scale into image offset and scale
+     * This means adapting the scale to the DeepIcy axes order ("XYCZB")
+     * @param tensor
+     * 	the tensor owning the scale
+     * @return adapted scale
+     */
+    private float[] createImageScale(TensorSpec tensor) {
+        ShapeSpec shape = tensor.getShape();
+        String seqAxesOrder = "XYCZB".toLowerCase();
+        float[] scale = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(shape.getScale(),
+														tensor.getAxesOrder().toLowerCase(),
+														seqAxesOrder);
+        return scale;
     }
 
     /**
