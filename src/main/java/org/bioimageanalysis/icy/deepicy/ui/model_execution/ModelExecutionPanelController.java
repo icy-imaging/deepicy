@@ -118,10 +118,6 @@ public class ModelExecutionPanelController
      */
     private Map<String, Entry<String, Object>> modelExecutionParameters;
     /**
-     * Path to the pre-processing Icy protocol file
-     */
-    private Path preProcessingProtocolPath;
-    /**
      * Path to the post-processing Icy protocol file
      */
     private Path postProcessingProtocolPath;
@@ -151,11 +147,6 @@ public class ModelExecutionPanelController
     public void setModelExecutionParameters(Map<String, Entry<String, Object>> modelExecutionParameters)
     {
         this.modelExecutionParameters = modelExecutionParameters;
-    }
-
-    public void setPreProcessingProtocolFile(Path protocolPath)
-    {
-        this.preProcessingProtocolPath = protocolPath;
     }
 
     public void setPostProcessingProtocolFile(Path protocolPath)

@@ -188,11 +188,12 @@ public class DeepIcyPanelController
 
             Map<String, Entry<String, Object>> modelExecutionParameters =
                     modelParameterSelectionPanelController.getModelParameters();
+            
             modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
-            modelExecutionPanelController.setPreProcessingProtocolFile(
-                    modelParameterSelectionPanelController.getPreProcessingProtocolPath());
+
             modelExecutionPanelController.setPostProcessingProtocolFile(
                     modelParameterSelectionPanelController.getPostProcessingProtocolPath());
+            
             modelExecutionPanelController.setModelExecutionParameters(modelExecutionParameters);
             modelExecutionPanelController.resetLog();
             modelExecutionPanelController.resetProgress();

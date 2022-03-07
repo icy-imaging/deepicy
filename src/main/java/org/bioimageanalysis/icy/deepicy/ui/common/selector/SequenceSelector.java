@@ -26,7 +26,7 @@ public class SequenceSelector extends Selector
     private TextBox axesSize;
     private JPanel panelLocation;
     private JLabel lblLocation;
-    private ComboBoxSelector selectPreproc;
+    private ComboBoxSelector<String> selectPreproc;
 
     /**
      * Creates the panel.
@@ -125,6 +125,14 @@ public class SequenceSelector extends Selector
         gbc_comboModel.insets = new Insets(0, 0, 5, 5);;
         selectPreproc.setTitle("Pre-processing");
         add(selectPreproc, gbc_comboModel);
+    }
+    
+    /**
+     * Return the ComboCox where the pre-processing is specified
+     * @return the ComboCox containing the info about the pre-processing
+     */
+    public ComboBoxSelector<String> getPreprocessingComboBox() {
+    	return selectPreproc;
     }
     
     /**

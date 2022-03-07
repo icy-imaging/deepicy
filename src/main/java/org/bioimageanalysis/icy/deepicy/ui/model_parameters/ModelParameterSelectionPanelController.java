@@ -107,14 +107,12 @@ public class ModelParameterSelectionPanelController
     private void resetUI()
     {
         panel.clearInputParameterSelectors();
-        panel.setPreprocessingProtocolPath(null);
         panel.setPostprocessingProtocolPath(null);
     }
 
     private void setInputParameters()
     {
         setInputs();
-        setPreProcessingProtocol();
         setPostProcessingProtocol();
     }
 
@@ -145,17 +143,6 @@ public class ModelParameterSelectionPanelController
         panel.addSequenceChangeListener(this::onSequenceChange, tensor.getName());
     }
 
-    private void setPreProcessingProtocol()
-    {
-        List<Map<String, Object>> preprocessingList = new ArrayList<Map<String, Object>>();
-        if (!preprocessingList.isEmpty())
-        {
-            String preprocessProtocol = (String) preprocessingList.get(0).get("name");
-            Path preProtocolPath = this.modelBasePath.resolve(preprocessProtocol);
-            panel.setPreprocessingProtocolPath(preProtocolPath);
-        }
-    }
-
     private void setPostProcessingProtocol()
     {
         List<Map<String, Object>> postprocessingList = new ArrayList<Map<String, Object>>();
@@ -183,14 +170,6 @@ public class ModelParameterSelectionPanelController
 
         if (foundInvalidParameters.isPresent())
             return false;
-
-        Path preprocessingPath = panel.getPreprocessingProtocolPath();
-        // TODO if (preprocessingPath == null || Files.notExists(preprocessingPath))
-        if (preprocessingPath != null && Files.notExists(preprocessingPath))
-        {
-            notifyInvalidParameter("Preprocessing protocol path is null or does not exist.");
-            return false;
-        }
 
         Path postprocessingPath = panel.getPostprocessingProtocolPath();
         if (postprocessingPath != null && Files.notExists(postprocessingPath))
@@ -300,11 +279,6 @@ public class ModelParameterSelectionPanelController
             value = ((SequenceSelector) selector).getSequenceChooser().getSelectedSequence();
         }
         return CollectionUtils.createEntry(type, value);
-    }
-
-    public Path getPreProcessingProtocolPath()
-    {
-        return panel.getPreprocessingProtocolPath();
     }
 
     public Path getPostProcessingProtocolPath()

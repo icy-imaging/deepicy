@@ -34,7 +34,6 @@ public class ModelParameterSelectionPanel extends JPanel
     private static final long serialVersionUID = 6457239760207119381L;
     private JLabel lblTitle;
     private SelectorList selectorList;
-    private VerticalFileSelector fileSelectorPreprocessing;
     private VerticalFileSelector fileSelectorPostprocessing;
     private JPanel panelProcessButtons;
     private JButton btnBack;
@@ -56,7 +55,6 @@ public class ModelParameterSelectionPanel extends JPanel
         setGridBagLayout();
         addTitle();
         addModelParameterSelectors();
-        addPreprocessingFileSelector();
         addPostprocessingFileSelector();
         addProcessButtons();
     }
@@ -106,38 +104,6 @@ public class ModelParameterSelectionPanel extends JPanel
     }
 
     /**
-     * Adds the pre processing file selector.
-     */
-    private void addPreprocessingFileSelector()
-    {
-        fileSelectorPreprocessing = new VerticalFileSelector();
-        fileSelectorPreprocessing.setTitle("Pre-processing:");
-        fileSelectorPreprocessing.setDefaultSelectorText("Select a protocol file...");
-        fileSelectorPreprocessing.addChoosableFileFilter(new FileFilter()
-        {
-            @Override
-            public String getDescription()
-            {
-                return "Protocol files";
-            }
-
-            @Override
-            public boolean accept(File f)
-            {
-                String fileName = f.toPath().getFileName().toString().toLowerCase();
-                return fileName.endsWith(".protocol") || fileName.endsWith(".xml");
-            }
-        });
-
-        GridBagConstraints gbc_fileSelectorPreprocessing = new GridBagConstraints();
-        gbc_fileSelectorPreprocessing.fill = GridBagConstraints.BOTH;
-        gbc_fileSelectorPreprocessing.gridx = 0;
-        gbc_fileSelectorPreprocessing.gridy = 2;
-
-        add(fileSelectorPreprocessing, gbc_fileSelectorPreprocessing);
-    }
-
-    /**
      * Adds the post processing file selector.
      */
     private void addPostprocessingFileSelector()
@@ -164,7 +130,7 @@ public class ModelParameterSelectionPanel extends JPanel
         GridBagConstraints gbc_fileSelectorPostprocessing = new GridBagConstraints();
         gbc_fileSelectorPostprocessing.fill = GridBagConstraints.BOTH;
         gbc_fileSelectorPostprocessing.gridx = 0;
-        gbc_fileSelectorPostprocessing.gridy = 3;
+        gbc_fileSelectorPostprocessing.gridy = 2;
 
         add(fileSelectorPostprocessing, gbc_fileSelectorPostprocessing);
     }
@@ -311,27 +277,6 @@ public class ModelParameterSelectionPanel extends JPanel
     public List<Selector> getInputParameterSelectors()
     {
         return this.selectorList.getSelectors();
-    }
-
-    /**
-     * Sets the pre-processing protocol file path.
-     * 
-     * @param protocolPath
-     *        Path of the protocol.
-     */
-    public void setPreprocessingProtocolPath(Path protocolPath)
-    {
-        this.fileSelectorPreprocessing.setSelectedFile(protocolPath);
-    }
-
-    /**
-     * Retrieves the path of the pre-processing protocol file.
-     * 
-     * @return Path of the protocol.
-     */
-    public Path getPreprocessingProtocolPath()
-    {
-        return this.fileSelectorPreprocessing.getSelectedFile();
     }
 
     /**
