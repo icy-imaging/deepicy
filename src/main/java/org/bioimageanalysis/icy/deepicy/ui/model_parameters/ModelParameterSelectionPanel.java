@@ -10,6 +10,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
 
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -195,34 +196,6 @@ public class ModelParameterSelectionPanel extends JPanel
     }
 
     /**
-     * TODO do we need folders or files as inputs
-     * Adds a given parameter selector to the selector list.
-     * 
-     * @param tensor
-     *        tensor of interest.
-     * @param icyType
-     *        Type of element in the parameter.
-     */
-    public void addInputParameterSelector(TensorSpec tensor, String icyType)
-    {
-        switch (icyType)
-        {
-            case "sequence":
-                addInputSequenceSelector(tensor);
-                break;
-            case "file":
-                addInputFileSelector(tensor.getName());
-                break;
-            case "folder":
-                addInputFolderSelector(tensor.getName());
-                break;
-            default:
-                System.out.println("Unknown icy type \"" + icyType + "\" for input tensor " + tensor.getName());
-                break;
-        }
-    }
-
-    /**
      * Adds a sequence selector to the panel.
      * 
      * @param tensor
@@ -298,6 +271,32 @@ public class ModelParameterSelectionPanel extends JPanel
     public Path getPostprocessingProtocolPath()
     {
         return this.fileSelectorPostprocessing.getSelectedFile();
+    }
+    
+    /**
+     * Set the pre-processing options for each tensor. In the case any pre-processing 
+     * exits, the 
+     * @param txt
+     * 	list of possible pre-processings to be applied for each tensor. 
+     * @param tensorName
+     * 	the name of the tensor to which the dimension size corresponds
+     * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
+     */
+    public void setAvailablePreprocessing(List<String> txt, String tensorName) throws Exception {
+    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	seqSelector.getPreprocessingComboBox()
+    		.getComboBox().setModel(new DefaultComboBoxModel<>(txt.toArray(new String[txt.size()])));
+    }
+    
+    /**
+     * Gets the tile size for each axes specified by the user
+     * @param tensorName
+     * 	the name of the tensor to which the dimension size corresponds
+     * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
+     */
+    public String getSelectedPreprocessing(String tensorName) throws Exception {
+    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	return (String) seqSelector.getPreprocessingComboBox().getComboBox().getSelectedItem();
     }
     
     /**
