@@ -26,6 +26,7 @@ public class SequenceSelector extends Selector
     private TextBox axesSize;
     private JPanel panelLocation;
     private JLabel lblLocation;
+    private ComboBoxSelector selectPreproc;
 
     /**
      * Creates the panel.
@@ -42,6 +43,7 @@ public class SequenceSelector extends Selector
         addAxesOrderInfo();
         addAxesSize();
         addSizeConstraintsInfo();
+        addPreprocessingSelection();
         setTitle("Select sequence:");
     }
 
@@ -106,6 +108,23 @@ public class SequenceSelector extends Selector
             panelLocation.add(lblLocation, gbc_lblLocation);
         }
 
+    }
+
+    /**
+     * Select pre-processing for each tensor using the available pro-processings
+     */
+    private void addPreprocessingSelection ()
+    {        
+        selectPreproc = new ComboBoxSelector<String>();
+        GridBagLayout gbl_comboPrepr = (GridBagLayout) selectPreproc.getLayout();
+        gbl_comboPrepr.rowHeights = new int[] {30, 0};
+        GridBagConstraints gbc_comboModel = new GridBagConstraints();
+        gbc_comboModel.fill = GridBagConstraints.HORIZONTAL;
+        gbc_comboModel.gridx = 1;
+        gbc_comboModel.gridy = 4;
+        gbc_comboModel.insets = new Insets(0, 0, 5, 5);;
+        selectPreproc.setTitle("Pre-processing");
+        add(selectPreproc, gbc_comboModel);
     }
     
     /**

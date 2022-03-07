@@ -381,7 +381,7 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
             }
             // Run model
             outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
-            
+
         } catch (RunModelException ex) {
         	
         }
@@ -536,7 +536,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         Sequence patchSequence = SequenceUtils.createSequence(inputSequence.getDataType_(), patchSize);
         SequenceUtils.copySequenceData(inputSequence, patchSequence, patchStart, padSize[1]);
         SequenceUtils.addMirrorToPatchSequence(inputSequence, patchSequence, patchStart, padSize);
-        //Icy.getMainInterface().addSequence(patchSequence);
         return patchSequence;
     }
 
