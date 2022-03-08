@@ -185,16 +185,19 @@ public class DeepIcyPanelController
         if (modelParameterSelectionPanelController.validateParameters())
         {
             System.out.println(Log.getCurrentTime() + " :Valid parameters");
-
+            // Get the image and patch size associated to every tensor 
             Map<String, Entry<String, Object>> modelExecutionParameters =
-                    modelParameterSelectionPanelController.getModelParameters();
-            
+                    modelParameterSelectionPanelController.getInputTensorsDefinition();
+            // Set the image and patch size associated to every tensor 
+            modelExecutionPanelController.setModelExecutionParameters(modelExecutionParameters);
+            // Set the model and its corresponding path
             modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
-
+            // Set the pre-processing transformations per tensor
+            modelExecutionPanelController.setPreprocessing(
+            		modelParameterSelectionPanelController.getPreprocessingPerTensor());
+            // Set the selected post-processing
             modelExecutionPanelController.setPostProcessingProtocolFile(
                     modelParameterSelectionPanelController.getPostProcessingProtocolPath());
-            
-            modelExecutionPanelController.setModelExecutionParameters(modelExecutionParameters);
             modelExecutionPanelController.resetLog();
             modelExecutionPanelController.resetProgress();
             setModelExecutionPanel();

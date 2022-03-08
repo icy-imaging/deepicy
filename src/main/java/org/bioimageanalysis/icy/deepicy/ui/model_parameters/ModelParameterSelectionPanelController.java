@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
@@ -66,8 +67,28 @@ public class ModelParameterSelectionPanelController
             return controller;
         }
     }
-
+    
+    /**
+     * Panel where the parameters are chosen
+     */
     public ModelParameterSelectionPanel panel;
+    /**
+     * Path to the model folder 
+     */
+    private Path modelBasePath;
+    /**
+     * Information contained in the rdf.yaml
+     */
+    private ModelDescriptor modelDescriptor;
+    /**
+     * String used when no pre-processing is found in the rd.yaml for a particular tensor
+     */
+    private String noPreprocessingString = "no preprocessing";
+    /**
+     * String used when there are more than one pre-processing available
+     * for a tensor
+     */
+    private String selectPreprocessingString = "Select one of the available pre-processings";
 
     private ModelParameterSelectionPanelController()
     {
@@ -92,9 +113,6 @@ public class ModelParameterSelectionPanelController
     {
         panel.removeNextButtonListener(listener);
     }
-
-    private Path modelBasePath;
-    private ModelDescriptor modelDescriptor;
 
     public void setModel(Path modelBasePath, ModelDescriptor modelDescriptor)
     {
@@ -140,7 +158,31 @@ public class ModelParameterSelectionPanelController
         // selector (the selector we just added will be the last in the list)
         SequenceSelector selector = (SequenceSelector) panel.getInputParameterSelectors().get(panel.getInputParameterSelectors().size() - 1);
         setOptimalPatch(selector.getSequenceChooser().getSelectedSequence(), tensor.getName());
+        setPreprocessing(tensor);
         panel.addSequenceChangeListener(this::onSequenceChange, tensor.getName());
+    }
+    
+    /**
+     * Sets the pre-processing options per tensor
+     * @param selector
+     * 	selector that allows selecting the tensor parameters
+     * @param tensor
+     * 	input tensor whose parameters need to be selected
+     * @throws Exception if the tensor does not exist in the panel 
+     */
+    private void setPreprocessing(TensorSpec tensor) throws Exception {
+    	List<TransformSpec> transformations = tensor.getPreprocessing();
+    	List<String> preprocessingTransformations = new ArrayList<String>();
+    	// TODO include DeepImageJ pre-processings
+    	if (transformations.size() == 0) {
+    		preprocessingTransformations.add(noPreprocessingString);
+    	} else if (transformations.size() == 1) {
+    		preprocessingTransformations.add(transformations.get(0).getName());
+    	} else {
+    		preprocessingTransformations.add(selectPreprocessingString);
+    		transformations.stream().forEach(i -> preprocessingTransformations.add(i.getName()));
+    	}
+    	panel.setAvailablePreprocessing(preprocessingTransformations, tensor.getName());
     }
 
     private void setPostProcessingProtocol()
@@ -194,8 +236,10 @@ public class ModelParameterSelectionPanelController
 		try {
 			SequenceSelector selector = (SequenceSelector) panel.getSelectorList().getSelectorByName(tensor.getName());
 			validateSequenceExists(selector);
-            // Now check that the patch has been defined correctly
+            // Check that the patch has been defined correctly
 			validateIntroducedPatchWithTensor(selector, tensor);
+			// Check that pre-processing is not empty
+			validatePreprocessing(selector);
 		} catch (Exception e) {
 			valid = false;
 			errMsg += e.getMessage();
@@ -206,6 +250,20 @@ public class ModelParameterSelectionPanelController
             					+ "' are invalid.\n" + errMsg);
         }
         return valid;
+    }
+    
+    /**
+     * Method that validates that the user has selected a pre-processing
+     * @param selector
+     * 	the SequenceSeletor where the pre-processing is selected
+     * @throws Exception if a pre-processing is not selected
+     */
+    private void validatePreprocessing(SequenceSelector selector) throws Exception {
+    	String selectedOption = 
+    			(String) selector.getPreprocessingComboBox().getComboBox().getSelectedItem();
+    	String name = selector.getName();
+        if (selectedOption == null || selectedOption.equals(selectPreprocessingString))
+            throw new Exception("Please select a valid pre-processing for input " + name + ".");
     }
     
     /**
@@ -254,13 +312,26 @@ public class ModelParameterSelectionPanelController
      * and the object that is represents the tensor
      * @return a map containing the inputs and the values which represent them
      */
-    public Map<String, Map.Entry<String, Object>> getModelParameters()
+    public Map<String, Map.Entry<String, Object>> getInputTensorsDefinition()
     {
         Map<String, Selector> selectorMap = panel.getInputParameterSelectors().stream()
                 .collect(Collectors.toMap(selector -> selector.getTitle(), Function.identity()));
         return modelDescriptor.getInputTensors().stream()
                 .collect(Collectors.toMap(tensor -> tensor.getName(),
                         tensor -> getSelectorValue(selectorMap.get(tensor.getName()))));
+    }
+    
+    /**
+     * Return a map that associates each tensor with the selected pre-processing
+     * @return a map associating each tensor name with a pre-procesing transformation
+     */
+    public Map<String, String> getPreprocessingPerTensor(){
+    	return panel.getInputParameterSelectors()
+			.stream()
+			.collect(Collectors
+					.toMap(selector -> (String) selector.getName(), 
+							selector -> (String) ((SequenceSelector) selector)
+										.getPreprocessingComboBox().getComboBox().getSelectedItem()));
     }
 
     /**

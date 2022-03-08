@@ -289,9 +289,9 @@ public class ModelParameterSelectionPanel extends JPanel
     }
     
     /**
-     * Gets the tile size for each axes specified by the user
+     * Gets the name of the pre-processing routine selected associated to a tensor
      * @param tensorName
-     * 	the name of the tensor to which the dimension size corresponds
+     * 	the name of the tensor to which the pre-processing corresponds
      * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
      */
     public String getSelectedPreprocessing(String tensorName) throws Exception {
