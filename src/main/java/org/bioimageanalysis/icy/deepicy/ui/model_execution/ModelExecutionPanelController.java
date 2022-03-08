@@ -262,7 +262,7 @@ public class ModelExecutionPanelController
     }
 
     /**
-     * Load the selecetd Deep Learning model
+     * Load the selected Deep Learning model
      * @throws Exception if there is any error loading the model
      */
     private void loadDeepLearningModel() throws Exception
