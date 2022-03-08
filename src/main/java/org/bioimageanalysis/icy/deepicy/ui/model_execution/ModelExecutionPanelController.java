@@ -82,25 +82,6 @@ public class ModelExecutionPanelController
     private List<ActionListener> modelExecutionFinishListeners;
 
     /**
-     * Start the controller of the execution panel, which is basically
-     * all the listeners needed run or stop the model
-     */
-    private ModelExecutionPanelController()
-    {
-        modelExecutionFinishListeners = new ArrayList<>();
-    }
-
-    public void addExecutionFinishedListener(ActionListener listener)
-    {
-        modelExecutionFinishListeners.add(listener);
-    }
-
-    public void removeExecutionFinishedListener(ActionListener listener)
-    {
-        modelExecutionFinishListeners.remove(listener);
-    }
-
-    /**
      * Icy object that handles all the operations that a Deep Learning
      * model can do
      */
@@ -109,6 +90,11 @@ public class ModelExecutionPanelController
      * Path to the model folder
      */
     private Path modelBasePath;
+    /**
+     * Map containing the pre-processing transformations associated
+     * to each input tensor
+     */
+    private Map<String, String> preprocessingMap;
     /**
      * Object containing the model information defined in the rdf.yaml
      */
@@ -137,16 +123,56 @@ public class ModelExecutionPanelController
      * Class that retrieves the results of the execution
      */
     private ModelExecutionResult modelExecutionResult;
+
+    /**
+     * Start the controller of the execution panel, which is basically
+     * all the listeners needed run or stop the model
+     */
+    private ModelExecutionPanelController()
+    {
+        modelExecutionFinishListeners = new ArrayList<>();
+    }
+
+    public void addExecutionFinishedListener(ActionListener listener)
+    {
+        modelExecutionFinishListeners.add(listener);
+    }
+
+    public void removeExecutionFinishedListener(ActionListener listener)
+    {
+        modelExecutionFinishListeners.remove(listener);
+    }
     
+    /**
+     * Set the path to the model and the model information
+     * @param modelBasePath
+     * 	path to teh model
+     * @param modelDescriptor
+     * 	model informations
+     */
     public void setModel(Path modelBasePath, ModelDescriptor modelDescriptor)
     {
         this.modelBasePath = modelBasePath;
         this.modelDescriptor = modelDescriptor;
     }
 
+    /**
+     * Set the image corresponding to each of the input tensors
+     * @param modelExecutionParameters
+     * 	map containing the image with its corresponding associated tensor
+     */
     public void setModelExecutionParameters(Map<String, Entry<String, Object>> modelExecutionParameters)
     {
         this.modelExecutionParameters = modelExecutionParameters;
+    }
+    
+    /**
+     * Sets the map of pre-processing
+     * @param preprocessingMap
+     * 	Map associating transformations to each input tensor
+     */
+    public void setPreprocessing(Map<String, String> preprocessingMap) {
+    	this.preprocessingMap = preprocessingMap;
     }
 
     public void setPostProcessingProtocolFile(Path protocolPath)
@@ -154,6 +180,10 @@ public class ModelExecutionPanelController
         this.postProcessingProtocolPath = protocolPath;
     }
 
+    /**
+     * Call the needed methods that prepare and perform all the steps 
+     * to run a model
+     */
     public void startExecution()
     {
         panel.getBtnStop().addActionListener(this::onStopExecutionRequested);
