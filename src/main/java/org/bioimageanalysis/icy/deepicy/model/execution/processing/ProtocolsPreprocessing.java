@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.File;
+import java.util.HashMap;
 
 import org.w3c.dom.Document;
 
@@ -31,6 +32,12 @@ public class ProtocolsPreprocessing {
 	 */
 	private Sequence seq;
 	
+	/**
+	 * Create pre-processing object that contains the path to a pre-processing protocol file
+	 * @param protocolFile
+	 * 	file that contains the Icy protocols to run pre-processing
+	 * @throws InvalidArgumentException if the file does not correspond to an Icy protocol file
+	 */
 	private ProtocolsPreprocessing(String protocolFile) throws InvalidArgumentException {
 		if (!(new File(protocolFile).isFile()))
 				throw new InvalidArgumentException("The provided protocol file is not a file.");
@@ -40,15 +47,39 @@ public class ProtocolsPreprocessing {
 		
 	}
 	
+	/**
+	 * Create an Icy Protocols pre-processing object
+	 * @param protocolFile
+	 * 	path to the protocol file containing the icy protocol
+	 * @return the Icy Protocol pre-processing object
+	 * @throws InvalidArgumentException if the file path provided does not correspond to
+	 * 	an Icy protocol
+	 */
 	public static ProtocolsPreprocessing definePreprocessing(String protocolFile) throws InvalidArgumentException {
 		return new ProtocolsPreprocessing(protocolFile);
 	}
 	
-	public void execute(String tensorName, Sequence seq) {
+	/**
+	 * Executes the Icy protocol pre-processing on the provided Icy sequence with
+	 * the corresponding tensor name
+	 * @param tensorName
+	 * 	name of the tensor where preprocessing is going to be executed
+	 * @param seq
+	 * 	sequence containing the information about the tensor
+	 * @return a Map with the resulting image after pre-processing and the corresponding name
+	 */
+	public HashMap<String, Sequence> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		this.seq = seq;
+		runPreprocessing();
+		HashMap<String, Sequence> outDic = new HashMap<String, Sequence>();
+		outDic.put(this.tensorName, this.seq);
+		return outDic;
 	}
 	
+	/**
+	 * Run an Icy Protocol for pre-processing on the wanted image
+	 */
 	private void runPreprocessing() {
         final Document xml = XMLUtil.loadDocument(new File(protocolFile));
         // Discard invalid files
