@@ -26,6 +26,10 @@ public class JavaPreprocessing {
 	 */
 	private String javaMethod;
 	/**
+	 * String referring to the BioImage.io class that contains the specified transformations
+	 */
+	private String javaClass;
+	/**
 	 * Arguments used for the Java method
 	 */
 	private HashMap<String, Object> args;
@@ -37,6 +41,10 @@ public class JavaPreprocessing {
 	 * Sequence containing the information of the tensor pre-processed
 	 */
 	private Sequence seq;
+	/**
+	 * Package where the BioImage.io transformations are.
+	 */
+	private static String bioimageIoTransformationsPackage = "io.bioimage.specification.transformation";
 	
 	/**
 	 * Create pre-processing object that contains the path to a pre-processing protocol file
@@ -103,7 +111,22 @@ public class JavaPreprocessing {
 		while(str.contains("_")) {
             str = str.replaceFirst("_[a-z]", String.valueOf(Character.toUpperCase(str.charAt(str.indexOf("_") + 1))));
         }
+		str = str.substring(0, 1).toUpperCase() + str.substring(1);
 		return str;
+	}
+	
+	public void findMethodInBioImageIo() {
+		this.javaMethod = snakeCaseToCamelCaseFirstCap(this.javaMethod) + "Transformations";
+		this.javaClass = bioimageIoTransformationsPackage + this.javaMethod;
+		
+	}
+	
+	public void executeBioImageIoTransformation() {
+		try {
+			ClassLoader.getSystemClassLoader().loadClass(this.javaClass);
+		} catch (Exception ex) {
+			
+		}
 	}
 
 }
