@@ -12,7 +12,9 @@ import plugins.adufour.blocks.lang.WorkFlow;
 import plugins.adufour.blocks.util.BlocksML;
 
 /**
- * Class that handles the Icy Protocols pre-processing transformations 
+ * Class that handles the Java pre-processing transformations.
+ * The transformations can be either custom designed by the developer or 
+ * coming from the Bioimage.io Java library
  * and the tensors produced by them
  * 
  * @author Carlos Garcia Lopez de Haro
@@ -20,9 +22,13 @@ import plugins.adufour.blocks.util.BlocksML;
  */
 public class JavaPreprocessing {
 	/**
-	 * String containing the path to the pre-processing protocol file
+	 * String containing the name of the method that runs JAva pre-processing
 	 */
-	private String protocolFile;
+	private String javaMethod;
+	/**
+	 * Arguments used for the Java method
+	 */
+	private HashMap<String, Object> args;
 	/**
 	 * Name of the tensor that is going to be pre-processed
 	 */
@@ -34,29 +40,31 @@ public class JavaPreprocessing {
 	
 	/**
 	 * Create pre-processing object that contains the path to a pre-processing protocol file
-	 * @param protocolFile
+	 * @param javaMethod
 	 * 	file that contains the Icy protocols to run pre-processing
 	 * @throws InvalidArgumentException if the file does not correspond to an Icy protocol file
 	 */
-	private JavaPreprocessing(String protocolFile) throws InvalidArgumentException {
-		if (!(new File(protocolFile).isFile()))
+	private JavaPreprocessing(String javaMethod, HashMap<String, Object> args) throws InvalidArgumentException {
+		if (!(new File(javaMethod).isFile()))
 				throw new InvalidArgumentException("The provided protocol file is not a file.");
-		if (protocolFile.endsWith(".xml"))
+		if (javaMethod.endsWith(".xml"))
 			throw new InvalidArgumentException("The provided protocol file should be an .xml file.");
-		this.protocolFile = protocolFile;
+		this.javaMethod = javaMethod;
 		
 	}
 	
 	/**
-	 * Create an Icy Protocols pre-processing object
-	 * @param protocolFile
-	 * 	path to the protocol file containing the icy protocol
-	 * @return the Icy Protocol pre-processing object
+	 * Create a Java pre-processing object
+	 * @param methodName
+	 * 	name of the Java method for pre-processing
+	 * @param args
+	 * 	arguments of the Java method
+	 * @return result of runnning Java pre-processing on the tensor
 	 * @throws InvalidArgumentException if the file path provided does not correspond to
 	 * 	an Icy protocol
 	 */
-	public static JavaPreprocessing definePreprocessing(String protocolFile) throws InvalidArgumentException {
-		return new JavaPreprocessing(protocolFile);
+	public static JavaPreprocessing definePreprocessing(String methodName, HashMap<String, Object> args) throws InvalidArgumentException {
+		return new JavaPreprocessing(methodName, args);
 	}
 	
 	/**
@@ -78,18 +86,10 @@ public class JavaPreprocessing {
 	}
 	
 	/**
-	 * Run an Icy Protocol for pre-processing on the wanted image
+	 * Run a Java method for pre-processing on the wanted image
 	 */
 	private void runPreprocessing() {
-        final Document xml = XMLUtil.loadDocument(new File(protocolFile));
-        // Discard invalid files
-        if (xml == null)
-            throw new IllegalArgumentException(protocolFile + " is not a valid protocol file");
-
-        WorkFlow preWorkFlow = new WorkFlow(true);
-        if (!BlocksML.getInstance().loadWorkFlow(xml, preWorkFlow))
-            throw new IllegalArgumentException("Unable to load Icy Protocol in " + protocolFile + ".");
-        preWorkFlow.runWorkFlow(true);
+        
 	}
 
 }
