@@ -91,5 +91,19 @@ public class JavaPreprocessing {
 	private void runPreprocessing() {
         
 	}
+	
+	/**
+	 * Method used to convert Strings in using snake case (snake_case) into camel
+	 * case with the first letter as upper case (CamelCase)
+	 * @param str
+	 * 	the String to be converted
+	 * @return String converted into camel case with first upper
+	 */
+	public static String snakeCaseToCamelCaseFirstCap(String str) {
+		while(str.contains("_")) {
+            str = str.replaceFirst("_[a-z]", String.valueOf(Character.toUpperCase(str.charAt(str.indexOf("_") + 1))));
+        }
+		return str;
+	}
 
 }
