@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.File;
+import java.lang.reflect.Method;
 import java.util.HashMap;
 
 import org.w3c.dom.Document;
@@ -24,11 +25,15 @@ public class JavaPreprocessing {
 	/**
 	 * String containing the name of the method that runs JAva pre-processing
 	 */
-	private String javaMethod;
+	private String javaMethodName;
 	/**
 	 * String referring to the BioImage.io class that contains the specified transformations
 	 */
-	private String javaClass;
+	private String javaClassName;
+	/**
+	 * Class that contains the pre-processing
+	 */
+	private Class<?> transformationClass;
 	/**
 	 * Arguments used for the Java method
 	 */
@@ -57,7 +62,7 @@ public class JavaPreprocessing {
 				throw new InvalidArgumentException("The provided protocol file is not a file.");
 		if (javaMethod.endsWith(".xml"))
 			throw new InvalidArgumentException("The provided protocol file should be an .xml file.");
-		this.javaMethod = javaMethod;
+		this.javaMethodName = javaMethod;
 		
 	}
 	
@@ -97,7 +102,8 @@ public class JavaPreprocessing {
 	 * Run a Java method for pre-processing on the wanted image
 	 */
 	private void runPreprocessing() {
-        
+		findMethodInBioImageIo();
+		executeBioImageIoTransformation();
 	}
 	
 	/**
@@ -116,17 +122,25 @@ public class JavaPreprocessing {
 	}
 	
 	public void findMethodInBioImageIo() {
-		this.javaMethod = snakeCaseToCamelCaseFirstCap(this.javaMethod) + "Transformations";
-		this.javaClass = bioimageIoTransformationsPackage + this.javaMethod;
+		this.javaMethodName = snakeCaseToCamelCaseFirstCap(this.javaMethodName) + "Transformations";
+		this.javaClassName = bioimageIoTransformationsPackage + this.javaMethodName;
 		
 	}
 	
-	public void executeBioImageIoTransformation() {
+	private void executeBioImageIoTransformation() throws IllegalArgumentException {
 		try {
-			ClassLoader.getSystemClassLoader().loadClass(this.javaClass);
-		} catch (Exception ex) {
+			this.transformationClass = ClassLoader.getSystemClassLoader().loadClass(this.javaClassName);
+			runBioImageIoTransformationWithArgs();
 			
+		} catch (ClassNotFoundException e) {
+			throw new IllegalArgumentException("Pre-processing method '" + this.javaMethodName +"' not found"
+					+ " in the BioImage.io Java Core Transformations: "
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		}
+	}
+	
+	private void runBioImageIoTransformationWithArgs() {
+		Method[] publicMethods = this.transformationClass.getMethods();
 	}
 
 }
