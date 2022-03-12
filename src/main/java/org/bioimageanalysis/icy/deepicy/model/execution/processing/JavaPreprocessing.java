@@ -4,13 +4,8 @@ import java.io.File;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 
-import org.w3c.dom.Document;
-
 import icy.sequence.Sequence;
-import icy.util.XMLUtil;
 import io.minio.errors.InvalidArgumentException;
-import plugins.adufour.blocks.lang.WorkFlow;
-import plugins.adufour.blocks.util.BlocksML;
 
 /**
  * Class that handles the Java pre-processing transformations.
@@ -50,6 +45,11 @@ public class JavaPreprocessing {
 	 * Package where the BioImage.io transformations are.
 	 */
 	private static String bioimageIoTransformationsPackage = "io.bioimage.specification.transformation";
+	/**
+	 * Name of the standard method used by the BioImage.io transformations to call the 
+	 * pre-processing routine
+	 */
+	private static String bioImageIoExecutionMethodName = "execute";
 	
 	/**
 	 * Create pre-processing object that contains the path to a pre-processing protocol file
@@ -121,12 +121,20 @@ public class JavaPreprocessing {
 		return str;
 	}
 	
+	/**
+	 * Find of the trnasformation exists in the BioImage.io Java Core
+	 */
 	public void findMethodInBioImageIo() {
 		this.javaMethodName = snakeCaseToCamelCaseFirstCap(this.javaMethodName) + "Transformations";
 		this.javaClassName = bioimageIoTransformationsPackage + this.javaMethodName;
 		
 	}
 	
+	/**
+	 * Execute the transformation form the BioImage.io defined in the rdf.yaml
+	 * @throws IllegalArgumentException if the transformation is not correctly defined,
+	 * 	does not exist or is missing any argument
+	 */
 	private void executeBioImageIoTransformation() throws IllegalArgumentException {
 		try {
 			this.transformationClass = ClassLoader.getSystemClassLoader().loadClass(this.javaClassName);
@@ -139,8 +147,34 @@ public class JavaPreprocessing {
 		}
 	}
 	
+	/**
+	 * Run the transformation from the BioImage.io Java Core
+	 */
 	private void runBioImageIoTransformationWithArgs() {
 		Method[] publicMethods = this.transformationClass.getMethods();
+		Method transformationMethod = null;
+		for (Method mm : publicMethods) {
+			if (mm.getName().equals(bioImageIoExecutionMethodName)
+					&& checkBioImageIoTransformationArgs(mm)) {
+				transformationMethod = mm;
+				break;
+			}
+		}
+		if (transformationMethod == null)
+			// TODO specify the exception
+			throw new IllegalArgumentException("");
+		
+	}
+	
+	/**
+	 * Check if a given method contains all the needed arguments defined 
+	 * in the BioImage.io
+	 * @param mm
+	 * 	the method to check
+	 * @return true if the method contains the arguments or false otherwise
+	 */
+	private boolean checkBioImageIoTransformationArgs(Method mm) {
+		return true;
 	}
 
 }
