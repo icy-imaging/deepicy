@@ -2,6 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.File;
 import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.util.HashMap;
 
 import icy.sequence.Sequence;
@@ -149,8 +150,10 @@ public class JavaPreprocessing {
 	
 	/**
 	 * Run the transformation from the BioImage.io Java Core
+	 * @throws IllegalAccessException 
+	 * @throws InstantiationException 
 	 */
-	private void runBioImageIoTransformationWithArgs() {
+	private void runBioImageIoTransformationWithArgs() throws InstantiationException, IllegalAccessException {
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
@@ -163,7 +166,8 @@ public class JavaPreprocessing {
 		if (transformationMethod == null)
 			// TODO specify the exception
 			throw new IllegalArgumentException("");
-		
+		Object transformationObject = this.transformationClass.newInstance();
+		transformationMethod.invoke(transformationObject, ...);
 	}
 	
 	/**
@@ -174,6 +178,15 @@ public class JavaPreprocessing {
 	 * @return true if the method contains the arguments or false otherwise
 	 */
 	private boolean checkBioImageIoTransformationArgs(Method mm) {
+		Parameter[] params = mm.getParameters();
+		if (params.length != this.args.size())
+			return false;
+		
+		for (Parameter pp : params) {
+			String name = pp.getName();
+			if (!this.args.keySet().contains(name))
+				return false;
+		}
 		return true;
 	}
 
