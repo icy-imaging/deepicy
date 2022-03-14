@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.File;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.Arrays;
@@ -167,9 +168,7 @@ public class JavaPreprocessing {
 		if (transformationMethod == null)
 			// TODO specify the exception
 			throw new IllegalArgumentException("");
-		Object transformationObject = this.transformationClass.newInstance();
-		transformationMethod.inv
-		transformationMethod.invoke(transformationObject, ...);
+		executeMethodWithArgs(transformationMethod);
 	}
 	
 	/**
@@ -232,6 +231,422 @@ public class JavaPreprocessing {
 								+ "'" + this.javaMethodName + "' requires " + Arrays.toString(mm.getParameterTypes()));
 			}
 		}
+	}
+	
+	private HashMap<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
+																	IllegalAccessException, 
+																	IllegalArgumentException, 
+																	InvocationTargetException {
+		if (mm.getParameterCount() == 0) {
+			executeMethod0Args(mm);
+		} else if (mm.getParameterCount() == 1) {
+			executeMethod1Args(mm);
+		} else if (mm.getParameterCount() == 2) {
+			executeMethod2Args(mm);
+		} else if (mm.getParameterCount() == 3) {
+			executeMethod3Args(mm);
+		} else if (mm.getParameterCount() == 4) {
+			executeMethod4Args(mm);
+		} else if (mm.getParameterCount() == 5) {
+			executeMethod5Args(mm);
+		} else if (mm.getParameterCount() == 6) {
+			executeMethod6Args(mm);
+		} else if (mm.getParameterCount() == 7) {
+			executeMethod7Args(mm);
+		} else if (mm.getParameterCount() == 8) {
+			executeMethod8Args(mm);
+		} else if (mm.getParameterCount() == 9) {
+			executeMethod9Args(mm);
+		} else if (mm.getParameterCount() == 10) {
+			executeMethod10Args(mm);
+		} else {
+			throw new IllegalArgumentException("The pre-processing transformation for the input tensor '"
+					+ this.tensorName + "' has too many arguments (>10). This is not supported yet by DeepIcy.");
+		}
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 0 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod0Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject);
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 1 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod1Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject, this.args.get(params[0].getName()));
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()));
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 2 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod2Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject, this.args.get(params[0].getName()));
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 3 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod3Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject);
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 4 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod4Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject);
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 5 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod5Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject);
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 6 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod6Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject);
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 7 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod7Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject);
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 8 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod8Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject);
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 9 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod9Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject);
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
+	}
+	
+	/**
+	 * Method that executes a pre-procesing transformation with 10 arguments.
+	 * The method is always executed instantiating after the class is instantiated.
+	 * @param mm
+	 * 	the method that is going to be executed
+	 * @return the map containing the arguments that result from executing the method
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 */
+	private HashMap<String, Object> executeMethod10Args(Method mm) throws InstantiationException, 
+																			IllegalAccessException, 
+																			IllegalArgumentException, 
+																			InvocationTargetException {
+		HashMap<String, Object> returnMap = new HashMap<String, Object>();
+		Parameter[] params = mm.getParameters();
+		Object transformationObject = this.transformationClass.newInstance();
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(transformationObject);
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		Object returnObject = mm.invoke(transformationObject);
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		}
+		return returnMap;
 	}
 
 }
