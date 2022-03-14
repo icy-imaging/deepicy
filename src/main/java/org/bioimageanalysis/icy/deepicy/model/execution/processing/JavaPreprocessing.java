@@ -4,6 +4,7 @@ import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.nio.FloatBuffer;
 import java.util.Arrays;
 import java.util.HashMap;
 
@@ -156,6 +157,12 @@ public class JavaPreprocessing {
 		} catch (InvocationTargetException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
+		} catch (NoSuchMethodException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (SecurityException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
 		}
 	}
 	
@@ -165,8 +172,10 @@ public class JavaPreprocessing {
 	 * @throws InstantiationException 
 	 * @throws InvocationTargetException 
 	 * @throws IllegalArgumentException 
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
-	private void runBioImageIoTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException {
+	private void runBioImageIoTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
@@ -247,7 +256,7 @@ public class JavaPreprocessing {
 	private HashMap<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
 																	IllegalAccessException, 
 																	IllegalArgumentException, 
-																	InvocationTargetException {
+																	InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> resultsMap = new HashMap<String, Object>();
 		if (mm.getParameterCount() == 0) {
 			resultsMap = executeMethod0Args(mm);
@@ -288,13 +297,17 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod0Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject);
 			returnMap.put(this.tensorName, this.args.get(tensorName));
@@ -322,14 +335,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod1Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
@@ -357,14 +374,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod2Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()));
@@ -394,14 +415,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod3Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()));
@@ -431,14 +456,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod4Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -470,14 +499,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod5Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -509,14 +542,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod6Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -550,14 +587,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod7Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -591,14 +632,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod8Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -634,14 +679,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod9Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -677,14 +726,18 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException 
+	 * @throws NoSuchMethodException 
 	 */
 	private HashMap<String, Object> executeMethod10Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
 																			IllegalArgumentException, 
-																			InvocationTargetException {
+																			InvocationTargetException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		Parameter[] params = mm.getParameters();
-		Object transformationObject = this.transformationClass.newInstance();
+		// The instance of the pre-processing transformation should be initialized 
+		// with the corresponding input tensor
+		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
