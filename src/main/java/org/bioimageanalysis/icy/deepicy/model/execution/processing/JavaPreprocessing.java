@@ -212,6 +212,51 @@ public class JavaPreprocessing {
 	}
 	
 	/**
+	 * 
+	 * @param mm
+	 * @return
+	 * @throws InstantiationException if there is any error instantiating the class
+	 * @throws  if it is illegal to instantiate the class or to call the method
+	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
+	 * @throws InvocationTargetException if the target of the method is incorrectly captured
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
+	 */
+	private HashMap<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
+																	IllegalAccessException, 
+																	IllegalArgumentException, 
+																	InvocationTargetException, NoSuchMethodException, SecurityException {
+		HashMap<String, Object> resultsMap = new HashMap<String, Object>();
+		if (mm.getParameterCount() == 0) {
+			resultsMap = executeMethod0Args(mm);
+		} else if (mm.getParameterCount() == 1) {
+			resultsMap = executeMethod1Args(mm);
+		} else if (mm.getParameterCount() == 2) {
+			resultsMap = executeMethod2Args(mm);
+		} else if (mm.getParameterCount() == 3) {
+			resultsMap = executeMethod3Args(mm);
+		} else if (mm.getParameterCount() == 4) {
+			resultsMap = executeMethod4Args(mm);
+		} else if (mm.getParameterCount() == 5) {
+			resultsMap = executeMethod5Args(mm);
+		} else if (mm.getParameterCount() == 6) {
+			resultsMap = executeMethod6Args(mm);
+		} else if (mm.getParameterCount() == 7) {
+			resultsMap = executeMethod7Args(mm);
+		} else if (mm.getParameterCount() == 8) {
+			resultsMap = executeMethod8Args(mm);
+		} else if (mm.getParameterCount() == 9) {
+			resultsMap = executeMethod9Args(mm);
+		} else if (mm.getParameterCount() == 10) {
+			resultsMap = executeMethod10Args(mm);
+		} else {
+			throw new IllegalArgumentException("The pre-processing transformation for the input tensor '"
+					+ this.tensorName + "' has too many arguments (>10). This is not supported yet by DeepIcy.");
+		}
+		return resultsMap;
+	}
+	
+	/**
 	 * Method that checks that the type of the arguments provided in the rdf.yaml is correct.
 	 * 
 	 * @param mm
@@ -251,40 +296,6 @@ public class JavaPreprocessing {
 								+ "'" + this.javaMethodName + "' requires " + Arrays.toString(mm.getParameterTypes()));
 			}
 		}
-	}
-	
-	private HashMap<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
-																	IllegalAccessException, 
-																	IllegalArgumentException, 
-																	InvocationTargetException, NoSuchMethodException, SecurityException {
-		HashMap<String, Object> resultsMap = new HashMap<String, Object>();
-		if (mm.getParameterCount() == 0) {
-			resultsMap = executeMethod0Args(mm);
-		} else if (mm.getParameterCount() == 1) {
-			resultsMap = executeMethod1Args(mm);
-		} else if (mm.getParameterCount() == 2) {
-			resultsMap = executeMethod2Args(mm);
-		} else if (mm.getParameterCount() == 3) {
-			resultsMap = executeMethod3Args(mm);
-		} else if (mm.getParameterCount() == 4) {
-			resultsMap = executeMethod4Args(mm);
-		} else if (mm.getParameterCount() == 5) {
-			resultsMap = executeMethod5Args(mm);
-		} else if (mm.getParameterCount() == 6) {
-			resultsMap = executeMethod6Args(mm);
-		} else if (mm.getParameterCount() == 7) {
-			resultsMap = executeMethod7Args(mm);
-		} else if (mm.getParameterCount() == 8) {
-			resultsMap = executeMethod8Args(mm);
-		} else if (mm.getParameterCount() == 9) {
-			resultsMap = executeMethod9Args(mm);
-		} else if (mm.getParameterCount() == 10) {
-			resultsMap = executeMethod10Args(mm);
-		} else {
-			throw new IllegalArgumentException("The pre-processing transformation for the input tensor '"
-					+ this.tensorName + "' has too many arguments (>10). This is not supported yet by DeepIcy.");
-		}
-		return resultsMap;
 	}
 	
 	/**
@@ -335,8 +346,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod1Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
@@ -374,8 +385,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod2Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
@@ -415,8 +426,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod3Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
@@ -456,8 +467,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod4Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
@@ -499,8 +510,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod5Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
@@ -542,8 +553,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod6Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
@@ -587,8 +598,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod7Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
@@ -632,8 +643,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod8Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
@@ -679,8 +690,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod9Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
@@ -726,8 +737,8 @@ public class JavaPreprocessing {
 	 * @throws  if it is illegal to instantiate the class or to call the method
 	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
 	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
+	 * @throws SecurityException if there is any security violation
+	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
 	private HashMap<String, Object> executeMethod10Args(Method mm) throws InstantiationException, 
 																			IllegalAccessException, 
