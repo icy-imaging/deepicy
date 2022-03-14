@@ -147,6 +147,15 @@ public class JavaPreprocessing {
 			throw new IllegalArgumentException("Pre-processing method '" + this.javaMethodName +"' not found"
 					+ " in the BioImage.io Java Core Transformations: "
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+		} catch (InstantiationException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (IllegalAccessException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (InvocationTargetException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
 		}
 	}
 	
@@ -154,8 +163,10 @@ public class JavaPreprocessing {
 	 * Run the transformation from the BioImage.io Java Core
 	 * @throws IllegalAccessException 
 	 * @throws InstantiationException 
+	 * @throws InvocationTargetException 
+	 * @throws IllegalArgumentException 
 	 */
-	private void runBioImageIoTransformationWithArgs() throws InstantiationException, IllegalAccessException {
+	private void runBioImageIoTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException {
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
@@ -237,32 +248,34 @@ public class JavaPreprocessing {
 																	IllegalAccessException, 
 																	IllegalArgumentException, 
 																	InvocationTargetException {
+		HashMap<String, Object> resultsMap = new HashMap<String, Object>();
 		if (mm.getParameterCount() == 0) {
-			executeMethod0Args(mm);
+			resultsMap = executeMethod0Args(mm);
 		} else if (mm.getParameterCount() == 1) {
-			executeMethod1Args(mm);
+			resultsMap = executeMethod1Args(mm);
 		} else if (mm.getParameterCount() == 2) {
-			executeMethod2Args(mm);
+			resultsMap = executeMethod2Args(mm);
 		} else if (mm.getParameterCount() == 3) {
-			executeMethod3Args(mm);
+			resultsMap = executeMethod3Args(mm);
 		} else if (mm.getParameterCount() == 4) {
-			executeMethod4Args(mm);
+			resultsMap = executeMethod4Args(mm);
 		} else if (mm.getParameterCount() == 5) {
-			executeMethod5Args(mm);
+			resultsMap = executeMethod5Args(mm);
 		} else if (mm.getParameterCount() == 6) {
-			executeMethod6Args(mm);
+			resultsMap = executeMethod6Args(mm);
 		} else if (mm.getParameterCount() == 7) {
-			executeMethod7Args(mm);
+			resultsMap = executeMethod7Args(mm);
 		} else if (mm.getParameterCount() == 8) {
-			executeMethod8Args(mm);
+			resultsMap = executeMethod8Args(mm);
 		} else if (mm.getParameterCount() == 9) {
-			executeMethod9Args(mm);
+			resultsMap = executeMethod9Args(mm);
 		} else if (mm.getParameterCount() == 10) {
-			executeMethod10Args(mm);
+			resultsMap = executeMethod10Args(mm);
 		} else {
 			throw new IllegalArgumentException("The pre-processing transformation for the input tensor '"
 					+ this.tensorName + "' has too many arguments (>10). This is not supported yet by DeepIcy.");
 		}
+		return resultsMap;
 	}
 	
 	/**
