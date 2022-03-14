@@ -96,10 +96,20 @@ public class JavaPreprocessing {
 	public HashMap<String, Sequence> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		this.seq = seq;
+		addTensorToInputs()
 		runPreprocessing();
 		HashMap<String, Sequence> outDic = new HashMap<String, Sequence>();
 		outDic.put(this.tensorName, this.seq);
 		return outDic;
+	}
+	
+	/**
+	 * MEthod that adds the tensor to the input dictionary as a FloatBuffer.
+	 * FloatBuffers are the objects used by Java pre-processings so they can
+	 *  be shared among different Java softwares
+	 */
+	private void addTensorToInputs() {
+		
 	}
 	
 	/**
