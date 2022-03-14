@@ -353,11 +353,13 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		Object transformationObject = this.transformationClass.newInstance();
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject, this.args.get(params[0].getName()));
+			mm.invoke(transformationObject, this.args.get(params[0].getName()),
+					this.args.get(params[1].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject);
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
+				this.args.get(params[1].getName()));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
@@ -388,11 +390,13 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		Object transformationObject = this.transformationClass.newInstance();
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
+			mm.invoke(transformationObject, this.args.get(params[0].getName()),
+					this.args.get(params[1].getName()), this.args.get(params[2].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject);
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
+				this.args.get(params[1].getName()), this.args.get(params[2].getName()));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
@@ -423,11 +427,15 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		Object transformationObject = this.transformationClass.newInstance();
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
+			mm.invoke(transformationObject, this.args.get(params[0].getName()),
+					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+					this.args.get(params[3].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject);
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
+				this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+				this.args.get(params[3].getName()));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
@@ -458,11 +466,15 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		Object transformationObject = this.transformationClass.newInstance();
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
+			mm.invoke(transformationObject, this.args.get(params[0].getName()),
+					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+					this.args.get(params[3].getName()), this.args.get(params[4].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject);
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
+				this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+				this.args.get(params[3].getName()), this.args.get(params[4].getName()));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
@@ -493,11 +505,17 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		Object transformationObject = this.transformationClass.newInstance();
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
+			mm.invoke(transformationObject, this.args.get(params[0].getName()),
+					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+					this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+					this.args.get(params[5].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject);
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
+				this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+				this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+				this.args.get(params[5].getName()));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
@@ -528,11 +546,17 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		Object transformationObject = this.transformationClass.newInstance();
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
+			mm.invoke(transformationObject, this.args.get(params[0].getName()),
+					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+					this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+					this.args.get(params[5].getName()), this.args.get(params[6].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject);
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
+				this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+				this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+				this.args.get(params[5].getName()), this.args.get(params[6].getName()));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
@@ -563,11 +587,19 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		Object transformationObject = this.transformationClass.newInstance();
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
+			mm.invoke(transformationObject, this.args.get(params[0].getName()),
+					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+					this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+					this.args.get(params[5].getName()), this.args.get(params[6].getName()),
+					this.args.get(params[7].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject);
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
+				this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+				this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+				this.args.get(params[5].getName()), this.args.get(params[6].getName()),
+				this.args.get(params[7].getName()));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
@@ -598,11 +630,19 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		Object transformationObject = this.transformationClass.newInstance();
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
+			mm.invoke(transformationObject, this.args.get(params[0].getName()),
+					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+					this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+					this.args.get(params[5].getName()), this.args.get(params[6].getName()),
+					this.args.get(params[7].getName()), this.args.get(params[8].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject);
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
+				this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+				this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+				this.args.get(params[5].getName()), this.args.get(params[6].getName()),
+				this.args.get(params[7].getName()), this.args.get(params[8].getName()));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
@@ -633,11 +673,21 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		Object transformationObject = this.transformationClass.newInstance();
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
+			mm.invoke(transformationObject, this.args.get(params[0].getName()),
+					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+					this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+					this.args.get(params[5].getName()), this.args.get(params[6].getName()),
+					this.args.get(params[7].getName()), this.args.get(params[8].getName()),
+					this.args.get(params[9].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject);
+		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
+				this.args.get(params[1].getName()), this.args.get(params[2].getName()),
+				this.args.get(params[3].getName()), this.args.get(params[4].getName()),
+				this.args.get(params[5].getName()), this.args.get(params[6].getName()),
+				this.args.get(params[7].getName()), this.args.get(params[8].getName()),
+				this.args.get(params[9].getName()));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
