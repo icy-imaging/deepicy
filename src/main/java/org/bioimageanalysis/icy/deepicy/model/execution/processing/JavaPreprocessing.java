@@ -3,6 +3,7 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 import java.io.File;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.util.Arrays;
 import java.util.HashMap;
 
 import icy.sequence.Sequence;
@@ -167,6 +168,7 @@ public class JavaPreprocessing {
 			// TODO specify the exception
 			throw new IllegalArgumentException("");
 		Object transformationObject = this.transformationClass.newInstance();
+		transformationMethod.inv
 		transformationMethod.invoke(transformationObject, ...);
 	}
 	
@@ -188,6 +190,48 @@ public class JavaPreprocessing {
 				return false;
 		}
 		return true;
+	}
+	
+	/**
+	 * Method that checks that the type of the arguments provided in the rdf.yaml is correct.
+	 * 
+	 * @param mm
+	 * 	the method that executes the pre-processing transformation
+	 * @throws IllegalArgumentException if any of the arguments' type is not correct
+	 */
+	private void checkArgsType(Method mm) throws IllegalArgumentException {
+		for (Parameter pp : mm.getParameters()) {
+			String paramName = pp.getName();
+			// If the required type is a number type (int, double, float...) and if
+			/// correctType == false, check whether the arg can be casted from a String
+			if (pp.getType().getClass().isAssignableFrom(Integer.class)
+					&& (this.args.get(paramName) instanceof String)) {
+				this.args.put(paramName, Integer.parseInt((String) this.args.get(paramName)));
+			} else if (pp.getType().getClass().isAssignableFrom(Double.class)
+					&& (this.args.get(paramName) instanceof String)) {
+				this.args.put(paramName, Double.parseDouble((String) this.args.get(paramName)));
+			} else if (pp.getType().getClass().isAssignableFrom(Float.class)
+					&& (this.args.get(paramName) instanceof String)) {
+				this.args.put(paramName, Float.parseFloat((String) this.args.get(paramName)));
+			} else if (pp.getType().getClass().isAssignableFrom(Long.class)
+					&& (this.args.get(paramName) instanceof String)) {
+				this.args.put(paramName, Long.parseLong((String) this.args.get(paramName)));
+			} else if (pp.getType().getClass().isAssignableFrom(Short.class)
+					&& (this.args.get(paramName) instanceof String)) {
+				this.args.put(paramName, Short.parseShort((String) this.args.get(paramName)));
+			} else if (pp.getType().getClass().isAssignableFrom(Boolean.class)
+					&& (this.args.get(paramName) instanceof String)) {
+				this.args.put(paramName, Boolean.parseBoolean((String) this.args.get(paramName)));
+			}
+
+			boolean correctType = 
+					pp.getType().getClass().isAssignableFrom(this.args.get(paramName).getClass());
+			if (!correctType) {
+				throw new IllegalArgumentException("The type of the arguments provided in the rdf.yaml for the pre-processing"
+						+ " of input tensor '" + this.tensorName + "' is not correct. The tranformation "
+								+ "'" + this.javaMethodName + "' requires " + Arrays.toString(mm.getParameterTypes()));
+			}
+		}
 	}
 
 }
