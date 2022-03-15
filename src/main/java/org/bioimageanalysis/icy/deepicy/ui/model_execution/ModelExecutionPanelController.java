@@ -25,20 +25,12 @@ import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
-import org.bioimageanalysis.icy.deeplearning.Model;
-import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
-import org.w3c.dom.Document;
-
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
-import icy.util.XMLUtil;
-import plugins.adufour.blocks.lang.WorkFlow;
-import plugins.adufour.blocks.util.BlocksML;
-
 /**
- * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
+ * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
 public class ModelExecutionPanelController
 {
@@ -91,11 +83,6 @@ public class ModelExecutionPanelController
      */
     private Path modelBasePath;
     /**
-     * Map containing the pre-processing transformations associated
-     * to each input tensor
-     */
-    private Map<String, String> preprocessingMap;
-    /**
      * Object containing the model information defined in the rdf.yaml
      */
     private ModelDescriptor modelDescriptor;
@@ -103,10 +90,6 @@ public class ModelExecutionPanelController
      * Parameters defined by the user to execute the model
      */
     private Map<String, Entry<String, Object>> modelExecutionParameters;
-    /**
-     * Path to the post-processing Icy protocol file
-     */
-    private Path postProcessingProtocolPath;
     /**
      * Pool of threads where the model is goinf to be executed
      */
@@ -164,20 +147,6 @@ public class ModelExecutionPanelController
     public void setModelExecutionParameters(Map<String, Entry<String, Object>> modelExecutionParameters)
     {
         this.modelExecutionParameters = modelExecutionParameters;
-    }
-    
-    /**
-     * Sets the map of pre-processing
-     * @param preprocessingMap
-     * 	Map associating transformations to each input tensor
-     */
-    public void setPreprocessing(Map<String, String> preprocessingMap) {
-    	this.preprocessingMap = preprocessingMap;
-    }
-
-    public void setPostProcessingProtocolFile(Path protocolPath)
-    {
-        this.postProcessingProtocolPath = protocolPath;
     }
 
     /**

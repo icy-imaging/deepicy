@@ -192,12 +192,6 @@ public class DeepIcyPanelController
             modelExecutionPanelController.setModelExecutionParameters(modelExecutionParameters);
             // Set the model and its corresponding path
             modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
-            // Set the pre-processing transformations per tensor
-            modelExecutionPanelController.setPreprocessing(
-            		modelParameterSelectionPanelController.getPreprocessingPerTensor());
-            // Set the selected post-processing
-            modelExecutionPanelController.setPostProcessingProtocolFile(
-                    modelParameterSelectionPanelController.getPostProcessingProtocolPath());
             modelExecutionPanelController.resetLog();
             modelExecutionPanelController.resetProgress();
             setModelExecutionPanel();
