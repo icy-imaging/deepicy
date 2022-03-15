@@ -4,9 +4,12 @@ import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
-import java.nio.FloatBuffer;
+import java.nio.Buffer;
 import java.util.Arrays;
 import java.util.HashMap;
+
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.TensorBuilder;
+import org.bioimageanalysis.icy.deeplearning.Tensor;
 
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
@@ -42,9 +45,9 @@ public class JavaPreprocessing {
 	 */
 	private String tensorName;
 	/**
-	 * Sequence containing the information of the tensor pre-processed
+	 * Buffer containing all teh information of the input tensor
 	 */
-	private Sequence seq;
+	private Buffer tensor;
 	/**
 	 * Package where the BioImage.io transformations are.
 	 */
@@ -95,21 +98,23 @@ public class JavaPreprocessing {
 	 */
 	public HashMap<String, Sequence> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
-		this.seq = seq;
-		addTensorToInputs()
+		addTensorToInputs(seq);
 		runPreprocessing();
-		HashMap<String, Sequence> outDic = new HashMap<String, Sequence>();
-		outDic.put(this.tensorName, this.seq);
 		return outDic;
 	}
 	
 	/**
-	 * MEthod that adds the tensor to the input dictionary as a FloatBuffer.
-	 * FloatBuffers are the objects used by Java pre-processings so they can
+	 * MEthod that adds the tensor to the input dictionary as a Buffer.
+	 * Buffers are the objects used by Java pre-processings so they can
 	 *  be shared among different Java softwares
+	 * @param seq
+	 * 	input tensor as an Icy Sequence
 	 */
-	private void addTensorToInputs() {
-		
+	private void addTensorToInputs(Sequence seq) {
+		// Axes order of an Icy Sequence
+		String tensorAxesOrder = "XYZTC";;
+		int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
+		this.tensor = TensorBuilder.build(seq, tensorAxesOrderInt);
 	}
 	
 	/**
@@ -328,7 +333,7 @@ public class JavaPreprocessing {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject);
 			returnMap.put(this.tensorName, this.args.get(tensorName));
@@ -367,7 +372,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
@@ -406,7 +411,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()));
@@ -447,7 +452,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()));
@@ -488,7 +493,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -531,7 +536,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -574,7 +579,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -619,7 +624,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -664,7 +669,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -711,7 +716,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
@@ -758,7 +763,7 @@ public class JavaPreprocessing {
 		Parameter[] params = mm.getParameters();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(FloatBuffer.class).newInstance(args.get(tensorName));
+		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject, this.args.get(params[0].getName()),
 					this.args.get(params[1].getName()), this.args.get(params[2].getName()),
