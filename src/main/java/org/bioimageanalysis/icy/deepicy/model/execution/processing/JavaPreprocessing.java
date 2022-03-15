@@ -94,7 +94,7 @@ public class JavaPreprocessing {
 	public HashMap<String, Object> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		addTensorToInputs(seq);
-		return runPreprocessing();
+		return executeJavaTransformation();
 	}
 	
 	/**
@@ -109,13 +109,6 @@ public class JavaPreprocessing {
 		String tensorAxesOrder = "XYZTC";;
 		int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
 		this.tensor = TensorBuilder.build(seq, tensorAxesOrderInt);
-	}
-	
-	/**
-	 * Run a Java method for pre-processing on the wanted image
-	 */
-	private HashMap<String, Object> runPreprocessing() {
-		return executeBioImageIoTransformation();
 	}
 	
 	/**
@@ -134,13 +127,18 @@ public class JavaPreprocessing {
 	}
 	
 	/**
-	 * MEthod that checks if the pre-processing transformations specified in the 
+	 * Method that checks if the pre-processing transformations specified in the 
 	 * rdf,yaml exist in the classpath
 	 * @throws ClassNotFoundException if the transformations are not found in the classpath
 	 */
 	private void checkMethodExists() throws ClassNotFoundException {
-		if (javaMethodName.contains(".")) {
+		if (javaMethodName.contains(".") && !javaMethodName.contains("::")) {
 			javaClassName = javaMethodName;
+			javaMethodName = bioImageIoExecutionMethodName;
+			findClassInClassPath();
+		} else if (javaMethodName.contains(".") && javaMethodName.contains("::")) {
+			javaClassName = javaMethodName.substring(0, javaMethodName.indexOf("::"));
+			javaMethodName = javaMethodName.substring(javaMethodName.indexOf("::") + 2);
 			findClassInClassPath();
 		} else {
 			findMethodInBioImageIo();
@@ -163,6 +161,7 @@ public class JavaPreprocessing {
 		this.javaMethodName = snakeCaseToCamelCaseFirstCap(this.javaMethodName) + "Transformations";
 		this.javaClassName = bioimageIoTransformationsPackage + this.javaMethodName;
 		findClassInClassPath();
+		this.javaMethodName = bioImageIoExecutionMethodName;
 	}
 	
 	/**
@@ -170,10 +169,9 @@ public class JavaPreprocessing {
 	 * @throws IllegalArgumentException if the transformation is not correctly defined,
 	 * 	does not exist or is missing any argument
 	 */
-	private HashMap<String, Object> executeBioImageIoTransformation() throws IllegalArgumentException {
+	private HashMap<String, Object> executeJavaTransformation() throws IllegalArgumentException {
 		try {
-			this.transformationClass = ClassLoader.getSystemClassLoader().loadClass(this.javaClassName);
-			 return runBioImageIoTransformationWithArgs();
+			 return runJavaTransformationWithArgs();
 			
 		} catch (ClassNotFoundException e) {
 			throw new IllegalArgumentException("Pre-processing method '" + this.javaMethodName +"' not found"
@@ -210,13 +208,15 @@ public class JavaPreprocessing {
 	 * @throws IllegalArgumentException 
 	 * @throws SecurityException 
 	 * @throws NoSuchMethodException 
+	 * @throws ClassNotFoundException 
 	 */
-	private HashMap<String, Object> runBioImageIoTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
+	private HashMap<String, Object> runJavaTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, ClassNotFoundException {
+		this.transformationClass = ClassLoader.getSystemClassLoader().loadClass(this.javaClassName);
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
-			if (mm.getName().equals(bioImageIoExecutionMethodName)
-					&& checkBioImageIoTransformationArgs(mm)) {
+			if (mm.getName().equals(this.javaMethodName)
+					&& checkJavaTransformationArgs(mm)) {
 				transformationMethod = mm;
 				break;
 			}
@@ -229,12 +229,12 @@ public class JavaPreprocessing {
 	
 	/**
 	 * Check if a given method contains all the needed arguments defined 
-	 * in the BioImage.io
+	 * in the rdf.yaml
 	 * @param mm
 	 * 	the method to check
 	 * @return true if the method contains the arguments or false otherwise
 	 */
-	private boolean checkBioImageIoTransformationArgs(Method mm) {
+	private boolean checkJavaTransformationArgs(Method mm) {
 		Parameter[] params = mm.getParameters();
 		if (params.length != this.args.size())
 			return false;
