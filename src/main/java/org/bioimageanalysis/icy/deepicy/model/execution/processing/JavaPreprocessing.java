@@ -23,6 +23,10 @@ import icy.sequence.Sequence;
  */
 public class JavaPreprocessing {
 	/**
+	 * Transformation as specified in the rdf.yaml
+	 */
+	private String rdfSpec;
+	/**
 	 * String containing the name of the method that runs JAva pre-processing
 	 */
 	private String javaMethodName;
@@ -64,7 +68,7 @@ public class JavaPreprocessing {
 	 */
 	private JavaPreprocessing(String javaMethod, HashMap<String, Object> args) throws ClassNotFoundException {
 		checkMethodExists();
-		this.javaMethodName = javaMethod;
+		this.rdfSpec = javaMethod;
 		this.args = args;
 		
 	}
@@ -132,13 +136,13 @@ public class JavaPreprocessing {
 	 * @throws ClassNotFoundException if the transformations are not found in the classpath
 	 */
 	private void checkMethodExists() throws ClassNotFoundException {
-		if (javaMethodName.contains(".") && !javaMethodName.contains("::")) {
-			javaClassName = javaMethodName;
+		if (rdfSpec.contains(".") && !rdfSpec.contains("::")) {
+			javaClassName = rdfSpec;
 			javaMethodName = bioImageIoExecutionMethodName;
 			findClassInClassPath();
-		} else if (javaMethodName.contains(".") && javaMethodName.contains("::")) {
-			javaClassName = javaMethodName.substring(0, javaMethodName.indexOf("::"));
-			javaMethodName = javaMethodName.substring(javaMethodName.indexOf("::") + 2);
+		} else if (rdfSpec.contains(".") && rdfSpec.contains("::")) {
+			javaClassName = rdfSpec.substring(0, rdfSpec.indexOf("::"));
+			javaMethodName = rdfSpec.substring(rdfSpec.indexOf("::") + 2);
 			findClassInClassPath();
 		} else {
 			findMethodInBioImageIo();
@@ -158,7 +162,7 @@ public class JavaPreprocessing {
 	 * @throws ClassNotFoundException if the BioImage.io transformation does not exist
 	 */
 	private void findMethodInBioImageIo() throws ClassNotFoundException {
-		this.javaMethodName = snakeCaseToCamelCaseFirstCap(this.javaMethodName) + "Transformations";
+		this.javaMethodName = snakeCaseToCamelCaseFirstCap(this.rdfSpec) + "Transformations";
 		this.javaClassName = bioimageIoTransformationsPackage + this.javaMethodName;
 		findClassInClassPath();
 		this.javaMethodName = bioImageIoExecutionMethodName;
@@ -174,41 +178,53 @@ public class JavaPreprocessing {
 			 return runJavaTransformationWithArgs();
 			
 		} catch (ClassNotFoundException e) {
-			throw new IllegalArgumentException("Pre-processing method '" + this.javaMethodName +"' not found"
-					+ " in the BioImage.io Java Core Transformations: "
+			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' not found"
+					+ " in the BioImage.io Java Core Transformations or in the Java Classpath: "
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		} catch (InstantiationException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
-			throw new IllegalArgumentException("");
+			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+					+ " due to an error instantiating the class that defines the transformation ("
+					+ this.javaClassName + "). Remember that the class should always be instantiaded"
+					+ " with the input tensor. Go to the following link to see valid transformations:"
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		} catch (IllegalAccessException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
-			throw new IllegalArgumentException("");
+			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+					+ " throwing an IllegalAccessException."
+					+ " Go to the following link to see valid transformations:"
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		} catch (InvocationTargetException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
-			throw new IllegalArgumentException("");
+			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+					+ " throwing an InvocationTargetException."
+					+ " Go to the following link to see valid transformations:"
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		} catch (NoSuchMethodException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
-			throw new IllegalArgumentException("");
+			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+					+ " because the method needed to call the transformation (" + this.javaMethodName 
+					+ ") was not found in the transformation class ("
+					+ this.javaClassName + "). Go to the following link to see valid transformations:"
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		} catch (SecurityException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
-			throw new IllegalArgumentException("");
+			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+					+ " throwing an SecurityException."
+					+ " Go to the following link to see valid transformations:"
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		}
 	}
 	
 	/**
-	 * Run the transformation from the BioImage.io Java Core
-	 * @throws IllegalAccessException 
-	 * @throws InstantiationException 
-	 * @throws InvocationTargetException 
-	 * @throws IllegalArgumentException 
-	 * @throws SecurityException 
-	 * @throws NoSuchMethodException 
-	 * @throws ClassNotFoundException 
+	 * Run the transformation from the Java transformation class
+	 * @throws IllegalAccessException if the method or class cannot be accessed with reflection
+	 * @throws InstantiationException if there is an error instantiating the transformation class
+	 * @throws InvocationTargetException if there is any error invoking the methods
+	 * @throws IllegalArgumentException if any of the arguments provided with reflection is illegal
+	 * @throws SecurityException if there is any security breach
+	 * @throws NoSuchMethodException if the method tried to run does not exist
+	 * @throws ClassNotFoundException if the class referenced for the transformation does not exist
 	 */
 	private HashMap<String, Object> runJavaTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, ClassNotFoundException {
 		this.transformationClass = ClassLoader.getSystemClassLoader().loadClass(this.javaClassName);
@@ -222,8 +238,10 @@ public class JavaPreprocessing {
 			}
 		}
 		if (transformationMethod == null)
-			// TODO specify the exception
-			throw new IllegalArgumentException("");
+			throw new IllegalArgumentException("The pre-processing transformation class does not contain"
+					+ "the method '" + this.javaMethodName + "' needed to call the trnasformation.");
+		// Check that the arguments specified in the rdf.yaml are of the corect type
+		checkArgsType(transformationMethod);
 		return executeMethodWithArgs(transformationMethod);
 	}
 	
@@ -329,7 +347,7 @@ public class JavaPreprocessing {
 			if (!correctType) {
 				throw new IllegalArgumentException("The type of the arguments provided in the rdf.yaml for the pre-processing"
 						+ " of input tensor '" + this.tensorName + "' is not correct. The tranformation "
-								+ "'" + this.javaMethodName + "' requires " + Arrays.toString(mm.getParameterTypes()));
+								+ "'" + this.rdfSpec + "' requires " + Arrays.toString(mm.getParameterTypes()));
 			}
 		}
 	}
