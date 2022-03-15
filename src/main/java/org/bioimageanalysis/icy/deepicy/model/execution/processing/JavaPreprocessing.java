@@ -87,17 +87,33 @@ public class JavaPreprocessing {
 	}
 	
 	/**
-	 * Executes the Icy protocol pre-processing on the provided Icy sequence with
-	 * the corresponding tensor name
+	 * Executes the Java pre-processing transformation specified
+	 *  on the rdf.yaml on the Sequence with the corresponding tensor name
 	 * @param tensorName
-	 * 	name of the tensor where preprocessing is going to be executed
+	 * 	name of the tensor where pre-processing is going to be executed
 	 * @param seq
 	 * 	sequence containing the information about the tensor
-	 * @return a Map with the resulting image after pre-processing and the corresponding name
+	 * @return a Map with the results of pre-processing the input tensor.
 	 */
 	public HashMap<String, Object> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		addTensorToInputs(seq);
+		return executeJavaTransformation();
+	}
+	
+	/**
+	 * Executes the Java pre-processing transformation specified
+	 *  on the rdf.yaml on the input map with the corresponding tensor name
+	 * @param tensorName
+	 * 	name of the tensor where pre-processing is going to be executed
+	 * @param inputMap
+	 * 	map containing the inputs of the model
+	 * @return a Map with the results of pre-processing the input tensor containing 
+	 * 	the inputs provided in the input map too.
+	 */
+	public HashMap<String, Object> execute(String tensorName, HashMap<String, Object> inputMap){
+		this.tensorName = tensorName;
+		addTensorToInputs(inputMap);
 		return executeJavaTransformation();
 	}
 	
@@ -113,6 +129,30 @@ public class JavaPreprocessing {
 		String tensorAxesOrder = "XYZTC";;
 		int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
 		this.tensor = TensorBuilder.build(seq, tensorAxesOrderInt);
+	}
+	
+	/**
+	 * Method that adds the tensor to the input dictionary as a Buffer.
+	 * Buffers are the objects used by Java pre-processings so they can
+	 *  be shared among different Java softwares
+	 * @param inputMap
+	 * 	map of input tensors for the model
+	 */
+	private void addTensorToInputs(HashMap<String, Object> inputMap) {
+		Object inputTensor = inputMap.get(this.tensorName);
+		
+		if (inputTensor instanceof Buffer) {
+			this.tensor = (Buffer) inputTensor;
+		} else if (inputTensor instanceof Sequence) {
+			// Axes order of an Icy Sequence
+			String tensorAxesOrder = "XYZTC";
+			int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
+			this.tensor = TensorBuilder.build((Sequence) inputTensor, tensorAxesOrderInt);
+		} else if (inputTensor instanceof Tensor) {
+			Sequence seq = ((Tensor) inputTensor).getData();
+			int[] tensorAxesOrderInt = ((Tensor) inputTensor).getAxesOrder();
+			this.tensor = TensorBuilder.build(seq, tensorAxesOrderInt);
+		}
 	}
 	
 	/**
