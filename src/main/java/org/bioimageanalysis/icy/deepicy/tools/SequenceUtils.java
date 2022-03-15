@@ -1,11 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 import icy.image.IcyBufferedImage;
-import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import icy.type.DataType;

@@ -60,10 +60,10 @@ public class JavaPreprocessing {
 	 * Create pre-processing object that contains the path to a pre-processing protocol file
 	 * @param javaMethod
 	 * 	file that contains the Icy protocols to run pre-processing
-	 * @throws ClassNotFoundException if the pre-processing transformation is not found in the BioImage.io
+	 * @throws ClassNotFoundException if the pre-processing transformation is not found in the classpath
 	 */
 	private JavaPreprocessing(String javaMethod, HashMap<String, Object> args) throws ClassNotFoundException {
-		findMethodInBioImageIo();
+		checkMethodExists();
 		this.javaMethodName = javaMethod;
 		this.args = args;
 		
@@ -98,7 +98,7 @@ public class JavaPreprocessing {
 	}
 	
 	/**
-	 * MEthod that adds the tensor to the input dictionary as a Buffer.
+	 * Method that adds the tensor to the input dictionary as a Buffer.
 	 * Buffers are the objects used by Java pre-processings so they can
 	 *  be shared among different Java softwares
 	 * @param seq
@@ -134,13 +134,35 @@ public class JavaPreprocessing {
 	}
 	
 	/**
+	 * MEthod that checks if the pre-processing transformations specified in the 
+	 * rdf,yaml exist in the classpath
+	 * @throws ClassNotFoundException if the transformations are not found in the classpath
+	 */
+	private void checkMethodExists() throws ClassNotFoundException {
+		if (javaMethodName.contains(".")) {
+			javaClassName = javaMethodName;
+			findClassInClassPath();
+		} else {
+			findMethodInBioImageIo();
+		}
+	}
+	
+	/**
+	 * Tries to find a given class in the classpath
+	 * @throws ClassNotFoundException if the class does not exist in the classpath
+	 */
+	private void findClassInClassPath() throws ClassNotFoundException {
+		Class.forName(this.javaClassName);
+	}
+	
+	/**
 	 * Find of the transformation exists in the BioImage.io Java Core
 	 * @throws ClassNotFoundException if the BioImage.io transformation does not exist
 	 */
 	private void findMethodInBioImageIo() throws ClassNotFoundException {
 		this.javaMethodName = snakeCaseToCamelCaseFirstCap(this.javaMethodName) + "Transformations";
 		this.javaClassName = bioimageIoTransformationsPackage + this.javaMethodName;
-		Class.forName(this.javaClassName);
+		findClassInClassPath();
 	}
 	
 	/**
