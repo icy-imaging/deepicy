@@ -17,6 +17,7 @@ import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
@@ -59,13 +60,16 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      */
     private Map<String, Object> inputValuesMap;
     /**
-     * Icy protocol for pre-processing
+     * Map containing the pre-processing transformations associated to each tensor
      */
-    private WorkFlow preProcessingProtocol;
+    private HashMap<String, List<TransformSpec>> preprocessingTransformations;
     /**
-     * Icy protocol for post-processing
+     * Map containing the post-processing transformations associated to each tensor
      */
-    private WorkFlow postProcessingProtocol;
+    private HashMap<String, List<TransformSpec>> postprocessingTransformations;
+    /**
+     * 
+     */
     private List<MessageProgressListener> progressListeners;
     /**
      * Info of the model
@@ -90,13 +94,12 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      * @param postProcessingProtocol
      *        Non-standard post-processing protocol (can be null).
      */
-    public DeepLearningExecutionEnvironment(DeepLearningModel targetModel, WorkFlow preProcessingProtocol,
-            WorkFlow postProcessingProtocol, ModelDescriptor modelDescriptor)
+    public DeepLearningExecutionEnvironment(DeepLearningModel targetModel,  ModelDescriptor modelDescriptor)
     {
         this.targetModel = targetModel;
-        this.preProcessingProtocol = preProcessingProtocol;
-        this.postProcessingProtocol = postProcessingProtocol;
         this.inputValuesMap = new HashMap<>();
+        this.preprocessingTransformations = new HashMap<String, List<TransformSpec>>();
+        this.postprocessingTransformations = new HashMap<String, List<TransformSpec>>();
         this.progressListeners = new ArrayList<>();
         this.modelDescriptor = modelDescriptor;
     }
@@ -113,6 +116,30 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     public void addInput(String key, Object value)
     {
         inputValuesMap.put(key, value);
+    }
+    
+    /**
+     * Add the pre-processing transformations
+     * 
+     * @param key
+     * 	the tensor of interest
+     * @param transformationList
+     * 	list of pre-processing transformations to be applied on the tensor
+     */
+    public void addPreprocessing(String key, List<TransformSpec> transformationList) {
+    	preprocessingTransformations.put(key, transformationList);
+    }
+    
+    /**
+     * Add the post-processing transformations
+     * 
+     * @param key
+     * 	the tensor of interest
+     * @param transformationList
+     * 	list of post-processing transformations to be applied on the tensor
+     */
+    public void addPostprocessing(String key, List<TransformSpec> transformationList) {
+    	postprocessingTransformations.put(key, transformationList);
     }
 
     /**

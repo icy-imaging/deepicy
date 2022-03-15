@@ -197,7 +197,7 @@ public class ModelExecutionPanelController
             {
                 initModel();
                 prepareModelExecution(); // Creates model execution environment
-                setInput(); // Sets model input on execution environment
+                setInputAndPreprocessing(); // Sets model input on execution environment
                 runModel(); // Uses pre-processed inputs to run the TF model in exec env.
                 showResults();
                 notifyExecutionFinished();
@@ -315,58 +315,21 @@ public class ModelExecutionPanelController
      */
     private void prepareModelExecution()
     {
-        Chronometer prepostChronometer = new Chronometer("Pre/Post-processing loading");
-        try
-        {
-            WorkFlow preWorkFlow = null;
-            if (preProcessingProtocolPath != null)
-            {
-                final Document xml = XMLUtil.loadDocument(preProcessingProtocolPath.toFile());
-
-                // Discard invalid files
-                if (xml == null)
-                    throw new IllegalArgumentException(preProcessingProtocolPath + " is not a valid protocol file");
-
-                notifyProgress(Double.NaN, "Loading pre-processing workflow...");
-                preWorkFlow = new WorkFlow(true);
-                if (BlocksML.getInstance().loadWorkFlow(xml, preWorkFlow))
-                    notifyProgress(Double.NaN, "Done.\n");
-                else
-                    notifyError("Pre-processing protocol was not correctly loaded");
-            }
-
-            WorkFlow postWorkFlow = null;
-            if (postProcessingProtocolPath != null)
-            {
-                final Document xml = XMLUtil.loadDocument(postProcessingProtocolPath.toFile());
-
-                // Discard invalid files
-                if (xml == null)
-                    throw new IllegalArgumentException(postProcessingProtocolPath + " is not a valid protocol file");
-                notifyProgress(Double.NaN, "Loading post-processing workflow...");
-                postWorkFlow = new WorkFlow(true);
-                BlocksML.getInstance().loadWorkFlow(xml, postWorkFlow);
-                notifyProgress(Double.NaN, "Done.\n");
-            }
-
-            modelExecution = new DeepLearningExecutionEnvironment(dlModel, preWorkFlow, postWorkFlow, modelDescriptor);
-        }
-        finally
-        {
-            chronometers.add(CollectionUtils.createEntry("Pre/Post-processing loading", prepostChronometer.getNanos()));
-        }
-
+        Chronometer prepostChronometer = new Chronometer("Creating the execution environment");
+        modelExecution = new DeepLearningExecutionEnvironment(dlModel, modelDescriptor);
+        chronometers.add(CollectionUtils.createEntry("Execution environment created", prepostChronometer.getNanos()));
     }
 
     /**
      * Prepare the inputs for the model execution
      */
-    private void setInput()
+    private void setInputAndPreprocessing()
     {
     	modelDescriptor.getInputTensors().forEach(t -> {
             Entry<String, Object> inputEntry =
                     modelExecutionParameters.getOrDefault(t.getName(), CollectionUtils.createEntry(null, null));
             modelExecution.addInput(t.getName(), inputEntry.getValue());
+        	modelExecution.addPreprocessing(t.getName(), t.getPreprocessing());
         });
     }
 
