@@ -18,7 +18,6 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
-import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;

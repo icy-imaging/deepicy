@@ -20,8 +20,8 @@ import javax.swing.SwingUtilities;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
-import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
+import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import icy.gui.dialog.MessageDialog;
@@ -104,7 +104,7 @@ public class ModelExecutionPanelController
     /**
      * Class that retrieves the results of the execution
      */
-    private ModelExecutionResult modelExecutionResult;
+    private DeepLearningExecutionResult modelExecutionResult;
 
     /**
      * Start the controller of the execution panel, which is basically
@@ -316,7 +316,7 @@ public class ModelExecutionPanelController
         modelExecution.addProgressListener(progressListener);
         try
         {
-            modelExecutionResult = modelExecution.call();
+        	modelExecutionResult = modelExecution.call();
             chronometers.addAll(modelExecutionResult.getChronometers());
         }
         finally
