@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
-import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
 import org.bioimageanalysis.icy.deeplearning.Model;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 
@@ -18,7 +17,7 @@ import icy.sequence.Sequence;
  * 
  * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
-public class DeepLearningExecutionResult implements ModelExecutionResult
+public class DeepLearningExecutionResult
 {
     private Model model;
     private Map<String, Tensor> resultMap;
@@ -71,7 +70,6 @@ public class DeepLearningExecutionResult implements ModelExecutionResult
         chronometers.addAll(chronos);
     }
 
-    @Override
     public List<Map.Entry<String, Long>> getChronometers()
     {
         return chronometers;
@@ -156,25 +154,21 @@ public class DeepLearningExecutionResult implements ModelExecutionResult
         return tensorDimOrder;
     }
 
-    @Override
     public Set<String> getAvailableObjectOutputs()
     {
         return this.resultObjectMap.keySet();
     }
 
-    @Override
     public void setResultObject(String name, Object value)
     {
         resultObjectMap.put(name, value);
     }
 
-    @Override
     public Object getResultObject(String name)
     {
         return resultObjectMap.get(name);
     }
 
-    @Override
     public void close()
     {
         //resultMap.values().forEach(Tensor::close);

@@ -18,7 +18,6 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
-import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.ModelExecutionResult;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
@@ -48,7 +47,7 @@ import plugins.adufour.vars.lang.Var;
  * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
-public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironment
+public class DeepLearningExecutionEnvironment
 {
 
 	/**
@@ -112,7 +111,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      * @param value
      *        The object value.
      */
-    @Override
     public void addInput(String key, Object value)
     {
         inputValuesMap.put(key, value);
@@ -157,7 +155,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
     /**
      * @return The unmodifiable map of the input values map.
      */
-    @Override
     public Map<String, Object> getInputMap()
     {
         return Collections.unmodifiableMap(inputValuesMap);
@@ -169,7 +166,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      * @param listener
      *        The listener.
      */
-    @Override
     public void addProgressListener(MessageProgressListener listener)
     {
         progressListeners.add(listener);
@@ -181,7 +177,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
      * @param listener
      *        The listener.
      */
-    @Override
     public void removeProgressListener(MessageProgressListener listener)
     {
         progressListeners.remove(listener);
@@ -192,7 +187,6 @@ public class DeepLearningExecutionEnvironment implements ModelExecutionEnvironme
         progressListeners.forEach(l -> l.notifyProgress(progress, message));
     }
 
-    @Override
     public DeepLearningExecutionResult call() throws Exception
     {
         List<Map.Entry<String, Long>> chronometers = new ArrayList<>();
