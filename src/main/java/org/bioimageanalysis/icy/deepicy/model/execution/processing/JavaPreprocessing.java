@@ -114,12 +114,31 @@ public class JavaPreprocessing {
 	public HashMap<String, Object> execute(String tensorName, HashMap<String, Object> inputMap){
 		this.tensorName = tensorName;
 		addTensorToInputs(inputMap);
+		fillArgs(inputMap);
 		HashMap<String, Object> resultsMap = executeJavaTransformation();
 		for (String kk : inputMap.keySet()) {
 			if (!resultsMap.keySet().contains(kk))
 				resultsMap.put(kk, inputMap.get(kk));
 		}
 		return resultsMap;
+	}
+	
+	/**
+	 * Fill the args map with variables provided by the input map. 
+	 * This is done to allow several pre- and post-processing that can be
+	 * executed one after another
+	 * @param inputsMap
+	 * 	the provided map with different inputs
+	 */
+	private void fillArgs(HashMap<String, Object> inputsMap) {
+		// TODO decide whether to use a key word when one of the inputs to pre
+		// processing has to be given by the previous pre-processing or 
+		// the arg should just be null
+		for (String kk : this.args.keySet()) {
+			if (this.args.get(kk) == null && inputsMap.get(kk) != null) {
+				this.args.put(kk, inputsMap.get(kk));
+			}
+		}
 	}
 	
 	/**
