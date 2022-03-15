@@ -114,7 +114,12 @@ public class JavaPreprocessing {
 	public HashMap<String, Object> execute(String tensorName, HashMap<String, Object> inputMap){
 		this.tensorName = tensorName;
 		addTensorToInputs(inputMap);
-		return executeJavaTransformation();
+		HashMap<String, Object> resultsMap = executeJavaTransformation();
+		for (String kk : inputMap.keySet()) {
+			if (!resultsMap.keySet().contains(kk))
+				resultsMap.put(kk, inputMap.get(kk));
+		}
+		return resultsMap;
 	}
 	
 	/**
