@@ -68,11 +68,11 @@ public class ProtocolsPreprocessing {
 	 * 	sequence containing the information about the tensor
 	 * @return a Map with the resulting image after pre-processing and the corresponding name
 	 */
-	public HashMap<String, Sequence> execute(String tensorName, Sequence seq) {
+	public HashMap<String, Object> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		this.seq = seq;
 		runPreprocessing();
-		HashMap<String, Sequence> outDic = new HashMap<String, Sequence>();
+		HashMap<String, Object> outDic = new HashMap<String, Object>();
 		outDic.put(this.tensorName, this.seq);
 		return outDic;
 	}

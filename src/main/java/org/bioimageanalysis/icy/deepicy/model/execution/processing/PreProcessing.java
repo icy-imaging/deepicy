@@ -1,8 +1,13 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
+import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 
 import icy.sequence.Sequence;
+import io.minio.errors.InvalidArgumentException;
 
 /**
  * Class that executes the pre-processing associated to a given tensor
@@ -23,7 +28,7 @@ public class PreProcessing {
 	 * List containing the names of the pre-processings that need to be applied
 	 * to the tensor image
 	 */
-	private List<String> preProcessing;
+	private List<TransformSpec> preProcessing;
 	/**
 	 * Key used to identify when the pre-processing transformation is defined in
 	 * an Icy protocol file
@@ -39,13 +44,21 @@ public class PreProcessing {
 	 * is going to use Icy protocols
 	 */
 	private static String icyTransformationName = "runIcyProtocol";
+	/**
+	 * key used in the rdf.yaml to specify the name of the protocol file used.
+	 * This key is specified in the kwargs of the pre-processing transformation
+	 * of a tensor under the method called by the key {@link #icyTransformationName}
+	 * to comply with the rdf.yaml BioImage.io standards
+	 */
+	private static String protocolFileKey = "protocol_file";
 	
 	/**
 	 * The object that is going to execute pre-processing on the given image
 	 * @param seq
 	 * 	the image corresponding to a tensor where pre-processing is going to be executed
 	 */
-	private PreProcessing(Sequence seq) {
+	private PreProcessing(String tensorName, Sequence seq) {
+		this.tensorName = tensorName;
 		this.tensorImage = seq;
 	}
 	
@@ -55,8 +68,8 @@ public class PreProcessing {
 	 * 	the image corresponding to a tensor where pre-processing is going to be executed
 	 * @return the object for preprocessing
 	 */
-	public static PreProcessing build(Sequence seq) {
-		return new PreProcessing(seq);
+	public static PreProcessing build(String tensorName, Sequence seq) {
+		return new PreProcessing(tensorName, seq);
 	}
 	
 	/**
@@ -64,16 +77,28 @@ public class PreProcessing {
 	 * The pre-processing can be either Java or Icy protocol.
 	 * @param transformation
 	 * 	the pre-processing routine specified in the yaml file
+	 * @throws InvalidArgumentException 
+	 * @throws ClassNotFoundException 
 	 */
-	public void executePreProcessing(List<String> transformation) {
-		this.preProcessing = transformation;
-		for (String pp : this.preProcessing) {
-			if (identifyPreprocessing(pp).equals(protocolsKey)) {
-				
-			} else if (identifyPreprocessing(pp).equals(javaKey)) {
-				
+	public HashMap<String, Object> executePreProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException {
+		this.preProcessing = transformations;
+		HashMap<String, Object> inputsMap = new HashMap<String, Object>();
+		inputsMap.put(tensorName, tensorImage);
+		int c = 0;
+		for (TransformSpec pp : this.preProcessing) {
+			String tranformation = pp.getName();
+			Map<String, Object> kwargs = pp.getKwargs();
+			//  Protocols pre-processing has always to be executed the first
+			if (identifyPreprocessing(tranformation).equals(protocolsKey) && c == 0) {
+				ProtocolsPreprocessing preproc = ProtocolsPreprocessing.definePreprocessing((String)kwargs.get(protocolFileKey));
+				inputsMap = preproc.execute(tensorName, tensorImage);
+			} else if (identifyPreprocessing(tranformation).equals(javaKey)) {
+				JavaPreprocessing preproc = JavaPreprocessing.definePreprocessing(tranformation, kwargs);
+				inputsMap = preproc.execute(tensorName, inputsMap);
 			}
+			c ++;
 		}
+		return inputsMap;
 	}
 	
 	/**

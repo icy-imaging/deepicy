@@ -6,6 +6,7 @@ import java.lang.reflect.Parameter;
 import java.nio.Buffer;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.TensorBuilder;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
@@ -41,7 +42,7 @@ public class JavaPreprocessing {
 	/**
 	 * Arguments used for the Java method
 	 */
-	private HashMap<String, Object> args;
+	private Map<String, Object> args;
 	/**
 	 * Name of the tensor that is going to be pre-processed
 	 */
@@ -66,7 +67,7 @@ public class JavaPreprocessing {
 	 * 	file that contains the Icy protocols to run pre-processing
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found in the classpath
 	 */
-	private JavaPreprocessing(String javaMethod, HashMap<String, Object> args) throws ClassNotFoundException {
+	private JavaPreprocessing(String javaMethod, Map<String, Object> args) throws ClassNotFoundException {
 		checkMethodExists();
 		this.rdfSpec = javaMethod;
 		this.args = args;
@@ -82,7 +83,7 @@ public class JavaPreprocessing {
 	 * @return result of runnning Java pre-processing on the tensor
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found
 	 */
-	public static JavaPreprocessing definePreprocessing(String methodName, HashMap<String, Object> args) throws ClassNotFoundException {
+	public static JavaPreprocessing definePreprocessing(String methodName, Map<String, Object> args) throws ClassNotFoundException {
 		return new JavaPreprocessing(methodName, args);
 	}
 	
