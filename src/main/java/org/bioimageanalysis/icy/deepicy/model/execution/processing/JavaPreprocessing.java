@@ -1,6 +1,5 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
-import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
@@ -12,7 +11,6 @@ import org.bioimageanalysis.icy.deepicy.model.bioimageio.TensorBuilder;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 
 import icy.sequence.Sequence;
-import io.minio.errors.InvalidArgumentException;
 
 /**
  * Class that handles the Java pre-processing transformations.
@@ -62,14 +60,12 @@ public class JavaPreprocessing {
 	 * Create pre-processing object that contains the path to a pre-processing protocol file
 	 * @param javaMethod
 	 * 	file that contains the Icy protocols to run pre-processing
-	 * @throws InvalidArgumentException if the file does not correspond to an Icy protocol file
+	 * @throws ClassNotFoundException if the pre-processing transformation is not found in the BioImage.io
 	 */
-	private JavaPreprocessing(String javaMethod, HashMap<String, Object> args) throws InvalidArgumentException {
-		if (!(new File(javaMethod).isFile()))
-				throw new InvalidArgumentException("The provided protocol file is not a file.");
-		if (javaMethod.endsWith(".xml"))
-			throw new InvalidArgumentException("The provided protocol file should be an .xml file.");
+	private JavaPreprocessing(String javaMethod, HashMap<String, Object> args) throws ClassNotFoundException {
+		findMethodInBioImageIo();
 		this.javaMethodName = javaMethod;
+		this.args = args;
 		
 	}
 	
@@ -80,10 +76,9 @@ public class JavaPreprocessing {
 	 * @param args
 	 * 	arguments of the Java method
 	 * @return result of runnning Java pre-processing on the tensor
-	 * @throws InvalidArgumentException if the file path provided does not correspond to
-	 * 	an Icy protocol
+	 * @throws ClassNotFoundException if the pre-processing transformation is not found
 	 */
-	public static JavaPreprocessing definePreprocessing(String methodName, HashMap<String, Object> args) throws InvalidArgumentException {
+	public static JavaPreprocessing definePreprocessing(String methodName, HashMap<String, Object> args) throws ClassNotFoundException {
 		return new JavaPreprocessing(methodName, args);
 	}
 	
@@ -96,11 +91,10 @@ public class JavaPreprocessing {
 	 * 	sequence containing the information about the tensor
 	 * @return a Map with the resulting image after pre-processing and the corresponding name
 	 */
-	public HashMap<String, Sequence> execute(String tensorName, Sequence seq) {
+	public HashMap<String, Object> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		addTensorToInputs(seq);
-		runPreprocessing();
-		return outDic;
+		return runPreprocessing();
 	}
 	
 	/**
@@ -120,9 +114,8 @@ public class JavaPreprocessing {
 	/**
 	 * Run a Java method for pre-processing on the wanted image
 	 */
-	private void runPreprocessing() {
-		findMethodInBioImageIo();
-		executeBioImageIoTransformation();
+	private HashMap<String, Object> runPreprocessing() {
+		return executeBioImageIoTransformation();
 	}
 	
 	/**
@@ -141,12 +134,13 @@ public class JavaPreprocessing {
 	}
 	
 	/**
-	 * Find of the trnasformation exists in the BioImage.io Java Core
+	 * Find of the transformation exists in the BioImage.io Java Core
+	 * @throws ClassNotFoundException if the BioImage.io transformation does not exist
 	 */
-	public void findMethodInBioImageIo() {
+	private void findMethodInBioImageIo() throws ClassNotFoundException {
 		this.javaMethodName = snakeCaseToCamelCaseFirstCap(this.javaMethodName) + "Transformations";
 		this.javaClassName = bioimageIoTransformationsPackage + this.javaMethodName;
-		
+		Class.forName(this.javaClassName);
 	}
 	
 	/**
@@ -154,10 +148,10 @@ public class JavaPreprocessing {
 	 * @throws IllegalArgumentException if the transformation is not correctly defined,
 	 * 	does not exist or is missing any argument
 	 */
-	private void executeBioImageIoTransformation() throws IllegalArgumentException {
+	private HashMap<String, Object> executeBioImageIoTransformation() throws IllegalArgumentException {
 		try {
 			this.transformationClass = ClassLoader.getSystemClassLoader().loadClass(this.javaClassName);
-			runBioImageIoTransformationWithArgs();
+			 return runBioImageIoTransformationWithArgs();
 			
 		} catch (ClassNotFoundException e) {
 			throw new IllegalArgumentException("Pre-processing method '" + this.javaMethodName +"' not found"
@@ -166,18 +160,23 @@ public class JavaPreprocessing {
 		} catch (InstantiationException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
+			throw new IllegalArgumentException("");
 		} catch (IllegalAccessException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
+			throw new IllegalArgumentException("");
 		} catch (InvocationTargetException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
+			throw new IllegalArgumentException("");
 		} catch (NoSuchMethodException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
+			throw new IllegalArgumentException("");
 		} catch (SecurityException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
+			throw new IllegalArgumentException("");
 		}
 	}
 	
@@ -190,7 +189,7 @@ public class JavaPreprocessing {
 	 * @throws SecurityException 
 	 * @throws NoSuchMethodException 
 	 */
-	private void runBioImageIoTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
+	private HashMap<String, Object> runBioImageIoTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
@@ -203,7 +202,7 @@ public class JavaPreprocessing {
 		if (transformationMethod == null)
 			// TODO specify the exception
 			throw new IllegalArgumentException("");
-		executeMethodWithArgs(transformationMethod);
+		return executeMethodWithArgs(transformationMethod);
 	}
 	
 	/**
