@@ -462,6 +462,12 @@ public class DeepLearningExecutionEnvironment
     	for (String kk : this.inputValuesMap.keySet()) {
     		if (!(this.inputValuesMap.get(kk) instanceof Sequence))
     			continue;
+    		if ((inputValuesMap.get(kk) instanceof Tensor) 
+    				&& ((Tensor) inputValuesMap.get(kk)).isImage()) {
+    			// Convert the tensor into an image as we need to make patching
+    			// TODO 
+    			convertTensorToImage();
+    		}
     		Sequence seq = (Sequence) this.inputValuesMap.get(kk);
             Sequence sequenceInputPatch = getSequencePatch(this.modelDescriptor.findInputTensor(kk),
             												seq, patchIndex);
