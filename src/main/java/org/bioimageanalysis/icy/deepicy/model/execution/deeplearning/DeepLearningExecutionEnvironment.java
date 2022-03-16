@@ -228,6 +228,7 @@ public class DeepLearningExecutionEnvironment
      * Executes the pre-processing trasnformations on the corresponding tensors.
      * @throws ClassNotFoundException if any of the Java pre-processing class is not found
      * @throws InvalidArgumentException if the arguments retrieved on the rdf.yaml cannot be executed
+     * 	or if the pre-processing for separate tensors produce the results with the same name
      */
     private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException
     {
@@ -243,16 +244,11 @@ public class DeepLearningExecutionEnvironment
     				processedInputs.put(kk, results.get(kk));
     			} else if (processedInputs.keySet().contains(kk) 
     					&& !processedInputs.get(kk).equals(results.get(kk))
-    					&& results.get(kk) instanceof Sequence) {
+    					&& (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor)) {
     				// If there exists a pre-processing output repeated throw an exception
-    				throw new IllegalArgumentException("The pre-processing '"
-    						+ kk + "' is produced ");
-    			} else if (processedInputs.keySet().contains(kk) 
-    					&& !processedInputs.get(kk).equals(results.get(kk))
-    					&& results.get(kk) instanceof Tensor) {
-    				// If there exists a pre-processing output repeated throw an exception
-    				throw new IllegalArgumentException("The pre-processing '"
-    						+ kk + "' is produced ");
+    				throw new IllegalArgumentException("Pre-processing outputs of different tensors"
+    						+ "cannot share the same name ('" + kk + "' in this case). Please review the name "
+							+ "given to the pre-processing outputs.");
     			}
     		}
     	}
