@@ -187,8 +187,8 @@ public class DeepLearningExecutionEnvironment
 
         notifyProgress(0.01, "Executing pre-processing...\n");
         Chronometer timer = new Chronometer("pre-processing");
-        executePreProcessing();
         chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
+        executePreProcessing();
         notifyProgress(0.1, "Pre-processing done.\n");
 
         timer = new Chronometer("Prediction");
@@ -222,37 +222,6 @@ public class DeepLearningExecutionEnvironment
     {
         PatchGridCalculator gridCalculator = PatchGridCalculator.build(this.targetModel, this.inputValuesMap);
         gridSpecs = gridCalculator.call();
-    }
-
-    /**
-     * Executes the pre-processing trasnformations on the corresponding tensors.
-     * @throws ClassNotFoundException if any of the Java pre-processing class is not found
-     * @throws InvalidArgumentException if the arguments retrieved on the rdf.yaml cannot be executed
-     * 	or if the pre-processing for separate tensors produce the results with the same name
-     */
-    private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException
-    {
-    	Map<String, Object> processedInputs = new HashMap<String, Object>();
-    	for (TensorSpec tt : this.modelDescriptor.getOutputTensors()) {
-    		PreProcessing preproc = 
-    				PreProcessing.build(tt.getName(), (Sequence) this.inputValuesMap.get(tt.getName()));
-    		HashMap<String, Object> results = preproc.executePreProcessing(tt.getPreprocessing());
-    		// Add the results obtained in the pre-processing to the processed inputs map
-    		for (String kk : results.keySet()) {
-    			if (!processedInputs.keySet().contains(kk) 
-    					&& (results.get(kk) instanceof Tensor || results.get(kk) instanceof Sequence)) {
-    				processedInputs.put(kk, results.get(kk));
-    			} else if (processedInputs.keySet().contains(kk) 
-    					&& !processedInputs.get(kk).equals(results.get(kk))
-    					&& (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor)) {
-    				// If there exists a pre-processing output repeated throw an exception
-    				throw new IllegalArgumentException("Pre-processing outputs of different tensors"
-    						+ "cannot share the same name ('" + kk + "' in this case). Please review the name "
-							+ "given to the pre-processing outputs.");
-    			}
-    		}
-    	}
-    	this.inputValuesMap = processedInputs;
     }
 
     /**
@@ -361,8 +330,9 @@ public class DeepLearningExecutionEnvironment
             for (String inputName : inputValuesMap.keySet()) {
                 if (patchInputs.keySet().contains(inputName)) {
                 	inputTensors.add(getImageInputTensor(inputName, patchInputs.get(inputName)));
-                } else {
+                } else if (inputValuesMap.get(inputName) instanceof Tensor){
                 	// TODO create non-image input tensor
+                	inputTensors.add((Tensor) inputValuesMap.get(inputName));
                 }
             }
             for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
@@ -701,6 +671,37 @@ public class DeepLearningExecutionEnvironment
 														tensor.getAxesOrder().toLowerCase(),
 														seqAxesOrder);
         return scale;
+    }
+
+    /** TODO add log
+     * Executes the pre-processing trasnformations on the corresponding tensors.
+     * @throws ClassNotFoundException if any of the Java pre-processing class is not found
+     * @throws InvalidArgumentException if the arguments retrieved on the rdf.yaml cannot be executed
+     * 	or if the pre-processing for separate tensors produce the results with the same name
+     */
+    private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException
+    {
+    	Map<String, Object> processedInputs = new HashMap<String, Object>();
+    	for (TensorSpec tt : this.modelDescriptor.getOutputTensors()) {
+    		PreProcessing preproc = 
+    				PreProcessing.build(tt.getName(), (Sequence) this.inputValuesMap.get(tt.getName()));
+    		HashMap<String, Object> results = preproc.executePreProcessing(tt.getPreprocessing());
+    		// Add the results obtained in the pre-processing to the processed inputs map
+    		for (String kk : results.keySet()) {
+    			if (!processedInputs.keySet().contains(kk) 
+    					&& (results.get(kk) instanceof Tensor || results.get(kk) instanceof Sequence)) {
+    				processedInputs.put(kk, results.get(kk));
+    			} else if (processedInputs.keySet().contains(kk) 
+    					&& !processedInputs.get(kk).equals(results.get(kk))
+    					&& (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor)) {
+    				// If there exists a pre-processing output repeated throw an exception
+    				throw new IllegalArgumentException("Pre-processing outputs of different tensors"
+    						+ "cannot share the same name ('" + kk + "' in this case). Please review the name "
+							+ "given to the pre-processing outputs.");
+    			}
+    		}
+    	}
+    	this.inputValuesMap = processedInputs;
     }
 
     /**
