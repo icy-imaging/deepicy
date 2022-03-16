@@ -166,6 +166,7 @@ public class ModelExecutionPanelController
                 initModel();
                 prepareModelExecution(); // Creates model execution environment
                 setInputAndPreprocessing(); // Sets model input on execution environment
+                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
                 runModel(); // Uses pre-processed inputs to run the TF model in exec env.
                 showResults();
                 notifyExecutionFinished();
@@ -298,6 +299,16 @@ public class ModelExecutionPanelController
                     modelExecutionParameters.getOrDefault(t.getName(), CollectionUtils.createEntry(null, null));
             modelExecution.addInput(t.getName(), inputEntry.getValue());
         	modelExecution.addPreprocessing(t.getName(), t.getPreprocessing());
+        });
+    }
+
+    /**
+     * Prepare the outputs for the model execution
+     */
+    private void setOutputsAndPostprocessing()
+    {
+    	modelDescriptor.getInputTensors().forEach(t -> {
+            modelExecution.addPostprocessing(t.getName(), t.getPostprocessing());
         });
     }
 

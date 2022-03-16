@@ -4,12 +4,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -20,21 +18,18 @@ import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
+import org.bioimageanalysis.icy.deepicy.model.execution.processing.PreProcessing;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
-import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceUtil;
 import icy.system.profile.Chronometer;
-import icy.system.thread.ThreadUtil;
 import icy.type.DataType;
-import plugins.adufour.blocks.lang.BlockDescriptor;
-import plugins.adufour.blocks.lang.WorkFlow;
-import plugins.adufour.vars.lang.Var;
+import io.minio.errors.InvalidArgumentException;
 
 /**
  * Execution environment for a given TensorFlow model and a set of input parameters.
@@ -206,12 +201,11 @@ public class DeepLearningExecutionEnvironment
         resultSequences.entrySet().stream().forEach(e -> e.getValue().updateChannelsBounds());
 
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
-        result.setDescription(targetModel.getModel());
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
 
         notifyProgress(0.9, "Executing post-processing...\n");
         timer = new Chronometer("post-processing");
-        executePostProcessing(result);
+        executePostProcessing();
         chronometers.add(CollectionUtils.createEntry("Post-processing", timer.getNanos()));
         notifyProgress(0.99, "Post-processing done.\n");
 
@@ -231,59 +225,38 @@ public class DeepLearningExecutionEnvironment
     }
 
     /**
-     * Executes both the custom (if available), and the standard pre-processing.
+     * Executes the pre-processing trasnformations on the corresponding tensors.
+     * @throws ClassNotFoundException if any of the Java pre-processing class is not found
+     * @throws InvalidArgumentException if the arguments retrieved on the rdf.yaml cannot be executed
      */
-    private void executePreProcessing()
+    private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException
     {
-        executeCustomPreProcessing();
-        executeStandardPreProcessing();
-    }
-
-    @SuppressWarnings("unchecked")
-    private void executeCustomPreProcessing()
-    {
-        if (preProcessingProtocol != null)
-        {
-            List<BlockDescriptor> preBlockDescriptors = preProcessingProtocol.getBlockDescriptors(true);
-            Set<String> inputNames = new HashSet<>(inputValuesMap.keySet());
-            inputNames.forEach(inputName -> {
-                try
-                {
-                    BlockDescriptor inputBlock =
-                            BlockDescriptor.findInputBlockDescriptor(inputName, preBlockDescriptors);
-                    ((Var<Sequence>) inputBlock.getVariable()).setValue((Sequence) inputValuesMap.get(inputName));
-                }
-                catch (Exception e)
-                {
-                    System.err.println(
-                            "Could not set input variable " + inputName + " for pre processing: " + e.getMessage());
-                }
-            });
-            preProcessingProtocol.runWorkFlow(true);
-            inputNames.forEach(inputName -> {
-                BlockDescriptor outputBlock =
-                        BlockDescriptor.findOutputBlockDescriptor(inputName, preBlockDescriptors);
-                while (outputBlock.getStatus() == BlockDescriptor.BlockStatus.DIRTY)
-                {
-                    if (Thread.interrupted())
-                        break;
-
-                    ThreadUtil.sleep(100);
-                }
-                Object value = outputBlock.getVariable().getValue();
-                inputValuesMap.put(inputName, value);
-            });
-            System.out.println("Input variables: " + inputNames);
-        }
-    }
-
-    /**
-     * Uses the preprocessing for each input as presented in the YAML file.
-     */
-    private void executeStandardPreProcessing()
-    {
-        // TODO Auto-generated method stub
-
+    	Map<String, Object> processedInputs = new HashMap<String, Object>();
+    	for (TensorSpec tt : this.modelDescriptor.getOutputTensors()) {
+    		PreProcessing preproc = 
+    				PreProcessing.build(tt.getName(), (Sequence) this.inputValuesMap.get(tt.getName()));
+    		HashMap<String, Object> results = preproc.executePreProcessing(tt.getPreprocessing());
+    		// Add the results obtained in the pre-processing to the processed inputs map
+    		for (String kk : results.keySet()) {
+    			if (!processedInputs.keySet().contains(kk) 
+    					&& (results.get(kk) instanceof Tensor || results.get(kk) instanceof Sequence)) {
+    				processedInputs.put(kk, results.get(kk));
+    			} else if (processedInputs.keySet().contains(kk) 
+    					&& !processedInputs.get(kk).equals(results.get(kk))
+    					&& results.get(kk) instanceof Sequence) {
+    				// If there exists a pre-processing output repeated throw an exception
+    				throw new IllegalArgumentException("The pre-processing '"
+    						+ kk + "' is produced ");
+    			} else if (processedInputs.keySet().contains(kk) 
+    					&& !processedInputs.get(kk).equals(results.get(kk))
+    					&& results.get(kk) instanceof Tensor) {
+    				// If there exists a pre-processing output repeated throw an exception
+    				throw new IllegalArgumentException("The pre-processing '"
+    						+ kk + "' is produced ");
+    			}
+    		}
+    	}
+    	this.inputValuesMap = processedInputs;
     }
 
     /**
@@ -735,59 +708,13 @@ public class DeepLearningExecutionEnvironment
     }
 
     /**
-     * Executes both the standard and the custom (if available) post-processing.
+     * Executes the post-processing trasnformations on the corresponding tensors.
      */
-    private void executePostProcessing(ModelExecutionResult result)
+    private void executePostProcessing()
     {
-        executeStandardPostProcessing(result);
-        executeCustomPostProcessing(result);
-    }
-
-    private void executeStandardPostProcessing(ModelExecutionResult result)
-    {
-        if (postProcessingProtocol != null)
-        {
-            List<BlockDescriptor> postBlockDescriptors = postProcessingProtocol.getBlockDescriptors(true);
-            Set<String> outputNames = new HashSet<>(result.getAvailableObjectOutputs());
-
-            System.out.println("Output variables: " + outputNames);
-            outputNames.forEach(outputName -> {
-                try
-                {
-                    Sequence outputSequence = (Sequence) result.getResultObject(outputName);
-                    outputSequence.updateChannelsBounds(true);
-                    BlockDescriptor inputBlock =
-                            BlockDescriptor.findInputBlockDescriptor(outputName, postBlockDescriptors);
-                    @SuppressWarnings("unchecked")
-                    Var<Sequence> seqVar = ((Var<Sequence>) inputBlock.getVariable()); // Should be a sequence
-                    seqVar.setValue(outputSequence);
-                }
-                catch (Exception e)
-                {
-                    System.err.println(
-                            "Could not set output variable " + outputName + " for post processing: " + e.getMessage());
-                }
-            });
-            postProcessingProtocol.runWorkFlow(true);
-
-            outputNames.forEach(outputName -> {
-                BlockDescriptor outputBlock =
-                        BlockDescriptor.findOutputBlockDescriptor(outputName, postBlockDescriptors);
-                while (outputBlock.getStatus() == BlockDescriptor.BlockStatus.DIRTY)
-                {
-                    if (Thread.interrupted())
-                        break;
-
-                    ThreadUtil.sleep(100);
-                }
-                Object value = outputBlock.getVariable().getValue();
-                result.setResultObject(outputName, value);
-            });
-        }
-    }
-
-    private void executeCustomPostProcessing(ModelExecutionResult result)
-    {
-        // TODO Implement standard post-processing
+    	HashMap<String, Object> processedOutputs = new HashMap<String, Object>();
+    	for (TensorSpec tt : this.modelDescriptor.getOutputTensors()) {
+    		
+    	}
     }
 }
