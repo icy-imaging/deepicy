@@ -115,20 +115,23 @@ public class ModelSelectionPanel extends JPanel
     private void addEngineSelector()
     {
     	comboEngine = new ComboBoxSelector<String>();
+        comboEngine.setTitle("Engine");
     	btnDwnldEngines = new JButton("Download");
-    	JPanel enginePn = new JPanel();
-        GridBagLayout gbl_comboModel = (GridBagLayout) comboModel.getLayout();
-        gbl_comboModel.rowHeights = new int[] {30, 0};
+    	
+    	GridBagLayout gblEngineSelect = new GridBagLayout();
+        gblEngineSelect.columnWeights = new double[] {0.8, 0.2};
+    	JPanel enginePn = new JPanel(gblEngineSelect);
+        
         GridBagConstraints gbcCombo = new GridBagConstraints();
         gbcCombo.gridx = 0;
         gbcCombo.gridy = 0;
-        gbcCombo.weightx = 0.8;
+        gbcCombo.insets = new Insets(0, 0, 0, 0);
         gbcCombo.fill = GridBagConstraints.BOTH;
         enginePn.add(comboEngine, gbcCombo);
         GridBagConstraints gbcButton = new GridBagConstraints();
-        gbcButton.gridx = 0;
-        gbcButton.gridy = 1;
-        gbcButton.weightx = 0.2;
+        gbcButton.gridx = 1;
+        gbcButton.gridy = 0;
+        gbcButton.insets = new Insets(0, 5, 5, 0);
         gbcButton.fill = GridBagConstraints.BOTH;
         enginePn.add(btnDwnldEngines, gbcButton);
         GridBagConstraints gbcEngineSelector = new GridBagConstraints();
@@ -136,7 +139,6 @@ public class ModelSelectionPanel extends JPanel
         gbcEngineSelector.fill = GridBagConstraints.BOTH;
         gbcEngineSelector.gridx = 0;
         gbcEngineSelector.gridy = 3;
-        comboEngine.setTitle("Engine");
         add(enginePn, gbcEngineSelector);
     }
 
