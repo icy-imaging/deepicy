@@ -27,7 +27,6 @@ import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import icy.gui.dialog.MessageDialog;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
-import plugins.carlosuc3m.deeplearning.test.RunModelAgnostic;
 import plugins.danyfel80.deeplearningdownloader.DeepLearningVersionSelector;
 
 /**
@@ -89,31 +88,35 @@ public class ModelSelectionPanelController
     /**
      * Sentence used to encourage the user to selet a model from the local repo
      */
-    private String selectLocalModel = "Select a model from your local repo";
+    private static String selectLocalModel = "Select a model from your local repo";
     /**
      * Sentence used to encourage the user to selet a model from the Bioimage.io model Zoo
      */
-    private String selectBioimageioModel = "Select a model from the BioImage.io";
+    private static String selectBioimageioModel = "Select a model from the BioImage.io";
     /**
      * Auxiliary String in the combo box that encourages users to select a local model
      */
-    private String pleaseSelectLocalModel = "Please select a local model from the list";
+    private static String pleaseSelectLocalModel = "Please select a local model from the list";
     /**
      * Auxiliary String in the combo box that encourages users to select a Bioimage.io
      */
-    private String pleaseSelectBioimageioModel = "Please select a Bioimage.io model from the list";
+    private static String pleaseSelectBioimageioModel = "Please select a Bioimage.io model from the list";
     /**
      * Description that appears by default when the local button is selected, but no model is selected
      */
-    private String defaultLocalModelDescription = "";
+    private static String defaultLocalModelDescription = "";
     /**
      * Description that appears by default when the Bioimage.io button is selected, but no model is selected
      */
-    private String defaultBioimageioModelDescription = "";
+    private static String defaultBioimageioModelDescription = "";
     /**
      * Default message used to ask the user to select a Deep Learning framework
      */
-    private String selectEngineDefault = "Please select a Deep Learning framework";
+    private static String selectEngineDefault = "Please select a Deep Learning framework";
+    /**
+     * String that specifies that a Deep Learning engine
+     */
+    private static String missingEngine = " (missing)";
 
     /**
      * Used by the builder.
@@ -249,14 +252,6 @@ public class ModelSelectionPanelController
     	}
     	return selection;
     }
-    
-    /**
-     * 
-     * @param localOrBioimageio
-     */
-    public void setDefaultGUI(String localOrBioimageio) {
-    	
-    }
 
     /**
      * Listener method called when either import or download (Bioimage.io) buttons are pressed
@@ -301,6 +296,11 @@ public class ModelSelectionPanelController
     private void onDownloadEngineButton(ActionEvent e) {
     	// Launch download Deep Learning engine plugom when the button is clicked
         PluginLauncher.start(PluginLoader.getPlugin(DeepLearningVersionSelector.class.getName()));
+        // Update the list of engines available
+        Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(panel.getSelectedEngineIndex());
+        List<String> engines = selectedModel.getValue().getWeights().getEnginesList();
+        engines.add(0, selectEngineDefault);
+        panel.setAvailableEngines(engines);
     }
 
     /**
