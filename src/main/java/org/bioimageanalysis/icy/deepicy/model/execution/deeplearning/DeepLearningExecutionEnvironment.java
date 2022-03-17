@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
@@ -107,7 +108,10 @@ public class DeepLearningExecutionEnvironment
      */
     public void addInput(String key, Object value)
     {
-        inputValuesMap.put(key, value);
+    	if (value instanceof Tensor && ((Tensor) value).isImage())
+    		inputValuesMap.put(key, SequenceBuilder.buildFromDlTensor((Tensor) value));
+    	else 
+    		inputValuesMap.put(key, value);
     }
     
     /**
@@ -462,12 +466,6 @@ public class DeepLearningExecutionEnvironment
     	for (String kk : this.inputValuesMap.keySet()) {
     		if (!(this.inputValuesMap.get(kk) instanceof Sequence))
     			continue;
-    		if ((inputValuesMap.get(kk) instanceof Tensor) 
-    				&& ((Tensor) inputValuesMap.get(kk)).isImage()) {
-    			// Convert the tensor into an image as we need to make patching
-    			// TODO 
-    			convertTensorToImage();
-    		}
     		Sequence seq = (Sequence) this.inputValuesMap.get(kk);
             Sequence sequenceInputPatch = getSequencePatch(this.modelDescriptor.findInputTensor(kk),
             												seq, patchIndex);
