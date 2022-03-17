@@ -402,6 +402,15 @@ public class ModelSelectionPanel extends JPanel
     {
         btnDownload.addActionListener(listener);
     }
+    
+    /**
+     * Add ActionListener to the button that downloads Deep Learning engines
+     * @param listener
+     * 	the ActionListener that defines the action that is going to be performed
+     */
+    public void addDownloadEngineButtonActionListener(ActionListener listener) {
+    	btnDwnldEngines.addActionListener(listener);
+    }
 
     /**
      * Removes a listener called when the model download button is pressed.

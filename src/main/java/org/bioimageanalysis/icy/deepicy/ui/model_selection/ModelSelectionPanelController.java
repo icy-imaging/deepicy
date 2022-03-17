@@ -25,6 +25,10 @@ import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import icy.gui.dialog.MessageDialog;
+import icy.plugin.PluginLauncher;
+import icy.plugin.PluginLoader;
+import plugins.carlosuc3m.deeplearning.test.RunModelAgnostic;
+import plugins.danyfel80.deeplearningdownloader.DeepLearningVersionSelector;
 
 /**
  * Controller class for {@link ModelSelectionPanel} instances.
@@ -67,6 +71,7 @@ public class ModelSelectionPanelController
             panel.addModelChangeListener(controller::onModelSelectionChange);
             panel.addImportButtonListener(controller::onImportBioimageioButton);
             panel.addDownloadButtonListener(controller::onImportBioimageioButton);
+            panel.addDownloadEngineButtonActionListener(controller::onDownloadEngineButton);
             return controller;
         }
     }
@@ -284,6 +289,18 @@ public class ModelSelectionPanelController
             panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultBioimageioModelDescription);
     	}
+    }
+    
+    /**
+     * MEthod that defines what to do when the engine selector 'Download' button is
+     * clicked. The plugin opens the Deep LEarning Downloader plugin and sets the selected
+     * engine to none.
+     * @param e
+     * 	the action event
+     */
+    private void onDownloadEngineButton(ActionEvent e) {
+    	// Launch download Deep Learning engine plugom when the button is clicked
+        PluginLauncher.start(PluginLoader.getPlugin(DeepLearningVersionSelector.class.getName()));
     }
 
     /**
