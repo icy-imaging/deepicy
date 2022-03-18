@@ -558,6 +558,8 @@ public class ModelSelectionPanel extends JPanel
     {
         super.setEnabled(enabled);
 
+        this.btnDwnldEngines.setEnabled(enabled);
+        this.comboEngine.setEnabled(enabled);
         this.comboModel.setEnabled(enabled);
         this.btnImport.setEnabled(enabled);
         this.btnDownload.setEnabled(enabled);

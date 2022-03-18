@@ -7,6 +7,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
+import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
 
 /**
  * The model weights information for the current model.
@@ -37,7 +42,12 @@ public class ModelWeight
     private static String tfIdentifier = "tensorflow_saved_model_bundle";
     private static String tfJsIdentifier = "tensorflow_js";
     private static String torchscriptIdentifier = "torchscript";
-
+    /**
+     * Sufffix added to the engine version when another version is available
+     */
+    private static String otherVersionAvailable = " (another version avaible)";
+    private static String missingVersion= " (missing engine)";
+    
     /**
      * Builds a weight information element from the element map.
      * 
@@ -97,8 +107,31 @@ public class ModelWeight
      * @return list of supported Deep Learning frameworks
      */
     public List<String> getEnginesList(){
-    	String[] arr = new String[this.weightsDic.keySet().size()];
-    	return new ArrayList(Arrays.asList(this.weightsDic.keySet().toArray(arr)));
+    	return this.weightsDic.keySet().stream().collect(Collectors.toList());
+    }
+    
+    /**
+     * Return list of the allowed engines for a model but with indicating whether it
+     * is available or not
+     * @return the list of engines
+     */
+    public List<String> getDownloadedEnginesList(){
+    	List<String> enginesList = getEnginesList();
+    	Map<String, String> trainingVersions = this.weightsDic.keySet().stream()
+    			.collect(Collectors.toMap(i -> this.weightsDic.get(i).getWeightsFormat(), 
+    									i -> this.weightsDic.get(i).getTrainingVersion()));
+		List<String> suffixes = trainingVersions.keySet().stream()
+	    	.map(i -> {
+	    		List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(i);
+	    		String executionVersion = DeepLearningModel.getMostCompatibleEngineVersion(trainingVersions.get(i), downloadedVersions, i);
+	    		if (executionVersion == null)
+	    			return missingVersion;
+	    		else if (!executionVersion.equals(i)) 
+	    			return otherVersionAvailable;
+	    		else
+	    			return "";
+	    	}).collect(Collectors.toList());
+    	return suffixes;
     }
 
 	/**
