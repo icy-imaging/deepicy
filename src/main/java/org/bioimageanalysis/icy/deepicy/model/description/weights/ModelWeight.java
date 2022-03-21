@@ -114,9 +114,13 @@ public class ModelWeight
      * @return the map with the engines and infomration about whether it is downloaded or not
      */
     public Map<String, String> getDownloadedEnginesMap(){
-    	Map<String, String> trainingVersions = this.weightsDic.keySet().stream()
-    			.collect(Collectors.toMap(i -> this.weightsDic.get(i).getWeightsFormat(), 
-    									i -> this.weightsDic.get(i).getTrainingVersion()));
+    	Map<String, String> trainingVersions = weightsDic.keySet().stream()
+    			.collect(Collectors.toMap(i -> weightsDic.get(i).getWeightsFormat(), 
+    									i -> { String vv = weightsDic.get(i).getTrainingVersion();
+    										   if (vv == null)
+    											   vv = "";
+    										   return vv;
+    									}));
 		// Find the suffixes for each of the needed engines
     	Map<String, String> suffixes = trainingVersions.keySet().stream()
 	    	.collect(Collectors.toMap(i -> i + findLocalEngine(i, trainingVersions), i -> i));
