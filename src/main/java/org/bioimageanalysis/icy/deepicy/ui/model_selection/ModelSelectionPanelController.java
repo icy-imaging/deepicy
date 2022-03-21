@@ -334,7 +334,7 @@ public class ModelSelectionPanelController
     	PluginDescriptor engineDownloadPlugin = PluginLoader.getPlugin(DeepLearningVersionSelector.class.getName());
     	PluginLauncher.start(engineDownloadPlugin);
     	// Update the list of engines available
-        Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(panel.getSelectedEngineIndex());
+        Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(panel.getSelectedEngineIndex() - 1);
         setEnginesList(selectedModel);
     }
 
@@ -419,10 +419,10 @@ public class ModelSelectionPanelController
      * 	the selected model
      */
     public void setEnginesList(Entry<Path, ModelDescriptor> selectedModel) {
+    	if (selectedModel == null)
+    		return;
     	Map<String, String> engines = selectedModel.getValue().getWeights().getDownloadedEnginesMap();
         List<String> enginesList = engines.keySet().stream().collect(Collectors.toList());
-        enginesList.add(0, selectEngineDefault);
-        panel.setAvailableEngines(enginesList);
         enginesList.add(0, selectEngineDefault);
         panel.setAvailableEngines(enginesList);
     }
