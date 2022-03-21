@@ -1,14 +1,11 @@
 package org.bioimageanalysis.icy.deepicy.model.description.weights;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
@@ -111,27 +108,41 @@ public class ModelWeight
     }
     
     /**
-     * Return list of the allowed engines for a model but with indicating whether it
-     * is available or not
-     * @return the list of engines
+     * Return a map where the keys are engine version names plus a tag that indicates
+     * whether that engine is found in the local repo and the value is the actual
+     * engine version name
+     * @return the map with the engines and infomration about whether it is downloaded or not
      */
-    public List<String> getDownloadedEnginesList(){
-    	List<String> enginesList = getEnginesList();
+    public Map<String, String> getDownloadedEnginesMap(){
     	Map<String, String> trainingVersions = this.weightsDic.keySet().stream()
     			.collect(Collectors.toMap(i -> this.weightsDic.get(i).getWeightsFormat(), 
     									i -> this.weightsDic.get(i).getTrainingVersion()));
-		List<String> suffixes = trainingVersions.keySet().stream()
-	    	.map(i -> {
-	    		List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(i);
-	    		String executionVersion = DeepLearningModel.getMostCompatibleEngineVersion(trainingVersions.get(i), downloadedVersions, i);
-	    		if (executionVersion == null)
-	    			return missingVersion;
-	    		else if (!executionVersion.equals(i)) 
-	    			return otherVersionAvailable;
-	    		else
-	    			return "";
-	    	}).collect(Collectors.toList());
+		// Find the suffixes for each of the needed engines
+    	Map<String, String> suffixes = trainingVersions.keySet().stream()
+	    	.collect(Collectors.toMap(i -> i + findLocalEngine(i, trainingVersions), i -> i));
     	return suffixes;
+    }
+    
+    /**
+     * REturn a String depending on if the engine is found in the local repo or not.
+     * Returns an empy String "" if the engine is found, " (another version available)"
+     * if the engine is found but using another version and " (missing)" if no version of
+     * the engine is found
+     * @param version
+     * 	the name of the version of the DL enigne
+     * @param trainingVersions
+     * 	a map with all the engines of a model as key and training version as value
+     * @return the corresponding String depending on the presence of the engine or not
+     */
+    private static String findLocalEngine(String version, Map<String, String> trainingVersions) {
+    	List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(version);
+		String executionVersion = DeepLearningModel.getMostCompatibleEngineVersion(trainingVersions.get(version), downloadedVersions, version);
+		if (executionVersion == null)
+			return missingVersion;
+		else if (!executionVersion.equals(version)) 
+			return otherVersionAvailable;
+		else
+			return "";
     }
 
 	/**
@@ -362,5 +373,14 @@ public class ModelWeight
     		}
     	}
 		return name + suffix;
+	}
+	
+	/**
+	 * REturn the tag used to identify Deep Learning engines that are not present
+	 * in the local engines repo
+	 * @return 
+	 */
+	public static String getMissingEngineTag() {
+		return missingVersion;
 	}
 }

@@ -24,6 +24,7 @@ import javax.swing.JComboBox;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deeplearning.Model;
@@ -128,10 +129,6 @@ public class ModelSelectionPanelController
      * Default message used to ask the user to select a Deep Learning framework
      */
     private static String selectEngineDefault = "Please select a Deep Learning framework";
-    /**
-     * String that specifies that a Deep Learning engine
-     */
-    private static String missingEngine = " (missing)";
 
     /**
      * Used by the builder.
@@ -260,12 +257,32 @@ public class ModelSelectionPanelController
     		return availableLocalModels.get(panel.getSelectedModelIndex() - 1);
     }
     
+    /**
+     * Find out which engine has been selected. If no engine is selected an
+     * error message should appear. If the engine selected is tagged as miisisng,
+     * another error message appears
+     * @return the name of the engine selected without the tag saying whether the
+     * engine is pre-downloaded or not
+     */
     public String getSelectedEngine() {
     	String selection = panel.getSelectedEngineName();
+    	// TODO cannot be null
     	if (selection.equals(selectEngineDefault)) {
     		return  null;
     	}
-    	return selection;
+    	String engineV;
+    	int modelIndex = panel.getSelectedModelIndex() - 1;
+    	if (panel.isImportButtonSelected()) {
+            Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
+            engineV = selectedModel.getValue().getWeights().getDownloadedEnginesMap().get(selection);
+    	} else {
+            Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
+            engineV = selectedModel.getValue().getWeights().getDownloadedEnginesMap().get(selection);
+    	}
+    	String tag = selection.substring(engineV.length());
+    	if (tag.equals(ModelWeight.getMissingEngineTag()))
+    		throw new Exception("");
+    	return engineV;
     }
 
     /**
@@ -315,9 +332,7 @@ public class ModelSelectionPanelController
     	PluginLauncher.start(engineDownloadPlugin);
     	// Update the list of engines available
         Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(panel.getSelectedEngineIndex());
-        List<String> engines = selectedModel.getValue().getWeights().getEnginesList();
-        engines.add(0, selectEngineDefault);
-        panel.setAvailableEngines(engines);
+        setEnginesList(selectedModel);
     }
 
     /**
@@ -339,17 +354,13 @@ public class ModelSelectionPanelController
             if (selectedIndex != 0 && panel.isImportButtonSelected()) 
             {
                 Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
-                List<String> engines = selectedModel.getValue().getWeights().getEnginesList();
-                engines.add(0, selectEngineDefault);
-                panel.setAvailableEngines(engines);
+                setEnginesList(selectedModel);
                 panel.setModelDescription(selectedModel.getValue().buildInfo());
             }
             else if (selectedIndex != 0 && panel.isDownloadButtonSelected()) 
             {
                 Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
-                List<String> engines = selectedModel.getValue().getWeights().getEnginesList();
-                engines.add(0, selectEngineDefault);
-                panel.setAvailableEngines(engines);
+                setEnginesList(selectedModel);
                 panel.setModelDescription(selectedModel.getValue().buildInfo());
             }
             else if (selectedString.contentEquals(selectLocalModel))
@@ -397,6 +408,20 @@ public class ModelSelectionPanelController
     	return IntStream.range(0, availableBioimageioModels.size())
                 .mapToObj(i -> "" + i + ". " + availableBioimageioModels.get(i).getValue().getName())
                 .collect(Collectors.toList());
+    }
+    
+    /**
+     * Updates the list of engines available for a certain model
+     * @param selectedModel
+     * 	the selected model
+     */
+    public void setEnginesList(Entry<Path, ModelDescriptor> selectedModel) {
+    	Map<String, String> engines = selectedModel.getValue().getWeights().getDownloadedEnginesMap();
+        List<String> enginesList = engines.keySet().stream().collect(Collectors.toList());
+        enginesList.add(0, selectEngineDefault);
+        panel.setAvailableEngines(enginesList);
+        enginesList.add(0, selectEngineDefault);
+        panel.setAvailableEngines(enginesList);
     }
 
     /**
