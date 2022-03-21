@@ -300,7 +300,7 @@ public class DeepLearningModel implements AutoCloseable
 	 * 	-1 is returned
 	 */
 	public static int convertVersionIntoInteger(String version) {
-		if (version.toLowerCase().contains("unknown"))
+		if (version == null || version.toLowerCase().contains("unknown"))
 			return -1;
 		String noPoints = version.replace(".", "");
 		int intV;

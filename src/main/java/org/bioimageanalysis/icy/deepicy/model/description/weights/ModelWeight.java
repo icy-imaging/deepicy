@@ -114,16 +114,10 @@ public class ModelWeight
      * @return the map with the engines and infomration about whether it is downloaded or not
      */
     public Map<String, String> getDownloadedEnginesMap(){
-    	Map<String, String> trainingVersions = weightsDic.keySet().stream()
-    			.collect(Collectors.toMap(i -> weightsDic.get(i).getWeightsFormat(), 
-    									i -> { String vv = weightsDic.get(i).getTrainingVersion();
-    										   if (vv == null)
-    											   vv = "";
-    										   return vv;
-    									}));
 		// Find the suffixes for each of the needed engines
-    	Map<String, String> suffixes = trainingVersions.keySet().stream()
-	    	.collect(Collectors.toMap(i -> i + findLocalEngine(i, trainingVersions), i -> i));
+    	Map<String, String> suffixes = weightsDic.keySet().stream()
+    			.collect(Collectors.toMap(i -> i + findLocalEngine(i, weightsDic.get(i).getTrainingVersion()), 
+    					i -> i));
     	return suffixes;
     }
     
@@ -134,16 +128,17 @@ public class ModelWeight
      * the engine is found
      * @param version
      * 	the name of the version of the DL enigne
-     * @param trainingVersions
-     * 	a map with all the engines of a model as key and training version as value
+     * @param trainingVersion
+     * 	the training version number of the corresponding engine
      * @return the corresponding String depending on the presence of the engine or not
      */
-    private static String findLocalEngine(String version, Map<String, String> trainingVersions) {
-    	List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(version);
-		String executionVersion = DeepLearningModel.getMostCompatibleEngineVersion(trainingVersions.get(version), downloadedVersions, version);
+    private String findLocalEngine(String version, String trainingVersion) {
+    	String engine = weightsDic.get(version).getWeightsFormat();
+    	List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(engine);
+		String executionVersion = DeepLearningModel.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
 			return missingVersion;
-		else if (!executionVersion.equals(version)) 
+		else if (!executionVersion.equals(engine)) 
 			return otherVersionAvailable;
 		else
 			return "";
