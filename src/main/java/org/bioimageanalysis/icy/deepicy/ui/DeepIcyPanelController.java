@@ -121,20 +121,16 @@ public class DeepIcyPanelController
         Entry<Path, ModelDescriptor> selectedModel = modelSelectionPanelController.getSelectedModel();
         modelBasePath = selectedModel.getKey();
         modelDescriptor = selectedModel.getValue();
-        String selectedWeights = modelSelectionPanelController.getSelectedEngine();
-        if (selectedWeights == null) {
-        	String errMsg = "Please select a valid Deep Learning framework (engine).";
-        	MessageDialog.showDialog("Select a valid engine", errMsg, MessageDialog.ERROR_MESSAGE);
-        	return;
-        }
         try {
+            String selectedWeights = modelSelectionPanelController.getSelectedEngine();
 			modelDescriptor.getWeights().setSelectedWeightsFormat(selectedWeights);
 		} catch (IOException e) {
-			String errMsg = "The selected Deep Learning framework is not supported by DeepIcy.";
-        	MessageDialog.showDialog("Select a valid engine", errMsg, MessageDialog.ERROR_MESSAGE);
+        	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
+        	return;
+		} catch (IllegalArgumentException e) {
+        	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;
 		}
-
         modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
         setModelParameterSelectionPanel();
     }

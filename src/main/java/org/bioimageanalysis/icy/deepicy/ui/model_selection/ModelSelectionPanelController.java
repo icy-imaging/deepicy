@@ -263,12 +263,14 @@ public class ModelSelectionPanelController
      * another error message appears
      * @return the name of the engine selected without the tag saying whether the
      * engine is pre-downloaded or not
+     * @throws IllegalArgumentException if the selected engine is not valid or no engine was selected
      */
-    public String getSelectedEngine() {
+    public String getSelectedEngine() throws IllegalArgumentException{
     	String selection = panel.getSelectedEngineName();
     	// TODO cannot be null
     	if (selection.equals(selectEngineDefault)) {
-    		return  null;
+    		throw new IllegalArgumentException("No Deep Learning engine was selected. Please,"
+    				+ " select a valid one.");
     	}
     	String engineV;
     	int modelIndex = panel.getSelectedModelIndex() - 1;
@@ -281,7 +283,8 @@ public class ModelSelectionPanelController
     	}
     	String tag = selection.substring(engineV.length());
     	if (tag.equals(ModelWeight.getMissingEngineTag()))
-    		throw new Exception("");
+    		throw new IllegalArgumentException("The selected engine does not exist in the local repository."
+    				+ " Please download the wanted engine or select another one.");
     	return engineV;
     }
 

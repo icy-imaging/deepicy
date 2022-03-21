@@ -197,7 +197,7 @@ public class ModelWeight
 		} else if (selectedWeights.startsWith(torchscriptIdentifier)) {
 			this.selectedEngine = torchscriptIdentifier;
 		} else {
-			throw new IllegalArgumentException("Unsupported Deep Learning framework.");
+			throw new IllegalArgumentException("Unsupported Deep Learning framework in DeepIcy.");
 		}
 		setSelectedVersion(selectedWeights);
 		setSelectedWeights(selectedWeights);
