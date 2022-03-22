@@ -64,67 +64,6 @@ public final class SequenceBuilder
             throw new IllegalArgumentException("Unsupported tensor type: " + data.getDType());
         }
     }
-    
-    // TODO provisional
-    public static Sequence build(Buffer data) throws IllegalArgumentException
-    {
-    	int[] tensorDimOrder = new int[] {0,1,3,4,2};
-		// TODO adapt to several batch sizes
-    	int[] dataShape = new int[] {512,512,1,1,1};
-		// Check if the axes order is valid
-		checkTensorDimOrder(dataShape, tensorDimOrder);
-		// Add missing dimensions to the tensor axes order. The missing dimensions
-		// are added at the end
-		int[] completeDimOrder = completeImageDimensions(tensorDimOrder);
-		// Get the order of the tensor with respect to the axes of an ImageJ sequence
-        int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
-        // GEt the size of the tensor for every dimension existing in an Icy sequence
-        int[] seqSize = getSequenceSize(tensorDimOrder, dataShape);
-        // Create an Icy sequence of the same type of the tensor
-        return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, (FloatBuffer) data);
-        
-    }
-
-    /**
-     * TODO put together the buffer and the tensor
-     * Build an Icy sequence using the information from a tensor (NDArray) arranged with some
-     * particular axes order specified with tensorDimOrder
-     * @param tensor
-     * 	NDArray containing the data to be transferred to the sequence
-     * @return an Icy sequence with the information of the tensor
-     * @throws IllegalArgumentException
-     */
-    public static Sequence buildFromDlTensor(Tensor data) throws IllegalArgumentException
-    {
-		// TODO adapt to several batch sizes
-    	int[] tensorDimOrder = data.getShape();
-    	int[] dataShape = data.getAxesOrder();
-		// Check if the axes order is valid
-		checkTensorDimOrder(dataShape, tensorDimOrder);
-		// Add missing dimensions to the tensor axes order. The missing dimensions
-		// are added at the end
-		int[] completeDimOrder = completeImageDimensions(tensorDimOrder);
-		// Get the order of the tensor with respect to the axes of an ImageJ sequence
-        int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
-        // GEt the size of the tensor for every dimension existing in an Icy sequence
-        int[] seqSize = getSequenceSize(tensorDimOrder, dataShape);
-        // Create an Icy sequence of the same type of the tensor
-        if (data.getDType().equals("int32") || data.getDType().equals("uint16") 
-        		|| data.getDType().equals("uint8") || data.getDType().equals("int8"))
-        {
-            return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, (IntBuffer) data.getBufferData());
-        }
-        else if (data.getDType().equals("float32"))
-        {
-            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, (FloatBuffer) data.getBufferData());
-        }
-        else if (data.getDType().equals("float64"))
-        {
-            return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, (DoubleBuffer) data.getBufferData());
-        } else {
-            throw new IllegalArgumentException("Unsupported tensor type: " + data.getDType());
-        }
-    }
 
 	/**
      * This method copies the information from a tensor (NDArray) to a float Icy Sequence. 
