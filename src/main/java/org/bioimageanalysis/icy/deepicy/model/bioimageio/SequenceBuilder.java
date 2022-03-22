@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
+import java.nio.Buffer;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
@@ -62,6 +63,26 @@ public final class SequenceBuilder
         } else {
             throw new IllegalArgumentException("Unsupported tensor type: " + data.getDType());
         }
+    }
+    
+    // TODO provisional
+    public static Sequence build(Buffer data) throws IllegalArgumentException
+    {
+    	int[] tensorDimOrder = new int[] {0,1,3,4,2};
+		// TODO adapt to several batch sizes
+    	int[] dataShape = new int[] {512,512,1,1,1};
+		// Check if the axes order is valid
+		checkTensorDimOrder(dataShape, tensorDimOrder);
+		// Add missing dimensions to the tensor axes order. The missing dimensions
+		// are added at the end
+		int[] completeDimOrder = completeImageDimensions(tensorDimOrder);
+		// Get the order of the tensor with respect to the axes of an ImageJ sequence
+        int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
+        // GEt the size of the tensor for every dimension existing in an Icy sequence
+        int[] seqSize = getSequenceSize(tensorDimOrder, dataShape);
+        // Create an Icy sequence of the same type of the tensor
+        return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, (FloatBuffer) data);
+        
     }
 
     /**

@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.TensorBuilder;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 
@@ -295,8 +296,8 @@ public class JavaPreprocessing {
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
-			if (mm.getName().equals(this.javaMethodName)
-					&& checkJavaTransformationArgs(mm)) {
+			if (mm.getName().equals(this.javaMethodName)) {
+					// TODO && checkJavaTransformationArgs(mm)) {
 				transformationMethod = mm;
 				break;
 			}
@@ -305,11 +306,11 @@ public class JavaPreprocessing {
 			throw new IllegalArgumentException("The pre-processing transformation class does not contain"
 					+ "the method '" + this.javaMethodName + "' needed to call the transformation.");
 		// Check that the arguments specified in the rdf.yaml are of the corect type
-		checkArgsType(transformationMethod);
+		// TODO getters and setters checkArgsType(transformationMethod);
 		return executeMethodWithArgs(transformationMethod);
 	}
 	
-	/**
+	/** TODO this needs to be substituted by getters and setters in the pre-processing class
 	 * Check if a given method contains all the needed arguments defined 
 	 * in the rdf.yaml
 	 * @param mm
@@ -318,9 +319,6 @@ public class JavaPreprocessing {
 	 */
 	private boolean checkJavaTransformationArgs(Method mm) {
 		Parameter[] params = mm.getParameters();
-		if (params.length != this.args.size())
-			return false;
-		
 		for (Parameter pp : params) {
 			String name = pp.getName();
 			if (!this.args.keySet().contains(name))
@@ -516,13 +514,15 @@ public class JavaPreprocessing {
 		// with the corresponding input tensor
 		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject, this.args.get(params[0].getName()),
-					this.args.get(params[1].getName()));
+			// TODO
+			mm.invoke(transformationObject, this.args.get("axes"),
+					this.args.get("model"));
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
-		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()),
-				this.args.get(params[1].getName()));
+		// TODO
+		Object returnObject = mm.invoke(transformationObject, this.args.get("axes"),
+				this.args.get("mode"));
 		// Depending on what the output is, do one thing or another
 		if (returnObject instanceof HashMap) {
 			// If the output is a HashMap, assume the pre-processing already provides
@@ -530,7 +530,10 @@ public class JavaPreprocessing {
 			returnMap = (HashMap<String, Object>) returnObject;
 		} else if (returnObject instanceof Sequence) {
 			returnMap.put(this.tensorName, returnObject);
+		} else if (returnObject instanceof Buffer) {
+			returnMap.put(this.tensorName, SequenceBuilder.build((Buffer) returnObject));
 		}
+		// TODO capture other types of outputs at least with an exception
 		return returnMap;
 	}
 	
