@@ -675,7 +675,7 @@ public class DeepLearningExecutionEnvironment
     private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException
     {
     	Map<String, Object> processedInputs = new HashMap<String, Object>();
-    	for (TensorSpec tt : this.modelDescriptor.getOutputTensors()) {
+    	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
     		PreProcessing preproc = 
     				PreProcessing.build(tt.getName(), (Sequence) this.inputValuesMap.get(tt.getName()));
     		HashMap<String, Object> results = preproc.executePreProcessing(tt.getPreprocessing());

@@ -54,12 +54,12 @@ public class JavaPreprocessing {
 	/**
 	 * Package where the BioImage.io transformations are.
 	 */
-	private static String bioimageIoTransformationsPackage = "io.bioimage.specification.transformation";
+	private static String bioimageIoTransformationsPackage = "io.bioimage.specification.transformation.";
 	/**
 	 * Name of the standard method used by the BioImage.io transformations to call the 
 	 * pre-processing routine
 	 */
-	private static String bioImageIoExecutionMethodName = "execute";
+	private static String bioImageIoExecutionMethodName = "apply";
 	
 	/**
 	 * Create pre-processing object that contains the path to a pre-processing protocol file
@@ -68,10 +68,9 @@ public class JavaPreprocessing {
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found in the classpath
 	 */
 	private JavaPreprocessing(String javaMethod, Map<String, Object> args) throws ClassNotFoundException {
-		checkMethodExists();
 		this.rdfSpec = javaMethod;
 		this.args = args;
-		
+		checkMethodExists();
 	}
 	
 	/**
@@ -219,7 +218,7 @@ public class JavaPreprocessing {
 	 * @throws ClassNotFoundException if the class does not exist in the classpath
 	 */
 	private void findClassInClassPath() throws ClassNotFoundException {
-		Class.forName(this.javaClassName);
+		Class.forName(this.javaClassName, false, JavaPreprocessing.class.getClassLoader());
 	}
 	
 	/**
@@ -227,7 +226,7 @@ public class JavaPreprocessing {
 	 * @throws ClassNotFoundException if the BioImage.io transformation does not exist
 	 */
 	private void findMethodInBioImageIo() throws ClassNotFoundException {
-		this.javaMethodName = snakeCaseToCamelCaseFirstCap(this.rdfSpec) + "Transformations";
+		this.javaMethodName = snakeCaseToCamelCaseFirstCap(this.rdfSpec) + "Transformation";
 		this.javaClassName = bioimageIoTransformationsPackage + this.javaMethodName;
 		findClassInClassPath();
 		this.javaMethodName = bioImageIoExecutionMethodName;
@@ -304,7 +303,7 @@ public class JavaPreprocessing {
 		}
 		if (transformationMethod == null)
 			throw new IllegalArgumentException("The pre-processing transformation class does not contain"
-					+ "the method '" + this.javaMethodName + "' needed to call the trnasformation.");
+					+ "the method '" + this.javaMethodName + "' needed to call the transformation.");
 		// Check that the arguments specified in the rdf.yaml are of the corect type
 		checkArgsType(transformationMethod);
 		return executeMethodWithArgs(transformationMethod);
