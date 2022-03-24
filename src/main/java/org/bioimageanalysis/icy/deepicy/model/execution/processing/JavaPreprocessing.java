@@ -28,7 +28,8 @@ import icy.sequence.Sequence;
  */
 public class JavaPreprocessing {
 	/**
-	 * Manager needed to handle NDArrays
+	 * Manager needed to handle NDArrays that are the backend of Icy Tensors and 
+	 * are used in the Java pre-processing
 	 */
 	private TensorManager manager;
 	/**

@@ -26,6 +26,11 @@ public class PreProcessing {
 	 */
 	private Sequence tensorImage;
 	/**
+	 * Manager needed to handle NDArrays that are the backend of Icy Tensors and 
+	 * are used in the Java pre-processing
+	 */
+	private TensorManager manager;
+	/**
 	 * List containing the names of the pre-processings that need to be applied
 	 * to the tensor image
 	 */
@@ -55,22 +60,49 @@ public class PreProcessing {
 	
 	/**
 	 * The object that is going to execute pre-processing on the given image
+	 * @param tensorName
+	 * 	name of the tensor
 	 * @param seq
 	 * 	the image corresponding to a tensor where pre-processing is going to be executed
+	 * @param manager
+	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
+	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
+	 * 	of Icy Tensors
 	 */
-	private PreProcessing(String tensorName, Sequence seq) {
+	private PreProcessing(String tensorName, Sequence seq, TensorManager manager) {
 		this.tensorName = tensorName;
 		this.tensorImage = seq;
+		if (manager == null)
+			manager = TensorManager.build(true);
+		this.manager = manager;
 	}
 	
 	/**
 	 * Create the object that is going to execute pre-processing on the given image
+	 * @param tensorName
+	 * 	name of the tensor
+	 * @param seq
+	 * 	the image corresponding to a tensor where pre-processing is going to be executed
+	 * @param manager
+	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
+	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
+	 * 	of Icy Tensors
+	 * @return the object for preprocessing
+	 */
+	public static PreProcessing build(String tensorName, Sequence seq, TensorManager manager) {
+		return new PreProcessing(tensorName, seq, manager);
+	}
+	
+	/**
+	 * Create the object that is going to execute pre-processing on the given image
+	 * @param tensorName
+	 * 	name of the tensor
 	 * @param seq
 	 * 	the image corresponding to a tensor where pre-processing is going to be executed
 	 * @return the object for preprocessing
 	 */
 	public static PreProcessing build(String tensorName, Sequence seq) {
-		return new PreProcessing(tensorName, seq);
+		return new PreProcessing(tensorName, seq, null);
 	}
 	
 	/**
@@ -81,7 +113,7 @@ public class PreProcessing {
 	 * @throws InvalidArgumentException 
 	 * @throws ClassNotFoundException 
 	 */
-	public HashMap<String, Object> executePreProcessing(List<TransformSpec> transformations, TensorManager manager) throws InvalidArgumentException, ClassNotFoundException {
+	public HashMap<String, Object> executePreProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException {
 		this.preProcessing = transformations;
 		HashMap<String, Object> inputsMap = new HashMap<String, Object>();
 		inputsMap.put(tensorName, tensorImage);
@@ -94,8 +126,8 @@ public class PreProcessing {
 				ProtocolsPreprocessing preproc = ProtocolsPreprocessing.definePreprocessing((String)kwargs.get(protocolFileKey));
 				inputsMap = preproc.execute(tensorName, tensorImage);
 			} else if (identifyPreprocessing(tranformation).equals(javaKey)) {
-				JavaPreprocessing preproc = JavaPreprocessing.definePreprocessing(tranformation, kwargs);
-				inputsMap = preproc.execute(tensorName, inputsMap, manager);
+				JavaPreprocessing preproc = JavaPreprocessing.definePreprocessing(tranformation, kwargs, manager);
+				inputsMap = preproc.execute(tensorName, inputsMap);
 			}
 			c ++;
 		}
