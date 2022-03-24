@@ -362,7 +362,25 @@ public class JavaPreprocessing {
 		
 		HashMap<String, Object> resultsMap = new HashMap<String, Object>();
 		Object instance = createInstanceWitArgs();
-		mm.invoke(instance, null);
+
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			mm.invoke(instance);
+			resultsMap.put(tensorName, tensor);
+		} else {
+			// TODO
+			Object returnObject = mm.invoke(instance);
+			// Depending on what the output is, do one thing or another
+			if (returnObject instanceof HashMap) {
+				// If the output is a HashMap, assume the pre-processing already provides
+				// the inputs map of the model
+				resultsMap = (HashMap<String, Object>) returnObject;
+			} else if (returnObject instanceof Sequence) {
+				resultsMap.put(this.tensorName, returnObject);
+			} else if (returnObject instanceof NDArray) {
+				resultsMap.put(tensorName, (NDArray) returnObject);
+			}
+			// TODO capture other types of outputs at least with an exception
+		}
 		return resultsMap;
 	}
 	
@@ -400,30 +418,7 @@ public class JavaPreprocessing {
 	public void setArg(Object instance, String argName) throws IllegalArgumentException, IllegalAccessException, InvocationTargetException {
 		String mName = getArgumentSetterName(argName);
 		Method mm = checkArgType(argName, mName);
-		mm.invoke(instance, args.get(argName));
-		
-		if (mm.getReturnType().equals(Void.TYPE)) {
-			// TODO
-			mm.invoke(transformationObject, this.args.get("axes"),
-					this.args.get("model"));
-			returnMap.put(this.tensorName, this.args.get(tensorName));
-			return returnMap;
-		}
-		// TODO
-		Object returnObject = mm.invoke(transformationObject, this.args.get("axes"),
-				this.args.get("mode"));
-		// Depending on what the output is, do one thing or another
-		if (returnObject instanceof HashMap) {
-			// If the output is a HashMap, assume the pre-processing already provides
-			// the inputs map of the model
-			returnMap = (HashMap<String, Object>) returnObject;
-		} else if (returnObject instanceof Sequence) {
-			returnMap.put(this.tensorName, returnObject);
-		} else if (returnObject instanceof Buffer) {
-			returnMap.put(this.tensorName, SequenceBuilder.build((Buffer) returnObject));
-		}
-		// TODO capture other types of outputs at least with an exception
-		
+		mm.invoke(instance, args.get(argName));	
 	}
 	
 	/**
