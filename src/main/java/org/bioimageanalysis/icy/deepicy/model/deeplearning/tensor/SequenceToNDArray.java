@@ -12,7 +12,7 @@ import icy.sequence.SequenceCursor;
 import icy.type.DataType;
 
 /**
- * Class that converts Sequences into Icy Tensors {@link Tensor} 
+ * Class that converts Sequences into NDArrays {@link NDArray} which are the backend for Icy Tensors
  * @author Carlos Garcia Lopez de Haro
  *
  */
@@ -26,7 +26,7 @@ public class SequenceToNDArray {
     }
 
     /**
-     * Creates a {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a {@link NDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -44,7 +44,7 @@ public class SequenceToNDArray {
     }
 
     /**
-     * Creates a {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a {@link NDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -62,7 +62,7 @@ public class SequenceToNDArray {
     }
 
     /**
-     * Creates a {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a {@link NDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -80,7 +80,7 @@ public class SequenceToNDArray {
     }
 
     /**
-     * Creates a {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a {@link NDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -115,14 +115,14 @@ public class SequenceToNDArray {
     }
 
     /**
-     * Creates a unsigned byte-typed {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a unsigned byte-typed {@link NDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
      * @param tensorDimOrder
      *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
-     * @return The tensor created from the sequence.
+     * @return The NDArray created from the sequence.
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
@@ -167,14 +167,14 @@ public class SequenceToNDArray {
     }
 
     /**
-     * Creates a integer-typed {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a integer-typed {@link NDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
      * @param tensorDimOrder
      *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
-     * @return The tensor created from the sequence.
+     * @return The NDArray created from the sequence.
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
@@ -220,7 +220,7 @@ public class SequenceToNDArray {
     }
 
     /**
-     * Creates a float-typed {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a float-typed {@link NDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -274,7 +274,7 @@ public class SequenceToNDArray {
     }
 
     /**
-     * Creates a double-typed {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a double-typed {@link NDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -283,7 +283,7 @@ public class SequenceToNDArray {
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
      * @param manager
      * 		  NDManager needed to create a NDArray
-     * @return The tensor created from the sequence.
+     * @return The NDArray created from the sequence.
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
@@ -368,8 +368,8 @@ public class SequenceToNDArray {
         {
             imgDimOrder[tensorDimOrder[i]] = i;
         }
-        for (i = i; i < imgDimOrder.length; i ++){
-        	imgDimOrder[i] = i;
+        for (int j = i; i < imgDimOrder.length; j ++){
+        	imgDimOrder[j] = j;
         }
         return imgDimOrder;
     }
