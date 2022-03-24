@@ -57,7 +57,8 @@ public class JavaPreprocessing {
 	 */
 	private String tensorName;
 	/**
-	 * NDArray containing all the information of the input tensor
+	 * NDArray containing all the information of the input tensor to which this
+	 * pre-processing transformation corresponds
 	 */
 	private NDArray tensor;
 	/**
@@ -160,8 +161,8 @@ public class JavaPreprocessing {
 	}
 	
 	/**
-	 * Method that adds the tensor to the input dictionary as a Buffer.
-	 * Buffers are the objects used by Java pre-processings so they can
+	 * Method that adds the tensor to the input dictionary as a NDArray.
+	 * NDArrays are the objects used by Java pre-processings so they can
 	 *  be shared among different Java softwares
 	 * @param seq
 	 * 	input tensor as an Icy Sequence
@@ -174,8 +175,8 @@ public class JavaPreprocessing {
 	}
 	
 	/**
-	 * Method that adds the tensor to the input dictionary as a Buffer.
-	 * Buffers are the objects used by Java pre-processings so they can
+	 * Method that adds the tensor to the input dictionary as a NDArray.
+	 * NDArrays are the objects used by Java pre-processings so they can
 	 *  be shared among different Java softwares
 	 * @param inputMap
 	 * 	map of input tensors for the model
