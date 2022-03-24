@@ -7,7 +7,7 @@ import java.nio.Buffer;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToTensor;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.TensorManager;
 
@@ -158,7 +158,7 @@ public class JavaPreprocessing {
 			// Axes order of an Icy Sequence
 			String tensorAxesOrder = "XYZBC";
 			int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
-			this.tensor = SequenceToTensor.build((Sequence) inputTensor, tensorAxesOrderInt, manager);
+			this.tensor = SequenceToNDArray.build((Sequence) inputTensor, tensorAxesOrderInt, manager);
 		} else if (inputTensor instanceof Tensor) {
 			this.tensor = ((Tensor) inputTensor).getData();
 		}

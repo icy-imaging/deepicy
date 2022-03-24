@@ -12,8 +12,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToTensor;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.TensorToSequence;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.NDArrayToSequence;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -356,7 +356,7 @@ public class DeepLearningExecutionEnvironment
                     addPatchToResultsMap(outputTensor, outTensorSpec, patchIndex);
                 } else if (Objects.equals(outTensorSpec.getType(), "image") 
                 		&& (isModelPyramidal() || !isModelTilingEnabled())) {
-                    Sequence outputPatchSequence = TensorToSequence.build(outputTensor);
+                    Sequence outputPatchSequence = NDArrayToSequence.build(outputTensor);
                     outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
                     outputPatchSequence.beginUpdate();
                     resultSequences.put(tensorName, outputPatchSequence);
@@ -388,7 +388,7 @@ public class DeepLearningExecutionEnvironment
     private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
     	// Result image is tiled, merge patch with the result image.
     	String name = tensor.getName();
-    	Sequence patch = TensorToSequence.build(tensor);
+    	Sequence patch = NDArrayToSequence.build(tensor);
         Sequence finalSeq = resultSequences.get(name);
         // Initialize result sequence if not initialized.
         if (finalSeq == null)
@@ -495,7 +495,7 @@ public class DeepLearningExecutionEnvironment
         checkAxesOrder(axesOrder);
         // Convert to 32 bits before creating the tensor
         seq = SequenceUtil.convertToType(seq, DataType.FLOAT, false);
-        NDArray ndarray = SequenceToTensor.build(seq, axesOrder, manager);
+        NDArray ndarray = SequenceToNDArray.build(seq, axesOrder, manager);
         return manager.createTensor(inputName, axesOrder, ndarray);
     }
 

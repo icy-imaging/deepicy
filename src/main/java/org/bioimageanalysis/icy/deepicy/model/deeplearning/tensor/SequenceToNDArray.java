@@ -16,12 +16,12 @@ import icy.type.DataType;
  * @author Carlos Garcia Lopez de Haro
  *
  */
-public class SequenceToTensor {
+public class SequenceToNDArray {
 
     /**
      * Not used (Utility class).
      */
-    private SequenceToTensor()
+    private SequenceToNDArray()
     {
     }
 

@@ -16,11 +16,11 @@ import icy.sequence.SequenceCursor;
  * @author Carlos Javier Garcia Lopez de Haro
  *
  */
-public class TensorToSequence {
+public class NDArrayToSequence {
     /**
      * Utility class.
      */
-    private TensorToSequence()
+    private NDArrayToSequence()
     {
     }
 
