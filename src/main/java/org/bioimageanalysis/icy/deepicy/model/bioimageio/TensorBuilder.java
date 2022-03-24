@@ -313,8 +313,8 @@ public final class TensorBuilder
         {
             imgDimOrder[tensorDimOrder[i]] = i;
         }
-        for (i = i; i < imgDimOrder.length; i ++){
-        	imgDimOrder[i] = i;
+        for (int j = i; j < imgDimOrder.length; j ++){
+        	imgDimOrder[j] = j;
         }
         return imgDimOrder;
     }

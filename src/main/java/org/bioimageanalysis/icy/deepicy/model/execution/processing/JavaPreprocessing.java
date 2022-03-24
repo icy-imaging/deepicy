@@ -12,6 +12,7 @@ import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.TensorBuilder;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 
+import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
 
 /**
@@ -166,11 +167,11 @@ public class JavaPreprocessing {
 	private void addTensorToInputs(HashMap<String, Object> inputMap) {
 		Object inputTensor = inputMap.get(this.tensorName);
 		
-		if (inputTensor instanceof Buffer) {
+		if (inputTensor instanceof NDArray) {
 			this.tensor = (Buffer) inputTensor;
 		} else if (inputTensor instanceof Sequence) {
 			// Axes order of an Icy Sequence
-			String tensorAxesOrder = "XYZTC";
+			String tensorAxesOrder = "XYZBC";
 			int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
 			this.tensor = TensorBuilder.build((Sequence) inputTensor, tensorAxesOrderInt);
 		} else if (inputTensor instanceof Tensor) {
