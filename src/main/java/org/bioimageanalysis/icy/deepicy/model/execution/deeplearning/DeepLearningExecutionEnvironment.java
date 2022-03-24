@@ -14,6 +14,7 @@ import java.util.stream.IntStream;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToTensor;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.TensorToSequence;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -347,12 +348,12 @@ public class DeepLearningExecutionEnvironment
         	int count = 0;
             for (TensorSpec outTensorSpec : this.modelDescriptor.getOutputTensors()) {
             	String tensorName = outTensorSpec.getName();
-            	Tensor outTensorOfInterest = Tensor.getTensorByNameFromList(outputTensors, tensorName);
+            	Tensor outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
                 // Image tensors
                 if (Objects.equals(outTensorSpec.getType(), "image") 
                 		&& isModelTilingEnabled()
                 		&& !isModelPyramidal()) {
-                    Sequence outputPatchSequence = outTensorOfInterest.getData();
+                    Sequence outputPatchSequence = outputTensor.getData();
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     addPatchToResultsMap(outputPatchSequence, tensorName, outTensorSpec, patchIndex);
                     // Else, no more tiles, patch is the actual result sequence.
@@ -363,7 +364,7 @@ public class DeepLearningExecutionEnvironment
                     }
                 } else if (Objects.equals(outTensorSpec.getType(), "image") 
                 		&& (isModelPyramidal() || !isModelTilingEnabled())) {
-                    Sequence outputPatchSequence = outTensorOfInterest.getData();
+                    Sequence outputPatchSequence = TensorToSequence.build(outputTensor);
                     outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
                     outputPatchSequence.beginUpdate();
                     resultSequences.put(tensorName, outputPatchSequence);

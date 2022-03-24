@@ -34,11 +34,11 @@ public class SequenceToTensor {
      *        The tensor dimension order as a String. e.g. bcyx
      * @param manager
      * 		  TensorManager containing the NDManager needed to create a NDArray
-     * @return The tensor created from the sequence.
+     * @return The NDArray created from the sequence.
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static Tensor build(Sequence sequence, String tensorDimOrder, TensorManager manager) {
+    public static NDArray build(Sequence sequence, String tensorDimOrder, TensorManager manager) {
     	int[] tensorDimOrderArr = Tensor.convertToTensorDimOrder(tensorDimOrder);
     	return build(sequence, tensorDimOrderArr, manager.getManager());
     }
@@ -52,11 +52,11 @@ public class SequenceToTensor {
      *        The tensor dimension order as a String. e.g. bcyx
      * @param manager
      * 		  NDManager needed to create a NDArray
-     * @return The tensor created from the sequence.
+     * @return The NDArray created from the sequence.
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static Tensor build(Sequence sequence, String tensorDimOrder, NDManager manager) {
+    public static NDArray build(Sequence sequence, String tensorDimOrder, NDManager manager) {
     	int[] tensorDimOrderArr = Tensor.convertToTensorDimOrder(tensorDimOrder);
     	return build(sequence, tensorDimOrderArr, manager);
     }
@@ -71,11 +71,11 @@ public class SequenceToTensor {
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
      * @param manager
      * 		  TensorManager containing the NDManager needed to create a NDArray
-     * @return The tensor created from the sequence.
+     * @return The NDArray created from the sequence.
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static Tensor build(Sequence sequence, int[] tensorDimOrder, TensorManager manager) {
+    public static NDArray build(Sequence sequence, int[] tensorDimOrder, TensorManager manager) {
     	return build(sequence, tensorDimOrder, manager.getManager());
     }
 
@@ -89,27 +89,26 @@ public class SequenceToTensor {
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
      * @param manager
      * 		  NDManager needed to create a NDArray
-     * @return The tensor created from the sequence.
+     * @return The NDArray created from the sequence.
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static Tensor build(Sequence sequence, int[] tensorDimOrder, NDManager manager)
+    public static NDArray build(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
-    	NDArray arr;
         switch (sequence.getDataType_())
         {
             case BYTE:
             case UBYTE:
-            	arr =  buildByte(sequence, tensorDimOrder, manager);
+            	return buildByte(sequence, tensorDimOrder, manager);
             case SHORT: // TensorFlow has not dedicated short type, so shorts are converted to ints.
             case USHORT:
             case INT:
             case UINT:
-            	arr = buildInt(sequence, tensorDimOrder, manager);
+            	return buildInt(sequence, tensorDimOrder, manager);
             case FLOAT:
-            	arr = buildFloat(sequence, tensorDimOrder, manager);
+            	return buildFloat(sequence, tensorDimOrder, manager);
             case DOUBLE:
-            	arr = buildDouble(sequence, tensorDimOrder, manager);
+            	return buildDouble(sequence, tensorDimOrder, manager);
             default:
                 throw new IllegalArgumentException("The image has an unsupported type: " + sequence.getDataType_());
         }
