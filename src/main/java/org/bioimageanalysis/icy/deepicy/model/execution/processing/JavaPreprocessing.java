@@ -396,7 +396,7 @@ public class JavaPreprocessing {
 		// with the corresponding input tensor
 		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
 		for (String arg : this.args.keySet()) {
-			
+			setArg(transformationObject, arg);
 		}
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject);
@@ -406,7 +406,17 @@ public class JavaPreprocessing {
 		Object returnObject = mm.invoke(transformationObject);
 	}
 	
-	public void setArg(Object instance, String argName) {
+	/**
+	 * Set the argument in the processing trasnformation instance
+	 * @param instance
+	 * 	instance of the processing trasnformation
+	 * @param argName
+	 * 	name of the argument
+	 * @throws IllegalArgumentException if no method is found for the given argument
+	 */
+	public void setArg(Object instance, String argName) throws IllegalArgumentException {
+		String mName = getArgumentSetterName(argName);
+		checkArgType(argName, mName)
 		
 	}
 	
@@ -440,7 +450,17 @@ public class JavaPreprocessing {
 	 * 	the method that executes the pre-processing transformation
 	 * @throws IllegalArgumentException if any of the arguments' type is not correct
 	 */
-	private void checkArgsType(Method mm) throws IllegalArgumentException {
+	private void checkArgsType(String argName, String mName) throws IllegalArgumentException {
+		Object arg = this.args.get(argName);
+		Method[] methods = this.transformationClass.getMethods();
+		Method method;
+		for (Method mm : methods) {
+			if (mm.getName().equals(mName))
+				method = mm;
+		}
+		for (Parameter pp : method.getParameters()) {
+			pp.getType()
+		}
 		for (Parameter pp : mm.getParameters()) {
 			String paramName = pp.getName();
 			// If the required type is a number type (int, double, float...) and if
