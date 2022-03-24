@@ -458,8 +458,20 @@ public class JavaPreprocessing {
 			if (mm.getName().equals(mName))
 				method = mm;
 		}
+		Parameter[] pps = method.getParameters();
+		if (pps.length != 1) {
+			throw new IllegalArgumentException("The method '" + mName + "' from the processing transformation class"
+					+ " '" + transformationClass + "' must have exactly one argument for the processing "
+					+ "argument '" + argName + "'.");
+		}
 		for (Parameter pp : method.getParameters()) {
-			pp.getType()
+			if (args.getClass().isAssignableFrom(transformationClass.getType()){
+				
+			} else if () {
+				
+			} else if () {
+				
+			}
 		}
 		for (Parameter pp : mm.getParameters()) {
 			String paramName = pp.getName();
