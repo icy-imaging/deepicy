@@ -13,6 +13,7 @@ import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToTensor;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -24,6 +25,7 @@ import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
+import org.bioimageanalysis.icy.deeplearning.TensorManager;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
 import icy.sequence.Sequence;
@@ -53,6 +55,11 @@ public class DeepLearningExecutionEnvironment
      * Map containing the input tensor associated to the corresponding Icy object
      */
     private Map<String, Object> inputValuesMap;
+    /**
+     * MAnager needed to create Icy Tensors and to run a model. Has to be closed when
+     * the execution of the model is done
+     */
+    private TensorManager manager;
     /**
      * Map containing the pre-processing transformations associated to each tensor
      */
@@ -108,10 +115,7 @@ public class DeepLearningExecutionEnvironment
      */
     public void addInput(String key, Object value)
     {
-    	if (value instanceof Tensor && ((Tensor) value).isImage())
-    		inputValuesMap.put(key, SequenceBuilder.buildFromDlTensor((Tensor) value));
-    	else 
-    		inputValuesMap.put(key, value);
+    	inputValuesMap.put(key, value);
     }
     
     /**

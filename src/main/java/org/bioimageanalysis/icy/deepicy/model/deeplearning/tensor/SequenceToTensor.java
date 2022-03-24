@@ -3,6 +3,7 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 import java.util.HashMap;
 
 import org.bioimageanalysis.icy.deeplearning.Tensor;
+import org.bioimageanalysis.icy.deeplearning.TensorManager;
 
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDManager;
@@ -22,6 +23,24 @@ public class SequenceToTensor {
      */
     private SequenceToTensor()
     {
+    }
+
+    /**
+     * Creates a {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * 
+     * @param sequence
+     *        The sequence to be converted.
+     * @param tensorDimOrder
+     *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
+     *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
+     * @param manager
+     * 		  TensorManager containing the NDManager needed to create a NDArray
+     * @return The tensor created from the sequence.
+     * @throws IllegalArgumentException
+     *         If the sequence type is not supported.
+     */
+    public static Tensor build(Sequence sequence, int[] tensorDimOrder, TensorManager manager) {
+    	return build(sequence, tensorDimOrder, manager.getManager());
     }
 
     /**
