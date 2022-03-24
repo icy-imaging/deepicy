@@ -4,12 +4,9 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.nio.Buffer;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.TensorBuilder;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToTensor;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.TensorManager;
@@ -107,21 +104,6 @@ public class JavaPreprocessing {
 	
 	/**
 	 * Executes the Java pre-processing transformation specified
-	 *  on the rdf.yaml on the Sequence with the corresponding tensor name
-	 * @param tensorName
-	 * 	name of the tensor where pre-processing is going to be executed
-	 * @param seq
-	 * 	sequence containing the information about the tensor
-	 * @return a Map with the results of pre-processing the input tensor.
-	 */
-	public Map<String, Object> execute(String tensorName, Sequence seq) {
-		this.tensorName = tensorName;
-		addTensorToInputs(seq);
-		return executeJavaTransformation();
-	}
-	
-	/**
-	 * Executes the Java pre-processing transformation specified
 	 *  on the rdf.yaml on the input map with the corresponding tensor name
 	 * @param tensorName
 	 * 	name of the tensor where pre-processing is going to be executed
@@ -158,20 +140,6 @@ public class JavaPreprocessing {
 				this.args.put(kk, inputsMap.get(kk));
 			}
 		}
-	}
-	
-	/**
-	 * Method that adds the tensor to the input dictionary as a NDArray.
-	 * NDArrays are the objects used by Java pre-processings so they can
-	 *  be shared among different Java softwares
-	 * @param seq
-	 * 	input tensor as an Icy Sequence
-	 */
-	private void addTensorToInputs(Sequence seq) {
-		// Axes order of an Icy Sequence
-		String tensorAxesOrder = "XYZBC";;
-		int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
-		this.tensor = SequenceToTensor.build(seq, tensorAxesOrderInt, manager);
 	}
 	
 	/**
