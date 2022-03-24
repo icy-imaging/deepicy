@@ -10,7 +10,9 @@ import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.TensorBuilder;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToTensor;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
+import org.bioimageanalysis.icy.deeplearning.TensorManager;
 
 import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
@@ -25,6 +27,10 @@ import icy.sequence.Sequence;
  *
  */
 public class JavaPreprocessing {
+	/**
+	 * Manager needed to handle NDArrays
+	 */
+	private TensorManager manager;
 	/**
 	 * Transformation as specified in the rdf.yaml
 	 */
@@ -50,9 +56,9 @@ public class JavaPreprocessing {
 	 */
 	private String tensorName;
 	/**
-	 * Buffer containing all teh information of the input tensor
+	 * NDArray containing all the information of the input tensor
 	 */
-	private Buffer tensor;
+	private NDArray tensor;
 	/**
 	 * Package where the BioImage.io transformations are.
 	 */
@@ -67,11 +73,18 @@ public class JavaPreprocessing {
 	 * Create pre-processing object that contains the path to a pre-processing protocol file
 	 * @param javaMethod
 	 * 	file that contains the Icy protocols to run pre-processing
+	 * @param args
+	 * 	args of the pre-processing specified in the rdf.yaml
+	 * @param manager
+	 * 	manager containing the NDMananger needed to handle NDArrays
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found in the classpath
 	 */
-	private JavaPreprocessing(String javaMethod, Map<String, Object> args) throws ClassNotFoundException {
+	private JavaPreprocessing(String javaMethod, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
 		this.rdfSpec = javaMethod;
 		this.args = args;
+		if (manager == null)
+			manager = TensorManager.build(true);
+		this.manager = manager;
 		checkMethodExists();
 	}
 	
@@ -81,11 +94,13 @@ public class JavaPreprocessing {
 	 * 	name of the Java method for pre-processing
 	 * @param args
 	 * 	arguments of the Java method
+	 * @param manager
+	 * 	manager containing the NDMananger needed to handle NDArrays
 	 * @return result of runnning Java pre-processing on the tensor
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found
 	 */
-	public static JavaPreprocessing definePreprocessing(String methodName, Map<String, Object> args) throws ClassNotFoundException {
-		return new JavaPreprocessing(methodName, args);
+	public static JavaPreprocessing definePreprocessing(String methodName, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
+		return new JavaPreprocessing(methodName, args, manager);
 	}
 	
 	/**
@@ -152,9 +167,9 @@ public class JavaPreprocessing {
 	 */
 	private void addTensorToInputs(Sequence seq) {
 		// Axes order of an Icy Sequence
-		String tensorAxesOrder = "XYZTC";;
+		String tensorAxesOrder = "XYZBC";;
 		int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
-		this.tensor = TensorBuilder.build(seq, tensorAxesOrderInt);
+		this.tensor = SequenceToTensor.build(seq, tensorAxesOrderInt, manager);
 	}
 	
 	/**
@@ -168,16 +183,14 @@ public class JavaPreprocessing {
 		Object inputTensor = inputMap.get(this.tensorName);
 		
 		if (inputTensor instanceof NDArray) {
-			this.tensor = (Buffer) inputTensor;
+			this.tensor = (NDArray) inputTensor;
 		} else if (inputTensor instanceof Sequence) {
 			// Axes order of an Icy Sequence
 			String tensorAxesOrder = "XYZBC";
 			int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
-			this.tensor = TensorBuilder.build((Sequence) inputTensor, tensorAxesOrderInt);
+			this.tensor = SequenceToTensor.build((Sequence) inputTensor, tensorAxesOrderInt, manager);
 		} else if (inputTensor instanceof Tensor) {
-			Sequence seq = ((Tensor) inputTensor).getData();
-			int[] tensorAxesOrderInt = ((Tensor) inputTensor).getAxesOrder();
-			this.tensor = TensorBuilder.build(seq, tensorAxesOrderInt);
+			this.tensor = ((Tensor) inputTensor).getData();
 		}
 	}
 	

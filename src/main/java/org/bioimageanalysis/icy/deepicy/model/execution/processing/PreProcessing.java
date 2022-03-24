@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+import org.bioimageanalysis.icy.deeplearning.TensorManager;
 
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
@@ -80,7 +81,7 @@ public class PreProcessing {
 	 * @throws InvalidArgumentException 
 	 * @throws ClassNotFoundException 
 	 */
-	public HashMap<String, Object> executePreProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException {
+	public HashMap<String, Object> executePreProcessing(List<TransformSpec> transformations, TensorManager manager) throws InvalidArgumentException, ClassNotFoundException {
 		this.preProcessing = transformations;
 		HashMap<String, Object> inputsMap = new HashMap<String, Object>();
 		inputsMap.put(tensorName, tensorImage);
@@ -94,7 +95,7 @@ public class PreProcessing {
 				inputsMap = preproc.execute(tensorName, tensorImage);
 			} else if (identifyPreprocessing(tranformation).equals(javaKey)) {
 				JavaPreprocessing preproc = JavaPreprocessing.definePreprocessing(tranformation, kwargs);
-				inputsMap = preproc.execute(tensorName, inputsMap);
+				inputsMap = preproc.execute(tensorName, inputsMap, manager);
 			}
 			c ++;
 		}
