@@ -28,6 +28,7 @@ import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.TensorManager;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
+import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceUtil;
 import icy.system.profile.Chronometer;
@@ -513,7 +514,8 @@ public class DeepLearningExecutionEnvironment
         checkAxesOrder(axesOrder);
         // Convert to 32 bits before creating the tensor
         seq = SequenceUtil.convertToType(seq, DataType.FLOAT, false);
-        return Tensor.build(inputName, axesOrder, seq);
+        NDArray ndarray = SequenceToTensor.build(seq, axesOrder, manager);
+        return manager.createTensor(inputName, axesOrder, ndarray);;
     }
 
     /**

@@ -31,6 +31,42 @@ public class SequenceToTensor {
      * @param sequence
      *        The sequence to be converted.
      * @param tensorDimOrder
+     *        The tensor dimension order as a String. e.g. bcyx
+     * @param manager
+     * 		  TensorManager containing the NDManager needed to create a NDArray
+     * @return The tensor created from the sequence.
+     * @throws IllegalArgumentException
+     *         If the sequence type is not supported.
+     */
+    public static Tensor build(Sequence sequence, String tensorDimOrder, TensorManager manager) {
+    	int[] tensorDimOrderArr = Tensor.convertToTensorDimOrder(tensorDimOrder);
+    	return build(sequence, tensorDimOrderArr, manager.getManager());
+    }
+
+    /**
+     * Creates a {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * 
+     * @param sequence
+     *        The sequence to be converted.
+     * @param tensorDimOrder
+     *        The tensor dimension order as a String. e.g. bcyx
+     * @param manager
+     * 		  NDManager needed to create a NDArray
+     * @return The tensor created from the sequence.
+     * @throws IllegalArgumentException
+     *         If the sequence type is not supported.
+     */
+    public static Tensor build(Sequence sequence, String tensorDimOrder, NDManager manager) {
+    	int[] tensorDimOrderArr = Tensor.convertToTensorDimOrder(tensorDimOrder);
+    	return build(sequence, tensorDimOrderArr, manager);
+    }
+
+    /**
+     * Creates a {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * 
+     * @param sequence
+     *        The sequence to be converted.
+     * @param tensorDimOrder
      *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
      * @param manager
