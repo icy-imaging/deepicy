@@ -1,14 +1,11 @@
-package org.bioimageanalysis.icy.deepicy.model.deeplearning;
+package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
-import java.nio.Buffer;
-import java.nio.ByteBuffer;
-import java.nio.DoubleBuffer;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
 import java.util.HashMap;
 
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 
+import ai.djl.ndarray.NDArray;
+import ai.djl.ndarray.NDManager;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import icy.type.DataType;
@@ -35,26 +32,29 @@ public class SequenceToTensor {
      * @param tensorDimOrder
      *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
+     * @param manager
+     * 		  NDManager needed to create a NDArray
      * @return The tensor created from the sequence.
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static Tensor build(Sequence sequence, int[] tensorDimOrder)
+    public static Tensor build(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
+    	NDArray arr;
         switch (sequence.getDataType_())
         {
             case BYTE:
             case UBYTE:
-                return buildByte(sequence, tensorDimOrder);
+            	arr =  buildByte(sequence, tensorDimOrder, manager);
             case SHORT: // TensorFlow has not dedicated short type, so shorts are converted to ints.
             case USHORT:
             case INT:
             case UINT:
-                return buildInt(sequence, tensorDimOrder);
+            	arr = buildInt(sequence, tensorDimOrder, manager);
             case FLOAT:
-                return buildFloat(sequence, tensorDimOrder);
+            	arr = buildFloat(sequence, tensorDimOrder, manager);
             case DOUBLE:
-                return buildDouble(sequence, tensorDimOrder);
+            	arr = buildDouble(sequence, tensorDimOrder, manager);
             default:
                 throw new IllegalArgumentException("The image has an unsupported type: " + sequence.getDataType_());
         }
@@ -72,7 +72,7 @@ public class SequenceToTensor {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    public static ByteBuffer buildByte(Sequence sequence, int[] tensorDimOrder)
+    public static NDArray buildByte(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
         if (sequence.getDataType_() != DataType.BYTE && sequence.getDataType_() != DataType.UBYTE)
             throw new IllegalArgumentException("Image is not of byte type: " + sequence.getDataType_());
@@ -108,9 +108,8 @@ public class SequenceToTensor {
 				}
 			}
 		}
-
-		ByteBuffer outBuff = ByteBuffer.wrap(matImage);
-		return outBuff;
+		NDArray tensor = manager.create(matImage, ShapeUtils.fromSequence(sequence, tensorDimOrder));
+		return tensor;
     }
 
     /**
@@ -125,7 +124,7 @@ public class SequenceToTensor {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    public static IntBuffer buildInt(Sequence sequence, int[] tensorDimOrder)
+    public static NDArray buildInt(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
         if (sequence.getDataType_() != DataType.SHORT && sequence.getDataType_() != DataType.USHORT
                 && sequence.getDataType_() != DataType.INT && sequence.getDataType_() != DataType.UINT)
@@ -162,9 +161,8 @@ public class SequenceToTensor {
 				}
 			}
 		}
-
-		IntBuffer outBuff = IntBuffer.wrap(matImage);
-		return outBuff;
+		NDArray tensor = manager.create(matImage, ShapeUtils.fromSequence(sequence, tensorDimOrder));
+		return tensor;
     }
 
     /**
@@ -175,11 +173,13 @@ public class SequenceToTensor {
      * @param tensorDimOrder
      *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
-     * @return The tensor created from the sequence.
+     * @param manager
+     * 		  NDManager needed to create a NDArray
+     * @return The NDArray created from the sequence.
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    public static FloatBuffer buildFloat(Sequence sequence, int[] tensorDimOrder)
+    public static NDArray buildFloat(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
         if (sequence.getDataType_() != DataType.FLOAT)
             throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
@@ -215,9 +215,8 @@ public class SequenceToTensor {
 				}
 			}
 		}
-
-		FloatBuffer outBuff = FloatBuffer.wrap(matImage);
-		return outBuff;
+		NDArray tensor = manager.create(matImage, ShapeUtils.fromSequence(sequence, tensorDimOrder));
+		return tensor;
     }
 
     /**
@@ -228,11 +227,13 @@ public class SequenceToTensor {
      * @param tensorDimOrder
      *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
+     * @param manager
+     * 		  NDManager needed to create a NDArray
      * @return The tensor created from the sequence.
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    public static DoubleBuffer buildDouble(Sequence sequence, int[] tensorDimOrder)
+    public static NDArray buildDouble(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
         if (sequence.getDataType_() != DataType.DOUBLE)
             throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
@@ -268,9 +269,8 @@ public class SequenceToTensor {
 				}
 			}
 		}
-
-		DoubleBuffer outBuff = DoubleBuffer.wrap(matImage);
-		return outBuff;
+		NDArray tensor = manager.create(matImage, ShapeUtils.fromSequence(sequence, tensorDimOrder));
+		return tensor;
     }
 
 	/**

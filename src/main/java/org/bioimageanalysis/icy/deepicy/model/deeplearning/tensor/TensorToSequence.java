@@ -1,4 +1,4 @@
-package org.bioimageanalysis.icy.deepicy.model.deeplearning;
+package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
