@@ -86,9 +86,9 @@ public class NDArrayToSequence {
         Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
 		SequenceCursor cursor = new SequenceCursor(sequence);	
         // Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [xyztc] but in this plugin
+        // REcall that Icy axes are organized as [xyzbc] but in this plugin
         // to keep the convention with ImageJ and Fiji, we will always act as
-        // they were [xyczt]. That is why in the following command, after
+        // they were [xyczb]. That is why in the following command, after
         // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
         // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
         // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
@@ -136,10 +136,10 @@ public class NDArrayToSequence {
         Sequence sequence = createSequence(seqSize, dtype);
         // Fill the sequence with the NDArray data using cursors
 		SequenceCursor cursor = new SequenceCursor(sequence);
-        // Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [xyztc] but in this plugin
+		// Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [xyzbc] but in this plugin
         // to keep the convention with ImageJ and Fiji, we will always act as
-        // they were [xyczt]. That is why in the following command, after
+        // they were [xyczb]. That is why in the following command, after
         // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
         // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
         // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
@@ -187,10 +187,10 @@ public class NDArrayToSequence {
         Sequence sequence = createSequence(seqSize, dtype);
         // Fill the sequence with the NDArray data using cursors
 		SequenceCursor cursor = new SequenceCursor(sequence);
-        // Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [xyztc] but in this plugin
+		// Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [xyzbc] but in this plugin
         // to keep the convention with ImageJ and Fiji, we will always act as
-        // they were [xyczt]. That is why in the following command, after
+        // they were [xyczb]. That is why in the following command, after
         // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
         // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
         // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
@@ -320,26 +320,7 @@ public class NDArrayToSequence {
         int[] seqDimOrder = new int[] {-1, -1, -1, -1, -1};
         for (int i = 0; i < tensorDimOrder.length; i++)
         {
-            if (tensorDimOrder[i] == 0)
-            {
-                seqDimOrder[0] = i;
-            }
-            else if (tensorDimOrder[i] == 1)
-            {
-                seqDimOrder[1] = i;
-            }
-            else if (tensorDimOrder[i] == 2)
-            {
-                seqDimOrder[2] = i;
-            }
-            else if (tensorDimOrder[i] == 3)
-            {
-                seqDimOrder[3] = i;
-            }
-            else if (tensorDimOrder[i] == 4)
-            {
-                seqDimOrder[4] = i;
-            }
+            seqDimOrder[tensorDimOrder[i]] = i;
         }
         return seqDimOrder;
     }
