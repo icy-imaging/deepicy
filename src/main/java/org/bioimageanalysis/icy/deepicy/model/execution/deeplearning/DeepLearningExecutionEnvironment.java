@@ -665,7 +665,7 @@ public class DeepLearningExecutionEnvironment
     	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
     		PreProcessing preproc = 
     				PreProcessing.build(tt.getName(), (Sequence) this.inputValuesMap.get(tt.getName()));
-    		HashMap<String, Object> results = preproc.executePreProcessing(tt.getPreprocessing());
+    		Map<String, Object> results = preproc.executePreProcessing(tt.getPreprocessing());
     		// Add the results obtained in the pre-processing to the processed inputs map
     		for (String kk : results.keySet()) {
     			if (!processedInputs.keySet().contains(kk) 
