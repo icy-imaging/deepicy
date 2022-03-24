@@ -130,7 +130,7 @@ public class JavaPreprocessing {
 	 * @return a Map with the results of pre-processing the input tensor containing 
 	 * 	the inputs provided in the input map too.
 	 */
-	public Map<String, Object> execute(String tensorName, HashMap<String, Object> inputMap){
+	public Map<String, Object> execute(String tensorName, Map<String, Object> inputMap){
 		this.tensorName = tensorName;
 		addTensorToInputs(inputMap);
 		fillArgs(inputMap);
@@ -149,7 +149,7 @@ public class JavaPreprocessing {
 	 * @param inputsMap
 	 * 	the provided map with different inputs
 	 */
-	private void fillArgs(HashMap<String, Object> inputsMap) {
+	private void fillArgs(Map<String, Object> inputsMap) {
 		// TODO decide whether to use a key word when one of the inputs to pre
 		// processing has to be given by the previous pre-processing or 
 		// the arg should just be null
@@ -181,7 +181,7 @@ public class JavaPreprocessing {
 	 * @param inputMap
 	 * 	map of input tensors for the model
 	 */
-	private void addTensorToInputs(HashMap<String, Object> inputMap) {
+	private void addTensorToInputs(Map<String, Object> inputMap) {
 		Object inputTensor = inputMap.get(this.tensorName);
 		
 		if (inputTensor instanceof NDArray) {

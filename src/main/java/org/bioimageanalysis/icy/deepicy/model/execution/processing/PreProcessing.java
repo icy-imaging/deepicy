@@ -113,9 +113,9 @@ public class PreProcessing {
 	 * @throws InvalidArgumentException 
 	 * @throws ClassNotFoundException 
 	 */
-	public HashMap<String, Object> executePreProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException {
+	public Map<String, Object> executePreProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException {
 		this.preProcessing = transformations;
-		HashMap<String, Object> inputsMap = new HashMap<String, Object>();
+		Map<String, Object> inputsMap = new HashMap<String, Object>();
 		inputsMap.put(tensorName, tensorImage);
 		int c = 0;
 		for (TransformSpec pp : this.preProcessing) {
