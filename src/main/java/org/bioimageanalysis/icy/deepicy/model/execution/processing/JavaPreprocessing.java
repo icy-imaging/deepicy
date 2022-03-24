@@ -416,7 +416,7 @@ public class JavaPreprocessing {
 	 */
 	public void setArg(Object instance, String argName) throws IllegalArgumentException {
 		String mName = getArgumentSetterName(argName);
-		checkArgType(argName, mName)
+		checkArgType(argName, mName);
 		
 	}
 	
@@ -450,14 +450,16 @@ public class JavaPreprocessing {
 	 * 	the method that executes the pre-processing transformation
 	 * @throws IllegalArgumentException if any of the arguments' type is not correct
 	 */
-	private void checkArgsType(String argName, String mName) throws IllegalArgumentException {
+	private void checkArgType(String argName, String mName) throws IllegalArgumentException {
 		Object arg = this.args.get(argName);
 		Method[] methods = this.transformationClass.getMethods();
-		Method method;
+		Method method = null;
 		for (Method mm : methods) {
 			if (mm.getName().equals(mName))
 				method = mm;
 		}
+		if (method == null)
+			getArgumentSetterName(argName);
 		Parameter[] pps = method.getParameters();
 		if (pps.length != 1) {
 			throw new IllegalArgumentException("The method '" + mName + "' from the processing transformation class"
