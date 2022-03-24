@@ -464,46 +464,26 @@ public class JavaPreprocessing {
 					+ " '" + transformationClass + "' must have exactly one argument for the processing "
 					+ "argument '" + argName + "'.");
 		}
-		for (Parameter pp : method.getParameters()) {
-			if (args.getClass().isAssignableFrom(transformationClass.getType()){
-				
-			} else if () {
-				
-			} else if () {
-				
-			}
-		}
-		for (Parameter pp : mm.getParameters()) {
-			String paramName = pp.getName();
-			// If the required type is a number type (int, double, float...) and if
-			/// correctType == false, check whether the arg can be casted from a String
-			if (pp.getType().getClass().isAssignableFrom(Integer.class)
-					&& (this.args.get(paramName) instanceof String)) {
-				this.args.put(paramName, Integer.parseInt((String) this.args.get(paramName)));
-			} else if (pp.getType().getClass().isAssignableFrom(Double.class)
-					&& (this.args.get(paramName) instanceof String)) {
-				this.args.put(paramName, Double.parseDouble((String) this.args.get(paramName)));
-			} else if (pp.getType().getClass().isAssignableFrom(Float.class)
-					&& (this.args.get(paramName) instanceof String)) {
-				this.args.put(paramName, Float.parseFloat((String) this.args.get(paramName)));
-			} else if (pp.getType().getClass().isAssignableFrom(Long.class)
-					&& (this.args.get(paramName) instanceof String)) {
-				this.args.put(paramName, Long.parseLong((String) this.args.get(paramName)));
-			} else if (pp.getType().getClass().isAssignableFrom(Short.class)
-					&& (this.args.get(paramName) instanceof String)) {
-				this.args.put(paramName, Short.parseShort((String) this.args.get(paramName)));
-			} else if (pp.getType().getClass().isAssignableFrom(Boolean.class)
-					&& (this.args.get(paramName) instanceof String)) {
-				this.args.put(paramName, Boolean.parseBoolean((String) this.args.get(paramName)));
-			}
-
-			boolean correctType = 
-					pp.getType().getClass().isAssignableFrom(this.args.get(paramName).getClass());
-			if (!correctType) {
-				throw new IllegalArgumentException("The type of the arguments provided in the rdf.yaml for the pre-processing"
-						+ " of input tensor '" + this.tensorName + "' is not correct. The tranformation "
-								+ "'" + this.rdfSpec + "' requires " + Arrays.toString(mm.getParameterTypes()));
-			}
+		Parameter pp = pps[0];
+		Class<? extends Class> paramClass = pp.getType().getClass();
+		 if (paramClass.isAssignableFrom(Integer.class) && (arg instanceof String)) {
+			this.args.put(argName, Integer.parseInt((String) arg));
+		} else if (paramClass.isAssignableFrom(Double.class) && (arg instanceof String)) {
+			this.args.put(argName, Double.parseDouble((String) arg));
+		} else if (paramClass.isAssignableFrom(Float.class) && (arg instanceof String)) {
+			this.args.put(argName, Float.parseFloat((String) arg));
+		} else if (paramClass.isAssignableFrom(Long.class) && (arg instanceof String)) {
+			this.args.put(argName, Long.parseLong((String) arg));
+		} else if (paramClass.isAssignableFrom(Short.class) && (arg instanceof String)) {
+			this.args.put(argName, Short.parseShort((String) arg));
+		} else if (paramClass.isAssignableFrom(Boolean.class) && (arg instanceof String)) {
+			this.args.put(argName, Boolean.parseBoolean((String) arg));
+		} else if (!arg.getClass().isAssignableFrom(paramClass)) {
+			throw new IllegalArgumentException("The type of the argument '" + argName 
+					+ "' provided in the rdf.yaml for the pre-processing"
+					+ " of input tensor '" + this.tensorName + "' is not correct. The tranformation "
+					+ "'" + this.rdfSpec + "' requires the argument to be a " 
+					+ pp.getType().toString());
 		}
 	}
 	
