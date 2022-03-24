@@ -395,12 +395,42 @@ public class JavaPreprocessing {
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
 		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
+		for (String arg : this.args.keySet()) {
+			
+		}
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(transformationObject);
 			returnMap.put(this.tensorName, this.args.get(tensorName));
 			return returnMap;
 		}
 		Object returnObject = mm.invoke(transformationObject);
+	}
+	
+	public void setArg(Object instance, String argName) {
+		
+	}
+	
+	/**
+	 * Get the setter that the Java transformation class uses to set the argument of the
+	 * pre-processing. The setter has to be named as the argument but in CamelCase with the
+	 * first letter in upper case and preceded by set. For example: min_distance -> setMinDistance
+	 * @param argName
+	 * 	the name of the argument
+	 * @return the method name 
+	 * @throws IllegalArgumentException if no method is found for the given argument
+	 */
+	public String getArgumentSetterName(String argName) throws IllegalArgumentException {
+		String mName = "set" + snakeCaseToCamelCaseFirstCap(argName);
+		// Check that the method exists
+		Method[] methods = transformationClass.getMethods();
+		for (Method mm : methods) {
+			if (mm.getName().equals(mName))
+				return mName;
+		}
+		throw new IllegalArgumentException("Setter for argument '" + argName + "' of the pre-processing "
+				+ "transformation '" + rdfSpec + "' of tensor '" + tensorName
+				+ "' not found in the Java transformation class '" + this.javaClassName + "'. "
+				+ "A method called '" + mName + "' should be present.");
 	}
 	
 	/**
