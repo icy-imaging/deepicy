@@ -11,7 +11,6 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToTensor;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.TensorToSequence;
@@ -353,15 +352,8 @@ public class DeepLearningExecutionEnvironment
                 if (Objects.equals(outTensorSpec.getType(), "image") 
                 		&& isModelTilingEnabled()
                 		&& !isModelPyramidal()) {
-                    Sequence outputPatchSequence = outputTensor.getData();
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
-                    addPatchToResultsMap(outputPatchSequence, tensorName, outTensorSpec, patchIndex);
-                    // Else, no more tiles, patch is the actual result sequence.
-                    if (isModelPyramidal() || !isModelTilingEnabled()) {
-                        outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
-                        outputPatchSequence.beginUpdate();
-                        resultSequences.put(tensorName, outputPatchSequence);
-                    }
+                    addPatchToResultsMap(outputTensor, outTensorSpec, patchIndex);
                 } else if (Objects.equals(outTensorSpec.getType(), "image") 
                 		&& (isModelPyramidal() || !isModelTilingEnabled())) {
                     Sequence outputPatchSequence = TensorToSequence.build(outputTensor);
@@ -393,59 +385,47 @@ public class DeepLearningExecutionEnvironment
      * @param patchIndex
      * 	array specifying which patch is being processed along every axis
      */
-    private void addPatchToResultsMap(Sequence patch, String name, TensorSpec tensor, int[] patchIndex) {
+    private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
     	// Result image is tiled, merge patch with the result image.
-        if (!isModelPyramidal() && isModelTilingEnabled())
+    	String name = tensor.getName();
+    	Sequence patch = TensorToSequence.build(tensor);
+        Sequence finalSeq = resultSequences.get(name);
+        // Initialize result sequence if not initialized.
+        if (finalSeq == null)
         {
-            Sequence finalSeq = resultSequences.get(name);
-            // Initialize result sequence if not initialized.
-            if (finalSeq == null)
-            {
-            	finalSeq = createResultSequence(tensor, patch);
-            	finalSeq.beginUpdate();
-                resultSequences.put(name, finalSeq);
-            }
-            // Get the total halo, which is the same for every input. As long as it is not
-            // It can be used for every output as long as the tiling is done correctly (removing
-            // correct pixels that are going to be replaced later by other correct pixels
-            // coming from other patch does not matter)
-            int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
-            // GEt the size of interest of the output patch. 
-            // The area not affected by halo or offset
-            int[] patchSize = SequenceUtils.getSequenceSizeArray(patch);
-            // Convert the tensor offset and scale into image offset and scale
-            float[] offset = createImageOffset(tensor);
-            float[] scale = createImageScale(tensor);
-            int[] areaOfInterestSize = IntStream.range(0, 5)
-                	.map(i -> patchSize[i] 
-                			- (int)(2 * offset[i])
-                			- (int)((padding[0][i] + padding[1][i]) * scale[i]))
-                	.toArray();
-            // Results offset measures up to which pixel in each axis is already painted
-            // in the final output image. Regard that the number of pixels painted in each axis
-            // not only depends on the number of patches but on the offset and the padding too
-            int[] resultOffset =
-                    IntStream.range(0, 5)
-                    	.map(i -> patchIndex[i] * areaOfInterestSize[i]).toArray();
+        	finalSeq = createResultSequence(tensorSpec, patch);
+        	finalSeq.beginUpdate();
+            resultSequences.put(name, finalSeq);
+        }
+        // Get the total halo, which is the same for every input. As long as it is not
+        // It can be used for every output as long as the tiling is done correctly (removing
+        // correct pixels that are going to be replaced later by other correct pixels
+        // coming from other patch does not matter)
+        int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
+        // GEt the size of interest of the output patch. 
+        // The area not affected by halo or offset
+        int[] patchSize = SequenceUtils.getSequenceSizeArray(patch);
+        // Convert the tensor offset and scale into image offset and scale
+        float[] offset = createImageOffset(tensorSpec);
+        float[] scale = createImageScale(tensorSpec);
+        int[] areaOfInterestSize = IntStream.range(0, 5)
+            	.map(i -> patchSize[i] 
+            			- (int)(2 * offset[i])
+            			- (int)((padding[0][i] + padding[1][i]) * scale[i]))
+            	.toArray();
+        // Results offset measures up to which pixel in each axis is already painted
+        // in the final output image. Regard that the number of pixels painted in each axis
+        // not only depends on the number of patches but on the offset and the padding too
+        int[] resultOffset =
+                IntStream.range(0, 5)
+                	.map(i -> patchIndex[i] * areaOfInterestSize[i]).toArray();
 
-            // Fill the final sequence with the area of interest of the patch.
-            // Regard that with respect to the padding, we are using only the
-            // first row, which contains the upper and left padding
-            SequenceUtils.fillSequenceAt(finalSeq, patch, resultOffset,
-            							padding[0], areaOfInterestSize);
-            finalSeq.updateChannelsBounds();
-        }
-        // Pyramidal result sequence, check result size.
-        else if (isModelPyramidal())
-        {
-        	patch.setName(name);
-            resultSequences.put(name, patch);
-        }
-        // Neither Pyramid nor Tiling allowed, check result size.
-        else
-        {
-            // TODO Check result sequence size with tensor specification
-        }
+        // Fill the final sequence with the area of interest of the patch.
+        // Regard that with respect to the padding, we are using only the
+        // first row, which contains the upper and left padding
+        SequenceUtils.fillSequenceAt(finalSeq, patch, resultOffset,
+        							padding[0], areaOfInterestSize);
+        finalSeq.updateChannelsBounds();
     }
     
     /**
@@ -516,7 +496,7 @@ public class DeepLearningExecutionEnvironment
         // Convert to 32 bits before creating the tensor
         seq = SequenceUtil.convertToType(seq, DataType.FLOAT, false);
         NDArray ndarray = SequenceToTensor.build(seq, axesOrder, manager);
-        return manager.createTensor(inputName, axesOrder, ndarray);;
+        return manager.createTensor(inputName, axesOrder, ndarray);
     }
 
     /**
