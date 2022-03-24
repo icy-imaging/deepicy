@@ -114,7 +114,7 @@ public class JavaPreprocessing {
 	 * 	sequence containing the information about the tensor
 	 * @return a Map with the results of pre-processing the input tensor.
 	 */
-	public HashMap<String, Object> execute(String tensorName, Sequence seq) {
+	public Map<String, Object> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		addTensorToInputs(seq);
 		return executeJavaTransformation();
@@ -130,11 +130,11 @@ public class JavaPreprocessing {
 	 * @return a Map with the results of pre-processing the input tensor containing 
 	 * 	the inputs provided in the input map too.
 	 */
-	public HashMap<String, Object> execute(String tensorName, HashMap<String, Object> inputMap){
+	public Map<String, Object> execute(String tensorName, HashMap<String, Object> inputMap){
 		this.tensorName = tensorName;
 		addTensorToInputs(inputMap);
 		fillArgs(inputMap);
-		HashMap<String, Object> resultsMap = executeJavaTransformation();
+		Map<String, Object> resultsMap = executeJavaTransformation();
 		for (String kk : inputMap.keySet()) {
 			if (!resultsMap.keySet().contains(kk))
 				resultsMap.put(kk, inputMap.get(kk));
@@ -254,7 +254,7 @@ public class JavaPreprocessing {
 	 * @throws IllegalArgumentException if the transformation is not correctly defined,
 	 * 	does not exist or is missing any argument
 	 */
-	private HashMap<String, Object> executeJavaTransformation() throws IllegalArgumentException {
+	private Map<String, Object> executeJavaTransformation() throws IllegalArgumentException {
 		try {
 			 return runJavaTransformationWithArgs();
 			
@@ -307,13 +307,12 @@ public class JavaPreprocessing {
 	 * @throws NoSuchMethodException if the method tried to run does not exist
 	 * @throws ClassNotFoundException if the class referenced for the transformation does not exist
 	 */
-	private HashMap<String, Object> runJavaTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, ClassNotFoundException {
+	private Map<String, Object> runJavaTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, ClassNotFoundException {
 		this.transformationClass = ClassLoader.getSystemClassLoader().loadClass(this.javaClassName);
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
 			if (mm.getName().equals(this.javaMethodName)) {
-					// TODO && checkJavaTransformationArgs(mm)) {
 				transformationMethod = mm;
 				break;
 			}
@@ -322,25 +321,7 @@ public class JavaPreprocessing {
 			throw new IllegalArgumentException("The pre-processing transformation class does not contain"
 					+ "the method '" + this.javaMethodName + "' needed to call the transformation.");
 		// Check that the arguments specified in the rdf.yaml are of the corect type
-		// TODO getters and setters checkArgsType(transformationMethod);
 		return executeMethodWithArgs(transformationMethod);
-	}
-	
-	/** TODO this needs to be substituted by getters and setters in the pre-processing class
-	 * Check if a given method contains all the needed arguments defined 
-	 * in the rdf.yaml
-	 * @param mm
-	 * 	the method to check
-	 * @return true if the method contains the arguments or false otherwise
-	 */
-	private boolean checkJavaTransformationArgs(Method mm) {
-		Parameter[] params = mm.getParameters();
-		for (Parameter pp : params) {
-			String name = pp.getName();
-			if (!this.args.keySet().contains(name))
-				return false;
-		}
-		return true;
 	}
 	
 	/**
@@ -354,32 +335,39 @@ public class JavaPreprocessing {
 	 * @throws SecurityException if there is any security violation
 	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
-	private HashMap<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
+	private Map<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
 																	IllegalAccessException, 
 																	IllegalArgumentException, 
 																	InvocationTargetException, NoSuchMethodException, SecurityException {
 		
 		
-		HashMap<String, Object> resultsMap = new HashMap<String, Object>();
+		Map<String, Object> resultsMap = new HashMap<String, Object>();
 		Object instance = createInstanceWitArgs();
 
 		if (mm.getReturnType().equals(Void.TYPE)) {
 			mm.invoke(instance);
 			resultsMap.put(tensorName, tensor);
 		} else {
-			// TODO
 			Object returnObject = mm.invoke(instance);
 			// Depending on what the output is, do one thing or another
-			if (returnObject instanceof HashMap) {
+			if ((returnObject instanceof HashMap) || (returnObject instanceof HashMap)) {
 				// If the output is a HashMap, assume the pre-processing already provides
 				// the inputs map of the model
-				resultsMap = (HashMap<String, Object>) returnObject;
+				resultsMap = (Map<String, Object>) returnObject;
 			} else if (returnObject instanceof Sequence) {
 				resultsMap.put(this.tensorName, returnObject);
 			} else if (returnObject instanceof NDArray) {
 				resultsMap.put(tensorName, (NDArray) returnObject);
+			} else if (returnObject instanceof Tensor) {
+				resultsMap.put(tensorName, (Tensor) returnObject);
+			} else {
+				throw new IllegalArgumentException("The processing transformation '"
+								+ rdfSpec + "' corresponding to tensor '" + tensorName
+								+ "' outputs an object whose Type is not supported as"
+								+ " an output for transformations in DeepIcy. The supported "
+								+ " Types are Icy Sequences, Icy Tensors, NDArrays and Maps or"
+								+ " HashMaps.");
 			}
-			// TODO capture other types of outputs at least with an exception
 		}
 		return resultsMap;
 	}
@@ -395,7 +383,6 @@ public class JavaPreprocessing {
 	 * @throws SecurityException
 	 */
 	public Object createInstanceWitArgs() throws IllegalArgumentException, IllegalAccessException, InvocationTargetException, InstantiationException, NoSuchMethodException, SecurityException {
-		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
 		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
