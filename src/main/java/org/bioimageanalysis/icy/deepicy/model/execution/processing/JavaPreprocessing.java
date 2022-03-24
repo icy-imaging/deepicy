@@ -361,36 +361,22 @@ public class JavaPreprocessing {
 		
 		
 		HashMap<String, Object> resultsMap = new HashMap<String, Object>();
-		if (mm.getParameterCount() == 0) {
-			resultsMap = executeMethod0Args(mm);
-		} else if (mm.getParameterCount() == 1) {
-			resultsMap = executeMethod1Args(mm);
-		} else if (mm.getParameterCount() == 2) {
-			resultsMap = executeMethod2Args(mm);
-		} else if (mm.getParameterCount() == 3) {
-			resultsMap = executeMethod3Args(mm);
-		} else if (mm.getParameterCount() == 4) {
-			resultsMap = executeMethod4Args(mm);
-		} else if (mm.getParameterCount() == 5) {
-			resultsMap = executeMethod5Args(mm);
-		} else if (mm.getParameterCount() == 6) {
-			resultsMap = executeMethod6Args(mm);
-		} else if (mm.getParameterCount() == 7) {
-			resultsMap = executeMethod7Args(mm);
-		} else if (mm.getParameterCount() == 8) {
-			resultsMap = executeMethod8Args(mm);
-		} else if (mm.getParameterCount() == 9) {
-			resultsMap = executeMethod9Args(mm);
-		} else if (mm.getParameterCount() == 10) {
-			resultsMap = executeMethod10Args(mm);
-		} else {
-			throw new IllegalArgumentException("The pre-processing transformation for the input tensor '"
-					+ this.tensorName + "' has too many arguments (>10). This is not supported yet by DeepIcy.");
-		}
+		Object instance = createInstanceWitArgs();
+		mm.invoke(instance, null);
 		return resultsMap;
 	}
 	
-	public Object createInstanceWitArgs() {
+	/**
+	 * 
+	 * @return
+	 * @throws IllegalArgumentException
+	 * @throws IllegalAccessException
+	 * @throws InvocationTargetException
+	 * @throws InstantiationException
+	 * @throws NoSuchMethodException
+	 * @throws SecurityException
+	 */
+	public Object createInstanceWitArgs() throws IllegalArgumentException, IllegalAccessException, InvocationTargetException, InstantiationException, NoSuchMethodException, SecurityException {
 		HashMap<String, Object> returnMap = new HashMap<String, Object>();
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
@@ -398,12 +384,7 @@ public class JavaPreprocessing {
 		for (String arg : this.args.keySet()) {
 			setArg(transformationObject, arg);
 		}
-		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
-			returnMap.put(this.tensorName, this.args.get(tensorName));
-			return returnMap;
-		}
-		Object returnObject = mm.invoke(transformationObject);
+		return transformationObject;
 	}
 	
 	/**
@@ -413,10 +394,35 @@ public class JavaPreprocessing {
 	 * @param argName
 	 * 	name of the argument
 	 * @throws IllegalArgumentException if no method is found for the given argument
+	 * @throws InvocationTargetExceptionif there is any error invoking the method
+	 * @throws IllegalAccessException if it is illegal to access the method
 	 */
-	public void setArg(Object instance, String argName) throws IllegalArgumentException {
+	public void setArg(Object instance, String argName) throws IllegalArgumentException, IllegalAccessException, InvocationTargetException {
 		String mName = getArgumentSetterName(argName);
-		checkArgType(argName, mName);
+		Method mm = checkArgType(argName, mName);
+		mm.invoke(instance, args.get(argName));
+		
+		if (mm.getReturnType().equals(Void.TYPE)) {
+			// TODO
+			mm.invoke(transformationObject, this.args.get("axes"),
+					this.args.get("model"));
+			returnMap.put(this.tensorName, this.args.get(tensorName));
+			return returnMap;
+		}
+		// TODO
+		Object returnObject = mm.invoke(transformationObject, this.args.get("axes"),
+				this.args.get("mode"));
+		// Depending on what the output is, do one thing or another
+		if (returnObject instanceof HashMap) {
+			// If the output is a HashMap, assume the pre-processing already provides
+			// the inputs map of the model
+			returnMap = (HashMap<String, Object>) returnObject;
+		} else if (returnObject instanceof Sequence) {
+			returnMap.put(this.tensorName, returnObject);
+		} else if (returnObject instanceof Buffer) {
+			returnMap.put(this.tensorName, SequenceBuilder.build((Buffer) returnObject));
+		}
+		// TODO capture other types of outputs at least with an exception
 		
 	}
 	
@@ -445,12 +451,14 @@ public class JavaPreprocessing {
 	
 	/**
 	 * Method that checks that the type of the arguments provided in the rdf.yaml is correct.
+	 * It also returns the setter method to set the argument
 	 * 
 	 * @param mm
 	 * 	the method that executes the pre-processing transformation
+	 * @return the method used to provide the argument to the instance
 	 * @throws IllegalArgumentException if any of the arguments' type is not correct
 	 */
-	private void checkArgType(String argName, String mName) throws IllegalArgumentException {
+	private Method checkArgType(String argName, String mName) throws IllegalArgumentException {
 		Object arg = this.args.get(argName);
 		Method[] methods = this.transformationClass.getMethods();
 		Method method = null;
@@ -487,129 +495,6 @@ public class JavaPreprocessing {
 					+ "'" + this.rdfSpec + "' requires the argument to be a " 
 					+ pp.getType().toString());
 		}
+		 return method;
 	}
-	
-	/**
-	 * Method that executes a pre-procesing transformation with 0 arguments.
-	 * The method is always executed instantiating after the class is instantiated.
-	 * @param mm
-	 * 	the method that is going to be executed
-	 * @return the map containing the arguments that result from executing the method
-	 * @throws InstantiationException if there is any error instantiating the class
-	 * @throws  if it is illegal to instantiate the class or to call the method
-	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
-	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException if there is any security violation
-	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
-	 */
-	private HashMap<String, Object> executeMethod0Args(Method mm) throws InstantiationException, 
-																			IllegalAccessException, 
-																			IllegalArgumentException, 
-																			InvocationTargetException, NoSuchMethodException, SecurityException {
-		HashMap<String, Object> returnMap = new HashMap<String, Object>();
-		// The instance of the pre-processing transformation should be initialized 
-		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
-		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject);
-			returnMap.put(this.tensorName, this.args.get(tensorName));
-			return returnMap;
-		}
-		Object returnObject = mm.invoke(transformationObject);
-		// Depending on what the output is, do one thing or another
-		if (returnObject instanceof HashMap) {
-			// If the output is a HashMap, assume the pre-processing already provides
-			// the inputs map of the model
-			returnMap = (HashMap<String, Object>) returnObject;
-		} else if (returnObject instanceof Sequence) {
-			returnMap.put(this.tensorName, returnObject);
-		}
-		return returnMap;
-	}
-	
-	/**
-	 * Method that executes a pre-procesing transformation with 1 arguments.
-	 * The method is always executed instantiating after the class is instantiated.
-	 * @param mm
-	 * 	the method that is going to be executed
-	 * @return the map containing the arguments that result from executing the method
-	 * @throws InstantiationException if there is any error instantiating the class
-	 * @throws  if it is illegal to instantiate the class or to call the method
-	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
-	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException if there is any security violation
-	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
-	 */
-	private HashMap<String, Object> executeMethod1Args(Method mm) throws InstantiationException, 
-																			IllegalAccessException, 
-																			IllegalArgumentException, 
-																			InvocationTargetException, NoSuchMethodException, SecurityException {
-		HashMap<String, Object> returnMap = new HashMap<String, Object>();
-		Parameter[] params = mm.getParameters();
-		// The instance of the pre-processing transformation should be initialized 
-		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
-		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(transformationObject, this.args.get(params[0].getName()));
-			returnMap.put(this.tensorName, this.args.get(tensorName));
-			return returnMap;
-		}
-		Object returnObject = mm.invoke(transformationObject, this.args.get(params[0].getName()));
-		// Depending on what the output is, do one thing or another
-		if (returnObject instanceof HashMap) {
-			// If the output is a HashMap, assume the pre-processing already provides
-			// the inputs map of the model
-			returnMap = (HashMap<String, Object>) returnObject;
-		} else if (returnObject instanceof Sequence) {
-			returnMap.put(this.tensorName, returnObject);
-		}
-		return returnMap;
-	}
-	
-	/**
-	 * Method that executes a pre-procesing transformation with 2 arguments.
-	 * The method is always executed instantiating after the class is instantiated.
-	 * @param mm
-	 * 	the method that is going to be executed
-	 * @return the map containing the arguments that result from executing the method
-	 * @throws InstantiationException if there is any error instantiating the class
-	 * @throws  if it is illegal to instantiate the class or to call the method
-	 * @throws IllegalArgumentException if any of the arguments for the method is wrong
-	 * @throws InvocationTargetException if the target of the method is incorrectly captured
-	 * @throws SecurityException if there is any security violation
-	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
-	 */
-	private HashMap<String, Object> executeMethod2Args(Method mm) throws InstantiationException, 
-																			IllegalAccessException, 
-																			IllegalArgumentException, 
-																			InvocationTargetException, NoSuchMethodException, SecurityException {
-		HashMap<String, Object> returnMap = new HashMap<String, Object>();
-		Parameter[] params = mm.getParameters();
-		// The instance of the pre-processing transformation should be initialized 
-		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
-		if (mm.getReturnType().equals(Void.TYPE)) {
-			// TODO
-			mm.invoke(transformationObject, this.args.get("axes"),
-					this.args.get("model"));
-			returnMap.put(this.tensorName, this.args.get(tensorName));
-			return returnMap;
-		}
-		// TODO
-		Object returnObject = mm.invoke(transformationObject, this.args.get("axes"),
-				this.args.get("mode"));
-		// Depending on what the output is, do one thing or another
-		if (returnObject instanceof HashMap) {
-			// If the output is a HashMap, assume the pre-processing already provides
-			// the inputs map of the model
-			returnMap = (HashMap<String, Object>) returnObject;
-		} else if (returnObject instanceof Sequence) {
-			returnMap.put(this.tensorName, returnObject);
-		} else if (returnObject instanceof Buffer) {
-			returnMap.put(this.tensorName, SequenceBuilder.build((Buffer) returnObject));
-		}
-		// TODO capture other types of outputs at least with an exception
-		return returnMap;
-	}
-
 }
