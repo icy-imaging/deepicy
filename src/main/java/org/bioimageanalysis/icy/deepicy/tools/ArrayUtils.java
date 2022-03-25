@@ -2,10 +2,9 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
 
-import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
-import icy.type.DataType;
+import ai.djl.ndarray.NDArray;
 
 /** TODO
  * TODO
@@ -13,28 +12,13 @@ import icy.type.DataType;
  *  in the execution
  * Utility class for {@link Sequence} objects.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
 public final class ArrayUtils
 {
 
     private ArrayUtils()
     {
-    }
-
-    public static Sequence createSequence(DataType dataType, int[] size)
-    {
-        Sequence seq = new Sequence();
-        seq.beginUpdate();
-        for (int t = 0; t < size[4]; t++)
-        {
-            for (int z = 0; z < size[3]; z++)
-            {
-                seq.setImage(t, z, new IcyBufferedImage(size[0], size[1], size[2], dataType));
-            }
-        }
-        seq.endUpdate();
-        return seq;
     }
 
     /**
