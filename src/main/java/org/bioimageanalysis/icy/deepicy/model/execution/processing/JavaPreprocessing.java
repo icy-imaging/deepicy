@@ -353,7 +353,7 @@ public class JavaPreprocessing {
 	public Object createInstanceWitArgs() throws IllegalArgumentException, IllegalAccessException, InvocationTargetException, InstantiationException, NoSuchMethodException, SecurityException {
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(Buffer.class).newInstance(tensor);
+		Object transformationObject = transformationClass.getDeclaredConstructor(NDArray.class).newInstance(tensor);
 		for (String arg : this.args.keySet()) {
 			setArg(transformationObject, arg);
 		}
