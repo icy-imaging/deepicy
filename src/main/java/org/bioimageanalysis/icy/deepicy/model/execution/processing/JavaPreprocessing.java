@@ -413,8 +413,10 @@ public class JavaPreprocessing {
 		Method[] methods = this.transformationClass.getMethods();
 		Method method = null;
 		for (Method mm : methods) {
-			if (mm.getName().equals(mName))
+			if (mm.getName().equals(mName)) {
 				method = mm;
+				break;
+			}
 		}
 		if (method == null)
 			getArgumentSetterName(argName);
@@ -425,7 +427,7 @@ public class JavaPreprocessing {
 					+ "argument '" + argName + "'.");
 		}
 		Parameter pp = pps[0];
-		Class<? extends Class> paramClass = pp.getType().getClass();
+		Class<?> paramClass = pp.getType();
 		 if (paramClass.isAssignableFrom(Integer.class) && (arg instanceof String)) {
 			this.args.put(argName, Integer.parseInt((String) arg));
 		} else if (paramClass.isAssignableFrom(Double.class) && (arg instanceof String)) {
@@ -438,7 +440,7 @@ public class JavaPreprocessing {
 			this.args.put(argName, Short.parseShort((String) arg));
 		} else if (paramClass.isAssignableFrom(Boolean.class) && (arg instanceof String)) {
 			this.args.put(argName, Boolean.parseBoolean((String) arg));
-		} else if (!arg.getClass().isAssignableFrom(paramClass)) {
+		} else if (!paramClass.isAssignableFrom(arg.getClass())) {
 			throw new IllegalArgumentException("The type of the argument '" + argName 
 					+ "' provided in the rdf.yaml for the pre-processing"
 					+ " of input tensor '" + this.tensorName + "' is not correct. The tranformation "
