@@ -1,16 +1,17 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
+import java.nio.Buffer;
 import java.util.stream.IntStream;
 
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import ai.djl.ndarray.NDArray;
+import ai.djl.ndarray.types.Shape;
 
-/** TODO
- * TODO
- * TODO class that makes the same thing that SequenceUtils but for Arrays, so arrays can be used
+/**
+ * TCODO class that makes the same thing that SequenceUtils but for Arrays, so arrays can be used
  *  in the execution
- * Utility class for {@link Sequence} objects.
+ * Utility class for {@link NDArray} objects.
  * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
@@ -22,71 +23,77 @@ public final class ArrayUtils
     }
 
     /**
-     * Copies values from source to target sequences starting at the source offset position as the origin in target sequence and taking the given size. This
-     * method assumes the target sequence is already initialized with all the needed space.
+     * Copies values from source to target NDArrays starting at the source offset position as the origin in target NDArrays and taking the given size. This
+     * method assumes the target NDArray is already initialized with all the needed space.
      * 
-     * @param sourceSequence
-     *        Source data sequence.
-     * @param targetSequence
-     *        Target sequence.
+     * @param sourceNDArray
+     *        Source data NDArray.
+     * @param targetNDArray
+     *        Target NDArray.
      * @param newSourceOffset
      *        Position in source sequence to start the copy from. Must be of length 5.
      * @param paddingBottomRight
      *        the size of the padding at the bottom or right sides for the special case
      *        of the last patch at which some extra memory can be saved
      */
-    public static void copySequenceData(Sequence sourceSequence, Sequence targetSequence, int[] sourceOffset,
+    public static void copySequenceData(NDArray sourceNDArray, NDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight)
     {
-        int[] sourceSequenceSize = getSequenceSizeArray(sourceSequence);
-        int[] size = getSequenceSizeArray(targetSequence);
+        int[] sourceSize = getSequenceSizeArray(sourceNDArray);
+        int[] size = getSequenceSizeArray(targetNDArray);
         // Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
         int[] newSourceOffset = IntStream.range(0, sourceOffset.length)
-        		.map(i -> Math.min(sourceOffset[i], sourceSequenceSize[i] + paddingBottomRight[i] - size[i]))
+        		.map(i -> Math.min(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
         		.toArray();
-        int[] internalSourceOffset = IntStream.range(0, sourceSequenceSize.length)
-                .map(i -> Math.min(sourceSequenceSize[i], Math.max(0, newSourceOffset[i])))
+        int[] internalSourceOffset = IntStream.range(0, sourceSize.length)
+                .map(i -> Math.min(sourceSize[i], Math.max(0, newSourceOffset[i])))
                 .toArray();
-        int[] internalTargetOffset = IntStream.range(0, sourceSequenceSize.length)
+        int[] internalTargetOffset = IntStream.range(0, sourceSize.length)
                 .map(i -> internalSourceOffset[i] - newSourceOffset[i])
                 .toArray();
-        int[] internalSize = IntStream.range(0, sourceSequenceSize.length)
+        int[] internalSize = IntStream.range(0, sourceSize.length)
                 .map(i -> Math.max(0,
-                        Math.min(newSourceOffset[i] + size[i], sourceSequenceSize[i]) - internalSourceOffset[i]))
+                        Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
                 .toArray();
 
-        SequenceCursor sourceCursor = new SequenceCursor(sourceSequence);
-        SequenceCursor targetCursor = new SequenceCursor(targetSequence);
-        for (int t = 0; t < internalSize[4]; t++)
+        Number[] arr = sourceNDArray.toArray();
+        Number[] targetArr = targetNDArray.toArray();
+        for (int d0 = internalSourceOffset[0]; d0 < internalSourceOffset[0] + internalSize[0]; d0++)
         {
-            for (int z = 0; z < internalSize[3]; z++)
+            for (int d1 = internalSourceOffset[1]; d1 < internalSourceOffset[1] + internalSize[1]; d1++)
             {
-                for (int c = 0; c < internalSize[2]; c++)
+                for (int d2 = internalSourceOffset[2]; d2 < internalSourceOffset[2] + internalSize[2]; d2++)
                 {
-                    for (int y = 0; y < internalSize[1]; y++)
+                    for (int d3 = internalSourceOffset[3]; d3 < internalSourceOffset[3] + internalSize[3]; d3++)
                     {
-                        for (int x = 0; x < internalSize[0]; x++)
+                        for (int d4 = internalSourceOffset[4]; d4 < internalSourceOffset[4] + internalSize[4]; d4++)
                         {
-                            targetCursor.setSafe(
-                                    internalTargetOffset[0] + x,
-                                    internalTargetOffset[1] + y,
-                                    internalTargetOffset[3] + z,
-                                    internalTargetOffset[4] + t,
-                                    internalTargetOffset[2] + c,
-                                    sourceCursor.get(
-                                            internalSourceOffset[0] + x,
-                                            internalSourceOffset[1] + y,
-                                            internalSourceOffset[3] + z,
-                                            internalSourceOffset[4] + t,
-                                            internalSourceOffset[2] + c));
+                        	int d0T = d0 - newSourceOffset[0]; int d1T = d1 - newSourceOffset[1];
+                        	int d2T = d2 - newSourceOffset[2]; int d3T = d3 - newSourceOffset[3];
+                        	int d4T = d4 - newSourceOffset[4];
+                        	
+                        	int flatSourcePos = 
+                        			d0 * (sourceSize[1] * sourceSize[2] * sourceSize[3] * sourceSize[4])
+                        			+ d1 * (sourceSize[2] * sourceSize[3] * sourceSize[4])
+                        			+ d2 * (sourceSize[3] * sourceSize[4])
+                        			+ d3 * (sourceSize[4])
+                        			+ d4;
+                        	int flatTargetPos = 
+                        			d0T * (size[1] * size[2] * size[3] * size[4])
+                        			+ d1T * (size[2] * size[3] * size[4])
+                        			+ d2T * (size[3] * size[4])
+                        			+ d3T * (size[4])
+                        			+ d4T;
+                            targetArr[flatTargetPos] = arr[flatSourcePos];
                         }
                     }
                 }
             }
         }
-        targetCursor.commitChanges();
+        Buffer
+        targetNDArray.set(Buffer.targetArr);
     }
 
     /**
@@ -96,9 +103,15 @@ public final class ArrayUtils
      *        Target sequence
      * @return Array of length 5 with the sequence size in XYCZT order.
      */
-    public static int[] getSequenceSizeArray(Sequence s)
+    public static int[] getSequenceSizeArray(NDArray s)
     {
-        return new int[] {s.getSizeX(), s.getSizeY(), s.getSizeC(), s.getSizeZ(), s.getSizeT()};
+    	Shape shape = s.getShape();
+    	int nDims = shape.dimension();
+    	long[] longShape = shape.getShape();
+    	int[] intShape = new int[nDims];
+    	for (int i = 0; i < nDims; i ++)
+    		intShape[i] = (int) longShape[i];
+        return intShape;
     }
 
     /**
