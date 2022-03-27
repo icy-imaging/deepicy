@@ -100,15 +100,15 @@ public final class ArrayUtils
      * Creates an array containing the 5-dimensional size of the given sequence.
      * 
      * @param s
-     *        Target sequence
-     * @return Array of length 5 with the sequence size in XYCZT order.
+     *        Target NDArray
+     * @return Array of length 5 containing the dims along x,y,c,z and b
      */
     public static int[] getSequenceSizeArray(NDArray s)
     {
     	Shape shape = s.getShape();
     	int nDims = shape.dimension();
     	long[] longShape = shape.getShape();
-    	int[] intShape = new int[nDims];
+    	int[] intShape = new int[5];
     	for (int i = 0; i < nDims; i ++)
     		intShape[i] = (int) longShape[i];
         return intShape;
@@ -119,9 +119,9 @@ public final class ArrayUtils
      * {@code patchOffset} and the {@code patchSize}.</br>
      * <b>Note:</b> The changes on the result sequence are not commited. Please call the {@link Sequence#dataChanged()} when done with the resultSequence.
      * 
-     * @param resultSequence
+     * @param resultNDArray
      *        The sequence where the data is pasted at.
-     * @param patchSequence
+     * @param patchNDArray
      *        The sequence where the data is copied from.
      * @param newResultOffset
      *        The position in the result sequence where the data is pasted.
@@ -132,52 +132,60 @@ public final class ArrayUtils
      *        This size only corresponds to the area of interest, the pixels
      *        corresponding to padding are left out
      */
-    public static void fillSequenceAt(Sequence resultSequence, Sequence patchSequence, int[] resultOffset,
+    public static void fillSequenceAt(NDArray resultNDArray, NDArray patchNDArray, int[] resultOffset,
             int[] patchOffset, int[] areaOfInterestSize)
     {
-    	int[] finalSize = getSequenceSizeArray(resultSequence);
+    	int[] sourceSize = getSequenceSizeArray(patchNDArray);
+    	int[] finalSize = getSequenceSizeArray(resultNDArray);
     	// Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
         int[] newResultOffset = IntStream.range(0, resultOffset.length)
         		.map(i -> Math.min(resultOffset[i], finalSize[i] - areaOfInterestSize[i]))
         		.toArray();
-        SequenceCursor resultIterator = new SequenceCursor(resultSequence);
-        SequenceCursor patchIterator = new SequenceCursor(patchSequence);
-        int xResult, yResult, cResult, zResult, tResult;
-        int x, y, c, z, t;
-        for (t = 0; t < areaOfInterestSize[4]; t++)
+        int d4T, d3T, d2T, d1T, d0T;
+        int d4, d3, d2, d1, d0;
+        Number[] arr = patchNDArray.toArray();
+        Number[] targetArr = resultNDArray.toArray();
+        for (d0 = patchOffset[4]; d0 < patchOffset[4] + areaOfInterestSize[4]; d0++)
         {
-            tResult = newResultOffset[4] + t;
-            if (tResult >= 0 && tResult < resultSequence.getSizeT())
+            d0T = newResultOffset[4] + d0 - patchOffset[4];
+            if (d0T >= 0 && d0T < finalSize[4])
             {
-                for (z = 0; z < areaOfInterestSize[3]; z++)
+                for (d1 = patchOffset[3]; d1 < patchOffset[3] + areaOfInterestSize[3]; d1++)
                 {
-                    zResult = newResultOffset[3] + z;
-                    if (zResult >= 0 && zResult < resultSequence.getSizeZ())
+                    d1T = newResultOffset[3] + d1 - patchOffset[3];
+                    if (d1T >= 0 && d1T < finalSize[3])
                     {
-                        for (c = 0; c < areaOfInterestSize[2]; c++)
+                        for (d2 = patchOffset[2]; d2 < patchOffset[2] + areaOfInterestSize[2]; d2++)
                         {
-                            cResult = newResultOffset[2] + c;
-                            if (cResult >= 0 && cResult < resultSequence.getSizeC())
+                            d2T = newResultOffset[2] + d2 - patchOffset[2];
+                            if (d2T >= 0 && d2T < finalSize[2])
                             {
-                                for (y = 0; y < areaOfInterestSize[1]; y++)
+                                for (d3 = patchOffset[1]; d3 < patchOffset[1] + areaOfInterestSize[1]; d3++)
                                 {
-                                    yResult = newResultOffset[1] + y;
-                                    if (yResult >= 0 && yResult < resultSequence.getSizeY())
+                                    d3T = newResultOffset[1] + d3 - patchOffset[1];
+                                    if (d3T >= 0 && d3T < finalSize[1])
                                     {
-                                        for (x = 0; x < areaOfInterestSize[0]; x++)
+                                        for (d4 = patchOffset[0]; d4 < patchOffset[0] + areaOfInterestSize[0]; d4++)
                                         {
-                                            xResult = newResultOffset[0] + x;
-                                            if (xResult >= 0 && xResult < resultSequence.getSizeX())
+                                            d4T = newResultOffset[0] + d4 - patchOffset[0];
+                                            if (d4T >= 0 && d4T < finalSize[0])
                                             {
-                                                resultIterator.setSafe(
-                                                        xResult, yResult, zResult,
-                                                        tResult, cResult,
-                                                        patchIterator.get(
-                                                                patchOffset[0] + x, patchOffset[1] + y,
-                                                                patchOffset[3] + z,
-                                                                patchOffset[4] + t, patchOffset[2] + c));
+
+                                            	int flatSourcePos = 
+                                            			d0 * (sourceSize[1] * sourceSize[2] * sourceSize[3] * sourceSize[4])
+                                            			+ d1 * (sourceSize[2] * sourceSize[3] * sourceSize[4])
+                                            			+ d2 * (sourceSize[3] * sourceSize[4])
+                                            			+ d3 * (sourceSize[4])
+                                            			+ d4;
+                                            	int flatTargetPos = 
+                                            			d0T * (finalSize[1] * finalSize[2] * finalSize[3] * finalSize[4])
+                                            			+ d1T * (finalSize[2] * finalSize[3] * finalSize[4])
+                                            			+ d2T * (finalSize[3] * finalSize[4])
+                                            			+ d3T * (finalSize[4])
+                                            			+ d4T;
+                                                targetArr[flatTargetPos] = arr[flatSourcePos];
                                             }
                                         }
                                     }
