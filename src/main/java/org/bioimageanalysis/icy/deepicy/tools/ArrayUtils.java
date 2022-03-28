@@ -6,6 +6,7 @@ import java.util.stream.IntStream;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import ai.djl.ndarray.NDArray;
+import ai.djl.ndarray.types.DataType;
 import ai.djl.ndarray.types.Shape;
 
 /**
@@ -425,6 +426,36 @@ public final class ArrayUtils
     }
     
     /**
+     * Method to overwrite an NDarray with teh data contained in a Number arrat
+     * @param arr
+     * 	the data to be written in the NDArray
+     * @param ndArray
+     * 	the NDArray to be overwritten
+     * @return the overwritten NDArray
+     * @throws IllegalArgumentExceptionif the data type of the NDArray is not supported
+     */
+    public static NDArray overwriteNDArray(Number[] arr, NDArray ndArray) throws IllegalArgumentException {
+    	if (ndArray.getDataType() == DataType.INT64) {
+    		ndArray.set(castArrToLong(arr));
+    	} else if (ndArray.getDataType() == DataType.FLOAT32) {
+    		ndArray.set(castArrToFloat(arr));
+    	} else if (ndArray.getDataType() == DataType.INT32) {
+    		ndArray.set(castArrToInt(arr));
+    	} else if (ndArray.getDataType() == DataType.INT8) {
+    		ndArray.set(castArrToByte(arr));
+    	} else if (ndArray.getDataType() == DataType.FLOAT64) {
+    		ndArray.set(castArrToDouble(arr));
+    	} else {
+    		throw new IllegalArgumentException("Overwriting not supported for the NDArray Data Type ("
+    				+ ndArray.getDataType().asNumpy() + "). Only supported types are: "
+    				+ DataType.INT64.asNumpy() + ", " + DataType.FLOAT32.asNumpy() + ", "
+					+ DataType.INT32.asNumpy() + ", " + DataType.INT8.asNumpy() + ", "
+					+ DataType.FLOAT64.asNumpy() + ".");
+    	}
+    	return ndArray;
+    }
+    
+    /**
      * Cast Number Array into a float array
      * @param arr
      * 	the number array
@@ -477,15 +508,15 @@ public final class ArrayUtils
     }
     
     /**
-     * Cast Number Array into a short array
+     * Cast Number Array into a long array
      * @param arr
      * 	the number array
-     * @return the short array
+     * @return the long array
      */
-    private static short[] castArrToShort(Number[] arr) {
-    	short[] shortArr = new short[arr.length];
+    private static long[] castArrToLong(Number[] arr) {
+    	long[] longArr = new long[arr.length];
     	for (int i = 0; i < arr.length; i ++)
-    		shortArr[i] = (short) arr[i];
-    	return shortArr;
+    		longArr[i] = (short) arr[i];
+    	return longArr;
     }
 }
