@@ -231,45 +231,70 @@ public final class ArrayUtils
 
         Number[] arr = inputNDArr.toArray();
         Number[] targetArr = patchNDArr.toArray();
-        for (int t = 0; t < patchSize[4]; t++)
+        for (int d0 = 0; d0 < patchSize[0]; d0++)
         {
-            for (int c = 0; c < patchSize[2]; c++)
+            for (int d1 = 0; d1 < patchSize[1]; d1++)
             {
-                mirrorSequenceCube(arr, targetArr, patchSize, paddingFront, paddingBack, t, c);
+                mirrorNDArray3D(arr, targetArr, patchSize, paddingFront, paddingBack, d0, d1);
             }
         }
     }
 
-    private static void mirrorSequenceCube(Number[] arr, Number[] targetArr,
-            int[] patchSize, int[] paddingFront, int[] paddingBack, int t, int c)
+    private static void mirrorNDArray4D(Number[] arr, Number[] targetArr,
+            int[] patchSize, int[] paddingFront, int[] paddingBack, int d0, int d1)
     {
-        int paddingBackStartZ = patchSize[3] - paddingBack[3];
+        int paddingBackStartD2 = patchSize[2] - paddingBack[2];
         // top Z padding
-        for (int z = 0; z < paddingFront[3]; z++)
+        for (int d2 = 0; d2 < paddingFront[2]; d2++)
         {
-            mirrorSequencePlane(arr, targetArr, patchSize, paddingFront, paddingBack, z, t,
-                    c, mirrorPosition(z, paddingFront[3], paddingBackStartZ));
+            mirrorNDArray2D(arr, targetArr, patchSize, paddingFront, paddingBack, d2, d0,
+                    d1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
         }
 
         // internal Z padding
-        for (int z = paddingFront[3]; z < paddingBackStartZ; z++)
+        for (int d2 = paddingFront[2]; d2 < paddingBackStartD2; d2++)
         {
-            mirrorSequencePlane(arr, targetArr, patchSize, paddingFront, paddingBack, z, t, c, z);
+            mirrorNDArray2D(arr, targetArr, patchSize, paddingFront, paddingBack, d2, d0, d1, d2);
         }
 
         // bottom Z padding
-        for (int z = paddingBackStartZ; z < patchSize[3]; z++)
+        for (int d2 = paddingBackStartD2; d2 < patchSize[2]; d2++)
         {
-            mirrorSequencePlane(arr, targetArr, patchSize, paddingFront, paddingBack, z, t,
-                    c, mirrorPosition(z, paddingFront[3], paddingBackStartZ));
+            mirrorNDArray2D(arr, targetArr, patchSize, paddingFront, paddingBack, d2, d0,
+                    d1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
         }
     }
 
-    private static void mirrorSequencePlane(Number[] arr, Number[] targetArr,
-            int[] patchSize, int[] paddingFront, int[] paddingBack, int z, int t, int c, int mirrorZ)
+    private static void mirrorNDArray3D(Number[] arr, Number[] targetArr,
+            int[] patchSize, int[] paddingFront, int[] paddingBack, int d0, int d1)
     {
-        int paddingBackStartY = patchSize[1] - paddingBack[1];
-        int paddingBackStartX = patchSize[0] - paddingBack[0];
+        int paddingBackStartD2 = patchSize[2] - paddingBack[2];
+        // top Z padding
+        for (int d2 = 0; d2 < paddingFront[2]; d2++)
+        {
+            mirrorNDArray2D(arr, targetArr, patchSize, paddingFront, paddingBack, d2, d0,
+                    d1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
+        }
+
+        // internal Z padding
+        for (int d2 = paddingFront[2]; d2 < paddingBackStartD2; d2++)
+        {
+            mirrorNDArray2D(arr, targetArr, patchSize, paddingFront, paddingBack, d2, d0, d1, d2);
+        }
+
+        // bottom Z padding
+        for (int d2 = paddingBackStartD2; d2 < patchSize[2]; d2++)
+        {
+            mirrorNDArray2D(arr, targetArr, patchSize, paddingFront, paddingBack, d2, d0,
+                    d1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
+        }
+    }
+
+    private static void mirrorNDArray2D(Number[] arr, Number[] targetArr,
+            int[] patchSize, int[] paddingFront, int[] paddingBack, int d0, int d1, int d2, int mirrorD2)
+    {
+        int paddingBackStartY = patchSize[3] - paddingBack[3];
+        int paddingBackStartX = patchSize[4] - paddingBack[4];
 
         // front Y padding
         for (int j = 0; j < paddingFront[1]; j++)
@@ -279,23 +304,23 @@ public final class ArrayUtils
             for (int i = 0; i < paddingFront[0]; i++)
             {
                 int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
-                patchCursorWrite.set(i, j, z, t, c,
-                        patchCursorRead.get(mirrorX, mirrorY, mirrorZ, t, c));
+                patchCursorWrite.set(i, j, d2, d0, d1,
+                        patchCursorRead.get(mirrorX, mirrorY, mirrorD2, d0, d1));
             }
 
             // center X padding
             for (int i = paddingFront[0]; i < paddingBackStartX; i++)
             {
-                patchCursorWrite.set(i, j, z, t, c,
-                        patchCursorRead.get(i, mirrorY, mirrorZ, t, c));
+                patchCursorWrite.set(i, j, d2, d0, d1,
+                        patchCursorRead.get(i, mirrorY, mirrorD2, d0, d1));
             }
 
             // right X padding
             for (int i = paddingBackStartX; i < patchSize[0]; i++)
             {
                 int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
-                patchCursorWrite.set(i, j, z, t, c,
-                        patchCursorRead.get(mirrorX, mirrorY, mirrorZ, t, c));
+                patchCursorWrite.set(i, j, d2, d0, d1,
+                        patchCursorRead.get(mirrorX, mirrorY, mirrorD2, d0, d1));
             }
         }
 
@@ -306,16 +331,16 @@ public final class ArrayUtils
             for (int i = 0; i < paddingFront[0]; i++)
             {
                 int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
-                patchCursorWrite.set(i, j, z, t, c,
-                        patchCursorRead.get(mirrorX, j, mirrorZ, t, c));
+                patchCursorWrite.set(i, j, d2, d0, d1,
+                        patchCursorRead.get(mirrorX, j, mirrorD2, d0, d1));
             }
 
             // right X padding
             for (int i = paddingBackStartX; i < patchSize[0]; i++)
             {
                 int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
-                patchCursorWrite.set(i, j, z, t, c,
-                        patchCursorRead.get(mirrorX, j, mirrorZ, t, c));
+                patchCursorWrite.set(i, j, d2, d0, d1,
+                        patchCursorRead.get(mirrorX, j, mirrorD2, d0, d1));
             }
 
         }
@@ -327,23 +352,23 @@ public final class ArrayUtils
             for (int i = 0; i < paddingFront[0]; i++)
             {
                 int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
-                patchCursorWrite.set(i, j, z, t, c,
-                        patchCursorRead.get(mirrorX, mirrorY, mirrorZ, t, c));
+                patchCursorWrite.set(i, j, d2, d0, d1,
+                        patchCursorRead.get(mirrorX, mirrorY, mirrorD2, d0, d1));
             }
 
             // center X padding
             for (int i = paddingFront[0]; i < paddingBackStartX; i++)
             {
-                patchCursorWrite.set(i, j, z, t, c,
-                        patchCursorRead.get(i, mirrorY, mirrorZ, t, c));
+                patchCursorWrite.set(i, j, d2, d0, d1,
+                        patchCursorRead.get(i, mirrorY, mirrorD2, d0, d1));
             }
 
             // right X padding
             for (int i = paddingBackStartX; i < patchSize[0]; i++)
             {
                 int mirrorX = mirrorPosition(i, paddingFront[0], paddingBackStartX);
-                patchCursorWrite.set(i, j, z, t, c,
-                        patchCursorRead.get(mirrorX, mirrorY, mirrorZ, t, c));
+                patchCursorWrite.set(i, j, d2, d0, d1,
+                        patchCursorRead.get(mirrorX, mirrorY, mirrorD2, d0, d1));
             }
         }
     }
