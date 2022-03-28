@@ -430,10 +430,19 @@ public class DeepLearningExecutionEnvironment
      * @param patchIndex
      * 	index representing which patch goes now in each axis
      * @return the map with the needed patches
+     * @throws NullPointerException if any of the inputs specified in the rdf.yaml is missing
+     * @throws IllegalArgumentException i any of the inputs specified in the rdf.yaml was created
+     * 	using the wrong Java type. The allowed types are {@link Sequence}, {@link NDArray} and
+     * 	{@link Tensor}
      */
-    private HashMap<String, Tensor> getPatchTensors(int[] patchIndex) {
+    private HashMap<String, Tensor> getPatchTensors(int[] patchIndex) throws NullPointerException,
+    																		IllegalArgumentException{
     	HashMap<String, Tensor> inputPatchesMap = new HashMap<String, Tensor>();
     	for (TensorSpec kk : this.modelDescriptor.getInputTensors()) {
+    		if (inputValuesMap.get(kk.getName()) == null) {
+    			throw new NullPointerException("Input tensor '" + kk.getName()
+    			+ "' is missing.");
+    		}
     		NDArray ndarray = null;
     		Tensor tt;
     		if (this.inputValuesMap.get(kk.getName()) instanceof Sequence) {
@@ -447,7 +456,10 @@ public class DeepLearningExecutionEnvironment
     			ndarray = 
         		getSequencePatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getData(), patchIndex);
     		} else {
-    			throw new Exception();
+    			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
+    					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "
+    					+ "Java Library NDArrays. The input tensor '" + kk.getName()
+    					+ "' is of the type " + inputValuesMap.get(kk.getName()).getClass());
     		}
     		
             tt = manager.createTensor(kk.getName(), kk.getAxesOrder(), ndarray);
