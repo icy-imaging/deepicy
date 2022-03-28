@@ -234,7 +234,7 @@ public class DeepLearningExecutionEnvironment
         notifyProgress(-1, "Total patch count to be processed = " + patchCount + "\n");
         long patchProcessed = 0;
 
-        getInputTensorSequence();
+        checkAllInputTensorsPresent();
 
         int[] patchIndex = new int[5];
         for (int patchT = 0; patchT < patch[4]; patchT++)
@@ -284,21 +284,17 @@ public class DeepLearningExecutionEnvironment
     }
 
     /**
-     * Add the tensor images to the inputs HashMap
+     * Check that all the model inputs are present
      * @throws NoSuchElementException if the image is not found
      */
-    private void getInputTensorSequence() throws NoSuchElementException
+    private void checkAllInputTensorsPresent() throws NoSuchElementException
     {
-        List<TensorSpec> inputTensors = modelDescriptor.getInputTensors().stream()
-                .filter(tr -> tr.getType() == "image")
-                .collect(Collectors.toList());
-        for (TensorSpec tt : inputTensors) {
-            Sequence inputImage = (Sequence) inputValuesMap.get(tt.getName());
-            if (inputImage == null) {
+        for (TensorSpec tt : modelDescriptor.getInputTensors()) {
+            Object inputObject =  inputValuesMap.get(tt.getName());
+            if (inputObject == null) {
                 throw new NoSuchElementException(
-                        "Input image corresponding to " + tt.getName() + " is not found in model parameters");
-            } else {
-            	addInput(tt.getName(), inputImage);
+                        "Input tensor '" + tt.getName() + "' is not found among the model"
+                        		+ " inputs after the pre-processing.");
             }
         }
     }

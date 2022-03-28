@@ -1,17 +1,16 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
-import java.nio.Buffer;
 import java.util.stream.IntStream;
 
 import icy.sequence.Sequence;
-import icy.sequence.SequenceCursor;
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.types.DataType;
 import ai.djl.ndarray.types.Shape;
 
 /**
- * TCODO class that makes the same thing that SequenceUtils but for Arrays, so arrays can be used
- *  in the execution
+ * Class that makes the same thing that {@link SequenceUtils} but for {@link NDArray} so arrays can be used
+ * in the execution.
+ * This class handles mirroring and tiling for NDArrays
  * Utility class for {@link NDArray} objects.
  * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
