@@ -73,19 +73,9 @@ public final class ArrayUtils
                         	int d0T = d0 - newSourceOffset[0]; int d1T = d1 - newSourceOffset[1];
                         	int d2T = d2 - newSourceOffset[2]; int d3T = d3 - newSourceOffset[3];
                         	int d4T = d4 - newSourceOffset[4];
-                        	
-                        	int flatSourcePos = 
-                        			d0 * (sourceSize[1] * sourceSize[2] * sourceSize[3] * sourceSize[4])
-                        			+ d1 * (sourceSize[2] * sourceSize[3] * sourceSize[4])
-                        			+ d2 * (sourceSize[3] * sourceSize[4])
-                        			+ d3 * (sourceSize[4])
-                        			+ d4;
-                        	int flatTargetPos = 
-                        			d0T * (size[1] * size[2] * size[3] * size[4])
-                        			+ d1T * (size[2] * size[3] * size[4])
-                        			+ d2T * (size[3] * size[4])
-                        			+ d3T * (size[4])
-                        			+ d4T;
+
+                        	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize);
+                        	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, size);
                             targetArr[flatTargetPos] = arr[flatSourcePos];
                         }
                     }
@@ -173,18 +163,8 @@ public final class ArrayUtils
                                             if (d4T >= 0 && d4T < finalSize[4])
                                             {
 
-                                            	int flatSourcePos = 
-                                            			d0 * (sourceSize[1] * sourceSize[2] * sourceSize[3] * sourceSize[4])
-                                            			+ d1 * (sourceSize[2] * sourceSize[3] * sourceSize[4])
-                                            			+ d2 * (sourceSize[3] * sourceSize[4])
-                                            			+ d3 * (sourceSize[4])
-                                            			+ d4;
-                                            	int flatTargetPos = 
-                                            			d0T * (finalSize[1] * finalSize[2] * finalSize[3] * finalSize[4])
-                                            			+ d1T * (finalSize[2] * finalSize[3] * finalSize[4])
-                                            			+ d2T * (finalSize[3] * finalSize[4])
-                                            			+ d3T * (finalSize[4])
-                                            			+ d4T;
+                                            	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize);
+                                            	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, finalSize);
                                                 targetArr[flatTargetPos] = arr[flatSourcePos];
                                             }
                                         }
@@ -416,5 +396,31 @@ public final class ArrayUtils
         {
             return pos;
         }
+    }
+    
+    /**
+     * Method to obtain the indez of a position in a flat array obtained from an NDArray
+     * @param d0
+     * 	the position along axis 0
+     * @param d1
+     * 	the position along axis 1
+     * @param d2
+     * 	the position along axis 2
+     * @param d3
+     * 	the position along axis 3
+     * @param d4
+     * 	the position along axis 4
+     * @param size
+     * 	the size of the NDArray per dimension
+     * @return the position on a flat array obtained from an NDArray
+     */
+    public static int getFlatPosOfNDArray(int d0, int d1, int d2, int d3, int d4, int[] size){
+    	int flatPos = 
+    			d0 * (size[1] * size[2] * size[3] * size[4])
+    			+ d1 * (size[2] * size[3] * size[4])
+    			+ d2 * (size[3] * size[4])
+    			+ d3 * (size[4])
+    			+ d4;
+    	return flatPos;
     }
 }
