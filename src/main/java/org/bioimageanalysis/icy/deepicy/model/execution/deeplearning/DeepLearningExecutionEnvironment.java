@@ -21,6 +21,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.PreProcessing;
+import org.bioimageanalysis.icy.deepicy.tools.ArrayUtils;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
@@ -314,7 +315,7 @@ public class DeepLearningExecutionEnvironment
         }
 
         // Crop the needed patches from input images
-        HashMap<String, Sequence> patchInputs = getSecuencePatchesList(patchIndex);
+        HashMap<String, Sequence> patchInputs = getPatchTensors(patchIndex);
         
         // Prepare tensors and run it
     	List<Tensor> inputTensors = new ArrayList<Tensor>();
@@ -322,7 +323,7 @@ public class DeepLearningExecutionEnvironment
         try  {
             for (String inputName : inputValuesMap.keySet()) {
                 if (patchInputs.keySet().contains(inputName)) {
-                	inputTensors.add(getImageInputTensor(inputName, patchInputs.get(inputName)));
+                	inputTensors.add(getInputTensorFromSequence(inputName, patchInputs.get(inputName)));
                 } else if (inputValuesMap.get(inputName) instanceof Tensor){
                 	inputTensors.add((Tensor) inputValuesMap.get(inputName));
                 }
@@ -425,20 +426,26 @@ public class DeepLearningExecutionEnvironment
     }
     
     /**
-     * Create a HashMap containing the patches and of each of the image input tensors
+     * Create a HashMap containing the patches of each of the input tensors specified in the rdf.yaml
      * @param patchIndex
      * 	index representing which patch goes now in each axis
      * @return the map with the needed patches
      */
-    private HashMap<String, Sequence> getSecuencePatchesList(int[] patchIndex) {
-    	HashMap<String, Sequence> inputPatchesMap = new HashMap<String, Sequence>();
-    	for (String kk : this.inputValuesMap.keySet()) {
-    		if (!(this.inputValuesMap.get(kk) instanceof Sequence))
-    			continue;
-    		Sequence seq = (Sequence) this.inputValuesMap.get(kk);
-            Sequence sequenceInputPatch = getSequencePatch(this.modelDescriptor.findInputTensor(kk),
-            												seq, patchIndex);
-            inputPatchesMap.put(kk, sequenceInputPatch);
+    private HashMap<String, Tensor> getPatchTensors(int[] patchIndex) {
+    	HashMap<String, Tensor> inputPatchesMap = new HashMap<String, Tensor>();
+    	for (TensorSpec kk : this.modelDescriptor.getInputTensors()) {
+    		NDArray ndarray = null;
+    		Tensor tt;
+    		if (this.inputValuesMap.get(kk.getName()) instanceof Sequence) {
+                Sequence sequenceInputPatch = 
+                		getSequencePatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
+                ndarray = SequenceToNDArray.build(sequenceInputPatch, kk.getAxesOrder(), manager);
+    		} else if (this.inputValuesMap.get(kk.getName()) instanceof NDArray) {
+    			ndarray = (NDArray) this.inputValuesMap.get(kk.getName());
+    		}
+    		
+            tt = manager.createTensor(kk.getName(), kk.getAxesOrder(), ndarray);
+            inputPatchesMap.put(kk.getName(), tt);
     	}
     	return inputPatchesMap;
     }
@@ -471,6 +478,34 @@ public class DeepLearningExecutionEnvironment
         return patchSequence;
     }
 
+    /**
+     * Extract the specified patch from the image
+     * @param tensor
+     * 	tensor corresponding to the patch
+     * @param inputNDArray
+     * 	sequence from which the patch is going to be extracted
+     * @param patchIndex
+     * 	index representing which patch goes now in each axis
+     * @return the patch of interest
+     */
+    private NDArray getSequencePatch(TensorSpec tensor, NDArray inputNDArray, int[] patchIndex)
+    {
+    	PatchSpec grid = PatchSpec.getPathSpecFromListByName(gridSpecs, tensor.getName());
+        int[] patchSize = grid.getPatchInputSize();
+        int[][] padSize = grid.getPatchPaddingSize();
+        int[] roiSize = IntStream.range(0, patchSize.length)
+        		.map(i -> patchSize[i] - padSize[0][i] - padSize[1][i]).toArray();
+        int[] patchStart = IntStream.range(0, 5)
+                .map(i -> roiSize[i] * patchIndex[i]
+                        - padSize[0][i])
+                .toArray();
+
+        NDArray patchSequence = ArrayUtils.createSequence(inputNDArray.getDataType_(), patchSize);
+        ArrayUtils.copySequenceData(inputNDArray, patchSequence, patchStart, padSize[1]);
+        ArrayUtils.addMirrorToPatchSequence(inputNDArray, patchSequence, patchStart, padSize);
+        return patchSequence;
+    }
+
 	/**
 	 * Create tensor from sequence
 	 * @param inputName
@@ -481,7 +516,7 @@ public class DeepLearningExecutionEnvironment
 	 * @throws IllegalArgumentException if the input tensor with the name provided is not found in the
 	 * 	rdf.yaml descriptor
 	 */
-    public Tensor getImageInputTensor(String inputName, Sequence seq) throws IllegalArgumentException
+    public Tensor getInputTensorFromSequence(String inputName, Sequence seq) throws IllegalArgumentException
     {
     	TensorSpec tensorSpec = modelDescriptor.findInputTensor(inputName);
         if (tensorSpec == null)
