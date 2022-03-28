@@ -547,4 +547,22 @@ public final class ArrayUtils
 		NDArray out = manager.zeros(ShapeUtils.fromArray(patchSize), ndarray.getDataType());
 		return out;
 	}
+
+	/**
+	 * Converts an NDArray into the wanted type. This method creates a new NDArray and closes
+	 * the previous one
+	 * @param ndarray
+	 * 	the NDArray to be converted
+	 * @param float32
+	 * 	the target data type of the array
+	 * @return the NDArray of the wanted data type
+	 */
+	public static NDArray convertToType(NDArray ndarray, DataType float32) {
+		Number[] arr = ndarray.toArray();
+		float[] arrFloat = castArrToFloat(arr);
+		NDManager mm  = ndarray.getManager();
+		NDArray floatNDArray = mm.create(arrFloat, ndarray.getShape());
+		ndarray.close();
+		return floatNDArray;
+	}
 }

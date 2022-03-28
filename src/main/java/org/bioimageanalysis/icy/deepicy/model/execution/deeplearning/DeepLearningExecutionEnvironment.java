@@ -315,7 +315,7 @@ public class DeepLearningExecutionEnvironment
         }
 
         // Crop the needed patches from input images
-        HashMap<String, Sequence> patchInputs = getPatchTensors(patchIndex);
+        HashMap<String, Tensor> patchInputs = getPatchTensors(patchIndex);
         
         // Prepare tensors and run it
     	List<Tensor> inputTensors = new ArrayList<Tensor>();
@@ -323,9 +323,12 @@ public class DeepLearningExecutionEnvironment
         try  {
             for (String inputName : inputValuesMap.keySet()) {
                 if (patchInputs.keySet().contains(inputName)) {
-                	inputTensors.add(getInputTensorFromSequence(inputName, patchInputs.get(inputName)));
+                	inputTensors.add(patchInputs.get(inputName));
                 } else if (inputValuesMap.get(inputName) instanceof Tensor){
                 	inputTensors.add((Tensor) inputValuesMap.get(inputName));
+                } else {
+                	throw IllegalArgumentException("The input tensor '" + inputName
+                			+ "' created duing the pre-processing is not of the Icy");
                 }
             }
             for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
@@ -461,7 +464,11 @@ public class DeepLearningExecutionEnvironment
     					+ "Java Library NDArrays. The input tensor '" + kk.getName()
     					+ "' is of the type " + inputValuesMap.get(kk.getName()).getClass());
     		}
-    		
+
+            // Check that the axes order is accepted by DeepIcy
+            checkAxesOrder(kk.getAxesOrder());
+            // Convert to 32 bits before creating the tensor
+            ndarray = ArrayUtils.convertToType(ndarray, ai.djl.ndarray.types.DataType.FLOAT32);
             tt = manager.createTensor(kk.getName(), kk.getAxesOrder(), ndarray);
             inputPatchesMap.put(kk.getName(), tt);
     	}
@@ -522,30 +529,6 @@ public class DeepLearningExecutionEnvironment
         ArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStart, padSize[1]);
         ArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStart, padSize);
         return patchSequence;
-    }
-
-	/**
-	 * Create tensor from sequence
-	 * @param inputName
-	 * name of the tensor
-	 * @param seq
-	 * 	sequence that contains the data
-	 * @return the corresponding tensor
-	 * @throws IllegalArgumentException if the input tensor with the name provided is not found in the
-	 * 	rdf.yaml descriptor
-	 */
-    public Tensor getInputTensorFromSequence(String inputName, Sequence seq) throws IllegalArgumentException
-    {
-    	TensorSpec tensorSpec = modelDescriptor.findInputTensor(inputName);
-        if (tensorSpec == null)
-            throw new IllegalArgumentException("Could not find input tensor with name " + inputName);
-        String axesOrder = tensorSpec.getAxesOrder();
-        // Check that the axes order is accepted by DeepIcy
-        checkAxesOrder(axesOrder);
-        // Convert to 32 bits before creating the tensor
-        seq = SequenceUtil.convertToType(seq, DataType.FLOAT, false);
-        NDArray ndarray = SequenceToNDArray.build(seq, axesOrder, manager);
-        return manager.createTensor(inputName, axesOrder, ndarray);
     }
 
     /**
