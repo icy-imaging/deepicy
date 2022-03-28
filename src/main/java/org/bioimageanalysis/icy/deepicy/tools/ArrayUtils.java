@@ -211,85 +211,86 @@ public final class ArrayUtils
 
         Number[] arr = inputNDArr.toArray();
         Number[] targetArr = patchNDArr.toArray();
-        mirrorNDArray5D(arr, targetArr, patchSize, paddingFront, paddingBack);
+        mirrorNDArray5D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack);
+        patchNDArr = overwriteNDArray(targetArr, patchNDArr);
     }
 
-    private static void mirrorNDArray5D(Number[] arr, Number[] targetArr,
+    private static void mirrorNDArray5D(Number[] arr, Number[] targetArr, int[] imSize,
             int[] patchSize, int[] paddingFront, int[] paddingBack)
     {
         int paddingBackStartD0 = patchSize[0] - paddingBack[0];
         // top d0 padding
         for (int d0 = 0; d0 < paddingFront[1]; d0 ++)
         {
-            mirrorNDArray4D(arr, targetArr, patchSize, paddingFront, paddingBack, d0,
+            mirrorNDArray4D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d0,
             		mirrorPosition(d0, paddingFront[1], paddingBackStartD0));
         }
 
         // internal d0 padding
         for (int d0 = paddingFront[1]; d0 < paddingBackStartD0; d0 ++)
         {
-            mirrorNDArray4D(arr, targetArr, patchSize, paddingFront, paddingBack, d0, d0);
+            mirrorNDArray4D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d0, d0);
         }
 
         // bottom d0 padding
         for (int d0 = paddingBackStartD0; d0 < patchSize[1]; d0 ++)
         {
-            mirrorNDArray4D(arr, targetArr, patchSize, paddingFront, paddingBack, 
+            mirrorNDArray4D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, 
             		d0, mirrorPosition(d0, paddingFront[1], paddingBackStartD0));
         }
     }
 
-    private static void mirrorNDArray4D(Number[] arr, Number[] targetArr,
+    private static void mirrorNDArray4D(Number[] arr, Number[] targetArr, int[] imSize,
             int[] patchSize, int[] paddingFront, int[] paddingBack, int d0, int mirrorD0)
     {
         int paddingBackStartD1 = patchSize[1] - paddingBack[1];
         // top d1 padding
         for (int d1 = 0; d1 < paddingFront[1]; d1 ++)
         {
-            mirrorNDArray3D(arr, targetArr, patchSize, paddingFront, paddingBack, d0, d1,
+            mirrorNDArray3D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d0, d1,
             		mirrorD0, mirrorPosition(d1, paddingFront[1], paddingBackStartD1));
         }
 
         // internal d1 padding
         for (int d1 = paddingFront[1]; d1 < paddingBackStartD1; d1 ++)
         {
-            mirrorNDArray3D(arr, targetArr, patchSize, paddingFront, paddingBack, d0, d1, mirrorD0, d1);
+            mirrorNDArray3D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d0, d1, mirrorD0, d1);
         }
 
         // bottom d1 padding
         for (int d1 = paddingBackStartD1; d1 < patchSize[1]; d1 ++)
         {
-            mirrorNDArray3D(arr, targetArr, patchSize, paddingFront, paddingBack, d0, d1,
+            mirrorNDArray3D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d0, d1,
             		mirrorD0, mirrorPosition(d1, paddingFront[1], paddingBackStartD1));
         }
     }
 
-    private static void mirrorNDArray3D(Number[] arr, Number[] targetArr,
+    private static void mirrorNDArray3D(Number[] arr, Number[] targetArr, int[] imSize,
             int[] patchSize, int[] paddingFront, int[] paddingBack, int d0, int d1, int mirrorD0 , int mirrorD1)
     {
         int paddingBackStartD2 = patchSize[2] - paddingBack[2];
         // top Z padding
         for (int d2 = 0; d2 < paddingFront[2]; d2++)
         {
-            mirrorNDArray2D(arr, targetArr, patchSize, paddingFront, paddingBack, d2, d0,
+            mirrorNDArray2D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d2, d0,
                     d1, mirrorD0 , mirrorD1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
         }
 
         // internal Z padding
         for (int d2 = paddingFront[2]; d2 < paddingBackStartD2; d2++)
         {
-            mirrorNDArray2D(arr, targetArr, patchSize, paddingFront, paddingBack, d2, d0, d1, mirrorD0 , mirrorD1, d2);
+            mirrorNDArray2D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d2, d0, d1, mirrorD0 , mirrorD1, d2);
         }
 
         // bottom Z padding
         for (int d2 = paddingBackStartD2; d2 < patchSize[2]; d2++)
         {
-            mirrorNDArray2D(arr, targetArr, patchSize, paddingFront, paddingBack, d2, d0,
+            mirrorNDArray2D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d2, d0,
                     d1, mirrorD0 , mirrorD1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
         }
     }
 
-    private static void mirrorNDArray2D(Number[] arr, Number[] targetArr,
+    private static void mirrorNDArray2D(Number[] arr, Number[] targetArr, int[] imSize,
             int[] patchSize, int[] paddingFront, int[] paddingBack, int d0, int d1, int d2, int mirrorD0 , int mirrorD1, int mirrorD2)
     {
         int paddingBackStartD3 = patchSize[3] - paddingBack[3];
@@ -304,7 +305,7 @@ public final class ArrayUtils
             {
                 int mirrorX = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, mirrorX, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, mirrorX, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
@@ -312,7 +313,7 @@ public final class ArrayUtils
             for (int d4 = paddingFront[4]; d4 < paddingBackStartD4; d4++)
             {
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, d4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, d4, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
@@ -322,12 +323,12 @@ public final class ArrayUtils
                 int mirrorX = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
                 
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, mirrorX, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, mirrorX, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
         }
 
-        // centerd d3 padding
+        // center d3 padding
         for (int d3 = paddingFront[3]; d3 < paddingBackStartD3; d3++)
         {
             // left d4 padding
@@ -336,7 +337,7 @@ public final class ArrayUtils
                 int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
                 
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, d3, mirrorD4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, d3, mirrorD4, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
@@ -346,7 +347,7 @@ public final class ArrayUtils
                 int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
                 
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, d3, mirrorD4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, d3, mirrorD4, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
@@ -360,7 +361,7 @@ public final class ArrayUtils
             {
                 int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, mirrorD4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, mirrorD4, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
@@ -368,7 +369,7 @@ public final class ArrayUtils
             for (int d4 = paddingFront[4]; d4 < paddingBackStartD4; d4++)
             {
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, d4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, d4, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
@@ -377,7 +378,7 @@ public final class ArrayUtils
             {
                 int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);                
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, mirrorD4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, mirrorD4, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
         }
