@@ -423,4 +423,69 @@ public final class ArrayUtils
     			+ d4;
     	return flatPos;
     }
+    
+    /**
+     * Cast Number Array into a float array
+     * @param arr
+     * 	the number array
+     * @return the float array
+     */
+    private static float[] castArrToFloat(Number[] arr) {
+    	float[] floatArr = new float[arr.length];
+    	for (int i = 0; i < arr.length; i ++)
+    		floatArr[i] = (float) arr[i];
+    	return floatArr;
+    }
+    
+    /**
+     * Cast Number Array into a int array
+     * @param arr
+     * 	the number array
+     * @return the int array
+     */
+    private static int[] castArrToInt(Number[] arr) {
+    	int[] intArr = new int[arr.length];
+    	for (int i = 0; i < arr.length; i ++)
+    		intArr[i] = (int) arr[i];
+    	return intArr;
+    }
+    
+    /**
+     * Cast Number Array into a double array
+     * @param arr
+     * 	the number array
+     * @return the double array
+     */
+    private static double[] castArrToDouble(Number[] arr) {
+    	double[] doubleArr = new double[arr.length];
+    	for (int i = 0; i < arr.length; i ++)
+    		doubleArr[i] = (double) arr[i];
+    	return doubleArr;
+    }
+    
+    /**
+     * Cast Number Array into a byte array
+     * @param arr
+     * 	the number array
+     * @return the byte array
+     */
+    private static byte[] castArrToByte(Number[] arr) {
+    	byte[] byteArr = new byte[arr.length];
+    	for (int i = 0; i < arr.length; i ++)
+    		byteArr[i] = (byte) arr[i];
+    	return byteArr;
+    }
+    
+    /**
+     * Cast Number Array into a short array
+     * @param arr
+     * 	the number array
+     * @return the short array
+     */
+    private static short[] castArrToShort(Number[] arr) {
+    	short[] shortArr = new short[arr.length];
+    	for (int i = 0; i < arr.length; i ++)
+    		shortArr[i] = (short) arr[i];
+    	return shortArr;
+    }
 }
