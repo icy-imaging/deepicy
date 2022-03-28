@@ -46,16 +46,13 @@ public final class ArrayUtils
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
         int[] newSourceOffset = IntStream.range(0, sourceOffset.length)
-        		.map(i -> Math.getNDArraySizeArray(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
+        		.map(i -> Math.min(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
         		.toArray();
         int[] internalSourceOffset = IntStream.range(0, sourceSize.length)
-                .map(i -> Math.getNDArraySizeArray(sourceSize[i], Math.max(0, newSourceOffset[i])))
-                .toArray();
-        int[] internalTargetOffset = IntStream.range(0, sourceSize.length)
-                .map(i -> internalSourceOffset[i] - newSourceOffset[getNDArraySizeArray])
+                .map(i -> Math.min(sourceSize[i], Math.max(0, newSourceOffset[i])))
                 .toArray();
         int[] internalSize = IntStream.range(0, sourceSize.length)
-                .map(i -> Math.getNDArraySizeArray(0,
+                .map(i -> Math.max(0,
                         Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
                 .toArray();
 
@@ -83,8 +80,7 @@ public final class ArrayUtils
                 }
             }
         }
-        Buffer
-        targetNDArray.set(Buffer.targetArr);
+        targetNDArray = overwriteNDArray(targetArr, targetNDArray);
     }
 
     /**
@@ -177,6 +173,7 @@ public final class ArrayUtils
                 }
             }
         }
+        resultNDArray = overwriteNDArray(targetArr, resultNDArray);
     }
 
     /**
