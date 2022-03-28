@@ -327,8 +327,11 @@ public class DeepLearningExecutionEnvironment
                 } else if (inputValuesMap.get(inputName) instanceof Tensor){
                 	inputTensors.add((Tensor) inputValuesMap.get(inputName));
                 } else {
-                	throw IllegalArgumentException("The input tensor '" + inputName
-                			+ "' created duing the pre-processing is not of the Icy");
+                	throw new IllegalArgumentException("The input tensor '" + inputName
+                			+ "' created duing the pre-processing should be of the type "
+                			+ "org.bioimageanalysis.icy.deeplearning.Tensor and is "
+                			+ "currently of the type " + inputValuesMap.get(inputName).getClass()
+                			+ ".");
                 }
             }
             for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
