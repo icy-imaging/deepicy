@@ -147,30 +147,30 @@ public final class ArrayUtils
         int d4, d3, d2, d1, d0;
         Number[] arr = patchNDArray.toArray();
         Number[] targetArr = resultNDArray.toArray();
-        for (d0 = patchOffset[4]; d0 < patchOffset[4] + areaOfInterestSize[4]; d0++)
+        for (d0 = patchOffset[0]; d0 < patchOffset[0] + areaOfInterestSize[0]; d0++)
         {
-            d0T = newResultOffset[4] + d0 - patchOffset[4];
+            d0T = newResultOffset[0] + d0 - patchOffset[0];
             if (d0T >= 0 && d0T < finalSize[4])
             {
-                for (d1 = patchOffset[3]; d1 < patchOffset[3] + areaOfInterestSize[3]; d1++)
+                for (d1 = patchOffset[1]; d1 < patchOffset[1] + areaOfInterestSize[1]; d1++)
                 {
-                    d1T = newResultOffset[3] + d1 - patchOffset[3];
-                    if (d1T >= 0 && d1T < finalSize[3])
+                    d1T = newResultOffset[1] + d1 - patchOffset[1];
+                    if (d1T >= 0 && d1T < finalSize[1])
                     {
                         for (d2 = patchOffset[2]; d2 < patchOffset[2] + areaOfInterestSize[2]; d2++)
                         {
                             d2T = newResultOffset[2] + d2 - patchOffset[2];
                             if (d2T >= 0 && d2T < finalSize[2])
                             {
-                                for (d3 = patchOffset[1]; d3 < patchOffset[1] + areaOfInterestSize[1]; d3++)
+                                for (d3 = patchOffset[3]; d3 < patchOffset[3] + areaOfInterestSize[3]; d3++)
                                 {
-                                    d3T = newResultOffset[1] + d3 - patchOffset[1];
-                                    if (d3T >= 0 && d3T < finalSize[1])
+                                    d3T = newResultOffset[3] + d3 - patchOffset[3];
+                                    if (d3T >= 0 && d3T < finalSize[3])
                                     {
-                                        for (d4 = patchOffset[0]; d4 < patchOffset[0] + areaOfInterestSize[0]; d4++)
+                                        for (d4 = patchOffset[4]; d4 < patchOffset[4] + areaOfInterestSize[4]; d4++)
                                         {
-                                            d4T = newResultOffset[0] + d4 - patchOffset[0];
-                                            if (d4T >= 0 && d4T < finalSize[0])
+                                            d4T = newResultOffset[4] + d4 - patchOffset[4];
+                                            if (d4T >= 0 && d4T < finalSize[4])
                                             {
 
                                             	int flatSourcePos = 
