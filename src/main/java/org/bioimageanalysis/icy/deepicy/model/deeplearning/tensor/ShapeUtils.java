@@ -82,4 +82,21 @@ public class ShapeUtils
         return new Shape(dimensionSizes);
     }
 
+    /**
+     * Creates a tensor shape from an int array
+     * 
+     * @param shapeArr
+     * 	int array with the size of each dimension
+     * @return Shape with the image dimensions in the desired order.
+     */
+    public static Shape fromArray(int[] shapeArr)
+    {
+        long[] dimensionSizes = new long[shapeArr.length];
+        for (int i = 0; i < dimensionSizes.length; i++)
+        {
+        	dimensionSizes[i] = (long) shapeArr[i];
+        }
+        return new Shape(dimensionSizes);
+    }
+
 }

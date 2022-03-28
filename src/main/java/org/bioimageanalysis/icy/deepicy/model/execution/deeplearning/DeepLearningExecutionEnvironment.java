@@ -441,7 +441,13 @@ public class DeepLearningExecutionEnvironment
                 		getSequencePatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
                 ndarray = SequenceToNDArray.build(sequenceInputPatch, kk.getAxesOrder(), manager);
     		} else if (this.inputValuesMap.get(kk.getName()) instanceof NDArray) {
-    			ndarray = (NDArray) this.inputValuesMap.get(kk.getName());
+    			ndarray = 
+                		getSequencePatch(kk, (NDArray) inputValuesMap.get(kk.getName()), patchIndex);
+    		} else if (this.inputValuesMap.get(kk.getName()) instanceof Tensor) {
+    			ndarray = 
+        		getSequencePatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getData(), patchIndex);
+    		} else {
+    			throw new Exception();
     		}
     		
             tt = manager.createTensor(kk.getName(), kk.getAxesOrder(), ndarray);
@@ -479,11 +485,11 @@ public class DeepLearningExecutionEnvironment
     }
 
     /**
-     * Extract the specified patch from the image
+     * Extract the specified patch from the image as an NDArray
      * @param tensor
      * 	tensor corresponding to the patch
      * @param inputNDArray
-     * 	sequence from which the patch is going to be extracted
+     * 	NDArray from which the patch is going to be extracted
      * @param patchIndex
      * 	index representing which patch goes now in each axis
      * @return the patch of interest
@@ -500,9 +506,9 @@ public class DeepLearningExecutionEnvironment
                         - padSize[0][i])
                 .toArray();
 
-        NDArray patchSequence = ArrayUtils.createSequence(inputNDArray.getDataType_(), patchSize);
-        ArrayUtils.copySequenceData(inputNDArray, patchSequence, patchStart, padSize[1]);
-        ArrayUtils.addMirrorToPatchSequence(inputNDArray, patchSequence, patchStart, padSize);
+        NDArray patchSequence = ArrayUtils.createPatchNDArray(inputNDArray, patchSize);
+        ArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStart, padSize[1]);
+        ArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStart, padSize);
         return patchSequence;
     }
 

@@ -2,8 +2,11 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ShapeUtils;
+
 import icy.sequence.Sequence;
 import ai.djl.ndarray.NDArray;
+import ai.djl.ndarray.NDManager;
 import ai.djl.ndarray.types.DataType;
 import ai.djl.ndarray.types.Shape;
 
@@ -529,4 +532,19 @@ public final class ArrayUtils
     		longArr[i] = (short) arr[i];
     	return longArr;
     }
+
+    /**
+     * MEthod that creates an NDArray patch of a given size.
+     * @param ndarray
+     * 	original ndarray from where the tiles will be extracted. It is needed
+     * 	because the NDAmanager associated to every NDArray has to be the same
+     * @param patchSize
+     * 	size of the tile
+     * @return anNDArray filled with zeros with the wanted shape
+     */
+	public static NDArray createPatchNDArray(NDArray ndarray, int[] patchSize) {
+		NDManager manager = ndarray.getManager();
+		NDArray out = manager.zeros(ShapeUtils.fromArray(patchSize), ndarray.getDataType());
+		return out;
+	}
 }
