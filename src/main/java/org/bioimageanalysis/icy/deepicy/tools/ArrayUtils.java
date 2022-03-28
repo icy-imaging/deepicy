@@ -231,12 +231,31 @@ public final class ArrayUtils
 
         Number[] arr = inputNDArr.toArray();
         Number[] targetArr = patchNDArr.toArray();
-        for (int d0 = 0; d0 < patchSize[0]; d0++)
+        mirrorNDArray5D(arr, targetArr, patchSize, paddingFront, paddingBack);
+    }
+
+    private static void mirrorNDArray5D(Number[] arr, Number[] targetArr,
+            int[] patchSize, int[] paddingFront, int[] paddingBack)
+    {
+        int paddingBackStartD0 = patchSize[0] - paddingBack[0];
+        // top d0 padding
+        for (int d0 = 0; d0 < paddingFront[1]; d0 ++)
         {
-            for (int d1 = 0; d1 < patchSize[1]; d1++)
-            {
-                mirrorNDArray3D(arr, targetArr, patchSize, paddingFront, paddingBack, d0, d1);
-            }
+            mirrorNDArray4D(arr, targetArr, patchSize, paddingFront, paddingBack, d0,
+            		mirrorPosition(d0, paddingFront[1], paddingBackStartD0));
+        }
+
+        // internal d0 padding
+        for (int d0 = paddingFront[1]; d0 < paddingBackStartD0; d0 ++)
+        {
+            mirrorNDArray4D(arr, targetArr, patchSize, paddingFront, paddingBack, d0, d0);
+        }
+
+        // bottom d0 padding
+        for (int d0 = paddingBackStartD0; d0 < patchSize[1]; d0 ++)
+        {
+            mirrorNDArray4D(arr, targetArr, patchSize, paddingFront, paddingBack, 
+            		d0, mirrorPosition(d0, paddingFront[1], paddingBackStartD0));
         }
     }
 
