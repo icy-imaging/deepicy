@@ -36,25 +36,25 @@ public final class ArrayUtils
      *        the size of the padding at the bottom or right sides for the special case
      *        of the last patch at which some extra memory can be saved
      */
-    public static void copySequenceData(NDArray sourceNDArray, NDArray targetNDArray, int[] sourceOffset,
+    public static void copyNDArrayData(NDArray sourceNDArray, NDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight)
     {
-        int[] sourceSize = getSequenceSizeArray(sourceNDArray);
-        int[] size = getSequenceSizeArray(targetNDArray);
+        int[] sourceSize = getNDArraySizeArray(sourceNDArray);
+        int[] size = getNDArraySizeArray(targetNDArray);
         // Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
         int[] newSourceOffset = IntStream.range(0, sourceOffset.length)
-        		.map(i -> Math.min(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
+        		.map(i -> Math.getNDArraySizeArray(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
         		.toArray();
         int[] internalSourceOffset = IntStream.range(0, sourceSize.length)
-                .map(i -> Math.min(sourceSize[i], Math.max(0, newSourceOffset[i])))
+                .map(i -> Math.getNDArraySizeArray(sourceSize[i], Math.max(0, newSourceOffset[i])))
                 .toArray();
         int[] internalTargetOffset = IntStream.range(0, sourceSize.length)
-                .map(i -> internalSourceOffset[i] - newSourceOffset[i])
+                .map(i -> internalSourceOffset[i] - newSourceOffset[getNDArraySizeArray])
                 .toArray();
         int[] internalSize = IntStream.range(0, sourceSize.length)
-                .map(i -> Math.max(0,
+                .map(i -> Math.getNDArraySizeArray(0,
                         Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
                 .toArray();
 
@@ -103,7 +103,7 @@ public final class ArrayUtils
      *        Target NDArray
      * @return Array of length 5 containing the dims along x,y,c,z and b
      */
-    public static int[] getSequenceSizeArray(NDArray s)
+    public static int[] getNDArraySizeArray(NDArray s)
     {
     	Shape shape = s.getShape();
     	int nDims = shape.dimension();
@@ -132,11 +132,11 @@ public final class ArrayUtils
      *        This size only corresponds to the area of interest, the pixels
      *        corresponding to padding are left out
      */
-    public static void fillSequenceAt(NDArray resultNDArray, NDArray patchNDArray, int[] resultOffset,
+    public static void fillNDArrayAt(NDArray resultNDArray, NDArray patchNDArray, int[] resultOffset,
             int[] patchOffset, int[] areaOfInterestSize)
     {
-    	int[] sourceSize = getSequenceSizeArray(patchNDArray);
-    	int[] finalSize = getSequenceSizeArray(resultNDArray);
+    	int[] sourceSize = getNDArraySizeArray(patchNDArray);
+    	int[] finalSize = getNDArraySizeArray(resultNDArray);
     	// Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
@@ -203,20 +203,20 @@ public final class ArrayUtils
      * the input and the patch sequences. The result is added to the {@code patchSequence}.</br>
      * <b>Note:</b> The changes made to the patch are not committed. Please call {@link Sequence#dataChanged()} when changed.
      * 
-     * @param inputSequence
-     *        The sequence the patch was taken from.
-     * @param patchSequence
-     *        The patch extracted from the input sequence.
+     * @param inputNDArr
+     *        The NDArray the patch was taken from.
+     * @param patchNDArr
+     *        The patch extracted from the input NDArray.
      * @param patchStart
-     *        The patch position in the input sequence.
+     *        The patch position in the input NDArray.
      * @param patchSize
      *        The patch size without any padding (the output patch size).
      */
-    public static void addMirrorToPatchSequence(Sequence inputSequence, Sequence patchSequence,
+    public static void addMirrorToPatchNDArray(NDArray inputNDArr, NDArray patchNDArr,
             int[] newPatchStart, int[][] padding)
     {
-    	int[] patchSize = getSequenceSizeArray(patchSequence);
-    	int[] imSize = getSequenceSizeArray(inputSequence);
+    	int[] patchSize = getNDArraySizeArray(patchNDArr);
+    	int[] imSize = getNDArraySizeArray(inputNDArr);
     	// Recalculate when the patch starts w.r.t. the source image for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
@@ -228,44 +228,44 @@ public final class ArrayUtils
         int[] paddingBack = IntStream.range(0, patchStart.length)
 							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
 											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
-        SequenceCursor patchCursorWrite = new SequenceCursor(patchSequence);
-        SequenceCursor patchCursorRead = new SequenceCursor(patchSequence);
+
+        Number[] arr = inputNDArr.toArray();
+        Number[] targetArr = patchNDArr.toArray();
         for (int t = 0; t < patchSize[4]; t++)
         {
             for (int c = 0; c < patchSize[2]; c++)
             {
-                mirrorSequenceCube(patchCursorRead, patchCursorWrite, patchSize, paddingFront, paddingBack, t, c);
+                mirrorSequenceCube(arr, targetArr, patchSize, paddingFront, paddingBack, t, c);
             }
         }
-        patchCursorWrite.commitChanges();
     }
 
-    private static void mirrorSequenceCube(SequenceCursor patchCursorRead, SequenceCursor patchCursorWrite,
+    private static void mirrorSequenceCube(Number[] arr, Number[] targetArr,
             int[] patchSize, int[] paddingFront, int[] paddingBack, int t, int c)
     {
         int paddingBackStartZ = patchSize[3] - paddingBack[3];
         // top Z padding
         for (int z = 0; z < paddingFront[3]; z++)
         {
-            mirrorSequencePlane(patchCursorRead, patchCursorWrite, patchSize, paddingFront, paddingBack, z, t,
+            mirrorSequencePlane(arr, targetArr, patchSize, paddingFront, paddingBack, z, t,
                     c, mirrorPosition(z, paddingFront[3], paddingBackStartZ));
         }
 
         // internal Z padding
         for (int z = paddingFront[3]; z < paddingBackStartZ; z++)
         {
-            mirrorSequencePlane(patchCursorRead, patchCursorWrite, patchSize, paddingFront, paddingBack, z, t, c, z);
+            mirrorSequencePlane(arr, targetArr, patchSize, paddingFront, paddingBack, z, t, c, z);
         }
 
         // bottom Z padding
         for (int z = paddingBackStartZ; z < patchSize[3]; z++)
         {
-            mirrorSequencePlane(patchCursorRead, patchCursorWrite, patchSize, paddingFront, paddingBack, z, t,
+            mirrorSequencePlane(arr, targetArr, patchSize, paddingFront, paddingBack, z, t,
                     c, mirrorPosition(z, paddingFront[3], paddingBackStartZ));
         }
     }
 
-    private static void mirrorSequencePlane(SequenceCursor patchCursorRead, SequenceCursor patchCursorWrite,
+    private static void mirrorSequencePlane(Number[] arr, Number[] targetArr,
             int[] patchSize, int[] paddingFront, int[] paddingBack, int z, int t, int c, int mirrorZ)
     {
         int paddingBackStartY = patchSize[1] - paddingBack[1];
