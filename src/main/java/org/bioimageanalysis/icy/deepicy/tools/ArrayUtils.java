@@ -176,7 +176,9 @@ public final class ArrayUtils
         resultNDArray = overwriteNDArray(targetArr, resultNDArray);
     }
 
-    /**
+    /**TODO
+     * TODO
+     * TODO IMPROVE EFFICIENCY OF THE MIRRORING
      * Takes the {@code inputSequence} and adds a mirror on the areas out of the patch (specified by patchStart and patchSize). Boundaries are checked with both
      * the input and the patch sequences. The result is added to the {@code patchSequence}.</br>
      * <b>Note:</b> The changes made to the patch are not committed. Please call {@link Sequence#dataChanged()} when changed.
@@ -293,83 +295,90 @@ public final class ArrayUtils
         int paddingBackStartD3 = patchSize[3] - paddingBack[3];
         int paddingBackStartD4 = patchSize[4] - paddingBack[4];
 
-        // front Y padding
-        for (int j = 0; j < paddingFront[3]; j++)
+        // front d3 padding
+        for (int d3 = 0; d3 < paddingFront[3]; d3++)
         {
-            int mirrorY = mirrorPosition(j, paddingFront[1], paddingBackStartD3);
-            // left X padding
-            for (int i = 0; i < paddingFront[4]; i++)
+            int mirrorY = mirrorPosition(d3, paddingFront[1], paddingBackStartD3);
+            // left d4 padding
+            for (int d4 = 0; d4 < paddingFront[4]; d4++)
             {
-                int mirrorX = mirrorPosition(i, paddingFront[4], paddingBackStartD4);
-                int targetPos = getFlatPosOfNDArray(d0, d1, d2, j, i, patchSize);
+                int mirrorX = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
+                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
                 int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, mirrorX, patchSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
-            // center X padding
-            for (int i = paddingFront[4]; i < paddingBackStartD4; i++)
+            // center d4 padding
+            for (int d4 = paddingFront[4]; d4 < paddingBackStartD4; d4++)
             {
-                int targetPos = getFlatPosOfNDArray(d0, d1, d2, j, i, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, i, patchSize);
+                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, d4, patchSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
-            // right X padding
-            for (int i = paddingBackStartD4; i < patchSize[4]; i++)
+            // right d4 padding
+            for (int d4 = paddingBackStartD4; d4 < patchSize[4]; d4++)
             {
-                int mirrorX = mirrorPosition(i, paddingFront[4], paddingBackStartD4);
+                int mirrorX = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
                 
-                int targetPos = getFlatPosOfNDArray(d0, d1, d2, j, i, patchSize);
+                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
                 int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, mirrorX, patchSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
         }
 
-        // center Y padding
-        for (int j = paddingFront[3]; j < paddingBackStartD3; j++)
+        // centerd d3 padding
+        for (int d3 = paddingFront[3]; d3 < paddingBackStartD3; d3++)
         {
-            // left X padding
-            for (int i = 0; i < paddingFront[4]; i++)
+            // left d4 padding
+            for (int d4 = 0; d4 < paddingFront[4]; d4++)
             {
-                int mirrorX = mirrorPosition(i, paddingFront[4], paddingBackStartD4);
-                patchCursorWrite.set(i, j, d2, d0, d1,
-                        patchCursorRead.get(mirrorX, j, mirrorD2, mirrorD0, mirrorD1));
+                int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
+                
+                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, d3, mirrorD4, patchSize);
+                targetArr[targetPos] = arr[sourcePos];
             }
 
-            // right X padding
-            for (int i = paddingBackStartD4; i < patchSize[4]; i++)
+            // right d4 padding
+            for (int d4 = paddingBackStartD4; d4 < patchSize[4]; d4++)
             {
-                int mirrorX = mirrorPosition(i, paddingFront[4], paddingBackStartD4);
-                patchCursorWrite.set(i, j, d2, d0, d1,
-                        patchCursorRead.get(mirrorX, j, mirrorD2, mirrorD0, mirrorD1));
+                int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
+                
+                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, d3, mirrorD4, patchSize);
+                targetArr[targetPos] = arr[sourcePos];
             }
 
         }
-        // back Y padding
-        for (int j = paddingBackStartD3; j < patchSize[3]; j++)
+        // back d3 padding
+        for (int d3 = paddingBackStartD3; d3 < patchSize[3]; d3++)
         {
-            int mirrorY = mirrorPosition(j, paddingFront[3], paddingBackStartD3);
-            // left X padding
-            for (int i = 0; i < paddingFront[4]; i++)
+            int mirrorD3 = mirrorPosition(d3, paddingFront[3], paddingBackStartD3);
+            // left d4 padding
+            for (int d4 = 0; d4 < paddingFront[4]; d4++)
             {
-                int mirrorX = mirrorPosition(i, paddingFront[4], paddingBackStartD4);
-                patchCursorWrite.set(i, j, d2, d0, d1,
-                        patchCursorRead.get(mirrorX, mirrorY, mirrorD2, mirrorD0, mirrorD1));
+                int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
+                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, mirrorD4, patchSize);
+                targetArr[targetPos] = arr[sourcePos];
             }
 
-            // center X padding
-            for (int i = paddingFront[4]; i < paddingBackStartD4; i++)
+            // center d4 padding
+            for (int d4 = paddingFront[4]; d4 < paddingBackStartD4; d4++)
             {
-                patchCursorWrite.set(i, j, d2, d0, d1,
-                        patchCursorRead.get(i, mirrorY, mirrorD2, mirrorD0, mirrorD1));
+                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, d4, patchSize);
+                targetArr[targetPos] = arr[sourcePos];
             }
 
-            // right X padding
-            for (int i = paddingBackStartD4; i < patchSize[4]; i++)
+            // right d4 padding
+            for (int d4 = paddingBackStartD4; d4 < patchSize[4]; d4++)
             {
-                int mirrorX = mirrorPosition(i, paddingFront[4], paddingBackStartD4);
-                patchCursorWrite.set(i, j, d2, d0, d1,
-                        patchCursorRead.get(mirrorX, mirrorY, mirrorD2, mirrorD0, mirrorD1));
+                int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);                
+                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, mirrorD4, patchSize);
+                targetArr[targetPos] = arr[sourcePos];
             }
         }
     }
