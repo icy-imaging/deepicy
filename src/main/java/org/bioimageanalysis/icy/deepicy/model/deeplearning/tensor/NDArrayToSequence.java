@@ -37,7 +37,7 @@ public class NDArrayToSequence {
     public static Sequence build(Tensor data) throws IllegalArgumentException
     {
 		// TODO adapt to several batch sizes
-    	int[] dataShape = data.getShape();
+    	long[] dataShape = data.getData().getShape().getShape();
 		// Check if the axes order is valid
 		checkTensorDimOrder(dataShape, data.getAxesOrder());
 		// Add missing dimensions to the tensor axes order. The missing dimensions
@@ -228,7 +228,7 @@ public class NDArrayToSequence {
 	 * 	dimensions (axes) order given
 	 * @throws IllegalArgumentException if the dimensions do not have the same length
 	 */
-    private static void checkTensorDimOrder(int[] dataShape, int[] tensorDimOrder)
+    private static void checkTensorDimOrder(long[] dataShape, int[] tensorDimOrder)
             throws IllegalArgumentException
     {
         if (tensorDimOrder.length != dataShape.length)
@@ -248,11 +248,11 @@ public class NDArrayToSequence {
      * 	shape of the dimensions of the data
      * @return array containing the size for each dimension
      */
-    private static int[] getSequenceSize(int[] seqDimOrder, int[] shape)
+    private static int[] getSequenceSize(int[] seqDimOrder, long[] shape)
     {
         int[] dims = new int[] {1, 1, 1, 1, 1};
         for (int i = 0; i < seqDimOrder.length; i ++) {
-        	dims[seqDimOrder[i]] = shape[i];
+        	dims[seqDimOrder[i]] = (int) shape[i];
         }
         return dims;
     }
