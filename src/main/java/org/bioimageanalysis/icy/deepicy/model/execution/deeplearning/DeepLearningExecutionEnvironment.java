@@ -230,7 +230,8 @@ public class DeepLearningExecutionEnvironment
         executePostProcessing();
         chronometers.add(CollectionUtils.createEntry("Post-processing", timer.getNanos()));
         notifyProgress(0.99, "Post-processing done.\n");
-
+        // Close the manager and all the resources
+        manager.close();
         result.setChronometers(chronometers);
         return result;
 
@@ -396,6 +397,7 @@ public class DeepLearningExecutionEnvironment
             }
                 
         } finally {
+        	inputTensors.forEach(tr -> tr.close());
         	outputTensors.forEach(tr -> tr.close());
         }
     }

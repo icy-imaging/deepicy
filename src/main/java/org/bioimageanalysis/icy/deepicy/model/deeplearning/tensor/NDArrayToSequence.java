@@ -7,6 +7,7 @@ import java.util.Arrays;
 
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 
+import ai.djl.ndarray.NDArray;
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
@@ -34,34 +35,38 @@ public class NDArrayToSequence {
      * @return an Icy sequence with the information of the tensor
      * @throws IllegalArgumentException
      */
-    public static Sequence build(Tensor data) throws IllegalArgumentException
+    public static Sequence build(Tensor tensor) throws IllegalArgumentException
     {
 		// TODO adapt to several batch sizes
-    	long[] dataShape = data.getData().getShape().getShape();
+    	long[] dataShape = tensor.getData().getShape().getShape();
 		// Check if the axes order is valid
-		checkTensorDimOrder(dataShape, data.getAxesOrder());
+		checkTensorDimOrder(dataShape, tensor.getAxesOrder());
 		// Add missing dimensions to the tensor axes order. The missing dimensions
 		// are added at the end
-		int[] completeDimOrder = completeImageDimensions(data.getAxesOrder());
+		int[] completeDimOrder = completeImageDimensions(tensor.getAxesOrder());
 		// Get the order of the tensor with respect to the axes of an ImageJ sequence
         int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
         // GEt the size of the tensor for every dimension existing in an Icy sequence
-        int[] seqSize = getSequenceSize(data.getAxesOrder(), dataShape);
+        int[] seqSize = getSequenceSize(tensor.getAxesOrder(), dataShape);
         // Create an Icy sequence of the same type of the tensor
-        if (data.getDType().equals("int32") || data.getDType().equals("uint16") 
-        		|| data.getDType().equals("uint8") || data.getDType().equals("int8"))
+        // TODO fix these datatypes
+        if (tensor.getDType().equals("int32") || tensor.getDType().equals("uint16") 
+        		|| tensor.getDType().equals("uint8") || tensor.getDType().equals("int8"))
         {
-            return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, data.getData().toByteBuffer().asIntBuffer());
+            return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, 
+            		IntBuffer.wrap(tensor.getData().toIntArray()));
         }
-        else if (data.getDType().equals("float32"))
+        else if (tensor.getDType().equals("float32"))
         {
-            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, data.getData().toByteBuffer().asFloatBuffer());
+            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, 
+            		FloatBuffer.wrap(tensor.getData().toFloatArray()));
         }
-        else if (data.getDType().equals("float64"))
+        else if (tensor.getDType().equals("float64"))
         {
-            return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, data.getData().toByteBuffer().asDoubleBuffer());
+            return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, 
+            		DoubleBuffer.wrap(tensor.getData().toDoubleArray()));
         } else {
-            throw new IllegalArgumentException("Unsupported tensor type: " + data.getDType());
+            throw new IllegalArgumentException("Unsupported tensor type: " + tensor.getDType());
         }
     }
 
