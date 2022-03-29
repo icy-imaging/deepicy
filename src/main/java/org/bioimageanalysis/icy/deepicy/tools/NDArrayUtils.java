@@ -18,10 +18,10 @@ import ai.djl.ndarray.types.Shape;
  * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
-public final class ArrayUtils
+public final class NDArrayUtils
 {
 
-    private ArrayUtils()
+    private NDArrayUtils()
     {
     }
 
@@ -553,16 +553,32 @@ public final class ArrayUtils
 	 * the previous one
 	 * @param ndarray
 	 * 	the NDArray to be converted
-	 * @param float32
+	 * @param type
 	 * 	the target data type of the array
 	 * @return the NDArray of the wanted data type
 	 */
-	public static NDArray convertToType(NDArray ndarray, DataType float32) {
+	public static NDArray convertToType(NDArray ndarray, DataType type) throws IllegalArgumentException {
 		Number[] arr = ndarray.toArray();
-		float[] arrFloat = castArrToFloat(arr);
 		NDManager mm  = ndarray.getManager();
-		NDArray floatNDArray = mm.create(arrFloat, ndarray.getShape());
+		NDArray newNDArray;
+		if (type == DataType.INT64) {
+    		newNDArray = mm.create(castArrToLong(arr), ndarray.getShape());
+    	} else if (type == DataType.FLOAT32) {
+    		newNDArray = mm.create(castArrToFloat(arr), ndarray.getShape());
+    	} else if (type == DataType.INT32) {
+    		newNDArray = mm.create(castArrToInt(arr), ndarray.getShape());
+    	} else if (type == DataType.INT8) {
+    		newNDArray = mm.create(castArrToByte(arr), ndarray.getShape());
+    	} else if (type == DataType.FLOAT64) {
+    		newNDArray = mm.create(castArrToDouble(arr), ndarray.getShape());
+    	} else {
+    		throw new IllegalArgumentException("Overwriting not supported for the NDArray Data Type ("
+    				+ type + "). Only supported types are: "
+    				+ DataType.INT64.asNumpy() + ", " + DataType.FLOAT32.asNumpy() + ", "
+					+ DataType.INT32.asNumpy() + ", " + DataType.INT8.asNumpy() + ", "
+					+ DataType.FLOAT64.asNumpy() + ".");
+    	}
 		ndarray.close();
-		return floatNDArray;
+		return newNDArray;
 	}
 }

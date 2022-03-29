@@ -20,7 +20,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.PreProcessing;
-import org.bioimageanalysis.icy.deepicy.tools.ArrayUtils;
+import org.bioimageanalysis.icy.deepicy.tools.NDArrayUtils;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
@@ -494,7 +494,7 @@ public class DeepLearningExecutionEnvironment
             // Check that the axes order is accepted by DeepIcy
             checkAxesOrder(kk.getAxesOrder());
             // Convert to 32 bits before creating the tensor
-            ndarray = ArrayUtils.convertToType(ndarray, ai.djl.ndarray.types.DataType.FLOAT32);
+            ndarray = NDArrayUtils.convertToType(ndarray, ai.djl.ndarray.types.DataType.FLOAT32);
             tt = manager.createTensor(kk.getName(), kk.getAxesOrder(), ndarray);
             inputPatchesMap.put(kk.getName(), tt);
     	}
@@ -551,9 +551,9 @@ public class DeepLearningExecutionEnvironment
                         - padSize[0][i])
                 .toArray();
 
-        NDArray patchSequence = ArrayUtils.createPatchNDArray(inputNDArray, patchSize);
-        ArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStart, padSize[1]);
-        ArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStart, padSize);
+        NDArray patchSequence = NDArrayUtils.createPatchNDArray(inputNDArray, patchSize);
+        NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStart, padSize[1]);
+        NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStart, padSize);
         return patchSequence;
     }
 
