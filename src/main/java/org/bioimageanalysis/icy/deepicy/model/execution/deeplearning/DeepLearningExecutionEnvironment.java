@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
@@ -30,8 +29,8 @@ import org.bioimageanalysis.icy.deeplearning.TensorManager;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
 import ai.djl.ndarray.NDArray;
+import ai.djl.ndarray.NDManager;
 import icy.sequence.Sequence;
-import icy.sequence.SequenceUtil;
 import icy.system.profile.Chronometer;
 import icy.type.DataType;
 import io.minio.errors.InvalidArgumentException;
@@ -151,6 +150,30 @@ public class DeepLearningExecutionEnvironment
     {
         return Collections.unmodifiableMap(inputValuesMap);
     }
+    
+    /**
+     * Method that sets the TensorManager of the class to handle the tensors.
+     * The manager is obtained or created from the inputs, if there is any {@link Tensor} or
+     * {@link NDArray} input. Or if there are not {@link Tensor} or {@link NDArray} 
+     * inputs, the manager is created
+     */
+    private void setTensorManager() {
+    	for (String kk : inputValuesMap.keySet()) {
+    		if (inputValuesMap.get(kk) instanceof Tensor) {
+    			NDManager ndManager = ((Tensor) inputValuesMap.get(kk)).getData().getManager();
+    			this.manager = TensorManager.build(ndManager);
+    			return;
+    		}
+    	}
+    	for (String kk : inputValuesMap.keySet()) {
+    		if (inputValuesMap.get(kk) instanceof NDArray) {
+    			NDManager ndManager = ((NDArray) inputValuesMap.get(kk)).getManager();
+    			this.manager = TensorManager.build(ndManager);
+    			return;
+    		}
+    	}
+    	this.manager = TensorManager.build(true);
+    }
 
     /**
      * Adds a listener called when an execution progress is announced.
@@ -182,7 +205,8 @@ public class DeepLearningExecutionEnvironment
     public DeepLearningExecutionResult call() throws Exception
     {
         List<Map.Entry<String, Long>> chronometers = new ArrayList<>();
-
+        notifyProgress(0.01, "Setting the TensorManager...\n");
+        setTensorManager();
         notifyProgress(0.01, "Executing pre-processing...\n");
         Chronometer timer = new Chronometer("pre-processing");
         chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
@@ -432,7 +456,7 @@ public class DeepLearningExecutionEnvironment
     }
     
     /**
-     * Create a HashMap containing the patches of each of the input tensors specified in the rdf.yaml
+     * Create a HashMap containing the Icy TEnsor patches of each of the input tensors specified in the rdf.yaml
      * @param patchIndex
      * 	index representing which patch goes now in each axis
      * @return the map with the needed patches
@@ -445,22 +469,21 @@ public class DeepLearningExecutionEnvironment
     																		IllegalArgumentException{
     	HashMap<String, Tensor> inputPatchesMap = new HashMap<String, Tensor>();
     	for (TensorSpec kk : this.modelDescriptor.getInputTensors()) {
-    		if (inputValuesMap.get(kk.getName()) == null) {
-    			throw new NullPointerException("Input tensor '" + kk.getName()
-    			+ "' is missing.");
-    		}
+    		if (inputValuesMap.get(kk.getName()) == null)
+    			throw new NullPointerException("Input tensor '" + kk.getName() + "' is missing.");
+
     		NDArray ndarray = null;
     		Tensor tt;
     		if (this.inputValuesMap.get(kk.getName()) instanceof Sequence) {
                 Sequence sequenceInputPatch = 
-                		getSequencePatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
+                		cutPatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
                 ndarray = SequenceToNDArray.build(sequenceInputPatch, kk.getAxesOrder(), manager);
     		} else if (this.inputValuesMap.get(kk.getName()) instanceof NDArray) {
     			ndarray = 
-                		getSequencePatch(kk, (NDArray) inputValuesMap.get(kk.getName()), patchIndex);
+    					cutPatch(kk, (NDArray) inputValuesMap.get(kk.getName()), patchIndex);
     		} else if (this.inputValuesMap.get(kk.getName()) instanceof Tensor) {
     			ndarray = 
-        		getSequencePatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getData(), patchIndex);
+    					cutPatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getData(), patchIndex);
     		} else {
     			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
     					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "
@@ -488,7 +511,7 @@ public class DeepLearningExecutionEnvironment
      * 	index representing which patch goes now in each axis
      * @return the patch of interest
      */
-    private Sequence getSequencePatch(TensorSpec tensor, Sequence inputSequence, int[] patchIndex)
+    private Sequence cutPatch(TensorSpec tensor, Sequence inputSequence, int[] patchIndex)
     {
     	PatchSpec grid = PatchSpec.getPathSpecFromListByName(gridSpecs, tensor.getName());
         int[] patchSize = grid.getPatchInputSize();
@@ -516,7 +539,7 @@ public class DeepLearningExecutionEnvironment
      * 	index representing which patch goes now in each axis
      * @return the patch of interest
      */
-    private NDArray getSequencePatch(TensorSpec tensor, NDArray inputNDArray, int[] patchIndex)
+    private NDArray cutPatch(TensorSpec tensor, NDArray inputNDArray, int[] patchIndex)
     {
     	PatchSpec grid = PatchSpec.getPathSpecFromListByName(gridSpecs, tensor.getName());
         int[] patchSize = grid.getPatchInputSize();
