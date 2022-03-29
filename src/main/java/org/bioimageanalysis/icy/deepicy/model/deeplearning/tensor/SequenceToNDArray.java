@@ -1,6 +1,11 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.TensorManager;
@@ -362,15 +367,36 @@ public class SequenceToNDArray {
      */
     private static int[] getSequenceDimOrder(int[] tensorDimOrder)
     {
+    	tensorDimOrder = tensorDimOrderAllDims(tensorDimOrder);
         int[] imgDimOrder = new int[] {-1, -1, -1, -1, -1};
-        int i = 0;
-        for (i = 0; i < tensorDimOrder.length; i++)
+        for (int i = 0; i < tensorDimOrder.length; i++)
         {
             imgDimOrder[tensorDimOrder[i]] = i;
         }
-        for (int j = i; i < imgDimOrder.length; j ++){
-        	imgDimOrder[j] = j;
-        }
         return imgDimOrder;
+    }
+    
+    /**
+     * Create a dimensions (axes) order array that contains all the possible dimensions,
+     * adding the ones misisng from teh tensor at the end of the array
+     * @param tensorDimOrder
+     * 	the tensor axes order in array form
+     * @return the tensor axes order but with all the possible dims
+     */
+    private static int[] tensorDimOrderAllDims(int[] tensorDimOrder) {
+    	int[] longDimOrder = new int[5];
+    	// Auxiliary array with dimensions ordered
+    	int[] auxArr = new int[] {0,1,2,3,4};
+    	int i;
+    	for (i = 0; i < tensorDimOrder.length; i ++) {
+    		longDimOrder[i] = tensorDimOrder[i];
+    		auxArr[tensorDimOrder[i]] = -1;
+    	}
+    	
+    	for (int aa : auxArr) {
+    		if (aa != -1) 
+    			longDimOrder[i ++] = aa;
+    	}
+    	return longDimOrder;
     }
 }
