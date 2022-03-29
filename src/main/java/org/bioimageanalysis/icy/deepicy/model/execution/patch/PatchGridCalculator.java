@@ -198,6 +198,13 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     		
     	} else if(inputObject instanceof Tensor ) {
     		
+    	} else {
+    		throw new IllegalArgumentException("Input tensor '" + inputTensorSpec.getName()
+    		+ "' is not represented with a Java type (" + inputObject.getClass().toString()
+    		+ ") that DeepIcy can pass to a model. DeepIcy can only handle inputs to the model as:"
+    				+ "- " + Sequence.class.toString() + "\n"
+    				+ "- " + NDArray.class.toString() + "\n"
+    				+ "- " + Tensor.class.toString() + "\n");
     	}
     }
 
