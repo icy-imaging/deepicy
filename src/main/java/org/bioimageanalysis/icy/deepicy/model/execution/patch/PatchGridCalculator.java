@@ -187,17 +187,19 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * @param inputTensorSpec
      * 	specs of the tensor
      * @param inputSequence
-     * 	sequence that is going to be patched
+     * 	object that is going to be patched
      * @return an object containing the specs needed to perform patching for the particular tensor
+     * @throws IllegalArgumentException if the JAva type of the input object is not among the 
+     * 	allowed ones ({@link Sequence}, {@link NDArray} or {@link Tensor})
      */
     private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Object inputObject)
-    {
+    		throws IllegalArgumentException {
     	if (inputObject instanceof Sequence) {
-    		
+    		return computePatchSpecs(inputTensorSpec, (Sequence) inputObject, "xyczb");
     	} else if (inputObject instanceof NDArray) {
-    		
+    		return computePatchSpecs(inputTensorSpec, (NDArray) inputObject, inputTensorSpec.getAxesOrder());
     	} else if(inputObject instanceof Tensor ) {
-    		
+    		return computePatchSpecs(inputTensorSpec, ((Tensor) inputObject).getData(), ((Tensor) inputObject).getAxesString());
     	} else {
     		throw new IllegalArgumentException("Input tensor '" + inputTensorSpec.getName()
     		+ "' is not represented with a Java type (" + inputObject.getClass().toString()
@@ -218,9 +220,53 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * 	sequence that is going to be patched
      * @return an object containing the specs needed to perform patching for the particular tensor
      */
-    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Sequence inputSequence)
+    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, NDArray inputSequence,
+    												String processingAxesOrder)
     {
-    	String processingAxesOrder = "xyczb";
+        int[] inputPatchSize = arrayToWantedAxesOrderAddOnes(inputTensorSpec.getProcessingPatch(),
+				        										inputTensorSpec.getAxesOrder(), 
+				        										processingAxesOrder);
+        int[][] paddingSize = new int[2][5];
+        // REgard that the input halo represents the output halo + offset 
+        // and must be divisible by 0.5. The input halo always follows the "xyzct"
+        // Axes order
+        float[] halo = arrayToWantedAxesOrderAddZeros(inputTensorSpec.getHalo(),
+												        		inputTensorSpec.getAxesOrder(), 
+																processingAxesOrder);
+        if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
+        	// In the case that paddind is asymetrical, the left upper padding has the extra pixel
+            for (int i = 0; i < halo.length; i ++) {paddingSize[0][i] = (int) Math.ceil(halo[i]);}
+            // In the case that paddind is asymetrical, the right bottom padding has one pixel less
+            for (int i = 0; i < halo.length; i ++) {paddingSize[1][i] = (int) Math.floor(halo[i]);}
+            
+        }
+        int[] inputSequenceSize = convertDimenision5dToIntArray(inputSequence.getDimension5D());
+        int[] patchGridSize = new int[] {1, 1, 1, 1, 1};
+        if (isTilingEnabled()) {
+            patchGridSize = IntStream.range(0, inputPatchSize.length)
+                    .map(i -> (int) Math.ceil((double) inputSequenceSize[i] / ((double) inputPatchSize[i] - halo[i] * 2)))
+                    .toArray();
+        }
+
+        return PatchSpec.create(inputTensorSpec.getName() ,inputPatchSize, patchGridSize, paddingSize);
+    }
+
+    /**
+     * Compute the patch details needed to perform the tiling strategy. The calculations
+     * obtain the input patch, the padding needed at each side and teh number of patches
+     * needed for every tensor
+     * @param inputTensorSpec
+     * 	specs of the tensor
+     * @param inputSequence
+     * 	sequence that is going to be patched
+     * @param processingAxesOrder
+     * 	axes order of the Sequence
+     * @return an object containing the specs needed to perform patching for the particular tensor
+     * 
+     */
+    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Sequence inputSequence,
+			String processingAxesOrder)
+    {
         int[] inputPatchSize = arrayToWantedAxesOrderAddOnes(inputTensorSpec.getProcessingPatch(),
 				        										inputTensorSpec.getAxesOrder(), 
 				        										processingAxesOrder);
