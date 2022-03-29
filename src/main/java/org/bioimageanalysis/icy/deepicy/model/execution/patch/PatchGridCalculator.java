@@ -11,7 +11,9 @@ import java.util.stream.IntStream;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import org.bioimageanalysis.icy.deeplearning.Tensor;
 
+import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
 import icy.type.dimension.Dimension5D;
 
@@ -75,7 +77,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     public List<PatchSpec> call() throws RuntimeException, IllegalArgumentException
     {
     	List<TensorSpec> inputTensors = findInputImageTensorSpec();
-        List<Sequence> inputSequences = findInputSequences(inputTensors);
+        List<Object> inputSequences = findInputSequences(inputTensors);
         List<PatchSpec> listPatchSpecs = computePatchSpecsForEveryTensor(inputTensors, inputSequences);
         // Check that the obtained patch specs are not going to cause errors
         checkPatchSpecs(listPatchSpecs);
@@ -141,18 +143,18 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * @return the list of input images
      * @throws NoSuchElementException if there is an image missing for each of the input tensors
      */
-    private List<Sequence> findInputSequences(List<TensorSpec> inputTensorSpec) throws NoSuchElementException
+    private List<Object> findInputSequences(List<TensorSpec> inputTensorSpec) throws NoSuchElementException
     {
-    	List<Sequence> seqList = inputTensorSpec.stream()
+    	List<Object> seqList = inputTensorSpec.stream()
 							    	.filter(t -> inputValuesMap.get(t.getName()) != null)
-							    	.map(im -> (Sequence) inputValuesMap.get(im.getName()))
+							    	.map(im -> inputValuesMap.get(im.getName()))
 									.collect(Collectors.toList());
         if (seqList.size() != inputTensorSpec.size()) {
         	List<String> missing = inputTensorSpec.stream()
 							    	.filter(t -> inputValuesMap.get(t.getName()) == null)
 							    	.map(im -> im.getName())
 									.collect(Collectors.toList());
-        	String errMsg = "Could not find input sequence for the following tensors:\n";
+        	String errMsg = "Could not find any input Icy Sequence, Icy Tensor or NDArray for the following tensors:\n";
         	for (int i = 0; i < missing.size(); i ++) {
         		errMsg += " -" + missing.get(i);
         	}
@@ -171,11 +173,32 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * 	the images corresponding to each tensor
      * @return the list of patch specifications for each tensor
      */
-    private List<PatchSpec> computePatchSpecsForEveryTensor(List<TensorSpec> tensors, List<Sequence> images){
+    private List<PatchSpec> computePatchSpecsForEveryTensor(List<TensorSpec> tensors, List<Object> images){
     	List<PatchSpec> patchInfoList = new ArrayList<PatchSpec>();
     	for (int i = 0; i < tensors.size(); i ++)
     		patchInfoList.add(computePatchSpecs(tensors.get(i), images.get(i)));
     	return patchInfoList;
+    }
+
+    /**
+     * Compute the patch details needed to perform the tiling strategy. The calculations
+     * obtain the input patch, the padding needed at each side and teh number of patches
+     * needed for every tensor
+     * @param inputTensorSpec
+     * 	specs of the tensor
+     * @param inputSequence
+     * 	sequence that is going to be patched
+     * @return an object containing the specs needed to perform patching for the particular tensor
+     */
+    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Object inputObject)
+    {
+    	if (inputObject instanceof Sequence) {
+    		
+    	} else if (inputObject instanceof NDArray) {
+    		
+    	} else if(inputObject instanceof Tensor ) {
+    		
+    	}
     }
 
     /**
