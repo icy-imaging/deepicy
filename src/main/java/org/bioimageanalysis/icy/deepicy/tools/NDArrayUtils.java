@@ -60,22 +60,27 @@ public final class NDArrayUtils
 
         Number[] arr = sourceNDArray.toArray();
         Number[] targetArr = targetNDArray.toArray();
-        for (int d0 = internalSourceOffset[0]; d0 < internalSourceOffset[0] + internalSize[0]; d0++)
+        int[] internalSourceOffset5D = to5DFillWith0(internalSourceOffset);
+        int[] newSourceOffset5D = to5DFillWith0(newSourceOffset);
+        int[] internalSize5D = to5DFillWith1(internalSize);
+        int[] size5D = to5DFillWith1(size);
+        int[] sourceSize5D = to5DFillWith1(sourceSize);
+        for (int d0 = internalSourceOffset5D[0]; d0 < internalSourceOffset5D[0] + internalSize5D[0]; d0++)
         {
-            for (int d1 = internalSourceOffset[1]; d1 < internalSourceOffset[1] + internalSize[1]; d1++)
+            for (int d1 = internalSourceOffset5D[1]; d1 < internalSourceOffset5D[1] + internalSize5D[1]; d1++)
             {
-                for (int d2 = internalSourceOffset[2]; d2 < internalSourceOffset[2] + internalSize[2]; d2++)
+                for (int d2 = internalSourceOffset5D[2]; d2 < internalSourceOffset5D[2] + internalSize5D[2]; d2++)
                 {
-                    for (int d3 = internalSourceOffset[3]; d3 < internalSourceOffset[3] + internalSize[3]; d3++)
+                    for (int d3 = internalSourceOffset5D[3]; d3 < internalSourceOffset5D[3] + internalSize5D[3]; d3++)
                     {
-                        for (int d4 = internalSourceOffset[4]; d4 < internalSourceOffset[4] + internalSize[4]; d4++)
+                        for (int d4 = internalSourceOffset5D[4]; d4 < internalSourceOffset5D[4] + internalSize5D[4]; d4++)
                         {
-                        	int d0T = d0 - newSourceOffset[0]; int d1T = d1 - newSourceOffset[1];
-                        	int d2T = d2 - newSourceOffset[2]; int d3T = d3 - newSourceOffset[3];
-                        	int d4T = d4 - newSourceOffset[4];
+                        	int d0T = d0 - newSourceOffset5D[0]; int d1T = d1 - newSourceOffset5D[1];
+                        	int d2T = d2 - newSourceOffset5D[2]; int d3T = d3 - newSourceOffset5D[3];
+                        	int d4T = d4 - newSourceOffset5D[4];
 
-                        	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize);
-                        	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, size);
+                        	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
+                        	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, size5D);
                             targetArr[flatTargetPos] = arr[flatSourcePos];
                         }
                     }
@@ -97,7 +102,7 @@ public final class NDArrayUtils
     	Shape shape = s.getShape();
     	int nDims = shape.dimension();
     	long[] longShape = shape.getShape();
-    	int[] intShape = new int[5];
+    	int[] intShape = new int[longShape.length];
     	for (int i = 0; i < nDims; i ++)
     		intShape[i] = (int) longShape[i];
         return intShape;
@@ -213,7 +218,8 @@ public final class NDArrayUtils
 
         Number[] arr = inputNDArr.toArray();
         Number[] targetArr = patchNDArr.toArray();
-        mirrorNDArray5D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack);
+        mirrorNDArray5D(arr, targetArr, to5DFillWith1(imSize), to5DFillWith1(patchSize),
+        		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
         patchNDArr = overwriteNDArray(targetArr, patchNDArr);
     }
 
@@ -580,5 +586,33 @@ public final class NDArrayUtils
     	}
 		ndarray.close();
 		return newNDArray;
+	}
+	
+	/**
+	 * Create a copy of the int array but with 5 dimension. The difference in dimensions
+	 * is compensated by 0s
+	 * @param arr
+	 * 	the array to be extended
+	 * @return array extended with zeros
+	 */
+	public static int[] to5DFillWith0(int[] arr) {
+		int[] nArr = new int[5];
+		for (int i = 0; i < arr.length; i ++)
+			nArr[i] = arr[i];
+		return nArr;
+	}
+	
+	/**
+	 * Create a copy of the int array but with 5 dimension. The difference in dimensions
+	 * is compensated by 1s
+	 * @param arr
+	 * 	the array to be extended
+	 * @return array extended with ones
+	 */
+	public static int[] to5DFillWith1(int[] arr) {
+		int[] nArr = new int[] {1, 1, 1, 1, 1};
+		for (int i = 0; i < arr.length; i ++)
+			nArr[i] = arr[i];
+		return nArr;
 	}
 }
