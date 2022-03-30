@@ -195,11 +195,11 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Object inputObject)
     		throws IllegalArgumentException {
     	if (inputObject instanceof Sequence) {
-    		return computePatchSpecs(inputTensorSpec, (Sequence) inputObject, "xyczb");
+    		return computePatchSpecs(inputTensorSpec, (Sequence) inputObject);
     	} else if (inputObject instanceof NDArray) {
-    		return computePatchSpecs(inputTensorSpec, (NDArray) inputObject, inputTensorSpec.getAxesOrder());
+    		return computePatchSpecs(inputTensorSpec, (NDArray) inputObject);
     	} else if(inputObject instanceof Tensor ) {
-    		return computePatchSpecs(inputTensorSpec, ((Tensor) inputObject).getData(), ((Tensor) inputObject).getAxesString());
+    		return computePatchSpecs(inputTensorSpec, ((Tensor) inputObject).getData());
     	} else {
     		throw new IllegalArgumentException("Input tensor '" + inputTensorSpec.getName()
     		+ "' is not represented with a Java type (" + inputObject.getClass().toString()
@@ -212,22 +212,28 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
 
     /**
      * Compute the patch details needed to perform the tiling strategy. The calculations
-     * obtain the input patch, the padding needed at each side and teh number of patches
-     * needed for every tensor
+     * obtain the input patch, the padding needed at each side and the number of patches
+     * needed for every tensor.
+     * To make it standard for all axes order and patches, the calculations are always done
+     * using the "xyczb" axes order
      * @param inputTensorSpec
      * 	specs of the tensor
      * @param inputSequence
      * 	sequence that is going to be patched
      * @return an object containing the specs needed to perform patching for the particular tensor
      */
-    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, NDArray inputSequence,
-    												String processingAxesOrder)
+    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, NDArray inputSequence)
     {
-        int[] inputPatchSize = inputTensorSpec.getProcessingPatch();
-        int[][] paddingSize = new int[2][processingAxesOrder.length()];
+    	String processingAxesOrder = "xyczb";
+        int[] inputPatchSize = arrayToWantedAxesOrderAddOnes(inputTensorSpec.getProcessingPatch(),
+				        										inputTensorSpec.getAxesOrder(), 
+				        										processingAxesOrder);
+        int[][] paddingSize = new int[2][5];
         // REgard that the input halo represents the output halo + offset 
-        // and must be divisible by 0.5. The input halo follows the tensor axes order
-        float[] halo = inputTensorSpec.getHalo();
+        // and must be divisible by 0.5. 
+        float[] halo = arrayToWantedAxesOrderAddZeros(inputTensorSpec.getHalo(),
+												        		inputTensorSpec.getAxesOrder(), 
+																processingAxesOrder);
         if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
         	// In the case that padding is asymmetrical, the left upper padding has the extra pixel
             for (int i = 0; i < halo.length; i ++) {paddingSize[0][i] = (int) Math.ceil(halo[i]);}
@@ -235,7 +241,12 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
             for (int i = 0; i < halo.length; i ++) {paddingSize[1][i] = (int) Math.floor(halo[i]);}
             
         }
-        long[] inputSequenceSize = inputSequence.getShape().getShape();
+        long[] shapeLong = inputSequence.getShape().getShape();
+        int[] shapeInt = new int[shapeLong.length];
+        for (int i = 0; i < shapeInt.length; i ++) {shapeInt[i] = (int) shapeLong[i];}
+        int[] inputSequenceSize = arrayToWantedAxesOrderAddOnes(shapeInt,
+				inputTensorSpec.getAxesOrder(), 
+				processingAxesOrder);
         int[] patchGridSize = new int[] {1, 1, 1, 1, 1};
         if (isTilingEnabled()) {
             patchGridSize = IntStream.range(0, inputPatchSize.length)
@@ -259,9 +270,9 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * @return an object containing the specs needed to perform patching for the particular tensor
      * 
      */
-    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Sequence inputSequence,
-			String processingAxesOrder)
+    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Sequence inputSequence)
     {
+    	String processingAxesOrder = "xyczb";
         int[] inputPatchSize = arrayToWantedAxesOrderAddOnes(inputTensorSpec.getProcessingPatch(),
 				        										inputTensorSpec.getAxesOrder(), 
 				        										processingAxesOrder);

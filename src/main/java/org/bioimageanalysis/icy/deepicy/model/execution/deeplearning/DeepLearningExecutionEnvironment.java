@@ -550,12 +550,21 @@ public class DeepLearningExecutionEnvironment
         		.map(i -> patchSize[i] - padSize[0][i] - padSize[1][i]).toArray();
         int[] patchStart = IntStream.range(0, 5)
                 .map(i -> roiSize[i] * patchIndex[i]
-                        - padSize[0][i])
-                .toArray();
-
-        NDArray patchSequence = NDArrayUtils.createPatchNDArray(inputNDArray, patchSize);
-        NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStart, padSize[1]);
-        NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStart, padSize);
+                        - padSize[0][i]).toArray();
+        // Convert the patch axes order (which are always "xyczb") into the tensor axes order
+        String patchAxesOrder = "xyczb";
+        int[] patchSizeTensorAxes = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchSize,
+				patchAxesOrder, tensor.getAxesOrder());
+        int[] patchStartAxesOrder = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchStart,
+				patchAxesOrder, tensor.getAxesOrder());
+        int[][] padSizeAxesOrder = grid.getPatchPaddingSize();
+        padSizeAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSizeAxesOrder[0],
+				patchAxesOrder, tensor.getAxesOrder());
+        padSizeAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSizeAxesOrder[1],
+				patchAxesOrder, tensor.getAxesOrder());
+        NDArray patchSequence = NDArrayUtils.createPatchNDArray(inputNDArray, patchSizeTensorAxes);
+        NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSize[1]);
+        NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSize);
         return patchSequence;
     }
 
