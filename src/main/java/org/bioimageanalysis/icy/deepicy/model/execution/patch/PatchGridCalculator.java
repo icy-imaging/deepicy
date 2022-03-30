@@ -226,13 +226,12 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
         int[] inputPatchSize = inputTensorSpec.getProcessingPatch();
         int[][] paddingSize = new int[2][processingAxesOrder.length()];
         // REgard that the input halo represents the output halo + offset 
-        // and must be divisible by 0.5. The input halo always follows the "xyzct"
-        // Axes order
+        // and must be divisible by 0.5. The input halo follows the tensor axes order
         float[] halo = inputTensorSpec.getHalo();
         if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
-        	// In the case that paddind is asymetrical, the left upper padding has the extra pixel
+        	// In the case that padding is asymmetrical, the left upper padding has the extra pixel
             for (int i = 0; i < halo.length; i ++) {paddingSize[0][i] = (int) Math.ceil(halo[i]);}
-            // In the case that paddind is asymetrical, the right bottom padding has one pixel less
+            // In the case that padding is asymmetrical, the right bottom padding has one pixel less
             for (int i = 0; i < halo.length; i ++) {paddingSize[1][i] = (int) Math.floor(halo[i]);}
             
         }
