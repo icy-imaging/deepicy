@@ -223,16 +223,12 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, NDArray inputSequence,
     												String processingAxesOrder)
     {
-        int[] inputPatchSize = arrayToWantedAxesOrderAddOnes(inputTensorSpec.getProcessingPatch(),
-				        										inputTensorSpec.getAxesOrder(), 
-				        										processingAxesOrder);
-        int[][] paddingSize = new int[2][5];
+        int[] inputPatchSize = inputTensorSpec.getProcessingPatch();
+        int[][] paddingSize = new int[2][processingAxesOrder.length()];
         // REgard that the input halo represents the output halo + offset 
         // and must be divisible by 0.5. The input halo always follows the "xyzct"
         // Axes order
-        float[] halo = arrayToWantedAxesOrderAddZeros(inputTensorSpec.getHalo(),
-												        		inputTensorSpec.getAxesOrder(), 
-																processingAxesOrder);
+        float[] halo = inputTensorSpec.getHalo();
         if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
         	// In the case that paddind is asymetrical, the left upper padding has the extra pixel
             for (int i = 0; i < halo.length; i ++) {paddingSize[0][i] = (int) Math.ceil(halo[i]);}
@@ -240,7 +236,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
             for (int i = 0; i < halo.length; i ++) {paddingSize[1][i] = (int) Math.floor(halo[i]);}
             
         }
-        int[] inputSequenceSize = convertDimenision5dToIntArray(inputSequence.getDimension5D());
+        long[] inputSequenceSize = inputSequence.getShape().getShape();
         int[] patchGridSize = new int[] {1, 1, 1, 1, 1};
         if (isTilingEnabled()) {
             patchGridSize = IntStream.range(0, inputPatchSize.length)

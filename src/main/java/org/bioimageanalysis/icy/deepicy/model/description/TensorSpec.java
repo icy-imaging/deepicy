@@ -41,7 +41,7 @@ public class TensorSpec {
     /**
      * For inputs, the total padding that the outputs have (halo + offset) and for outputs
      * the halo of a particualr tensor.
-     * REgard that the input halo follows the "xyczt" axes order
+     * REgard that the input halo follows the "xyczb" axes order
      * whereas the output follows the tensor axes order.
      * This is done because for several inputs the axes order might change
      * for each of them
