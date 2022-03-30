@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
+import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.TensorManager;
 
@@ -53,6 +54,10 @@ public class JavaPreprocessing {
 	 * Name of the tensor that is going to be pre-processed
 	 */
 	private String tensorName;
+	/**
+	 * Specs of the tensor that is going to be pre-processed
+	 */
+	private TensorSpec tensorSpec;
 	/**
 	 * NDArray containing all the information of the input tensor to which this
 	 * pre-processing transformation corresponds
@@ -105,15 +110,18 @@ public class JavaPreprocessing {
 	/**
 	 * Executes the Java pre-processing transformation specified
 	 *  on the rdf.yaml on the input map with the corresponding tensor name
-	 * @param tensorName
-	 * 	name of the tensor where pre-processing is going to be executed
+	 * @param tensorSpec
+	 * 	specs of the tensor where pre-processing is going to be executed
 	 * @param inputMap
 	 * 	map containing the inputs of the model
 	 * @return a Map with the results of pre-processing the input tensor containing 
 	 * 	the inputs provided in the input map too.
+	 * @throws IllegalArgumentException if the tensor that the pre-processing refers to is not found
 	 */
-	public Map<String, Object> execute(String tensorName, Map<String, Object> inputMap){
-		this.tensorName = tensorName;
+	public Map<String, Object> execute(TensorSpec tensorSpec, Map<String, Object> inputMap)
+			 throws IllegalArgumentException {
+		this.tensorSpec = tensorSpec;
+		this.tensorName = tensorSpec.getName();
 		addTensorToInputs(inputMap);
 		fillArgs(inputMap);
 		Map<String, Object> resultsMap = executeJavaTransformation();
@@ -148,15 +156,20 @@ public class JavaPreprocessing {
 	 *  be shared among different Java softwares
 	 * @param inputMap
 	 * 	map of input tensors for the model
+	 * @throws IllegalArgumentException if the tensor that the pre-processing refers to is not found
 	 */
-	private void addTensorToInputs(Map<String, Object> inputMap) {
+	private void addTensorToInputs(Map<String, Object> inputMap) throws IllegalArgumentException {
 		Object inputTensor = inputMap.get(this.tensorName);
+		if (inputTensor == null) {
+			throw new IllegalArgumentException("There should be an input tensor called '" +
+					tensorName + "', but no object referring to it has been found.");
+		}
 		
 		if (inputTensor instanceof NDArray) {
 			this.tensor = (NDArray) inputTensor;
 		} else if (inputTensor instanceof Sequence) {
 			// Axes order of an Icy Sequence
-			String tensorAxesOrder = "XYZBC";
+			String tensorAxesOrder = tensorSpec.getAxesOrder();
 			int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
 			this.tensor = SequenceToNDArray.build((Sequence) inputTensor, tensorAxesOrderInt, manager);
 		} else if (inputTensor instanceof Tensor) {
