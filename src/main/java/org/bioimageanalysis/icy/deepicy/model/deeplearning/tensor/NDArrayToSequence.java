@@ -26,8 +26,7 @@ public class NDArrayToSequence {
     }
 
     /**
-     * Build an Icy sequence using the information from a tensor (NDArray) arranged with some
-     * particular axes order specified with tensorDimOrder
+     * Build an Icy sequence using the information from a {@link Tensor}
      * @param tensor
      * 	NDArray containing the data to be transferred to the sequence
      * @return an Icy sequence with the information of the tensor
@@ -39,8 +38,8 @@ public class NDArrayToSequence {
     }
 
     /**
-     * Build an Icy sequence using the information from a tensor (NDArray) arranged with some
-     * particular axes order specified with tensorDimOrder
+     * Build an Icy sequence using the information from an {@link NDArray} arranged with some
+     * particular axes order specified with axesOrder
      * 
      * @param data
      * 	NDArray containing the data to be transferred to the sequence

@@ -2,8 +2,10 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.NDArrayToSequence;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ShapeUtils;
 
+import icy.main.Icy;
 import icy.sequence.Sequence;
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDManager;
@@ -200,8 +202,10 @@ public final class NDArrayUtils
      *        The patch size without any padding (the output patch size).
      */
     public static void addMirrorToPatchNDArray(NDArray inputNDArr, NDArray patchNDArr,
-            int[] newPatchStart, int[][] padding)
-    {
+            int[] newPatchStart, int[][] padding) {
+    	Sequence inp = NDArrayToSequence.build(inputNDArr, new int[] {4,2,1,0}, "float32");
+    	inp.setName("inp");
+    	Icy.getMainInterface().addSequence(inp);
     	int[] patchSize = getNDArraySizeArray(patchNDArr);
     	int[] imSize = getNDArraySizeArray(inputNDArr);
     	// Recalculate when the patch starts w.r.t. the source image for the case it is the last patch,
@@ -221,6 +225,9 @@ public final class NDArrayUtils
         mirrorNDArray5D(arr, targetArr, to5DFillWith1(imSize), to5DFillWith1(patchSize),
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
         patchNDArr = overwriteNDArray(targetArr, patchNDArr);
+    	Sequence patch = NDArrayToSequence.build(patchNDArr, new int[] {4,2,1,0}, "float32");
+    	Icy.getMainInterface().addSequence(inp);
+    	Icy.getMainInterface().addSequence(patch);
     }
 
     private static void mirrorNDArray5D(Number[] arr, Number[] targetArr, int[] imSize,
@@ -280,21 +287,21 @@ public final class NDArrayUtils
         // top Z padding
         for (int d2 = 0; d2 < paddingFront[2]; d2++)
         {
-            mirrorNDArray2D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d2, d0,
-                    d1, mirrorD0 , mirrorD1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
+            mirrorNDArray2D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d0, d1,
+                    d2, mirrorD0 , mirrorD1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
         }
 
         // internal Z padding
         for (int d2 = paddingFront[2]; d2 < paddingBackStartD2; d2++)
         {
-            mirrorNDArray2D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d2, d0, d1, mirrorD0 , mirrorD1, d2);
+            mirrorNDArray2D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d0, d1, d2, mirrorD0 , mirrorD1, d2);
         }
 
         // bottom Z padding
         for (int d2 = paddingBackStartD2; d2 < patchSize[2]; d2++)
         {
-            mirrorNDArray2D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d2, d0,
-                    d1, mirrorD0 , mirrorD1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
+            mirrorNDArray2D(arr, targetArr, imSize, patchSize, paddingFront, paddingBack, d0, d1,
+                    d2, mirrorD0 , mirrorD1, mirrorPosition(d2, paddingFront[2], paddingBackStartD2));
         }
     }
 
@@ -307,13 +314,13 @@ public final class NDArrayUtils
         // front d3 padding
         for (int d3 = 0; d3 < paddingFront[3]; d3++)
         {
-            int mirrorY = mirrorPosition(d3, paddingFront[3], paddingBackStartD3);
+            int mirrorD3 = mirrorPosition(d3, paddingFront[3], paddingBackStartD3);
             // left d4 padding
             for (int d4 = 0; d4 < paddingFront[4]; d4++)
             {
-                int mirrorX = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
+                int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, mirrorX, imSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, mirrorD4, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
@@ -321,17 +328,17 @@ public final class NDArrayUtils
             for (int d4 = paddingFront[4]; d4 < paddingBackStartD4; d4++)
             {
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, d4, imSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, d4, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
 
             // right d4 padding
             for (int d4 = paddingBackStartD4; d4 < patchSize[4]; d4++)
             {
-                int mirrorX = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
+                int mirrorD4 = mirrorPosition(d4, paddingFront[4], paddingBackStartD4);
                 
                 int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorY, mirrorX, imSize);
+                int sourcePos = getFlatPosOfNDArray(mirrorD0, mirrorD1, mirrorD2, mirrorD3, mirrorD4, imSize);
                 targetArr[targetPos] = arr[sourcePos];
             }
         }
@@ -401,7 +408,7 @@ public final class NDArrayUtils
             length = length < 0 ? (-length) + 1 : length;
             length = length % ((2 * period) - 1); // Reduce to 2 x period
             length = (length >= period) ? 2 * period - length : length; // invert if >= period
-            return frontPaddingStart + length;
+            return length;
         }
         else if (pos >= backPaddingStart)
         {
@@ -410,7 +417,7 @@ public final class NDArrayUtils
             length = length < 0 ? (-length) + 1 : length;
             length = length % ((2 * period) - 1); // Reduce to 2 x period
             length = (length >= period) ? 2 * period - 1 - length : length; // invert if >= period
-            return (backPaddingStart - 1) - length;
+            return (period - 1) - length;
         }
         else
         {
