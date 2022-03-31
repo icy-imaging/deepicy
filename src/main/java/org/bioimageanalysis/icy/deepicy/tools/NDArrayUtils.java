@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
+import java.util.Arrays;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.NDArrayToSequence;
@@ -237,15 +238,32 @@ public final class NDArrayUtils
     
     private static void mirrorAlongD0(Number[] arr, Number[] targetArr, int[] imSize,
             int[] patchSize, int[] paddingFront, int[] paddingBack) {
-    	for (int d0 = 0; d0 < paddingFront[0];  d0 ++) {
-    		int d0M = mirrorPosition(d0, paddingFront[0], patchSize[0] - paddingBack[0]);
-    		for (int d1 = 0; d1 < imSize[1];  d1 ++) {
-    			for (int d2 = 0; d2 < imSize[2];  d2 ++) {
-    				for (int d3 = 0; d3 < imSize[3];  d3 ++) {
-    					for (int d4 = 0; d4 < imSize[4];  d4 ++) {
+    	int d = 0;
+    	int[] array = { 0, 1, 2, 3, 4 };
+    	int[] arrayNoDim = Arrays.stream( array ).filter( value -> value != d ).toArray();
 
-    		                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
-    		                int sourcePos = getFlatPosOfNDArray(d0M, d1, d2, d3, d4, imSize);
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = 0; d0 < paddingFront[0];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], patchSize[d] - paddingBack[d]);
+    		
+    		for (int d1 = 0; d1 < imSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < imSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d3;
+    	    		dimM[arrayNoDim[1]] = d3;
+    				for (int d3 = 0; d3 < imSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d0;
+    		    		dimM[arrayNoDim[2]]
+    					for (int d4 = 0; d4 < imSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], imSize);
     		                targetArr[targetPos] = arr[sourcePos];
     		    		}
     	    		}
