@@ -230,6 +230,46 @@ public final class NDArrayUtils
     	Icy.getMainInterface().addSequence(patch);
     }
 
+    private static void mirrorNDArray5DAlt(Number[] arr, Number[] targetArr, int[] imSize,
+            int[] patchSize, int[] paddingFront, int[] paddingBack)
+    {
+    }
+    
+    private static void mirrorAlongD0(Number[] arr, Number[] targetArr, int[] imSize,
+            int[] patchSize, int[] paddingFront, int[] paddingBack) {
+    	for (int d0 = 0; d0 < paddingFront[0];  d0 ++) {
+    		int d0M = mirrorPosition(d0, paddingFront[0], patchSize[0] - paddingBack[0]);
+    		for (int d1 = 0; d1 < imSize[1];  d1 ++) {
+    			for (int d2 = 0; d2 < imSize[2];  d2 ++) {
+    				for (int d3 = 0; d3 < imSize[3];  d3 ++) {
+    					for (int d4 = 0; d4 < imSize[4];  d4 ++) {
+
+    		                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(d0M, d1, d2, d3, d4, imSize);
+    		                targetArr[targetPos] = arr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    	
+    	for (int d0 = patchSize[0] - paddingBack[0]; d0 < paddingBack[0];  d0 ++) {
+    		int d0M = mirrorPosition(d0, paddingFront[0], patchSize[0] - paddingBack[0]);
+    		for (int d1 = 0; d1 < imSize[1];  d1 ++) {
+    			for (int d2 = 0; d2 < imSize[2];  d2 ++) {
+    				for (int d3 = 0; d3 < imSize[3];  d3 ++) {
+    					for (int d4 = 0; d4 < imSize[4];  d4 ++) {
+
+    		                int targetPos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(d0M, d1, d2, d3, d4, imSize);
+    		                targetArr[targetPos] = arr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+
     private static void mirrorNDArray5D(Number[] arr, Number[] targetArr, int[] imSize,
             int[] patchSize, int[] paddingFront, int[] paddingBack)
     {
