@@ -227,7 +227,6 @@ public final class NDArrayUtils
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
         patchNDArr = overwriteNDArray(targetArr, patchNDArr);
     	Sequence patch = NDArrayToSequence.build(patchNDArr, new int[] {4,2,1,0}, "float32");
-    	Icy.getMainInterface().addSequence(inp);
     	Icy.getMainInterface().addSequence(patch);
     }
 
@@ -255,16 +254,16 @@ public final class NDArrayUtils
     		dimM[d] = mirrorPosition(d0, paddingFront[d], patchSize[d] - paddingBack[d]);
     		
     		for (int d1 = 0; d1 < imSize[arrayNoDim[0]];  d1 ++) {
-        		dims[arrayNoDim[0]] = d1;
+        		dims[arrayNoDim[0]] = d1 + paddingFront[arrayNoDim[0]];
         		dimM[arrayNoDim[0]] = d1;
     			for (int d2 = 0; d2 < imSize[arrayNoDim[1]];  d2 ++) {
-    	    		dims[arrayNoDim[1]] = d2;
+    	    		dims[arrayNoDim[1]] = d2 + paddingFront[arrayNoDim[1]];
     	    		dimM[arrayNoDim[1]] = d2;
     				for (int d3 = 0; d3 < imSize[arrayNoDim[2]];  d3 ++) {
-    		    		dims[arrayNoDim[2]] = d3;
+    		    		dims[arrayNoDim[2]] = d3 + paddingFront[arrayNoDim[2]];
     		    		dimM[arrayNoDim[2]] = d3;
     					for (int d4 = 0; d4 < imSize[arrayNoDim[3]];  d4 ++) {
-    			    		dims[arrayNoDim[3]] = d4;
+    			    		dims[arrayNoDim[3]] = d4 + paddingFront[arrayNoDim[3]];
     			    		dimM[arrayNoDim[3]] = d4;
 
     		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
@@ -288,21 +287,21 @@ public final class NDArrayUtils
     	int[] dims = new int[5];
     	int[] dimM = new int[5];
     	
-    	for (int d0 = paddingBackStart[0]; d0 < paddingBackStart[d] + paddingFront[d];  d0 ++) {
+    	for (int d0 = paddingBackStart[d]; d0 < paddingBackStart[d] + paddingBack[d];  d0 ++) {
     		dims[d] = d0;
-    		dimM[d] = mirrorPosition(d0, paddingFront[d], patchSize[d] - paddingBack[d]);
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], paddingBackStart[d]);
     		
     		for (int d1 = 0; d1 < imSize[arrayNoDim[0]];  d1 ++) {
-        		dims[arrayNoDim[0]] = d1;
+        		dims[arrayNoDim[0]] = d1 + paddingFront[arrayNoDim[0]];
         		dimM[arrayNoDim[0]] = d1;
     			for (int d2 = 0; d2 < imSize[arrayNoDim[1]];  d2 ++) {
-    	    		dims[arrayNoDim[1]] = d2;
+    	    		dims[arrayNoDim[1]] = d2 + paddingFront[arrayNoDim[1]];
     	    		dimM[arrayNoDim[1]] = d2;
     				for (int d3 = 0; d3 < imSize[arrayNoDim[2]];  d3 ++) {
-    		    		dims[arrayNoDim[2]] = d3;
+    		    		dims[arrayNoDim[2]] = d3 + paddingFront[arrayNoDim[2]];
     		    		dimM[arrayNoDim[2]] = d3;
     					for (int d4 = 0; d4 < imSize[arrayNoDim[3]];  d4 ++) {
-    			    		dims[arrayNoDim[3]] = d4;
+    			    		dims[arrayNoDim[3]] = d4 + paddingFront[arrayNoDim[3]];
     			    		dimM[arrayNoDim[3]] = d4;
 
     		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
