@@ -85,6 +85,14 @@ public class DeepLearningExecutionEnvironment
      * Map containing the result sequences associated to their name
      */
     private Map<String, Sequence> resultSequences = new HashMap<>();
+    /**
+     * Map containing the result NDArrays associated to their name
+     */
+    private Map<String, NDArray> resultNDArrays = new HashMap<>();
+    /**
+     * Map containing the result Tensor associated to their name
+     */
+    private Map<String, Tensor> resultTensors = new HashMap<>();
 
     /**
      * Creates an execution instance for the target model.
@@ -384,13 +392,14 @@ public class DeepLearningExecutionEnvironment
                     addPatchToResultsMap(outputTensor, outTensorSpec, patchIndex);
                 } else if (Objects.equals(outTensorSpec.getType(), "image") 
                 		&& (isModelPyramidal() || !isModelTilingEnabled())) {
-                    Sequence outputPatchSequence = NDArrayToSequence.build(outputTensor);
-                    outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
-                    outputPatchSequence.beginUpdate();
-                    resultSequences.put(tensorName, outputPatchSequence);
+                    // TODO Sequence outputPatchSequence = NDArrayToSequence.build(outputTensor);
+                	// TODO outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
+                	// TODO resultSequences.put(tensorName, outputPatchSequence);
+                	// TODO resultNDArrays.put(tensorName, outputTensor.getData());
+                	resultTensors.put(tensorName, outputTensor);
                 } else {
-                    // Other tensors
-                    // TODO handle list tensors
+                	// TODO resultNDArrays.put(tensorName, outputTensor.getData());
+                	resultTensors.put(tensorName, outputTensor);
                 }
                 outputTensors.get(count).close();
                 count ++;
@@ -455,14 +464,13 @@ public class DeepLearningExecutionEnvironment
         private void addNDArrayPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
     	// Result image is tiled, merge patch with the result image.
     	String name = tensor.getName();
-    	Sequence patch = NDArrayToSequence.build(tensor);
-        Sequence finalSeq = resultSequences.get(name);
+        Tensor finalTensor = resultTensors.get(name);
         // Initialize result sequence if not initialized.
-        if (finalSeq == null)
+        if (finalTensor == null)
         {
-        	finalSeq = createResultObject(tensorSpec, patch);
-        	finalSeq.beginUpdate();
-            resultSequences.put(name, finalSeq);
+        	NDArray finalNDArray = createResultObject(tensorSpec, tensor.getData());
+        	finalTensor = manager.createTensor(name, tensor.getAxesString(), finalNDArray);
+        	resultTensors.put(name, finalTensor);
         }
         // Get the total halo, which is the same for every input. As long as it is not
         // It can be used for every output as long as the tiling is done correctly (removing
@@ -471,7 +479,7 @@ public class DeepLearningExecutionEnvironment
         int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
         // GEt the size of interest of the output patch. 
         // The area not affected by halo or offset
-        int[] patchSize = SequenceUtils.getSequenceSizeArray(patch);
+        int[] patchSize = NDArrayUtils.getNDArraySizeArray(tensor.getData());
         // Convert the tensor offset and scale into image offset and scale
         float[] offset = createImageOffset(tensorSpec);
         float[] scale = createImageScale(tensorSpec);
@@ -490,9 +498,8 @@ public class DeepLearningExecutionEnvironment
         // Fill the final sequence with the area of interest of the patch.
         // Regard that with respect to the padding, we are using only the
         // first row, which contains the upper and left padding
-        SequenceUtils.fillSequenceAt(finalSeq, patch, resultOffset,
+        NDArrayUtils.fillNDArrayAt(finalTensor.getData(), tensor.getData(), resultOffset,
         							padding[0], areaOfInterestSize);
-        finalSeq.updateChannelsBounds();
     }
     
     /**
