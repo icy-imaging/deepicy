@@ -8,6 +8,7 @@ import java.util.Set;
 
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 
+import icy.main.Icy;
 import icy.sequence.Sequence;
 
 /**

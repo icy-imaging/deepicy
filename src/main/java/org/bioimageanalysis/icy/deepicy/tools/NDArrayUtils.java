@@ -79,7 +79,7 @@ public final class NDArrayUtils
 
                         	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
                         	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, size5D);
-                            targetArr[flatTargetPos] = arr[flatSourcePos];
+                        	targetArr[flatTargetPos] = arr[flatSourcePos];
                         }
                     }
                 }
@@ -133,7 +133,7 @@ public final class NDArrayUtils
     	int[] sourceSize5D = to5DFillWith1(sourceSize);
     	int[] finalSize5D = to5DFillWith1(finalSize);
     	int[] resultOffset5D = to5DFillWith0(resultOffset);
-    	int[] areaOfInterestSize5D = to5DFillWith0(areaOfInterestSize);
+    	int[] areaOfInterestSize5D = to5DFillWith1(areaOfInterestSize);
     	int[] patchOffset5D = to5DFillWith0(patchOffset);
     	// Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
@@ -170,10 +170,9 @@ public final class NDArrayUtils
                                             d4T = newResultOffset[4] + d4 - patchOffset5D[4];
                                             if (d4T >= 0 && d4T < finalSize5D[4])
                                             {
-
                                             	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
                                             	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, finalSize5D);
-                                                targetArr[flatTargetPos] = arr[flatSourcePos];
+                                            	targetArr[flatTargetPos] = arr[flatSourcePos];
                                             }
                                         }
                                     }

@@ -350,8 +350,11 @@ public class ModelExecutionPanelController
             for (String outputName : outputs)
             {
                 Object object = modelExecutionResult.getResultObject(outputName);
-                if (object instanceof Sequence)
+                if (object instanceof Sequence) {
+                	((Sequence) object).setName(dlModel.getName() + "_" + outputName);
+                    ((Sequence) object).updateChannelsBounds();
                     Icy.getMainInterface().addSequence((Sequence) object);
+                }
             }
         }
     }
