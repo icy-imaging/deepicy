@@ -229,6 +229,18 @@ public final class NDArrayUtils
     	Icy.getMainInterface().addSequence(patch);
     }
 
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back.
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
     private static void mirrorNDArray5D(Number[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack)
     {
     	for (int d = 0; d < patchSize.length; d ++) {
@@ -236,7 +248,20 @@ public final class NDArrayUtils
         	mirrorAlongBackPaddingOfD(targetArr, patchSize, paddingFront, paddingBack, d);
     	}
     }
-    
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the front padding (the pixels at the beginning of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
     private static void mirrorAlongFrontPaddingOfD(Number[] targetArr, int[] patchSize, 
     				int[] paddingFront, int[] paddingBack, int d) {
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
@@ -270,7 +295,20 @@ public final class NDArrayUtils
     		}
     	}
     }
-    
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the back padding (the pixels at the end of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
     private static void mirrorAlongBackPaddingOfD(Number[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
     	
     	int[] paddingBackStart = IntStream.range(0, patchSize.length)
@@ -307,6 +345,17 @@ public final class NDArrayUtils
     	}
     }
 
+    /**
+     * Mirror the position along a certain axis in the same tensor. Find the source position
+     * from which the target position will copy the value.
+     * @param pos
+     * 	position to be mirrored, target position
+     * @param frontPaddingStart
+     * 	number of pixels at the beginning of the tensor in the same dimension to be mirrored
+     * @param backPaddingStart
+     * 	number of pixels at the end of the tensor in the same dimension to be mirrored
+     * @return the index of the source position along the axis
+     */
     private static int mirrorPosition(int pos, int frontPaddingStart, int backPaddingStart)
     {
         if (pos < frontPaddingStart)
@@ -334,7 +383,7 @@ public final class NDArrayUtils
     }
     
     /**
-     * Method to obtain the indez of a position in a flat array obtained from an NDArray
+     * Method to obtain the index of a position in a flat array obtained from an NDArray
      * @param d0
      * 	the position along axis 0
      * @param d1
