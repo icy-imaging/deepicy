@@ -441,7 +441,7 @@ public class DeepLearningExecutionEnvironment
      * 	wheether the patch is goig to be extracted as NDArray or not (as an Icy Sequence)
      */
     private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex, boolean asNDArray) {
-    	if (!asNDArray) {
+    	if (asNDArray) {
     		addNDArrayPatchToResultsMap(tensor, tensorSpec, patchIndex);
     	} else {
     		addSeqPatchToResultsMap(tensor, tensorSpec, patchIndex);
