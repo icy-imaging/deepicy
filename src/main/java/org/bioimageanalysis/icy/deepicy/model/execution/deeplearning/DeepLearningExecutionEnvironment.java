@@ -422,7 +422,7 @@ public class DeepLearningExecutionEnvironment
         // Initialize result sequence if not initialized.
         if (finalSeq == null)
         {
-        	finalSeq = createResultSequence(tensorSpec, patch);
+        	finalSeq = createResultObject(tensorSpec, patch);
         	finalSeq.beginUpdate();
             resultSequences.put(name, finalSeq);
         }
@@ -605,7 +605,7 @@ public class DeepLearningExecutionEnvironment
      * 	the output sequence produced after processing a patch
      * @return an empty sequence with the dimensions required by the rdf.yaml (specs)
      */
-    private Sequence createResultSequence(TensorSpec outputTensorSpec, Sequence outputPatchSequence)
+    private Sequence createResultObject(TensorSpec outputTensorSpec, Sequence outputPatchSequence)
     {
     	TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
         int[] outSeqSize = SequenceUtils.getSequenceSizeArray(outputPatchSequence);
@@ -637,6 +637,75 @@ public class DeepLearningExecutionEnvironment
         Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, outSeqSize);
         seq.setName(outputTensorSpec.getName());
         return seq;
+    }
+
+    /**
+     * Creates the result sequence that is going to be obtained after patching
+     * for tensors where tiling is allowed
+     * @param outputTensorSpec
+     * 	the specs for the output tensor of interest
+     * @param outNDArray
+     * 	the output sequence produced after processing a patch
+     * @return an empty sequence with the dimensions required by the rdf.yaml (specs)
+     */
+    private NDArray createResultObject(TensorSpec outputTensorSpec, NDArray outNDArray)
+    {
+    	TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
+        int[] outNDArraySize = NDArrayUtils.getNDArraySizeArray(outNDArray);
+        int[] inpNDArraySize = findReferenceImageInputSize(inputTensorSpec);
+        // Sequence axes order is the same both for input and output sequences
+        String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
+        ShapeSpec shape = outputTensorSpec.getShape();
+        
+        if (inputTensorSpec != null && !shape.isFixedSize()) {
+            String inputAxesOrder = inputTensorSpec.getAxesOrder().toLowerCase();
+        	for (int i = 0; i < outTensorAxesOrderArr.length; i++) {
+            	int ind = inputAxesOrder.indexOf(outTensorAxesOrderArr[i]);
+    			if (ind == -1) 
+    				continue;
+				outNDArraySize[ind] = (int) (inpNDArraySize[ind] * shape.getScale()[i]);
+            }
+		} else if (inputTensorSpec != null && shape.isFixedSize()) {
+			outNDArraySize = getTotalSequenceExplicitSize(inputTensorSpec, inpNDArraySize, outNDArraySize);
+		} else if (shape.isFixedSize()) {
+			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize);
+		} else {
+			// TODO this should never happen with a correct yaml
+			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize);
+		}
+
+        Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, outNDArraySize);
+        seq.setName(outputTensorSpec.getName());
+        return seq;
+    }
+    
+    /**
+     * Find the reference input tensor image size in the axes of the tensor
+     * if the input is not a Sequence and in "xyczbç" axes order if the 
+     * reference image is an Icy Sequence.
+     * REturns an array of zeros if no input tensor reference is found
+     * @param inputTensorSpec
+     * 	specs of the niput tensor
+     * @return
+     */
+    private int[] findReferenceImageInputSize(TensorSpec inputTensorSpec) {
+    	int[] inputSeqSize = new int[5];
+		if (inputTensorSpec != null) {
+			Object inputObject =  this.inputValuesMap.get(inputTensorSpec.getName());
+			if (inputObject instanceof Sequence) {
+				inputSeqSize  = SequenceUtils.getSequenceSizeArray((Sequence) inputObject);
+			} else if (inputObject instanceof NDArray) {
+				inputSeqSize  = NDArrayUtils.getNDArraySizeArray((NDArray) inputObject);
+			} else if (inputObject instanceof Tensor) {
+				inputSeqSize  = NDArrayUtils.getNDArraySizeArray(((Tensor) inputObject).getData());
+			} else {
+    			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
+    					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "
+    					+ "Java Library NDArrays. The input tensor '" + inputTensorSpec.getName()
+    					+ "' is of the type " + inputValuesMap.get(inputTensorSpec.getName()).getClass());
+			}
+		}
+        return inputSeqSize;
     }
     
     /**

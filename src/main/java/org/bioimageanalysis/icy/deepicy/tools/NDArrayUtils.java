@@ -1,13 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
-import java.util.Arrays;
 import java.util.stream.IntStream;
-
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.NDArrayToSequence;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ShapeUtils;
 
-import icy.main.Icy;
-import icy.sequence.Sequence;
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDManager;
 import ai.djl.ndarray.types.DataType;
@@ -94,11 +89,12 @@ public final class NDArrayUtils
     }
 
     /**
-     * Creates an array containing the 5-dimensional size of the given sequence.
+     * Creates an array containing the size of the given {@link NDArray}.
+     * It is the same as teh shape
      * 
      * @param s
      *        Target NDArray
-     * @return Array of length 5 containing the dims along x,y,c,z and b
+     * @return int array with the shape of the NDArray
      */
     public static int[] getNDArraySizeArray(NDArray s)
     {
@@ -114,7 +110,6 @@ public final class NDArrayUtils
     /**
      * Uses the {@code patchSequence} to fill the {@code resultSequence} at the {@code resultOffset} position. The copied interval in the patch is given by the
      * {@code patchOffset} and the {@code patchSize}.</br>
-     * <b>Note:</b> The changes on the result sequence are not commited. Please call the {@link Sequence#dataChanged()} when done with the resultSequence.
      * 
      * @param resultNDArray
      *        The sequence where the data is pasted at.
@@ -186,27 +181,22 @@ public final class NDArrayUtils
         resultNDArray = overwriteNDArray(targetArr, resultNDArray);
     }
 
-    /**TODO
-     * TODO
-     * TODO IMPROVE EFFICIENCY OF THE MIRRORING
-     * Takes the {@code inputSequence} and adds a mirror on the areas out of the patch (specified by patchStart and patchSize). Boundaries are checked with both
+    /**
+     * Takes the {@code NDArray} and adds a mirror on the areas out of the patch (specified by patchStart and patchSize). Boundaries are checked with both
      * the input and the patch sequences. The result is added to the {@code patchSequence}.</br>
-     * <b>Note:</b> The changes made to the patch are not committed. Please call {@link Sequence#dataChanged()} when changed.
      * 
      * @param inputNDArr
      *        The NDArray the patch was taken from.
      * @param patchNDArr
      *        The patch extracted from the input NDArray.
-     * @param patchStart
-     *        The patch position in the input NDArray.
+     * @param newPatchStart
+     *        The patch position in the input NDArray. First array start of the 
+     *        front padding and second array, start of the back.
      * @param patchSize
      *        The patch size without any padding (the output patch size).
      */
     public static void addMirrorToPatchNDArray(NDArray inputNDArr, NDArray patchNDArr,
             int[] newPatchStart, int[][] padding) {
-    	Sequence inp = NDArrayToSequence.build(inputNDArr, new int[] {4,2,1,0}, "float32");
-    	inp.setName("inp");
-    	Icy.getMainInterface().addSequence(inp);
     	int[] patchSize = getNDArraySizeArray(patchNDArr);
     	int[] imSize = getNDArraySizeArray(inputNDArr);
     	// Recalculate when the patch starts w.r.t. the source image for the case it is the last patch,
@@ -225,8 +215,6 @@ public final class NDArrayUtils
         mirrorNDArray5D(targetArr, to5DFillWith1(patchSize),
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
         patchNDArr = overwriteNDArray(targetArr, patchNDArr);
-    	Sequence patch = NDArrayToSequence.build(patchNDArr, new int[] {4,2,1,0}, "float32");
-    	Icy.getMainInterface().addSequence(patch);
     }
 
     /**
