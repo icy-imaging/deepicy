@@ -117,9 +117,9 @@ public final class NDArrayUtils
      *        The sequence where the data is copied from.
      * @param newResultOffset
      *        The position in the result sequence where the data is pasted.
-     * @param patchOffset
+     * @param patchOffset5D
      *        The position in the patch sequence where the copy starts.
-     * @param areaOfInterestSize
+     * @param areaOfInterestSize5D
      *        The length on each axis to be copied from the patch sequence.
      *        This size only corresponds to the area of interest, the pixels
      *        corresponding to padding are left out
@@ -129,43 +129,45 @@ public final class NDArrayUtils
     {
     	int[] sourceSize = getNDArraySizeArray(patchNDArray);
     	int[] finalSize = to5DFillWith1(getNDArraySizeArray(resultNDArray));
-    	// Transorm all the arrays into 5 dimensions to standarize them
+    	// Transform all the arrays into 5 dimensions to standarize them
     	int[] sourceSize5D = to5DFillWith1(sourceSize);
     	int[] finalSize5D = to5DFillWith1(finalSize);
     	int[] resultOffset5D = to5DFillWith0(resultOffset);
+    	int[] areaOfInterestSize5D = to5DFillWith0(areaOfInterestSize);
+    	int[] patchOffset5D = to5DFillWith0(patchOffset);
     	// Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
         int[] newResultOffset = IntStream.range(0, resultOffset5D.length)
-        		.map(i -> Math.min(resultOffset5D[i], finalSize5D[i] - areaOfInterestSize[i]))
+        		.map(i -> Math.min(resultOffset5D[i], finalSize5D[i] - areaOfInterestSize5D[i]))
         		.toArray();
         int d4T, d3T, d2T, d1T, d0T;
         int d4, d3, d2, d1, d0;
         Number[] arr = patchNDArray.toArray();
         Number[] targetArr = resultNDArray.toArray();
-        for (d0 = patchOffset[0]; d0 < patchOffset[0] + areaOfInterestSize[0]; d0++)
+        for (d0 = patchOffset5D[0]; d0 < patchOffset5D[0] + areaOfInterestSize5D[0]; d0++)
         {
-            d0T = newResultOffset[0] + d0 - patchOffset[0];
+            d0T = newResultOffset[0] + d0 - patchOffset5D[0];
             if (d0T >= 0 && d0T < finalSize5D[4])
             {
-                for (d1 = patchOffset[1]; d1 < patchOffset[1] + areaOfInterestSize[1]; d1++)
+                for (d1 = patchOffset5D[1]; d1 < patchOffset5D[1] + areaOfInterestSize5D[1]; d1++)
                 {
-                    d1T = newResultOffset[1] + d1 - patchOffset[1];
+                    d1T = newResultOffset[1] + d1 - patchOffset5D[1];
                     if (d1T >= 0 && d1T < finalSize5D[1])
                     {
-                        for (d2 = patchOffset[2]; d2 < patchOffset[2] + areaOfInterestSize[2]; d2++)
+                        for (d2 = patchOffset5D[2]; d2 < patchOffset5D[2] + areaOfInterestSize5D[2]; d2++)
                         {
-                            d2T = newResultOffset[2] + d2 - patchOffset[2];
+                            d2T = newResultOffset[2] + d2 - patchOffset5D[2];
                             if (d2T >= 0 && d2T < finalSize5D[2])
                             {
-                                for (d3 = patchOffset[3]; d3 < patchOffset[3] + areaOfInterestSize[3]; d3++)
+                                for (d3 = patchOffset5D[3]; d3 < patchOffset5D[3] + areaOfInterestSize5D[3]; d3++)
                                 {
-                                    d3T = newResultOffset[3] + d3 - patchOffset[3];
+                                    d3T = newResultOffset[3] + d3 - patchOffset5D[3];
                                     if (d3T >= 0 && d3T < finalSize5D[3])
                                     {
-                                        for (d4 = patchOffset[4]; d4 < patchOffset[4] + areaOfInterestSize[4]; d4++)
+                                        for (d4 = patchOffset5D[4]; d4 < patchOffset5D[4] + areaOfInterestSize5D[4]; d4++)
                                         {
-                                            d4T = newResultOffset[4] + d4 - patchOffset[4];
+                                            d4T = newResultOffset[4] + d4 - patchOffset5D[4];
                                             if (d4T >= 0 && d4T < finalSize5D[4])
                                             {
 
