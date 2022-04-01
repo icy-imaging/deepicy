@@ -232,6 +232,9 @@ public class DeepLearningExecutionEnvironment
 
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
+        resultTensors.keySet().stream()
+        		.filter(i -> resultTensors.get(i).isImage())
+        		.forEach(i -> result.setResultObject(i, NDArrayToSequence.build(resultTensors.get(i))));
 
         notifyProgress(0.9, "Executing post-processing...\n");
         timer = new Chronometer("post-processing");
