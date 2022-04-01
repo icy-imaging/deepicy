@@ -562,7 +562,7 @@ public class DeepLearningExecutionEnvironment
 				patchAxesOrder, tensor.getAxesOrder());
         padSizeAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSizeAxesOrder[1],
 				patchAxesOrder, tensor.getAxesOrder());
-        NDArray patchSequence = NDArrayUtils.createPatchNDArray(inputNDArray, patchSizeTensorAxes);
+        NDArray patchSequence = NDArrayUtils.createZerosNDArraySameManager(inputNDArray, patchSizeTensorAxes);
         NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSize[1]);
         NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSize);
         return patchSequence;
@@ -674,7 +674,7 @@ public class DeepLearningExecutionEnvironment
 			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize);
 		}
 
-        Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, outNDArraySize);
+        NDArray seq = NDArrayUtils.createZerosNDArraySameManager(outNDArray, outNDArraySize);
         seq.setName(outputTensorSpec.getName());
         return seq;
     }

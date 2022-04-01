@@ -500,7 +500,7 @@ public final class NDArrayUtils
      * 	size of the tile
      * @return anNDArray filled with zeros with the wanted shape
      */
-	public static NDArray createPatchNDArray(NDArray ndarray, int[] patchSize) {
+	public static NDArray createZerosNDArraySameManager(NDArray ndarray, int[] patchSize) {
 		NDManager manager = ndarray.getManager();
 		NDArray out = manager.zeros(ShapeUtils.fromArray(patchSize), ndarray.getDataType());
 		return out;
