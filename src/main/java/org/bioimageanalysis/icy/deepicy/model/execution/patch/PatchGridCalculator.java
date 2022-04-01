@@ -394,7 +394,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     
     /**
      * Convert the array following given axes order into
-     *  another int[] which follows the target axes order.
+     *  another float[] which follows the target axes order.
      *  The newly added components will be zeros.
      * @param size
      * 	original array following the original axes order
@@ -408,6 +408,31 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     	orginalAxes = orginalAxes.toLowerCase();
     	String[] axesArr = targetAxes.toLowerCase().split("");
     	float[] finalSize = new float[targetAxes.length()];
+    	for (int i = 0; i < finalSize.length; i ++) {
+    		int ind = orginalAxes.indexOf(axesArr[i]);
+    		if (ind == -1) 
+    			continue;
+    		finalSize[i] = size[ind];
+    	}
+    	return finalSize;
+    }
+    
+    /**
+     * Convert the array following given axes order into
+     *  another int[] which follows the target axes order.
+     *  The newly added components will be zeros.
+     * @param size
+     * 	original array following the original axes order
+     * @param orginalAxes
+     * 	axes order of the original array
+     * @param targetAxes
+     * 	axes order of the target array
+     * @return a size array in the order of the tensor of interest
+     */
+    public static int[] arrayToWantedAxesOrderAddZeros(int[] size, String orginalAxes, String targetAxes) {
+    	orginalAxes = orginalAxes.toLowerCase();
+    	String[] axesArr = targetAxes.toLowerCase().split("");
+    	int[] finalSize = new int[targetAxes.length()];
     	for (int i = 0; i < finalSize.length; i ++) {
     		int ind = orginalAxes.indexOf(axesArr[i]);
     		if (ind == -1) 
