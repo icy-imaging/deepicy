@@ -253,6 +253,41 @@ public final class NDArrayUtils
     		dims[d] = d0;
     		dimM[d] = mirrorPosition(d0, paddingFront[d], patchSize[d] - paddingBack[d]);
     		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+    
+    private static void mirrorAlongFrontPaddingOfD2(Number[] arr, Number[] targetArr, int[] imSize,
+            int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    	int[] array = { 0, 1, 2, 3, 4 };
+    	int[] arrayNoDim = Arrays.stream( array ).filter( value -> value != d ).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = 0; d0 < paddingFront[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], patchSize[d] - paddingBack[d]);
+    		
     		for (int d1 = 0; d1 < imSize[arrayNoDim[0]];  d1 ++) {
         		dims[arrayNoDim[0]] = d1 + paddingFront[arrayNoDim[0]];
         		dimM[arrayNoDim[0]] = d1;
@@ -277,6 +312,44 @@ public final class NDArrayUtils
     }
     
     private static void mirrorAlongBackPaddingOfD(Number[] arr, Number[] targetArr, int[] imSize,
+            int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    	
+    	int[] paddingBackStart = IntStream.range(0, imSize.length)
+    			.map(i -> patchSize[i] - paddingBack[i]).toArray();
+    	int[] array = { 0, 1, 2, 3, 4 };
+    	int[] arrayNoDim = Arrays.stream( array ).filter( value -> value != d ).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = paddingBackStart[d]; d0 < paddingBackStart[d] + paddingBack[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], paddingBackStart[d]);
+    		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+    
+    private static void mirrorAlongBackPaddingOfD2(Number[] arr, Number[] targetArr, int[] imSize,
             int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
     	
     	int[] paddingBackStart = IntStream.range(0, imSize.length)
@@ -492,7 +565,7 @@ public final class NDArrayUtils
             length = length < 0 ? (-length) + 1 : length;
             length = length % ((2 * period) - 1); // Reduce to 2 x period
             length = (length >= period) ? 2 * period - length : length; // invert if >= period
-            return length;
+            return frontPaddingStart + length;
         }
         else if (pos >= backPaddingStart)
         {
@@ -501,7 +574,7 @@ public final class NDArrayUtils
             length = length < 0 ? (-length) + 1 : length;
             length = length % ((2 * period) - 1); // Reduce to 2 x period
             length = (length >= period) ? 2 * period - 1 - length : length; // invert if >= period
-            return (period - 1) - length;
+            return (backPaddingStart - 1) - length;
         }
         else
         {
