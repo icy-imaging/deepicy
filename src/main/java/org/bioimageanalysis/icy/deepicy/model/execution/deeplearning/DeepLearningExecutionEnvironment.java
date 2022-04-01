@@ -415,6 +415,99 @@ public class DeepLearningExecutionEnvironment
      * 	array specifying which patch is being processed along every axis
      */
     private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
+    	addPatchToResultsMap(tensor, tensorSpec, patchIndex, true);
+    }
+    
+    /**
+     * This method adds the outputted patch by the model to the final image corresponding to the
+     * same tensor as the patch
+     * @param patch
+     * 	output patch of the model
+     * @param name
+     * 	name of the tensor
+     * @param tensor
+     * 	specs of the tensor
+     * @param patchIndex
+     * 	array specifying which patch is being processed along every axis
+     * @param asNDArray
+     * 	wheether the patch is goig to be extracted as NDArray or not (as an Icy Sequence)
+     */
+    private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex, boolean asNDArray) {
+    	if (asNDArray) {
+    		addNDArrayPatchToResultsMap(tensor, tensorSpec, patchIndex);
+    	} else {
+    		addSeqPatchToResultsMap(tensor, tensorSpec, patchIndex);
+    	}
+    }
+        
+        /**
+         * This method adds the outputed patch by the model to the final image corresponding to the
+         * same tensor as the patch. The image created corersponds to an NDArray
+         * @param patch
+         * 	output patch of the model
+         * @param name
+         * 	name of the tensor
+         * @param tensor
+         * 	specs of the tensor
+         * @param patchIndex
+         * 	array specifying which patch is being processed along every axis
+         */
+        private void addNDArrayPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
+    	// Result image is tiled, merge patch with the result image.
+    	String name = tensor.getName();
+    	Sequence patch = NDArrayToSequence.build(tensor);
+        Sequence finalSeq = resultSequences.get(name);
+        // Initialize result sequence if not initialized.
+        if (finalSeq == null)
+        {
+        	finalSeq = createResultObject(tensorSpec, patch);
+        	finalSeq.beginUpdate();
+            resultSequences.put(name, finalSeq);
+        }
+        // Get the total halo, which is the same for every input. As long as it is not
+        // It can be used for every output as long as the tiling is done correctly (removing
+        // correct pixels that are going to be replaced later by other correct pixels
+        // coming from other patch does not matter)
+        int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
+        // GEt the size of interest of the output patch. 
+        // The area not affected by halo or offset
+        int[] patchSize = SequenceUtils.getSequenceSizeArray(patch);
+        // Convert the tensor offset and scale into image offset and scale
+        float[] offset = createImageOffset(tensorSpec);
+        float[] scale = createImageScale(tensorSpec);
+        int[] areaOfInterestSize = IntStream.range(0, 5)
+            	.map(i -> patchSize[i] 
+            			- (int)(2 * offset[i])
+            			- (int)((padding[0][i] + padding[1][i]) * scale[i]))
+            	.toArray();
+        // Results offset measures up to which pixel in each axis is already painted
+        // in the final output image. Regard that the number of pixels painted in each axis
+        // not only depends on the number of patches but on the offset and the padding too
+        int[] resultOffset =
+                IntStream.range(0, 5)
+                	.map(i -> patchIndex[i] * areaOfInterestSize[i]).toArray();
+
+        // Fill the final sequence with the area of interest of the patch.
+        // Regard that with respect to the padding, we are using only the
+        // first row, which contains the upper and left padding
+        SequenceUtils.fillSequenceAt(finalSeq, patch, resultOffset,
+        							padding[0], areaOfInterestSize);
+        finalSeq.updateChannelsBounds();
+    }
+    
+    /**
+     * This method adds the outputed patch by the model to the final image corresponding to the
+     * same tensor as the patch. The image created corresponds to an Icy Sequence
+     * @param patch
+     * 	output patch of the model
+     * @param name
+     * 	name of the tensor
+     * @param tensor
+     * 	specs of the tensor
+     * @param patchIndex
+     * 	array specifying which patch is being processed along every axis
+     */
+    private void addSeqPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
     	// Result image is tiled, merge patch with the result image.
     	String name = tensor.getName();
     	Sequence patch = NDArrayToSequence.build(tensor);
