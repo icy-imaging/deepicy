@@ -221,28 +221,24 @@ public final class NDArrayUtils
 							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
 											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
 
-        Number[] arr = inputNDArr.toArray();
         Number[] targetArr = patchNDArr.toArray();
-        mirrorNDArray5DAlt(arr, targetArr, to5DFillWith1(imSize), to5DFillWith1(patchSize),
+        mirrorNDArray5D(targetArr, to5DFillWith1(patchSize),
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
         patchNDArr = overwriteNDArray(targetArr, patchNDArr);
     	Sequence patch = NDArrayToSequence.build(patchNDArr, new int[] {4,2,1,0}, "float32");
     	Icy.getMainInterface().addSequence(patch);
     }
 
-    private static void mirrorNDArray5DAlt(Number[] arr, Number[] targetArr, int[] imSize,
-            int[] patchSize, int[] paddingFront, int[] paddingBack)
+    private static void mirrorNDArray5D(Number[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack)
     {
-    	for (int d = 0; d < imSize.length; d ++) {
-        	mirrorAlongFrontPaddingOfD(arr, targetArr, imSize,
-                    patchSize, paddingFront, paddingBack, d);
-        	mirrorAlongBackPaddingOfD(arr, targetArr, imSize,
-                    patchSize, paddingFront, paddingBack, d);
+    	for (int d = 0; d < patchSize.length; d ++) {
+        	mirrorAlongFrontPaddingOfD(targetArr, patchSize, paddingFront, paddingBack, d);
+        	mirrorAlongBackPaddingOfD(targetArr, patchSize, paddingFront, paddingBack, d);
     	}
     }
     
-    private static void mirrorAlongFrontPaddingOfD(Number[] arr, Number[] targetArr, int[] imSize,
-            int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    private static void mirrorAlongFrontPaddingOfD(Number[] targetArr, int[] patchSize, 
+    				int[] paddingFront, int[] paddingBack, int d) {
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
     	int[] dims = new int[5];
@@ -275,13 +271,11 @@ public final class NDArrayUtils
     	}
     }
     
-    private static void mirrorAlongBackPaddingOfD(Number[] arr, Number[] targetArr, int[] imSize,
-            int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    private static void mirrorAlongBackPaddingOfD(Number[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
     	
-    	int[] paddingBackStart = IntStream.range(0, imSize.length)
+    	int[] paddingBackStart = IntStream.range(0, patchSize.length)
     			.map(i -> patchSize[i] - paddingBack[i]).toArray();
-    	int[] array = { 0, 1, 2, 3, 4 };
-    	int[] arrayNoDim = Arrays.stream( array ).filter( value -> value != d ).toArray();
+    	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
     	int[] dims = new int[5];
     	int[] dimM = new int[5];
