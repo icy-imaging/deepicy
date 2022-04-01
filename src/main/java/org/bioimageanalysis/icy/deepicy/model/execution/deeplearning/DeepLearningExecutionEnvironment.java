@@ -86,10 +86,6 @@ public class DeepLearningExecutionEnvironment
      */
     private Map<String, Sequence> resultSequences = new HashMap<>();
     /**
-     * Map containing the result NDArrays associated to their name
-     */
-    private Map<String, NDArray> resultNDArrays = new HashMap<>();
-    /**
      * Map containing the result Tensor associated to their name
      */
     private Map<String, Tensor> resultTensors = new HashMap<>();
@@ -787,16 +783,17 @@ public class DeepLearningExecutionEnvironment
      * if the input is not a Sequence and in "xyczbç" axes order if the 
      * reference image is an Icy Sequence.
      * REturns an array of zeros if no input tensor reference is found
-     * @param inputTensorSpec
+     * @param tSpecs
      * 	specs of the niput tensor
      * @return
      */
-    private int[] findReferenceImageInputSize(TensorSpec inputTensorSpec) {
+    private int[] findReferenceImageInputSize(TensorSpec tSpecs) {
     	int[] inputSeqSize = new int[5];
-		if (inputTensorSpec != null) {
-			Object inputObject =  this.inputValuesMap.get(inputTensorSpec.getName());
+		if (tSpecs != null) {
+			Object inputObject =  this.inputValuesMap.get(tSpecs.getName());
 			if (inputObject instanceof Sequence) {
 				inputSeqSize  = SequenceUtils.getSequenceSizeArray((Sequence) inputObject);
+				inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, "xyczb", tSpecs.getAxesOrder());
 			} else if (inputObject instanceof NDArray) {
 				inputSeqSize  = NDArrayUtils.getNDArraySizeArray((NDArray) inputObject);
 			} else if (inputObject instanceof Tensor) {
@@ -804,8 +801,8 @@ public class DeepLearningExecutionEnvironment
 			} else {
     			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
     					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "
-    					+ "Java Library NDArrays. The input tensor '" + inputTensorSpec.getName()
-    					+ "' is of the type " + inputValuesMap.get(inputTensorSpec.getName()).getClass());
+    					+ "Java Library NDArrays. The input tensor '" + tSpecs.getName()
+    					+ "' is of the type " + inputValuesMap.get(tSpecs.getName()).getClass());
 			}
 		}
         return inputSeqSize;
