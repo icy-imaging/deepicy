@@ -128,12 +128,16 @@ public final class NDArrayUtils
             int[] patchOffset, int[] areaOfInterestSize)
     {
     	int[] sourceSize = getNDArraySizeArray(patchNDArray);
-    	int[] finalSize = getNDArraySizeArray(resultNDArray);
+    	int[] finalSize = to5DFillWith1(getNDArraySizeArray(resultNDArray));
+    	// Transorm all the arrays into 5 dimensions to standarize them
+    	int[] sourceSize5D = to5DFillWith1(sourceSize);
+    	int[] finalSize5D = to5DFillWith1(finalSize);
+    	int[] resultOffset5D = to5DFillWith0(resultOffset);
     	// Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
-        int[] newResultOffset = IntStream.range(0, resultOffset.length)
-        		.map(i -> Math.min(resultOffset[i], finalSize[i] - areaOfInterestSize[i]))
+        int[] newResultOffset = IntStream.range(0, resultOffset5D.length)
+        		.map(i -> Math.min(resultOffset5D[i], finalSize5D[i] - areaOfInterestSize[i]))
         		.toArray();
         int d4T, d3T, d2T, d1T, d0T;
         int d4, d3, d2, d1, d0;
@@ -142,31 +146,31 @@ public final class NDArrayUtils
         for (d0 = patchOffset[0]; d0 < patchOffset[0] + areaOfInterestSize[0]; d0++)
         {
             d0T = newResultOffset[0] + d0 - patchOffset[0];
-            if (d0T >= 0 && d0T < finalSize[4])
+            if (d0T >= 0 && d0T < finalSize5D[4])
             {
                 for (d1 = patchOffset[1]; d1 < patchOffset[1] + areaOfInterestSize[1]; d1++)
                 {
                     d1T = newResultOffset[1] + d1 - patchOffset[1];
-                    if (d1T >= 0 && d1T < finalSize[1])
+                    if (d1T >= 0 && d1T < finalSize5D[1])
                     {
                         for (d2 = patchOffset[2]; d2 < patchOffset[2] + areaOfInterestSize[2]; d2++)
                         {
                             d2T = newResultOffset[2] + d2 - patchOffset[2];
-                            if (d2T >= 0 && d2T < finalSize[2])
+                            if (d2T >= 0 && d2T < finalSize5D[2])
                             {
                                 for (d3 = patchOffset[3]; d3 < patchOffset[3] + areaOfInterestSize[3]; d3++)
                                 {
                                     d3T = newResultOffset[3] + d3 - patchOffset[3];
-                                    if (d3T >= 0 && d3T < finalSize[3])
+                                    if (d3T >= 0 && d3T < finalSize5D[3])
                                     {
                                         for (d4 = patchOffset[4]; d4 < patchOffset[4] + areaOfInterestSize[4]; d4++)
                                         {
                                             d4T = newResultOffset[4] + d4 - patchOffset[4];
-                                            if (d4T >= 0 && d4T < finalSize[4])
+                                            if (d4T >= 0 && d4T < finalSize5D[4])
                                             {
 
-                                            	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize);
-                                            	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, finalSize);
+                                            	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
+                                            	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, finalSize5D);
                                                 targetArr[flatTargetPos] = arr[flatSourcePos];
                                             }
                                         }
