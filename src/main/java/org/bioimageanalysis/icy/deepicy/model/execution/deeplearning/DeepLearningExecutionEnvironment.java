@@ -658,18 +658,19 @@ public class DeepLearningExecutionEnvironment
 				patchAxesOrder, tensor.getAxesOrder());
         int[] patchIndexTensorAxes = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchIndex,
 				patchAxesOrder, tensor.getAxesOrder());
-        int[][] padSizeAxesOrder = grid.getPatchPaddingSize();
+        int[][] padSize = grid.getPatchPaddingSize();
+        int[][] padSizeAxesOrder = new int[padSize.length][padSize[0].length];
+        padSizeAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[0],
+				patchAxesOrder, tensor.getAxesOrder());
+        padSizeAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[1],
+				patchAxesOrder, tensor.getAxesOrder());
         
         int[] roiSizeAxesOrder = IntStream.range(0, patchIndexTensorAxes.length)
-        		.map(i -> patchSize[i] - padSizeAxesOrder[0][i] - padSizeAxesOrder[1][i]).toArray();
+        		.map(i -> patchSizeTensorAxes[i] - padSizeAxesOrder[0][i] - padSizeAxesOrder[1][i]).toArray();
         int[] patchStartAxesOrder = IntStream.range(0, patchIndexTensorAxes.length)
                 .map(i -> roiSizeAxesOrder[i] * patchIndexTensorAxes[i]
                         - padSizeAxesOrder[0][i]).toArray();
         
-        padSizeAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSizeAxesOrder[0],
-				patchAxesOrder, tensor.getAxesOrder());
-        padSizeAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSizeAxesOrder[1],
-				patchAxesOrder, tensor.getAxesOrder());
         NDArray patchSequence = NDArrayUtils.createZerosNDArraySameManager(inputNDArray, patchSizeTensorAxes);
         NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesOrder[1]);
         NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesOrder);
