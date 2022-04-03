@@ -505,7 +505,7 @@ public class DeepLearningExecutionEnvironment
 	        		PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchIndex, "xyczb", tensorSpec.getAxesOrder());
 	        int[] resultOffset =
 	                IntStream.range(0, patchIndexAux.length)
-	                	.map(i -> patchIndex[i] * areaOfInterestSize[i]).toArray();
+	                	.map(i -> patchIndexAux[i] * areaOfInterestSize[i]).toArray();
 	
 	        // Fill the final sequence with the area of interest of the patch.
 	        // Regard that with respect to the padding, we are using only the
