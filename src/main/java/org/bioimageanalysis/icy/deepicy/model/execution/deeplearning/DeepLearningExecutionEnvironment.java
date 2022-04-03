@@ -486,6 +486,10 @@ public class DeepLearningExecutionEnvironment
         float[] scale = 
         		PatchGridCalculator.arrayToWantedAxesOrderAddOnes(createImageScale(tensorSpec), 
         															"xyczb", tensorSpec.getAxesOrder());
+        padding[0] =  PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[0], 
+        		"xyczb", tensorSpec.getAxesOrder());
+        padding[1] =  PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[1], 
+        		"xyczb", tensorSpec.getAxesOrder());
         int[] areaOfInterestSize = IntStream.range(0, scale.length)
             	.map(i -> patchSize[i] 
             			- (int)(2 * offset[i])

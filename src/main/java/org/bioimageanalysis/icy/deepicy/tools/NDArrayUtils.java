@@ -128,7 +128,7 @@ public final class NDArrayUtils
             int[] patchOffset, int[] areaOfInterestSize)
     {
     	int[] sourceSize = getNDArraySizeArray(patchNDArray);
-    	int[] finalSize = to5DFillWith1(getNDArraySizeArray(resultNDArray));
+    	int[] finalSize = getNDArraySizeArray(resultNDArray);
     	// Transform all the arrays into 5 dimensions to standarize them
     	int[] sourceSize5D = to5DFillWith1(sourceSize);
     	int[] finalSize5D = to5DFillWith1(finalSize);
