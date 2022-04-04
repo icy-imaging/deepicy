@@ -40,10 +40,9 @@ public class ModelWeight
     private static String tfJsIdentifier = "tensorflow_js";
     private static String torchscriptIdentifier = "torchscript";
     /**
-     * Sufffix added to the engine version when another version is available
+     * Suffix added to the engine version when the engine version is not installed
      */
-    private static String otherVersionAvailable = " (another version avaible)";
-    private static String missingVersion= " (missing engine)";
+    private static String missingVersion= " (please install)";
     
     /**
      * Builds a weight information element from the element map.
