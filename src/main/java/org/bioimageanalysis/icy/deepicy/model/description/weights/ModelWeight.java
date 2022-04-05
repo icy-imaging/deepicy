@@ -122,11 +122,11 @@ public class ModelWeight
     
     /**
      * REturn a String depending on if the engine is found in the local repo or not.
-     * Returns an empy String "" if the engine is found, " (another version available)"
+     * Returns an empty String "" if the engine is found, " (another version available)"
      * if the engine is found but using another version and " (missing)" if no version of
      * the engine is found
      * @param version
-     * 	the name of the version of the DL enigne
+     * 	the name of the version of the DL engine
      * @param trainingVersion
      * 	the training version number of the corresponding engine
      * @return the corresponding String depending on the presence of the engine or not
@@ -137,7 +137,7 @@ public class ModelWeight
 		String executionVersion = DeepLearningModel.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
 			return missingVersion;
-		else if (!executionVersion.equals(engine)) 
+		else if (!executionVersion.equals(trainingVersion)) 
 			return missingVersion;
 		else
 			return "";
