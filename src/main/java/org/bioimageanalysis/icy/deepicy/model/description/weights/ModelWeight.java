@@ -138,7 +138,7 @@ public class ModelWeight
 		if (executionVersion == null)
 			return missingVersion;
 		else if (!executionVersion.equals(engine)) 
-			return otherVersionAvailable;
+			return missingVersion;
 		else
 			return "";
     }
