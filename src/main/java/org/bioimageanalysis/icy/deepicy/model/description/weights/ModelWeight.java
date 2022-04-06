@@ -1,6 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.model.description.weights;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,10 +42,17 @@ public class ModelWeight
     private static String tfJsIdentifier = "tensorflow_js";
     private static String torchscriptIdentifier = "torchscript";
     /**
+     * List of all the supported Deep Learning frameworks by DeepIcy
+     */
+    private static ArrayList<String> supported = new ArrayList<String>(Arrays.asList(tfJsIdentifier, torchIdentifier, onnxIdentifier, kerasIdentifier));
+    /**
      * Suffix added to the engine version when the engine version is not installed
      */
-    private static String missingVersion= " (please install)";
-    
+    private static String missingVersion = " (please install)";
+    /**
+     * Suffix added to the engine version when the engine version is not installed
+     */
+    private static String notSupported = " (not supported)";
     /**
      * Builds a weight information element from the element map.
      * 
@@ -133,6 +142,9 @@ public class ModelWeight
      */
     private String findLocalEngine(String version, String trainingVersion) {
     	String engine = weightsDic.get(version).getWeightsFormat();
+    	if (!supported.contains(engine)) {
+    		return notSupported;
+    	}
     	List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(engine);
 		String executionVersion = DeepLearningModel.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
