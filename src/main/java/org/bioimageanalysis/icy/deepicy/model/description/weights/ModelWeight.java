@@ -42,9 +42,9 @@ public class ModelWeight
     private static String tfJsIdentifier = "tensorflow_js";
     private static String torchscriptIdentifier = "torchscript";
     /**
-     * List of all the supported Deep Learning frameworks by DeepIcy
+     * List of all the not supported Deep Learning frameworks by DeepIcy
      */
-    private static ArrayList<String> supported = new ArrayList<String>(Arrays.asList(tfJsIdentifier, torchIdentifier, onnxIdentifier, kerasIdentifier));
+    private static ArrayList<String> supported = new ArrayList<String>(Arrays.asList(torchscriptIdentifier, tfIdentifier));
     /**
      * Suffix added to the engine version when the engine version is not installed
      */
@@ -392,5 +392,13 @@ public class ModelWeight
 	 */
 	public static String getMissingEngineTag() {
 		return missingVersion;
+	}
+	
+	/**
+	 * REturn the tag used to identify Deep Learning engines that are not supported by DeepIcy
+	 * @return 
+	 */
+	public static String getNotSupportedEngineTag() {
+		return notSupported;
 	}
 }

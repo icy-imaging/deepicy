@@ -285,6 +285,9 @@ public class ModelSelectionPanelController
     	if (tag.equals(ModelWeight.getMissingEngineTag()))
     		throw new IllegalArgumentException("The selected engine does not exist in the local repository."
     				+ " Please download the wanted engine or select another one.");
+    	else if (tag.equals(ModelWeight.getNotSupportedEngineTag()))
+    		throw new IllegalArgumentException("The selected engine is not supported by DeepIcy yet."
+    				+ " Please select another engine.");
     	return engineV;
     }
 
