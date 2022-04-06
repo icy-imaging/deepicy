@@ -76,12 +76,11 @@ public class ModelRepo {
 			Path modelPath = null;
 			JsonObject jsonResource = (JsonObject) resource;
 			try {
-				// Convert the resource yaml into a map 
-				HashMap<String, Object> yamlMap = new ObjectMapper().readValue(resource.toString(), HashMap.class);
-				if (jsonResource.get("type") == null || !jsonResource.get("type").equals("model"))
+				if (jsonResource.get("type") == null || !jsonResource.get("type").getAsString().equals("model"))
 					continue;
 				modelPath = createPathFromURLString(jsonResource.get("download_url").getAsString());
-				ModelDescriptor descriptor = ModelDescriptor.loadFromYamlTextString(getJSONFromUrl((String) yamlMap.get("source")));
+				String stringRDF = getJSONFromUrl(jsonResource.get("rdf_source").getAsString());
+				ModelDescriptor descriptor = ModelDescriptor.loadFromYamlTextString(stringRDF);
 				models.add(CollectionUtils.createEntry(modelPath, descriptor));
 			} catch (Exception ex) {
 				// TODO Maybe add some error message? This should be responsibility of the BioImage.io user

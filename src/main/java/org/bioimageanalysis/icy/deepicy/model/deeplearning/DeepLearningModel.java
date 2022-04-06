@@ -192,6 +192,9 @@ public class DeepLearningModel implements AutoCloseable
 		List<Integer> intVersionList = versionList.stream()
 												.map(DeepLearningModel::convertVersionIntoInteger)
 												.collect(Collectors.toList());
+		// If there are no downloaded versions return null
+		if (intVersionList.size() == 0)
+			return null;
 		int intVersion = convertVersionIntoIntegerOrGetFromList(version, intVersionList);
 		// Substract the version of interest to the version list to find the closest higher version
 		List<Integer> versionDists = intVersionList.stream()
