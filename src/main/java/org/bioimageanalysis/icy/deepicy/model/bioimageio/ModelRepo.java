@@ -38,7 +38,7 @@ public class ModelRepo {
 	/**
 	 * URL to the file containing all the model zoo models
 	 */
-	public static String location = "https://raw.githubusercontent.com/deepimagej/models/gh-pages/manifest.bioimage.io.json";
+	public static String location = "https://raw.githubusercontent.com/bioimage-io/collection-bioimage-io/gh-pages/collection.json";
 
 	public HashMap<String, ModelDescriptor> models = new HashMap<String, ModelDescriptor>();
 	
@@ -60,22 +60,27 @@ public class ModelRepo {
 		System.out.println(Log.getCurrentTime() + " -- BioImage.io: Accessing the BioImage.io API to retrieve available models");
 		List<Map.Entry<Path, ModelDescriptor>> models = new ArrayList<Map.Entry<Path, ModelDescriptor>>();
 		String text = getJSONFromUrl(location);
-		if (text == null)
+		if (text == null) {
+			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to retrieve models.");
 			return null;
+		}
 		JsonObject json2 = (JsonObject) JsonParser.parseString(text);
 		// Iterate over the array corresponding to the key: "resources"
 		// which contains all the resources of the Bioimage.io
-		JsonArray resources2 = (JsonArray) json2.get("resources");
-		if (resources2 == null)
+		JsonArray collections = (JsonArray) json2.get("collection");
+		if (collections == null) {
+			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to retrieve models.");
 			return null;
-		for (Object resource : resources2) {
+		}
+		for (Object resource : collections) {
 			Path modelPath = null;
+			JsonObject jsonResource = (JsonObject) resource;
 			try {
 				// Convert the resource yaml into a map 
 				HashMap<String, Object> yamlMap = new ObjectMapper().readValue(resource.toString(), HashMap.class);
-				if (yamlMap.get("type") == null || !yamlMap.get("type").equals("model"))
+				if (jsonResource.get("type") == null || !jsonResource.get("type").equals("model"))
 					continue;
-				modelPath = createPathFromURLString((String) yamlMap.get("download_url"));
+				modelPath = createPathFromURLString(jsonResource.get("download_url").getAsString());
 				ModelDescriptor descriptor = ModelDescriptor.loadFromYamlTextString(getJSONFromUrl((String) yamlMap.get("source")));
 				models.add(CollectionUtils.createEntry(modelPath, descriptor));
 			} catch (Exception ex) {
