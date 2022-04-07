@@ -3,6 +3,7 @@ package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 
@@ -42,11 +43,19 @@ public class DownloadableModel {
 	 * 	information about the model from the rdf.yaml
 	 */
 	private void retriveDownloadModelLinks(ModelDescriptor descriptor) {
+		downloadableLinks = new ArrayList<String>();
 		String downloadURL = descriptor.getDownload_url();
 		if (downloadURL != null && checkURL(downloadURL)) {
-			downloadableLinks = new ArrayList<String>();
 			downloadableLinks.add(downloadURL);
 			return;
+		}
+		Map<String, Object> attachments = descriptor.getAttachments();
+		for (String kk : attachments.keySet()) {
+			if (attachments.get(kk) instanceof String && checkURL((String) attachments.get(kk))) {
+				downloadableLinks.add((String) attachments.get(kk));
+			} else if (attachments.get(kk) instanceof URL) {
+				downloadableLinks.add(((URL) attachments.get(kk)).toString());
+			}
 		}
 	}
 	
