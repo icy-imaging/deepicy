@@ -50,6 +50,7 @@ public class DownloadableModel {
 			return;
 		}
 		addAttachments(descriptor);
+		addRDF(descriptor);
 	}
 	
 	/**
@@ -58,13 +59,10 @@ public class DownloadableModel {
 	 * 	information about the model from the rdf.yaml
 	 */
 	private void addRDF(ModelDescriptor descriptor) {
-		Map<String, Object> attachments = descriptor.;
-		for (String kk : attachments.keySet()) {
-			if (attachments.get(kk) instanceof String && checkURL((String) attachments.get(kk))) {
-				downloadableLinks.add((String) attachments.get(kk));
-			} else if (attachments.get(kk) instanceof URL) {
-				downloadableLinks.add(((URL) attachments.get(kk)).toString());
-			}
+		String rdf = descriptor.getRDFSource();
+		if (rdf != null && checkURL(rdf)) {
+			downloadableLinks.add(rdf);
+			return;
 		}
 	}
 	
