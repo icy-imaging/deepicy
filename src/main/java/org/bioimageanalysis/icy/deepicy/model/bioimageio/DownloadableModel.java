@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
+import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
@@ -7,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 
 /**
  * Class to manage the downloading of models from the BioImage.io
@@ -56,6 +59,25 @@ public class DownloadableModel {
 		addSampleOutputs(descriptor);
 		addTestInputs(descriptor);
 		addTestOutputs(descriptor);
+		addWeights(descriptor);
+	}
+	
+	/**
+	 * Add weight links to the downloadable links
+	 * @param descriptor
+	 * 	information about the model from the rdf.yaml
+	 */
+	private void addWeights(ModelDescriptor descriptor) {
+		ModelWeight weights = descriptor.getWeights();
+		for (String ww : weights.getEnginesList()) {
+			try {
+				WeightFormatInterface w = weights.getWeightsByIdentifier(ww);
+				downloadableLinks.add(w.getSource());
+			} catch (Exception ex) {
+				// The exception is thrown whenever the weight format is not present.
+				// This exception will not be thrown here because the weight formats are retrieved from the same object
+			}
+		}
 	}
 	
 	/**
