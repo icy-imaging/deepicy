@@ -25,6 +25,38 @@ public class DownloadableModel {
 	 * Model descriptor containing all the information about the model
 	 */
 	private ModelDescriptor descriptor;
+	/**
+	 * Key for the map that contains the download URL of the model 
+	 */
+	private static String downloadURLKey = "download_url";
+	/**
+	 * Key for the map that contains the attachments of the model 
+	 */
+	private static String attachmentsKey = "attachments";
+	/**
+	 * Key for the map that contains the weights of the model 
+	 */
+	private static String weightsKey = "weights";
+	/**
+	 * Key for the map that contains the rdf URL of the model 
+	 */
+	private static String rdfKey = "rdf_source";
+	/**
+	 * Key for the map that contains the sample inputs of the model 
+	 */
+	private static String sampleInputsKey = "sample_input";
+	/**
+	 * Key for the map that contains the sample outputs of the model 
+	 */
+	private static String sampleOutputsKey = "sample_output";
+	/**
+	 * Key for the map that contains the test inputsof the model 
+	 */
+	private static String testInputsKey = "test_input";
+	/**
+	 * Key for the map that contains the test outputs of the model 
+	 */
+	private static String testOutputsKey = "test_output";
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
@@ -54,7 +86,7 @@ public class DownloadableModel {
 		String downloadURL = descriptor.getDownload_url();
 		if (downloadURL != null && checkURL(downloadURL)) {
 			Map<String, String> map = new HashMap<String, String>();
-			map.put("download_url", downloadURL);
+			map.put(downloadURLKey, downloadURL);
 			downloadableLinks.add(map);
 			return;
 		}
@@ -78,7 +110,7 @@ public class DownloadableModel {
 				WeightFormatInterface w = weights.getWeightsByIdentifier(ww);
 				if (w.getSource() != null && checkURL(w.getSource())) {
 					Map<String, String> map = new HashMap<String, String>();
-					map.put("weights_" + c ++, w.getSource());
+					map.put(weightsKey + "_" + c ++, w.getSource());
 					downloadableLinks.add(map);
 				}
 			} catch (Exception ex) {
@@ -97,7 +129,7 @@ public class DownloadableModel {
 		for (String ss : sampleInps) {
 			if (ss != null && checkURL(ss)) {
 				Map<String, String> map = new HashMap<String, String>();
-				map.put("test_input_" + c ++, ss);
+				map.put(testInputsKey + "_" + c ++, ss);
 				downloadableLinks.add(map);
 			}
 		}
@@ -112,7 +144,7 @@ public class DownloadableModel {
 		for (String ss : sampleOuts) {
 			if (ss != null && checkURL(ss)) {
 				Map<String, String> map = new HashMap<String, String>();
-				map.put("test_output_" + c ++, ss);
+				map.put(testOutputsKey + "_" + c ++, ss);
 				downloadableLinks.add(map);
 			}
 		}
@@ -127,7 +159,7 @@ public class DownloadableModel {
 		for (String ss : sampleInps) {
 			if (ss != null && checkURL(ss)) {
 				Map<String, String> map = new HashMap<String, String>();
-				map.put("sample_input_" + c ++, ss);
+				map.put(sampleInputsKey + "_" + c ++, ss);
 				downloadableLinks.add(map);
 			}
 		}
@@ -142,7 +174,7 @@ public class DownloadableModel {
 		for (String ss : sampleOuts) {
 			if (ss != null && checkURL(ss)) {
 				Map<String, String> map = new HashMap<String, String>();
-				map.put("sample_output_" + c ++, ss);
+				map.put(sampleOutputsKey + "_" + c ++, ss);
 				downloadableLinks.add(map);
 			}
 		}
@@ -155,7 +187,7 @@ public class DownloadableModel {
 		String rdf = descriptor.getRDFSource();
 		if (rdf != null && checkURL(rdf)) {
 			Map<String, String> map = new HashMap<String, String>();
-			map.put("rdf_source", rdf);
+			map.put(rdfKey, rdf);
 			downloadableLinks.add(map);
 		}
 	}
@@ -169,11 +201,11 @@ public class DownloadableModel {
 		for (String kk : attachments.keySet()) {
 			if (attachments.get(kk) instanceof String && checkURL((String) attachments.get(kk))) {
 				Map<String, String> map = new HashMap<String, String>();
-				map.put("attachment_" + c ++, (String) attachments.get(kk));
+				map.put(attachmentsKey + "_" + c ++, (String) attachments.get(kk));
 				downloadableLinks.add(map);
 			} else if (attachments.get(kk) instanceof URL) {
 				Map<String, String> map = new HashMap<String, String>();
-				map.put("attachment_" + c ++, ((URL) attachments.get(kk)).toString());
+				map.put(attachmentsKey + "_" + c ++, ((URL) attachments.get(kk)).toString());
 				downloadableLinks.add(map);
 			}
 		}
