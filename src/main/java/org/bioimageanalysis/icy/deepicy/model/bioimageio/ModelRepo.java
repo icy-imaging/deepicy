@@ -31,7 +31,7 @@ import com.google.gson.JsonParser;
 /**
  * Class to interact with the Bioimage.io API. Used to get information
  * about models and to download them
- * @author Carlos Javier García López de Haro
+ * @author Carlos Javier Garcia Lopez de Haro
  *
  */
 public class ModelRepo {
@@ -78,8 +78,8 @@ public class ModelRepo {
 			try {
 				if (jsonResource.get("type") == null || !jsonResource.get("type").getAsString().equals("model"))
 					continue;
-				modelPath = createPathFromURLString(jsonResource.get("download_url").getAsString());
 				String stringRDF = getJSONFromUrl(jsonResource.get("rdf_source").getAsString());
+				modelPath = createPathFromURLString(jsonResource.get("rdf_source").getAsString());
 				ModelDescriptor descriptor = ModelDescriptor.loadFromYamlTextString(stringRDF);
 				models.add(CollectionUtils.createEntry(modelPath, descriptor));
 			} catch (Exception ex) {
@@ -90,6 +90,7 @@ public class ModelRepo {
                     System.err.println("Could not load descriptor for the Bioimage.io model " + modelPath.getFileName() + ": " + ex.getMessage());
                     ex.printStackTrace();
 				}
+                ex.printStackTrace();
 			}
 		}
 		return models;
