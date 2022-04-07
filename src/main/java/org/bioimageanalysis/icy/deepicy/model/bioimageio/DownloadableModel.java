@@ -1,9 +1,9 @@
 package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
-import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,7 +20,7 @@ public class DownloadableModel {
 	/**
 	 * Array of Strings that contain all the links needed to download a BioImage.io model
 	 */
-	private ArrayList<String> downloadableLinks;
+	private ArrayList<Map<String, String>> downloadableLinks;
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
@@ -47,10 +47,12 @@ public class DownloadableModel {
 	 * 	information about the model from the rdf.yaml
 	 */
 	private void retriveDownloadModelLinks(ModelDescriptor descriptor) {
-		downloadableLinks = new ArrayList<String>();
+		downloadableLinks = new ArrayList<Map<String, String>>();
 		String downloadURL = descriptor.getDownload_url();
 		if (downloadURL != null && checkURL(downloadURL)) {
-			downloadableLinks.add(downloadURL);
+			Map<String, String> map = new HashMap<String, String>();
+			map.put("download_url", downloadURL);
+			downloadableLinks.add(map);
 			return;
 		}
 		addAttachments(descriptor);
@@ -69,10 +71,15 @@ public class DownloadableModel {
 	 */
 	private void addWeights(ModelDescriptor descriptor) {
 		ModelWeight weights = descriptor.getWeights();
+		int c = 0;
 		for (String ww : weights.getEnginesList()) {
 			try {
 				WeightFormatInterface w = weights.getWeightsByIdentifier(ww);
-				downloadableLinks.add(w.getSource());
+				if (w.getSource() != null && checkURL(w.getSource())) {
+					Map<String, String> map = new HashMap<String, String>();
+					map.put("weights_" + c ++, w.getSource());
+					downloadableLinks.add(map);
+				}
 			} catch (Exception ex) {
 				// The exception is thrown whenever the weight format is not present.
 				// This exception will not be thrown here because the weight formats are retrieved from the same object
@@ -87,9 +94,12 @@ public class DownloadableModel {
 	 */
 	private void addTestInputs(ModelDescriptor descriptor) {
 		List<String> sampleInps = descriptor.getTest_inputs();
+		int c = 0;
 		for (String ss : sampleInps) {
 			if (ss != null && checkURL(ss)) {
-				downloadableLinks.add(ss);
+				Map<String, String> map = new HashMap<String, String>();
+				map.put("test_input_" + c ++, ss);
+				downloadableLinks.add(map);
 			}
 		}
 	}
@@ -101,9 +111,12 @@ public class DownloadableModel {
 	 */
 	private void addTestOutputs(ModelDescriptor descriptor) {
 		List<String> sampleOuts = descriptor.getTest_outputs();
+		int c = 0;
 		for (String ss : sampleOuts) {
 			if (ss != null && checkURL(ss)) {
-				downloadableLinks.add(ss);
+				Map<String, String> map = new HashMap<String, String>();
+				map.put("test_output_" + c ++, ss);
+				downloadableLinks.add(map);
 			}
 		}
 	}
@@ -115,9 +128,12 @@ public class DownloadableModel {
 	 */
 	private void addSampleInputs(ModelDescriptor descriptor) {
 		List<String> sampleInps = descriptor.getSample_inputs();
+		int c = 0;
 		for (String ss : sampleInps) {
 			if (ss != null && checkURL(ss)) {
-				downloadableLinks.add(ss);
+				Map<String, String> map = new HashMap<String, String>();
+				map.put("sample_input_" + c ++, ss);
+				downloadableLinks.add(map);
 			}
 		}
 	}
@@ -129,9 +145,12 @@ public class DownloadableModel {
 	 */
 	private void addSampleOutputs(ModelDescriptor descriptor) {
 		List<String> sampleOuts = descriptor.getSample_outputs();
+		int c = 0;
 		for (String ss : sampleOuts) {
 			if (ss != null && checkURL(ss)) {
-				downloadableLinks.add(ss);
+				Map<String, String> map = new HashMap<String, String>();
+				map.put("sample_output_" + c ++, ss);
+				downloadableLinks.add(map);
 			}
 		}
 	}
@@ -144,7 +163,9 @@ public class DownloadableModel {
 	private void addRDF(ModelDescriptor descriptor) {
 		String rdf = descriptor.getRDFSource();
 		if (rdf != null && checkURL(rdf)) {
-			downloadableLinks.add(rdf);
+			Map<String, String> map = new HashMap<String, String>();
+			map.put("rdf_source", rdf);
+			downloadableLinks.add(map);
 		}
 	}
 	
@@ -155,11 +176,16 @@ public class DownloadableModel {
 	 */
 	private void addAttachments(ModelDescriptor descriptor) {
 		Map<String, Object> attachments = descriptor.getAttachments();
+		int c = 0;
 		for (String kk : attachments.keySet()) {
 			if (attachments.get(kk) instanceof String && checkURL((String) attachments.get(kk))) {
-				downloadableLinks.add((String) attachments.get(kk));
+				Map<String, String> map = new HashMap<String, String>();
+				map.put("attachment_" + c ++, (String) attachments.get(kk));
+				downloadableLinks.add(map);
 			} else if (attachments.get(kk) instanceof URL) {
-				downloadableLinks.add(((URL) attachments.get(kk)).toString());
+				Map<String, String> map = new HashMap<String, String>();
+				map.put("attachment_" + c ++, ((URL) attachments.get(kk)).toString());
+				downloadableLinks.add(map);
 			}
 		}
 	}
