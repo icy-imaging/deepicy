@@ -21,6 +21,10 @@ public class DownloadableModel {
 	 * Array of Strings that contain all the links needed to download a BioImage.io model
 	 */
 	private ArrayList<Map<String, String>> downloadableLinks;
+	/**
+	 * Model descriptor containing all the information about the model
+	 */
+	private ModelDescriptor descriptor;
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
@@ -28,7 +32,8 @@ public class DownloadableModel {
 	 * 	information about the model from the rdf.yaml
 	 */
 	private DownloadableModel(ModelDescriptor descriptor) {
-		retriveDownloadModelLinks(descriptor);
+		this.descriptor = descriptor;
+		retriveDownloadModelLinks();
 	}
 
 	/**
@@ -43,10 +48,8 @@ public class DownloadableModel {
 	/**
 	 * Retrieve the list of strings (URLs) that need to be donloaded to create the 
 	 * BioImage.io model specified in the rdf.yaml
-	 * @param descriptor
-	 * 	information about the model from the rdf.yaml
 	 */
-	private void retriveDownloadModelLinks(ModelDescriptor descriptor) {
+	private void retriveDownloadModelLinks() {
 		downloadableLinks = new ArrayList<Map<String, String>>();
 		String downloadURL = descriptor.getDownload_url();
 		if (downloadURL != null && checkURL(downloadURL)) {
@@ -55,21 +58,19 @@ public class DownloadableModel {
 			downloadableLinks.add(map);
 			return;
 		}
-		addAttachments(descriptor);
-		addRDF(descriptor);
-		addSampleInputs(descriptor);
-		addSampleOutputs(descriptor);
-		addTestInputs(descriptor);
-		addTestOutputs(descriptor);
-		addWeights(descriptor);
+		addAttachments();
+		addRDF();
+		addSampleInputs();
+		addSampleOutputs();
+		addTestInputs();
+		addTestOutputs();
+		addWeights();
 	}
 	
 	/**
 	 * Add weight links to the downloadable links
-	 * @param descriptor
-	 * 	information about the model from the rdf.yaml
 	 */
-	private void addWeights(ModelDescriptor descriptor) {
+	private void addWeights() {
 		ModelWeight weights = descriptor.getWeights();
 		int c = 0;
 		for (String ww : weights.getEnginesList()) {
@@ -89,10 +90,8 @@ public class DownloadableModel {
 	
 	/**
 	 * Add the test inputs to the dowloadable links
-	 * @param descriptor
-	 * 	information about the model from the rdf.yaml
 	 */
-	private void addTestInputs(ModelDescriptor descriptor) {
+	private void addTestInputs() {
 		List<String> sampleInps = descriptor.getTest_inputs();
 		int c = 0;
 		for (String ss : sampleInps) {
@@ -106,10 +105,8 @@ public class DownloadableModel {
 	
 	/**
 	 * Add the test outputs to the dowloadable links
-	 * @param descriptor
-	 * 	information about the model from the rdf.yaml
 	 */
-	private void addTestOutputs(ModelDescriptor descriptor) {
+	private void addTestOutputs() {
 		List<String> sampleOuts = descriptor.getTest_outputs();
 		int c = 0;
 		for (String ss : sampleOuts) {
@@ -123,10 +120,8 @@ public class DownloadableModel {
 	
 	/**
 	 * Add the sample inputs to the dowloadable links
-	 * @param descriptor
-	 * 	information about the model from the rdf.yaml
 	 */
-	private void addSampleInputs(ModelDescriptor descriptor) {
+	private void addSampleInputs() {
 		List<String> sampleInps = descriptor.getSample_inputs();
 		int c = 0;
 		for (String ss : sampleInps) {
@@ -140,10 +135,8 @@ public class DownloadableModel {
 	
 	/**
 	 * Add the sample outputs to the dowloadable links
-	 * @param descriptor
-	 * 	information about the model from the rdf.yaml
 	 */
-	private void addSampleOutputs(ModelDescriptor descriptor) {
+	private void addSampleOutputs() {
 		List<String> sampleOuts = descriptor.getSample_outputs();
 		int c = 0;
 		for (String ss : sampleOuts) {
@@ -157,10 +150,8 @@ public class DownloadableModel {
 	
 	/**
 	 * Add the rdf.yaml file to the downloadable links of the model
-	 * @param descriptor
-	 * 	information about the model from the rdf.yaml
 	 */
-	private void addRDF(ModelDescriptor descriptor) {
+	private void addRDF() {
 		String rdf = descriptor.getRDFSource();
 		if (rdf != null && checkURL(rdf)) {
 			Map<String, String> map = new HashMap<String, String>();
@@ -171,10 +162,8 @@ public class DownloadableModel {
 	
 	/**
 	 * Add the attachment files to the downloadable links of the model
-	 * @param descriptor
-	 * 	information about the model from the rdf.yaml
 	 */
-	private void addAttachments(ModelDescriptor descriptor) {
+	private void addAttachments() {
 		Map<String, Object> attachments = descriptor.getAttachments();
 		int c = 0;
 		for (String kk : attachments.keySet()) {
@@ -203,6 +192,19 @@ public class DownloadableModel {
 		} catch (MalformedURLException e) {
 			return false;
 		}
+	}
+	
+	/**
+	 * Get list of links that need to be downloaded to create a model
+	 * @return the list of links to be downloaded
+	 */
+	public List<String> getListOfLinks() {
+		List<String> links = new ArrayList<String>();
+		for (Map<String, String> map : this.downloadableLinks) {
+			for (String kk : map.keySet())
+				links.add(map.get(kk));
+		}
+		return links;
 	}
 
 }
