@@ -54,6 +54,36 @@ public class DownloadableModel {
 		addRDF(descriptor);
 		addSampleInputs(descriptor);
 		addSampleOutputs(descriptor);
+		addTestInputs(descriptor);
+		addTestOutputs(descriptor);
+	}
+	
+	/**
+	 * Add the test inputs to the dowloadable links
+	 * @param descriptor
+	 * 	information about the model from the rdf.yaml
+	 */
+	private void addTestInputs(ModelDescriptor descriptor) {
+		List<String> sampleInps = descriptor.getTest_inputs();
+		for (String ss : sampleInps) {
+			if (ss != null && checkURL(ss)) {
+				downloadableLinks.add(ss);
+			}
+		}
+	}
+	
+	/**
+	 * Add the test outputs to the dowloadable links
+	 * @param descriptor
+	 * 	information about the model from the rdf.yaml
+	 */
+	private void addTestOutputs(ModelDescriptor descriptor) {
+		List<String> sampleOuts = descriptor.getTest_outputs();
+		for (String ss : sampleOuts) {
+			if (ss != null && checkURL(ss)) {
+				downloadableLinks.add(ss);
+			}
+		}
 	}
 	
 	/**
