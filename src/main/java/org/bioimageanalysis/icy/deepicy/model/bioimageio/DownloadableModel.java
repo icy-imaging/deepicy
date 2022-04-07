@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
+import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
@@ -18,9 +19,9 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatIn
  */
 public class DownloadableModel {
 	/**
-	 * Array of Strings that contain all the links needed to download a BioImage.io model
+	 * Map that contain all the links needed to download a BioImage.io model
 	 */
-	private ArrayList<Map<String, String>> downloadableLinks;
+	private Map<String, String> downloadableLinks;
 	/**
 	 * Model descriptor containing all the information about the model
 	 */
@@ -57,6 +58,10 @@ public class DownloadableModel {
 	 * Key for the map that contains the test outputs of the model 
 	 */
 	private static String testOutputsKey = "test_output";
+	/**
+	 * Name of the folder where the models are downloaded and stored
+	 */
+	private static String MODELS_PATH = new File("model").getAbsolutePath();
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
@@ -82,12 +87,10 @@ public class DownloadableModel {
 	 * BioImage.io model specified in the rdf.yaml
 	 */
 	private void retriveDownloadModelLinks() {
-		downloadableLinks = new ArrayList<Map<String, String>>();
+		downloadableLinks = new HashMap<String, String>();
 		String downloadURL = descriptor.getDownload_url();
 		if (downloadURL != null && checkURL(downloadURL)) {
-			Map<String, String> map = new HashMap<String, String>();
-			map.put(downloadURLKey, downloadURL);
-			downloadableLinks.add(map);
+			downloadableLinks.put(downloadURLKey, downloadURL);
 			return;
 		}
 		addAttachments();
@@ -109,9 +112,7 @@ public class DownloadableModel {
 			try {
 				WeightFormatInterface w = weights.getWeightsByIdentifier(ww);
 				if (w.getSource() != null && checkURL(w.getSource())) {
-					Map<String, String> map = new HashMap<String, String>();
-					map.put(weightsKey + "_" + c ++, w.getSource());
-					downloadableLinks.add(map);
+					downloadableLinks.put(weightsKey + "_" + c ++, w.getSource());
 				}
 			} catch (Exception ex) {
 				// The exception is thrown whenever the weight format is not present.
@@ -128,9 +129,7 @@ public class DownloadableModel {
 		int c = 0;
 		for (String ss : sampleInps) {
 			if (ss != null && checkURL(ss)) {
-				Map<String, String> map = new HashMap<String, String>();
-				map.put(testInputsKey + "_" + c ++, ss);
-				downloadableLinks.add(map);
+				downloadableLinks.put(testInputsKey + "_" + c ++, ss);
 			}
 		}
 	}
@@ -143,9 +142,7 @@ public class DownloadableModel {
 		int c = 0;
 		for (String ss : sampleOuts) {
 			if (ss != null && checkURL(ss)) {
-				Map<String, String> map = new HashMap<String, String>();
-				map.put(testOutputsKey + "_" + c ++, ss);
-				downloadableLinks.add(map);
+				downloadableLinks.put(testOutputsKey + "_" + c ++, ss);
 			}
 		}
 	}
@@ -158,9 +155,7 @@ public class DownloadableModel {
 		int c = 0;
 		for (String ss : sampleInps) {
 			if (ss != null && checkURL(ss)) {
-				Map<String, String> map = new HashMap<String, String>();
-				map.put(sampleInputsKey + "_" + c ++, ss);
-				downloadableLinks.add(map);
+				downloadableLinks.put(sampleInputsKey + "_" + c ++, ss);
 			}
 		}
 	}
@@ -173,9 +168,7 @@ public class DownloadableModel {
 		int c = 0;
 		for (String ss : sampleOuts) {
 			if (ss != null && checkURL(ss)) {
-				Map<String, String> map = new HashMap<String, String>();
-				map.put(sampleOutputsKey + "_" + c ++, ss);
-				downloadableLinks.add(map);
+				downloadableLinks.put(sampleOutputsKey + "_" + c ++, ss);
 			}
 		}
 	}
@@ -186,9 +179,7 @@ public class DownloadableModel {
 	private void addRDF() {
 		String rdf = descriptor.getRDFSource();
 		if (rdf != null && checkURL(rdf)) {
-			Map<String, String> map = new HashMap<String, String>();
-			map.put(rdfKey, rdf);
-			downloadableLinks.add(map);
+			downloadableLinks.put(rdfKey, rdf);
 		}
 	}
 	
@@ -200,13 +191,9 @@ public class DownloadableModel {
 		int c = 0;
 		for (String kk : attachments.keySet()) {
 			if (attachments.get(kk) instanceof String && checkURL((String) attachments.get(kk))) {
-				Map<String, String> map = new HashMap<String, String>();
-				map.put(attachmentsKey + "_" + c ++, (String) attachments.get(kk));
-				downloadableLinks.add(map);
+				downloadableLinks.put(attachmentsKey + "_" + c ++, (String) attachments.get(kk));
 			} else if (attachments.get(kk) instanceof URL) {
-				Map<String, String> map = new HashMap<String, String>();
-				map.put(attachmentsKey + "_" + c ++, ((URL) attachments.get(kk)).toString());
-				downloadableLinks.add(map);
+				downloadableLinks.put(attachmentsKey + "_" + c ++, ((URL) attachments.get(kk)).toString());
 			}
 		}
 	}
@@ -232,11 +219,26 @@ public class DownloadableModel {
 	 */
 	public List<String> getListOfLinks() {
 		List<String> links = new ArrayList<String>();
-		for (Map<String, String> map : this.downloadableLinks) {
-			for (String kk : map.keySet())
-				links.add(map.get(kk));
-		}
+		for (String kk : downloadableLinks.keySet())
+			links.add(downloadableLinks.get(kk));
 		return links;
+	}
+	
+	public void downloadModel() {
+		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
+		if (downloadZip) {
+			downloadZipModel();
+		} else {
+			downloadModelFileByFile();
+		}
+	}
+	
+	public void downloadZipModel() {
+		
+	}
+	
+	public void downloadModelFileByFile() {
+		MODELS_PATH
 	}
 
 }
