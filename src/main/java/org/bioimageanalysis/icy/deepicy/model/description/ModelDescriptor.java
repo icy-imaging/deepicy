@@ -43,6 +43,7 @@ public class ModelDescriptor
     private String license;
     private String git_repo;
     private String documentation;
+    private String rdf_source;
     private List<String> covers;
     private List<String> sample_inputs;
     private List<String> sample_outputs;
@@ -219,6 +220,9 @@ public class ModelDescriptor
                         break;
                     case "download_url":
                         modelDescription.type = checkUrl((String) fieldElement);
+                        break;
+                    case "rdf_source":
+                        modelDescription.rdf_source = checkUrl((String) fieldElement);
                         break;
                     case "attachments":
                         modelDescription.attachments = (Map<String, Object>) fieldElement;
@@ -739,6 +743,13 @@ public class ModelDescriptor
 	 */
 	public String getDownload_url() {
 		return download_url;
+	}
+
+	/**
+	 * @return the rdf_source
+	 */
+	public String getRDFSource() {
+		return rdf_source;
 	}
 
 	/**
