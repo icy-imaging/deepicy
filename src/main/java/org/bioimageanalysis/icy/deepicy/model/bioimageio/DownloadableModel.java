@@ -3,6 +3,7 @@ package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
@@ -51,6 +52,36 @@ public class DownloadableModel {
 		}
 		addAttachments(descriptor);
 		addRDF(descriptor);
+		addSampleInputs(descriptor);
+		addSampleOutputs(descriptor);
+	}
+	
+	/**
+	 * Add the sample inputs to the dowloadable links
+	 * @param descriptor
+	 * 	information about the model from the rdf.yaml
+	 */
+	private void addSampleInputs(ModelDescriptor descriptor) {
+		List<String> sampleInps = descriptor.getSample_inputs();
+		for (String ss : sampleInps) {
+			if (ss != null && checkURL(ss)) {
+				downloadableLinks.add(ss);
+			}
+		}
+	}
+	
+	/**
+	 * Add the sample outputs to the dowloadable links
+	 * @param descriptor
+	 * 	information about the model from the rdf.yaml
+	 */
+	private void addSampleOutputs(ModelDescriptor descriptor) {
+		List<String> sampleOuts = descriptor.getSample_outputs();
+		for (String ss : sampleOuts) {
+			if (ss != null && checkURL(ss)) {
+				downloadableLinks.add(ss);
+			}
+		}
 	}
 	
 	/**
@@ -62,7 +93,6 @@ public class DownloadableModel {
 		String rdf = descriptor.getRDFSource();
 		if (rdf != null && checkURL(rdf)) {
 			downloadableLinks.add(rdf);
-			return;
 		}
 	}
 	
