@@ -12,17 +12,35 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
  *
  */
 public class DownloadableModel {
-	
+	/**
+	 * Array of Strings that contain all the links needed to download a BioImage.io model
+	 */
 	private ArrayList<String> downloadableLinks;
 	
+	/**
+	 * Constructor that contains all the info and is able to download a BioImage.io model
+	 * @param descriptor
+	 * 	information about the model from the rdf.yaml
+	 */
 	private DownloadableModel(ModelDescriptor descriptor) {
 		retriveDownloadModelLinks(descriptor);
 	}
-	
+
+	/**
+	 * Build a constructor that contains all the info and is able to download a BioImage.io model
+	 * @param descriptor
+	 * 	information about the model from the rdf.yaml
+	 */
 	public static DownloadableModel build(ModelDescriptor descriptor) {
 		return new DownloadableModel(descriptor);
 	}
 	
+	/**
+	 * Retrieve the list of strings (URLs) that need to be donloaded to create the 
+	 * BioImage.io model specified in the rdf.yaml
+	 * @param descriptor
+	 * 	information about the model from the rdf.yaml
+	 */
 	private void retriveDownloadModelLinks(ModelDescriptor descriptor) {
 		String downloadURL = descriptor.getDownload_url();
 		if (downloadURL != null && checkURL(downloadURL)) {
