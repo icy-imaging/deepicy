@@ -36,6 +36,10 @@ public class DownloadableModel {
 	 */
 	private ModelDescriptor descriptor;
 	/**
+	 * String path to the folder where the model has been downloaded
+	 */
+	private String modelFolder;
+	/**
 	 * Key for the map that contains the download URL of the model 
 	 */
 	private static String downloadURLKey = "download_url";
@@ -259,6 +263,7 @@ public class DownloadableModel {
 		downloadModelFromInternet(zipURL, new File(modelDir));
 		// Unzip the model
 		// TODO unzip
+		modelFolder = modelDir;
 	}
 	
 	/**
@@ -290,6 +295,7 @@ public class DownloadableModel {
 	 */
 	private void downloadModelFileByFile() throws IOException {
 		String modelDir = MODELS_PATH + File.separator + addTimeStampToFileName(descriptor.getName());
+		modelFolder = modelDir;
 		File folder = new File(modelDir);
 		boolean created = folder.mkdirs();
 		if (!created)
@@ -364,6 +370,10 @@ public class DownloadableModel {
 				conn.disconnect();
 			}
 		}
+	}
+	
+	public String getModelFolder(){
+		
 	}
 
 }

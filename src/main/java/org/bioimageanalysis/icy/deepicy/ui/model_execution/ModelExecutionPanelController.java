@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 import javax.swing.SwingUtilities;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
@@ -242,7 +243,9 @@ public class ModelExecutionPanelController
         Chronometer initChronometer = new Chronometer("Model downloading");
         try
         {
-            
+        	DownloadableModel modelToDownload = DownloadableModel.build(modelDescriptor);
+        	modelToDownload.downloadModel();
+        	modelDescriptor.markModelAsDownloaded();
         } finally {
             chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
         }
