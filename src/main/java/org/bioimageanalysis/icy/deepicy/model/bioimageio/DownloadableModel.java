@@ -256,16 +256,27 @@ public class DownloadableModel {
 	 * @throws IOException if there is any error creating the folder or downloading the files
 	 */
 	public void downloadZipModel() {
+		String zipURL = getListOfLinks().get(0);
+		String zipFileName = getFileNameFromURLString(zipURL);
+		String modelDir = MODELS_PATH + File.separator + descriptor.getName() + "_" + dateString;
+		File folder = new File(modelDir);
+		
+	}
+	
+	public static String addTimeStampToFileName(String str) {
 		// Add timestamp to the model name. 
 		// The format consists on: modelName + date as ddmmyyyy + time as hhmmss
         Calendar cal = Calendar.getInstance();
 		SimpleDateFormat sdf = new SimpleDateFormat("ddMMYYYY_HHmmss");
 		String dateString = sdf.format(cal.getTime());
-		String modelDir = MODELS_PATH + File.separator + descriptor.getName() + "_" + dateString;
-		File folder = new File(modelDir);
-		String zipURL = getListOfLinks().get(0);
-		String zipFileName = getFileNameFromURLString(zipURL);
-		
+		File ff = new File(str);
+		String fileName = ff.getName();
+		int extensionPos = fileName.lastIndexOf(".");
+		if (extensionPos == -1)
+			return fileName + "_" + dateString;
+		String nameNoExtension = fileName.substring(0, extensionPos);
+		String extension = fileName.substring(extensionPos);
+		return nameNoExtension + "_" + dateString + extension;
 	}
 	
 	/**
