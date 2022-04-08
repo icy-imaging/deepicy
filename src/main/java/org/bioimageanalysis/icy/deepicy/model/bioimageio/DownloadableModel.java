@@ -21,10 +21,6 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatIn
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
-import deepimagej.tools.FileTools;
-import deepimagej.tools.ModelDownloader;
-import ij.IJ;
-
 /**
  * Class to manage the downloading of models from the BioImage.io
  * @author Carlos Garcia Lopez de Haro
@@ -255,12 +251,13 @@ public class DownloadableModel {
 	 * into the corresponding folder
 	 * @throws IOException if there is any error creating the folder or downloading the files
 	 */
-	public void downloadZipModel() {
+	public void downloadZipModel() throws IOException {
 		String zipURL = getListOfLinks().get(0);
 		String zipFileName = getFileNameFromURLString(zipURL);
 		String modelDir = MODELS_PATH + File.separator + addTimeStampToFileName(zipFileName);
-		File folder = new File(modelDir);
-		
+		// Download the model
+		downloadModelFromInternet(zipURL, new File(modelDir));
+		// Unzip the model
 	}
 	
 	/**
