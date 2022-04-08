@@ -19,6 +19,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
+import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import deepimagej.tools.FileTools;
 import deepimagej.tools.ModelDownloader;
@@ -236,7 +237,11 @@ public class DownloadableModel {
 		return links;
 	}
 	
-	public void downloadModel() {
+	/**
+	 * Download the model from the BioImage.io
+	 * @throws IOException if there is any error creating the folder or downloading the files
+	 */
+	public void downloadModel() throws IOException {
 		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
 		if (downloadZip) {
 			downloadZipModel();
@@ -245,11 +250,30 @@ public class DownloadableModel {
 		}
 	}
 	
+	/**
+	 * Download a model by downloading the zip file containing it and decompressing it
+	 * into the corresponding folder
+	 * @throws IOException if there is any error creating the folder or downloading the files
+	 */
 	public void downloadZipModel() {
+		// Add timestamp to the model name. 
+		// The format consists on: modelName + date as ddmmyyyy + time as hhmmss
+        Calendar cal = Calendar.getInstance();
+		SimpleDateFormat sdf = new SimpleDateFormat("ddMMYYYY_HHmmss");
+		String dateString = sdf.format(cal.getTime());
+		String modelDir = MODELS_PATH + File.separator + descriptor.getName() + "_" + dateString;
+		File folder = new File(modelDir);
+		String zipURL = getListOfLinks().get(0);
+		String zipFileName = getFileNameFromURLString(zipURL);
 		
 	}
 	
-	public void downloadModelFileByFile() throws IOException {
+	/**
+	 * Download a model downloading one by one all the files that should be inside
+	 * the model folder into a created folder inside the models repo
+	 * @throws IOException if there is any error creating the folder or downloading the files
+	 */
+	private void downloadModelFileByFile() throws IOException {
 		// Add timestamp to the model name. 
 		// The format consists on: modelName + date as ddmmyyyy + time as hhmmss
         Calendar cal = Calendar.getInstance();
@@ -287,7 +311,7 @@ public class DownloadableModel {
 	public static void downloadModelFromInternet(String downloadURL, File targetFile) {
 		FileOutputStream fos = null;
 		ReadableByteChannel rbc = null;
-		System.out.println("");
+		System.out.println(Log.getCurrentTime() + " -- Downloading " + targetFile.getName());
 		try {
 			URL website = new URL(downloadURL);
 			long webFileSize = getFileSize(website);
