@@ -372,8 +372,12 @@ public class DownloadableModel {
 		}
 	}
 	
+	/**
+	 * MEthod that returns the directory that corresponds to the model downloaded
+	 * @return the directory corresponding to the model downloaded
+	 */
 	public String getModelFolder(){
-		
+		return this.modelFolder;
 	}
 
 }

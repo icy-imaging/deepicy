@@ -5,6 +5,7 @@ package org.bioimageanalysis.icy.deepicy.ui.model_execution;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -164,6 +165,7 @@ public class ModelExecutionPanelController
             Chronometer generalChrono = new Chronometer("Complete Execution");
             try
             {
+            	downloadModel()
                 initModel();
                 prepareModelExecution(); // Creates model execution environment
                 setInputAndPreprocessing(); // Sets model input on execution environment
@@ -245,6 +247,7 @@ public class ModelExecutionPanelController
         {
         	DownloadableModel modelToDownload = DownloadableModel.build(modelDescriptor);
         	modelToDownload.downloadModel();
+        	modelBasePath = new File(modelToDownload.getModelFolder()).toPath();
         	modelDescriptor.markModelAsDownloaded();
         } finally {
             chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
