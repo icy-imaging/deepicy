@@ -59,6 +59,8 @@ public class ModelDescriptor
     private String version;
     private List<String> links;
     private Map<String, String> parent;
+    private boolean localOrBioImageIo;
+    private static String fromLocalKey = "fromLocalRepo";
 
     private ModelDescriptor()
     {
@@ -83,6 +85,7 @@ public class ModelDescriptor
     	// Get the date to be able to log with the time
     	System.out.println(Log.getCurrentTime() + " -- LOCAL: Searching model at " + new File(modelFile).getParent());
         Map<String, Object> yamlElements = YAMLUtils.load(modelFile);
+        yamlElements.put(fromLocalKey, true);
         return buildModelDescription(yamlElements);
     }
     /**
@@ -110,6 +113,7 @@ public class ModelDescriptor
     	} else {
         	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Inspecting defined by: " + yamlText);
     	}
+        yamlElements.put(fromLocalKey, false);
         return buildModelDescription(yamlElements);
     }
     /**
@@ -137,6 +141,7 @@ public class ModelDescriptor
     	} else {
         	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Inspecting defined by: " + yamlText);
     	}
+        yamlElements.put(fromLocalKey, false);
         return buildModelDescription(yamlElements);
     }
 
@@ -244,6 +249,9 @@ public class ModelDescriptor
                         break;
                     case "weights":
                         modelDescription.weights = buildWeights((Map<String, Object>) yamlElements.get(field));
+                        break;
+                    case "fromLocalRepo":
+                        modelDescription.localOrBioImageIo = (boolean) fieldElement;
                         break;
                     default:
                         break;

@@ -258,6 +258,7 @@ public class DownloadableModel {
 		// Download the model
 		downloadModelFromInternet(zipURL, new File(modelDir));
 		// Unzip the model
+		// TODO unzip
 	}
 	
 	/**
