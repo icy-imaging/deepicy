@@ -266,22 +266,21 @@ public class DownloadableModel {
 	 * Method that downloads the model selected from the internet,
 	 * copies it and unzips it into the models folder
 	 */
-	public void downloadModelFromInternet(String downloadURL) {
+	public static void downloadModelFromInternet(String downloadURL, String targetFileName) {
 		FileOutputStream fos = null;
 		ReadableByteChannel rbc = null;
 		try {
 			URL website = new URL(downloadURL);
-			webFileSize = getFileSize(website);
+			long webFileSize = getFileSize(website);
 			rbc = Channels.newChannel(website.openStream());
 			// Create the new model file as a zip
-			fos = new FileOutputStream(new File(modelsDir, fileName));
+			fos = new FileOutputStream(new File(targetFileName));
 			// Send the correct parameters to the progress screen
 			ModelDownloader downloader = new ModelDownloader(rbc, fos);
 			downloader.call();
 			if (!Thread.interrupted()) {
 				// Once it is already downloaded unzip the model
-				String unzippedFileName = modelsDir + File.separator + fileName.substring(0, fileName.lastIndexOf("."));
-				FileTools.unzipFolder(new File(modelsDir, fileName), unzippedFileName);
+				// TODO
 			}
 		} catch (IOException e) {
 			e.printStackTrace();
@@ -306,7 +305,7 @@ public class DownloadableModel {
 	 * 	url where the file is stored
 	 * @return the size of the file
 	 */
-	public long getFileSize(URL url) {
+	public static long getFileSize(URL url) {
 	HttpURLConnection conn = null;
 		try {
 			conn = (HttpURLConnection) url.openConnection();
