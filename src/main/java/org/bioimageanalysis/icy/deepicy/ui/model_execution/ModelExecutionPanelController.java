@@ -230,6 +230,24 @@ public class ModelExecutionPanelController
         }
     }
 
+    /** 
+     * Method that downloads the model if the model is not already installed
+     * @throws Exception if any error happens when downloading the model
+     */
+    private void downloadModel() throws Exception
+    {
+    	if (modelDescriptor.isModelInLocalRepo())
+    		return;
+        notifyProgress(Double.NaN, "Downloading model...");
+        Chronometer initChronometer = new Chronometer("Model downloading");
+        try
+        {
+            
+        } finally {
+            chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
+        }
+    }
+
     /**
      * Load the selected Deep Learning model
      * @throws Exception if there is any error loading the model

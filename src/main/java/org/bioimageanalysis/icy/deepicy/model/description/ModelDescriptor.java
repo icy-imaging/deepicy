@@ -787,5 +787,20 @@ public class ModelDescriptor
 	public Map<String, String> getParent() {
 		return parent;
 	}
-
+	
+	/**
+	 * Marks the model as downloaded in case the user wants to re-run the model,
+	 * then the model does not need to be downloaded again
+	 */
+	public void markModelAsDownloaded() {
+		localOrBioImageIo = true;
+	}
+	
+	/**
+	 * Whether the model is already in the local repo or it has to be downloaded
+	 * @return true if the model is already installed or false otherwise
+	 */
+	public boolean isModelInLocalRepo() {
+		return localOrBioImageIo;
+	}
 }
