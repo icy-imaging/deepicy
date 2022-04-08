@@ -165,7 +165,7 @@ public class ModelExecutionPanelController
             Chronometer generalChrono = new Chronometer("Complete Execution");
             try
             {
-            	downloadModel()
+            	downloadModel();
                 initModel();
                 prepareModelExecution(); // Creates model execution environment
                 setInputAndPreprocessing(); // Sets model input on execution environment
