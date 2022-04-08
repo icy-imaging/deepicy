@@ -1,9 +1,16 @@
 package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.channels.Channels;
+import java.nio.channels.ReadableByteChannel;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +18,10 @@ import java.util.Map;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
+
+import deepimagej.tools.FileTools;
+import deepimagej.tools.ModelDownloader;
+import ij.IJ;
 
 /**
  * Class to manage the downloading of models from the BioImage.io
@@ -237,8 +248,77 @@ public class DownloadableModel {
 		
 	}
 	
-	public void downloadModelFileByFile() {
-		MODELS_PATH
+	public void downloadModelFileByFile() throws IOException {
+		// Add timestamp to the model name. 
+		// The format consists on: modelName + date as ddmmyyyy + time as hhmmss
+        Calendar cal = Calendar.getInstance();
+		SimpleDateFormat sdf = new SimpleDateFormat("ddMMYYYY_HHmmss");
+		String dateString = sdf.format(cal.getTime());
+		String modelDir = MODELS_PATH + File.separator + descriptor.getName() + "_" + dateString;
+		File folder = new File(modelDir);
+		boolean created = folder.mkdirs();
+		if (!created)
+			throw new IOException("Unable to create model folder ->" + modelDir);
+		
+	}
+	
+	/**
+	 * Method that downloads the model selected from the internet,
+	 * copies it and unzips it into the models folder
+	 */
+	public void downloadModelFromInternet(String downloadURL) {
+		FileOutputStream fos = null;
+		ReadableByteChannel rbc = null;
+		try {
+			URL website = new URL(downloadURL);
+			webFileSize = getFileSize(website);
+			rbc = Channels.newChannel(website.openStream());
+			// Create the new model file as a zip
+			fos = new FileOutputStream(new File(modelsDir, fileName));
+			// Send the correct parameters to the progress screen
+			ModelDownloader downloader = new ModelDownloader(rbc, fos);
+			downloader.call();
+			if (!Thread.interrupted()) {
+				// Once it is already downloaded unzip the model
+				String unzippedFileName = modelsDir + File.separator + fileName.substring(0, fileName.lastIndexOf("."));
+				FileTools.unzipFolder(new File(modelsDir, fileName), unzippedFileName);
+			}
+		} catch (IOException e) {
+			e.printStackTrace();
+		} catch (InterruptedException e) {
+			IJ.error("Error unzipping the model.");
+			e.printStackTrace();
+		} finally {
+			try {
+				if (fos != null)
+						fos.close();
+				if (rbc != null)
+					rbc.close();
+			} catch (IOException e) {
+				e.printStackTrace();
+			}
+		}		
+	}
+	
+	/**
+	 * Get the size of the file stored in the given URL
+	 * @param url
+	 * 	url where the file is stored
+	 * @return the size of the file
+	 */
+	public long getFileSize(URL url) {
+	HttpURLConnection conn = null;
+		try {
+			conn = (HttpURLConnection) url.openConnection();
+			conn.setRequestMethod("HEAD");
+			return conn.getContentLengthLong();
+		} catch (IOException e) {
+			throw new RuntimeException(e);
+		} finally {
+			if (conn != null) {
+				conn.disconnect();
+			}
+		}
 	}
 
 }
