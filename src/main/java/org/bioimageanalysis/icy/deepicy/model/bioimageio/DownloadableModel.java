@@ -18,6 +18,7 @@ import java.util.Map;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
+import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
 
 import deepimagej.tools.FileTools;
 import deepimagej.tools.ModelDownloader;
@@ -259,33 +260,44 @@ public class DownloadableModel {
 		boolean created = folder.mkdirs();
 		if (!created)
 			throw new IOException("Unable to create model folder ->" + modelDir);
+		for (String item : getListOfLinks()) {
+			String fileName = getFileNameFromURLString(item);
+			downloadModelFromInternet(item, new File(modelDir, fileName));
+		}
 		
+	}
+	
+	/**
+	 * Gets the filename of the file in an URL from the url String
+	 * @param str
+	 * 	the URL string
+	 * @return the file name of the file in the URL
+	 * @throws MalformedURLException if the String does not correspond to an URL
+	 */
+	public static String getFileNameFromURLString(String str) throws MalformedURLException {
+		URL url = new URL(str);
+		int ind = str.lastIndexOf("/");
+		return str.substring(ind + 1);
 	}
 	
 	/**
 	 * Method that downloads the model selected from the internet,
 	 * copies it and unzips it into the models folder
 	 */
-	public static void downloadModelFromInternet(String downloadURL, String targetFileName) {
+	public static void downloadModelFromInternet(String downloadURL, File targetFile) {
 		FileOutputStream fos = null;
 		ReadableByteChannel rbc = null;
+		System.out.println("");
 		try {
 			URL website = new URL(downloadURL);
 			long webFileSize = getFileSize(website);
 			rbc = Channels.newChannel(website.openStream());
 			// Create the new model file as a zip
-			fos = new FileOutputStream(new File(targetFileName));
+			fos = new FileOutputStream(targetFile);
 			// Send the correct parameters to the progress screen
-			ModelDownloader downloader = new ModelDownloader(rbc, fos);
+			FileDownloader downloader = new FileDownloader(rbc, fos);
 			downloader.call();
-			if (!Thread.interrupted()) {
-				// Once it is already downloaded unzip the model
-				// TODO
-			}
 		} catch (IOException e) {
-			e.printStackTrace();
-		} catch (InterruptedException e) {
-			IJ.error("Error unzipping the model.");
 			e.printStackTrace();
 		} finally {
 			try {
