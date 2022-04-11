@@ -137,10 +137,12 @@ public class DownloadableModel {
 	}
 	
 	/**
-	 * Add the test inputs to the dowloadable links
+	 * Add the test inputs to the downloadable links
 	 */
 	private void addTestInputs() {
 		List<String> sampleInps = descriptor.getTest_inputs();
+		if (sampleInps == null)
+			return;
 		int c = 0;
 		for (String ss : sampleInps) {
 			if (ss != null && checkURL(ss)) {
@@ -154,6 +156,8 @@ public class DownloadableModel {
 	 */
 	private void addTestOutputs() {
 		List<String> sampleOuts = descriptor.getTest_outputs();
+		if (sampleOuts == null)
+			return;
 		int c = 0;
 		for (String ss : sampleOuts) {
 			if (ss != null && checkURL(ss)) {
@@ -167,6 +171,8 @@ public class DownloadableModel {
 	 */
 	private void addSampleInputs() {
 		List<String> sampleInps = descriptor.getSample_inputs();
+		if (sampleInps == null)
+			return;
 		int c = 0;
 		for (String ss : sampleInps) {
 			if (ss != null && checkURL(ss)) {
@@ -180,6 +186,8 @@ public class DownloadableModel {
 	 */
 	private void addSampleOutputs() {
 		List<String> sampleOuts = descriptor.getSample_outputs();
+		if (sampleOuts == null)
+			return;
 		int c = 0;
 		for (String ss : sampleOuts) {
 			if (ss != null && checkURL(ss)) {
@@ -203,6 +211,8 @@ public class DownloadableModel {
 	 */
 	private void addAttachments() {
 		Map<String, Object> attachments = descriptor.getAttachments();
+		if (attachments == null)
+			return;
 		int c = 0;
 		for (String kk : attachments.keySet()) {
 			if (attachments.get(kk) instanceof String && checkURL((String) attachments.get(kk))) {
