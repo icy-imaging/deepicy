@@ -340,7 +340,11 @@ public class ModelSelectionPanelController
     	int modelIndex = panel.getSelectedEngineIndex() - 1;
     	if (modelIndex < 0)
     		return;
-        Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
+    	Entry<Path, ModelDescriptor> selectedModel;
+    	if (panel.isImportButtonSelected()) 
+            selectedModel = availableLocalModels.get(modelIndex);
+        else
+        	selectedModel = availableBioimageioModels.get(modelIndex);
         setEnginesList(selectedModel);
     }
 

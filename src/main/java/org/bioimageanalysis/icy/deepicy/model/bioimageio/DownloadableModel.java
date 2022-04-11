@@ -297,15 +297,14 @@ public class DownloadableModel {
 	 * @throws IOException if there is any error creating the folder or downloading the files
 	 */
 	private void downloadModelFileByFile() throws IOException {
-		String modelDir = MODELS_PATH + File.separator + addTimeStampToFileName(descriptor.getName());
-		modelFolder = modelDir;
-		File folder = new File(modelDir);
+		modelFolder = MODELS_PATH + File.separator + addTimeStampToFileName(descriptor.getName());
+		File folder = new File(modelFolder);
 		boolean created = folder.mkdirs();
 		if (!created)
-			throw new IOException("Unable to create model folder ->" + modelDir);
+			throw new IOException("Unable to create model folder ->" + modelFolder);
 		for (String item : getListOfLinks()) {
 			String fileName = getFileNameFromURLString(item);
-			downloadModelFromInternet(item, new File(modelDir, fileName));
+			downloadModelFromInternet(item, new File(modelFolder, fileName));
 		}
 		
 	}
