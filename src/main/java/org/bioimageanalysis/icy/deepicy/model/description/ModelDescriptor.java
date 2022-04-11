@@ -224,7 +224,7 @@ public class ModelDescriptor
                         modelDescription.icon = (String) fieldElement;
                         break;
                     case "download_url":
-                        modelDescription.type = checkUrl((String) fieldElement);
+                        modelDescription.download_url = checkUrl((String) fieldElement);
                         break;
                     case "rdf_source":
                         modelDescription.rdf_source = checkUrl((String) fieldElement);
