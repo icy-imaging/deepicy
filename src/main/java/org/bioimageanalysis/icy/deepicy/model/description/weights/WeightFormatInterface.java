@@ -44,6 +44,12 @@ public interface WeightFormatInterface {
 	public String getSource();
 	
 	/**
+	 * REturn name of the source file for the weights. Does not include the path to the directory
+	 * @return name of the file containing the weights
+	 */
+	public String getSourceFileName();
+	
+	/**
 	 * List of the authors that have trained the model in the case there is no
 	 * parent model, or list of authors that converted the weights into this format
 	 * 

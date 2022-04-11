@@ -213,4 +213,11 @@ public class TorchscriptWeights implements WeightFormatInterface{
 		if (architectureSha256 instanceof String)
 			this.architectureSha256 = (String) architectureSha256;
 	}
+
+	@Override
+	public String getSourceFileName() {
+		if (source == null)
+			return source;
+		return new File(source).getName();
+	}
 }
