@@ -223,8 +223,21 @@ public class DeepLearningModel implements AutoCloseable
 		return null;
 	}
 	
-	private static int getNumberOfPoints(String version, List<String> versionList) {
-		
+	/**
+	 * 
+	 * REturn the maximum number of points that any version in a list of versions has 
+	 * @param versionList
+	 * 	the list of versions
+	 * @return the maximum number of points that any single version of the list has
+	 */
+	private static int getNumberOfPoints(List<String> versionList) {
+		int points = 0;
+		for (String vv : versionList) {
+			int pp = countNumberOfOccurences(vv, ".");
+			if (pp > points)
+				points = pp;
+		}
+		return points;
 	}
 	
 	/**
