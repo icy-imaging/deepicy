@@ -21,6 +21,8 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatIn
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
+import icy.util.ZipUtil;
+
 /**
  * Class to manage the downloading of models from the BioImage.io
  * @author Carlos Garcia Lopez de Haro
@@ -258,12 +260,13 @@ public class DownloadableModel {
 	public void downloadZipModel() throws IOException {
 		String zipURL = getListOfLinks().get(0);
 		String zipFileName = getFileNameFromURLString(zipURL);
-		String modelDir = MODELS_PATH + File.separator + addTimeStampToFileName(zipFileName);
+		String modelZipFile = MODELS_PATH + File.separator + addTimeStampToFileName(zipFileName);
 		// Download the model
-		downloadModelFromInternet(zipURL, new File(modelDir));
+		downloadModelFromInternet(zipURL, new File(modelZipFile));
+		modelFolder = modelZipFile.substring(modelZipFile.lastIndexOf("."));
 		// Unzip the model
-		// TODO unzip
-		modelFolder = modelDir;
+        if (!ZipUtil.extract(modelZipFile, modelFolder))
+            throw new IOException("Could not unzip model zip file: " + modelZipFile);
 	}
 	
 	/**
@@ -358,7 +361,7 @@ public class DownloadableModel {
 	 * @return the size of the file
 	 */
 	public static long getFileSize(URL url) {
-	HttpURLConnection conn = null;
+		HttpURLConnection conn = null;
 		try {
 			conn = (HttpURLConnection) url.openConnection();
 			conn.setRequestMethod("HEAD");
