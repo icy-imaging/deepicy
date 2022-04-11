@@ -189,6 +189,7 @@ public class DeepLearningModel implements AutoCloseable
 	 * @return the most convenient version
 	 */
 	public static String getMostCompatibleEngineVersion(String version, List<String> versionList, String engine) {
+		getNumberOfPoints(version, versionList);
 		List<Integer> intVersionList = versionList.stream()
 												.map(DeepLearningModel::convertVersionIntoInteger)
 												.collect(Collectors.toList());
@@ -220,6 +221,22 @@ public class DeepLearningModel implements AutoCloseable
 				return versionList.get(closestSmallerInd);
 		}
 		return null;
+	}
+	
+	private static int getNumberOfPoints(String version, List<String> versionList) {
+		
+	}
+	
+	/**
+	 * Count number of occurences of a String in another String
+	 * @param str
+	 * 	the String where the occurences are counted
+	 * @param occurence
+	 * 	the String that we need to look for in the other String
+	 * @return number of times that one String appears in the other
+	 */
+	public static int countNumberOfOccurences(String str, String occurence) {
+		return str.length() - str.replace(occurence, "").length();
 	}
 	
 	/**
