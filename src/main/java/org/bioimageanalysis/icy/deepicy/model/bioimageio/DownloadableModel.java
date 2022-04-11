@@ -76,7 +76,7 @@ public class DownloadableModel {
 	/**
 	 * Name of the folder where the models are downloaded and stored
 	 */
-	private static String MODELS_PATH = new File("model").getAbsolutePath();
+	private static String MODELS_PATH = new File("models").getAbsolutePath();
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
