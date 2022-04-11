@@ -123,7 +123,7 @@ public class OnnxWeights implements WeightFormatInterface {
 	 */
 	public void setSource(Object s) {
 		if (s instanceof String)
-			this.source = new File((String) s).getName();
+			this.source = (String) s;
 		
 	}
 
