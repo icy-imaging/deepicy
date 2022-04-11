@@ -180,7 +180,7 @@ public class DeepLearningModel implements AutoCloseable
 		this.executionVersion = getMostCompatibleEngineVersion(this.trainingVersion, downloadedVersions, this.engine);
 	}
 
-	/**
+	/** TODO clean a little bit the code
 	 * Return the most convenient engine version to load the model trained with
 	 * the version specified in the yaml file. The most convenient is either the 
 	 * actual training version, the closest higher version existing or in the case 
