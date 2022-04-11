@@ -149,7 +149,7 @@ public class ModelWeight
 		String executionVersion = DeepLearningModel.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
 			return missingVersion;
-		else if (!executionVersion.equals(trainingVersion)) 
+		else if (!DeepLearningModel.areTheyTheSameVersion(executionVersion, trainingVersion)) 
 			return missingVersion;
 		else
 			return "";

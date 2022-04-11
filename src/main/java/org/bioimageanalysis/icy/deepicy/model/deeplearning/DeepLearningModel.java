@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -225,6 +224,20 @@ public class DeepLearningModel implements AutoCloseable
 				return versionList.get(closestSmallerInd);
 		}
 		return null;
+	}
+	
+	/**
+	 * This method checks if two different Strings represent the same version
+	 * @param v1
+	 * 	one version
+	 * @param v2
+	 * 	another version
+	 * @return true if the versions are the same and false otherwise
+	 */
+	public static boolean areTheyTheSameVersion(String v1, String v2) {
+		int nPoints = getNumberOfPoints(Arrays.asList(new String[]{v1, v2}));
+		List<String> versionList = uniformVersionList(Arrays.asList(new String[]{v1, v2}), nPoints);
+		return versionList.get(0).equals(versionList.get(1));
 	}
 	
 	/**
