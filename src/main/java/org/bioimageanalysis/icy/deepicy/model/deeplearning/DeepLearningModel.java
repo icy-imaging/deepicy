@@ -6,6 +6,7 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -189,7 +190,10 @@ public class DeepLearningModel implements AutoCloseable
 	 * @return the most convenient version
 	 */
 	public static String getMostCompatibleEngineVersion(String version, List<String> versionList, String engine) {
-		getNumberOfPoints(version, versionList);
+		int nPoints = getNumberOfPoints(Arrays.asList(new String[]{version}));
+		nPoints = nPoints > getNumberOfPoints(versionList) ? nPoints : getNumberOfPoints(versionList);
+		versionList = uniformVersionList(versionList, nPoints);
+		version = uniformVersionList(Arrays.asList(new String[]{version}), nPoints).get(0);
 		List<Integer> intVersionList = versionList.stream()
 												.map(DeepLearningModel::convertVersionIntoInteger)
 												.collect(Collectors.toList());
@@ -221,6 +225,28 @@ public class DeepLearningModel implements AutoCloseable
 				return versionList.get(closestSmallerInd);
 		}
 		return null;
+	}
+	
+	/**
+	 * MEthod that makes uniform the number of points accross a version list by adding ".0"
+	 * the needed times to the end of each version
+	 * @param versionList
+	 * 	the list with versions
+	 * @param nPoints
+	 * 	the target number of points per version
+	 * @return a list of versions where each version has at least the wanted amount of points
+	 */
+	public static List<String> uniformVersionList(List<String> versionList, int nPoints){
+		for (int i = 0; i < versionList.size(); i ++) {
+			// Add a 0 if the version ends in ".", for example 1.5. -> 1.5.0
+			if (versionList.get(i).endsWith("."))
+				versionList.set(i, versionList.get(i) + "0");
+			// Add ".0" to the version number until it has the required number of points
+			while (countNumberOfOccurences(versionList.get(i), ".") < nPoints) {
+				versionList.set(i, versionList.get(i) + ".0");
+			}
+		}
+		return versionList;
 	}
 	
 	/**
