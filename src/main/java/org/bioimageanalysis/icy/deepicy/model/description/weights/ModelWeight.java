@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.VersionManagement;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
 
 /**
@@ -146,10 +146,10 @@ public class ModelWeight
     		return notSupported;
     	}
     	List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(engine);
-		String executionVersion = DeepLearningModel.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
+		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
 			return missingVersion;
-		else if (!DeepLearningModel.areTheyTheSameVersion(executionVersion, trainingVersion)) 
+		else if (!VersionManagement.areTheyTheSameVersion(executionVersion, trainingVersion)) 
 			return missingVersion;
 		else
 			return "";
