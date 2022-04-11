@@ -115,6 +115,25 @@ public class DownloadableModel {
 		addTestInputs();
 		addTestOutputs();
 		addWeights();
+		checkModelWasDownloaded();
+	}
+	
+	/**
+	 * Method that checks whether the model was downloaded or not. In order
+	 * for the model to be considered as downlaoded, it has to include the rdf.yaml
+	 * and the weight supported by DeepIcy that are specified in the rdf.yaml
+	 * @throws Exception if the model is not correctly downloaded
+	 */
+	public void checkModelWasDownloaded() throws Exception {
+		// TODO
+	}
+	
+	/**
+	 * Method that deletes the folder where the model has been downloaded with all
+	 * its contents
+	 */
+	public void deleteModel() {
+		// TODO
 	}
 	
 	/**
