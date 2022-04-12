@@ -168,11 +168,19 @@ public class ModelParameterSelectionPanel extends JPanel
     }
 
     /**
-     * Removes all the parameter selectors.
+     * Removes all the input parameter selectors.
      */
     public void clearInputParameterSelectors()
     {
         this.inpSelectorList.removeAllSelectors();
+    }
+
+    /**
+     * Removes all the output parameter selectors.
+     */
+    public void clearOutputParameterSelectors()
+    {
+        this.outSelectorList.removeAllSelectors();
     }
 
     /**

@@ -73,10 +73,6 @@ public class ModelParameterSelectionPanelController
      */
     public ModelParameterSelectionPanel panel;
     /**
-     * Path to the model folder 
-     */
-    private Path modelBasePath;
-    /**
      * Information contained in the rdf.yaml
      */
     private ModelDescriptor modelDescriptor;
@@ -117,7 +113,6 @@ public class ModelParameterSelectionPanelController
     public void setModel(Path modelBasePath, ModelDescriptor modelDescriptor)
     {
         resetUI();
-        this.modelBasePath = modelBasePath;
         this.modelDescriptor = modelDescriptor;
         setInputs();
         setDefaultPostprocessing();
@@ -126,7 +121,7 @@ public class ModelParameterSelectionPanelController
     private void resetUI()
     {
         panel.clearInputParameterSelectors();
-        panel.setDefaultPostprocessing(modelDescriptor);
+        panel.clearOutputParameterSelectors();
     }
     
     /**
@@ -226,7 +221,8 @@ public class ModelParameterSelectionPanelController
         if (foundInvalidParameters.isPresent())
             return false;
 
-        Path postprocessingPath = panel.getPostprocessingProtocolPath();
+        // TODO
+        Path postprocessingPath = null;
         if (postprocessingPath != null && Files.notExists(postprocessingPath))
         {
             notifyInvalidParameter("Postprocessing protocol path is null or does not exist.");
@@ -363,11 +359,6 @@ public class ModelParameterSelectionPanelController
             value = ((SequenceSelector) selector).getSequenceChooser().getSelectedSequence();
         }
         return CollectionUtils.createEntry(type, value);
-    }
-
-    public Path getPostProcessingProtocolPath()
-    {
-        return panel.getPostprocessingProtocolPath();
     }
     
     /**
