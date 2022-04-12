@@ -1,9 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.channels.ReadableByteChannel;
+import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
@@ -26,6 +25,10 @@ public class FileDownloaderTracker implements Runnable{
      * Size of the file whose download is going to be tracked
      */
     private double fileSize;
+    /**
+     * Thread that opens this thread. Used to monitor when the stop button has been pressed
+     */
+    private Thread thread;
 	
 	/**
 	 * Constructor of the class that tracks the download of a file
@@ -81,8 +84,9 @@ public class FileDownloaderTracker implements Runnable{
 
 	@Override
 	public void run() {
-		// TODO Auto-generated method stub
-		
+		while (!thread.isInterrupted()) {
+			
+		}
 	}
 
 }

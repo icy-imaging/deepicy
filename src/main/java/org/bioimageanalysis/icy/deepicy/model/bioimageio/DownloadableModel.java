@@ -355,8 +355,9 @@ public class DownloadableModel {
 	/**
 	 * Method that downloads the model selected from the internet,
 	 * copies it and unzips it into the models folder
+	 * @throws InterruptedException 
 	 */
-	public static void downloadModelFromInternet(String downloadURL, File targetFile) {
+	public static void downloadModelFromInternet(String downloadURL, File targetFile) throws InterruptedException {
 		FileOutputStream fos = null;
 		ReadableByteChannel rbc = null;
 		System.out.println(Log.getCurrentTime() + " -- Downloading " + targetFile.getName());
@@ -380,7 +381,12 @@ public class DownloadableModel {
 			} catch (IOException e) {
 				e.printStackTrace();
 			}
-		}		
+		}
+
+        if (Thread.interrupted()) {
+            throw new InterruptedException(
+                    "Interrupted while downloading: " + targetFile.getName());
+        }
 	}
 	
 	/**
