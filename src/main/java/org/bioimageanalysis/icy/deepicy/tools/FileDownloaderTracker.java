@@ -2,8 +2,8 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Timer;
 
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 
@@ -29,6 +29,10 @@ public class FileDownloaderTracker implements Runnable{
      * Thread that opens this thread. Used to monitor when the stop button has been pressed
      */
     private Thread thread;
+    /**
+     * Time at start of the download
+     */
+	private long timer;
 	
 	/**
 	 * Constructor of the class that tracks the download of a file
@@ -102,7 +106,10 @@ public class FileDownloaderTracker implements Runnable{
 			currentFileSize = new File(filename).length();
 			if (lastPrinted < currentFileSize || iterations > 50) {
 				iterations = 0;
-				String progress = Math.round(currentFileSize * 100 / fileSize) + "%";
+				// time in seconds with 3 decimals
+				long time = Math.round((timer - System.nanoTime()) / 10^6) /10^3;
+				String progress = Math.round(currentFileSize * 100 / fileSize) + "%"
+						+ " (" + time + " s)";
 				notifyProgress(0.01, name + ": " + progress);
 			}
 			iterations ++;
