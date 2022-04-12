@@ -152,56 +152,50 @@ public class ModelParameterSelectionPanelController
         // selector (the selector we just added will be the last in the list)
         SequenceSelector selector = (SequenceSelector) panel.getInputParameterSelectors().get(panel.getInputParameterSelectors().size() - 1);
         setOptimalPatch(selector.getSequenceChooser().getSelectedSequence(), tensor.getName());
-        setPreprocessing(tensor);
+        setProcessing(tensor, true);
         panel.addSequenceChangeListener(this::onSequenceChange, tensor.getName());
     }
 
+    /**
+     * Create a selector for each of the output tensors and set the corresponding
+     * post-processing transformations as options
+     */
     private void setDefaultPostprocessing()
     {
         modelDescriptor.getOutputTensors().forEach(tensor -> {
             try {
-            	addOutput(tensor);
+                panel.addOutputSelector(tensor);
+                setProcessing(tensor, true);
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
         });
     }
-
-    /**
-     * Create a selector for each of the output tensors
-     * @param tensor
-     * 	the output tensor
-     * @throws Exception if the output tensor name is not found or it is doubled
-     */
-    private void addOutput(TensorSpec tensor) throws Exception
-    {
-        panel.addOutputSelector(tensor);
-        // If the active sequence is selected, fill automatically the optimal patch of the last 
-        // selector (the selector we just added will be the last in the list)
-        //setPreprocessing(tensor);
-    }
     
     /**
-     * Sets the pre-processing options per tensor
-     * @param selector
-     * 	selector that allows selecting the tensor parameters
+     * Sets the pre-processing or post-processing options per tensor
      * @param tensor
      * 	input tensor whose parameters need to be selected
-     * @throws Exception if the tensor does not exist in the panel 
+     * @param isInput
+     *  true if the tensor is an input tensor or false if it is an output
+     * @throws Exception if the tensor does not exist neither in the input panel not in the output
      */
-    private void setPreprocessing(TensorSpec tensor) throws Exception {
-    	List<TransformSpec> transformations = tensor.getPreprocessing();
+    private void setProcessing(TensorSpec tensor, boolean isInput) throws Exception {
+    	List<TransformSpec> transformations = isInput ? tensor.getPreprocessing() : tensor.getPostprocessing();
     	List<String> preprocessingTransformations = new ArrayList<String>();
     	// TODO include DeepImageJ pre-processings
     	if (transformations.size() == 0) {
-    		preprocessingTransformations.add(noPreprocessingString);
+    		preprocessingTransformations.add(isInput ? noPreprocessingString : "");
     	} else if (transformations.size() == 1) {
     		preprocessingTransformations.add(transformations.get(0).getName());
     	} else {
-    		preprocessingTransformations.add(selectPreprocessingString);
+    		preprocessingTransformations.add(isInput ? selectPreprocessingString : "");
     		transformations.stream().forEach(i -> preprocessingTransformations.add(i.getName()));
     	}
-    	panel.setAvailablePreprocessing(preprocessingTransformations, tensor.getName());
+    	if (isInput)
+    		panel.setAvailablePreprocessing(preprocessingTransformations, tensor.getName());
+    	else
+    		panel.setAvailablePostprocessing(preprocessingTransformations, tensor.getName());
     }
 
     /**
