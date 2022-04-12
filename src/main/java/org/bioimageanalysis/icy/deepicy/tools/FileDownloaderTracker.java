@@ -61,8 +61,22 @@ public class FileDownloaderTracker implements Runnable{
         progressListeners.forEach(l -> l.notifyProgress(progress, message));
     }
     
-    public void setFileName() {
-    	
+    /**
+     * Set the name in the local repo of the file to be downloaded
+     * @param filename
+     * 	the path to the file
+     */
+    public void setFilename(String filename) {
+    	this.filename = filename;
+    }
+    
+    /**
+     * Set the size of the file to be downloaded
+     * @param fileSize
+     * 	size of the file in bytes
+     */
+    public void setFileSize(double fileSize) {
+    	this.fileSize = fileSize;
     }
 
 	@Override
