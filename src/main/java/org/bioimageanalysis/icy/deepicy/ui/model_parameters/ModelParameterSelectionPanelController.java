@@ -19,6 +19,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
+import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
 
@@ -212,7 +213,6 @@ public class ModelParameterSelectionPanelController
      * 
      * @return True if no invalid parameters are found.
      */
-
     public boolean validateParameters()
     {
         Optional<?> foundInvalidParameters = modelDescriptor.getInputTensors().stream().filter(tensor -> {
@@ -220,23 +220,44 @@ public class ModelParameterSelectionPanelController
             parameterInvalid = !validateInput(tensor);
             return parameterInvalid;
         }).findAny();
-
         if (foundInvalidParameters.isPresent())
             return false;
-
-        // TODO
-        Path postprocessingPath = null;
-        if (postprocessingPath != null && Files.notExists(postprocessingPath))
-        {
-            notifyInvalidParameter("Postprocessing protocol path is null or does not exist.");
+        
+        Optional<?> foundInvalidOutParameters = modelDescriptor.getOutputTensors().stream().filter(tensor -> {
+            boolean parameterInvalid = true;
+            parameterInvalid = !validateOutput(tensor);
+            return parameterInvalid;
+        }).findAny();
+        if (foundInvalidOutParameters.isPresent())
             return false;
-        }
 
         return true;
     }
     
     /**
-     * Check that the parameters introduced for the given tensor are valid
+     * Check that the parameters introduced for the given output tensor are valid
+     * @param tensor
+     * 	the tensor of interest
+     * @return true if the parameters are valid or false otherwise
+     */
+    private boolean validateOutput(TensorSpec tensor){
+        boolean valid = true;
+        String errMsg = "";
+		try {
+			ComboBoxSelector<String> selector = (ComboBoxSelector<String>) panel.getOutSelectorList().getSelectorByName(tensor.getName());
+			// Check that post-processing is not empty
+			validatePostprocessing(selector);
+		} catch (Exception e) {
+			valid = false;
+			errMsg += e.getMessage();
+            notifyInvalidParameter("Parameters corresponding to the output tensor '" + tensor.getName()
+			+ "' are invalid.\n" + errMsg);
+		}
+        return valid;
+    }
+    
+    /**
+     * Check that the parameters introduced for the given input tensor are valid
      * @param tensor
      * 	the tensor of interest
      * @return true if the parameters are valid or false otherwise
@@ -276,6 +297,20 @@ public class ModelParameterSelectionPanelController
     	String name = selector.getName();
         if (selectedOption == null || selectedOption.equals(selectPreprocessingString))
             throw new Exception("Please select a valid pre-processing for input " + name + ".");
+    }
+    
+    /**
+     * Method that validates that the user has selected a pre-processing
+     * @param selector
+     * 	the SequenceSeletor where the pre-processing is selected
+     * @throws Exception if a pre-processing is not selected
+     */
+    private void validatePostprocessing(ComboBoxSelector<String> selector) throws Exception {
+    	String selectedOption = 
+    			(String) selector.getComboBox().getSelectedItem();
+    	String name = selector.getName();
+        if (selectedOption == null || selectedOption.equals(selectPostprocessingString))
+            throw new Exception("Please select a valid post-processing for output " + name + ".");
     }
     
     /**
