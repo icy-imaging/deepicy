@@ -127,13 +127,14 @@ public class FileDownloaderTracker implements Runnable{
 	@Override
 	public void run() {
 		long currentFileSize = 0;
-		long lastPrinted = 0;
 		timer = System.nanoTime();
+		long auxTimer = System.nanoTime();
 		printFileSize();
 		String name = new File(filename).getName();
 		while (!thread.isInterrupted() && currentFileSize < fileSize) {
 			currentFileSize = new File(filename).length();
-			if ((System.nanoTime() - timer) > (3 * Math.pow(10, 9))) {
+			if ((System.nanoTime() - auxTimer) > (3 * Math.pow(10, 9))) {
+				auxTimer = System.nanoTime();
 				// time in seconds with 3 decimals
 				double time = Math.round((System.nanoTime() - timer) / Math.pow(10, 6)) / Math.pow(10, 3);
 				String progress = Math.round(currentFileSize * 100 / fileSize) + "%"
