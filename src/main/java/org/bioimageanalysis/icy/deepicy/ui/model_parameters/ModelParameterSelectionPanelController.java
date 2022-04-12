@@ -119,7 +119,7 @@ public class ModelParameterSelectionPanelController
         resetUI();
         this.modelBasePath = modelBasePath;
         this.modelDescriptor = modelDescriptor;
-        setInputParameters();
+        setInputs();
         setDefaultPostprocessing();
     }
 
@@ -128,12 +128,11 @@ public class ModelParameterSelectionPanelController
         panel.clearInputParameterSelectors();
         panel.setDefaultPostprocessing(modelDescriptor);
     }
-
-    private void setInputParameters()
-    {
-        setInputs();
-    }
-
+    
+    /**
+     * Create the parameter selectors for the inputs using info
+     * from the rdf.yaml
+     */
     private void setInputs()
     {
         modelDescriptor.getInputTensors().forEach(tensor -> {
@@ -161,6 +160,31 @@ public class ModelParameterSelectionPanelController
         setPreprocessing(tensor);
         panel.addSequenceChangeListener(this::onSequenceChange, tensor.getName());
     }
+
+    private void setDefaultPostprocessing()
+    {
+        modelDescriptor.getOutputTensors().forEach(tensor -> {
+            try {
+            	addOutput(tensor);
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
+        });
+    }
+
+    /**
+     * Create a selector for each of the output tensors
+     * @param tensor
+     * 	the output tensor
+     * @throws Exception if the output tensor name is not found or it is doubled
+     */
+    private void addOutput(TensorSpec tensor) throws Exception
+    {
+        panel.addOutputSelector(tensor);
+        // If the active sequence is selected, fill automatically the optimal patch of the last 
+        // selector (the selector we just added will be the last in the list)
+        //setPreprocessing(tensor);
+    }
     
     /**
      * Sets the pre-processing options per tensor
@@ -183,17 +207,6 @@ public class ModelParameterSelectionPanelController
     		transformations.stream().forEach(i -> preprocessingTransformations.add(i.getName()));
     	}
     	panel.setAvailablePreprocessing(preprocessingTransformations, tensor.getName());
-    }
-
-    private void setDefaultPostprocessing()
-    {
-        List<Map<String, Object>> postprocessingList = new ArrayList<Map<String, Object>>();
-        if (!postprocessingList.isEmpty())
-        {
-            String postprocessProtocol = (String) postprocessingList.get(0).get("name");
-            Path postProtocolPath = this.modelBasePath.resolve(postprocessProtocol);
-            panel.setDefaultPostprocessing(modelDescriptor);
-        }
     }
 
     /**

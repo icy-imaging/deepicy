@@ -6,7 +6,6 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemListener;
-import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -15,16 +14,14 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-import javax.swing.filechooser.FileFilter;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.ui.common.container.SelectorList;
-import org.bioimageanalysis.icy.deepicy.ui.common.file.VerticalFileSelector;
+import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.FileSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
-import org.bioimageanalysis.icy.deepicy.ui.common.text.TextBox;
 
 /**
  * The model parameter selection panel.
@@ -197,6 +194,20 @@ public class ModelParameterSelectionPanel extends JPanel
         selector.getConstraintsLabel().setText(tensor.getDisplayableStepMinConstraints());
         this.inpSelectorList.addSelector(selector);
         selector.getSequenceChooser().setActiveSequenceSelected();
+    }
+
+    /**
+     * Adds an output selector to the panel.
+     * 
+     * @param tensor
+     *        the tensor of interest.
+     */
+    public void addOutputSelector(TensorSpec tensor)
+    {
+    	ComboBoxSelector<String> selector = new ComboBoxSelector<String>();
+        // Set the title
+        selector.setTitle(tensor.getName());
+        this.outSelectorList.addSelector(selector);
     }
 
     /**
