@@ -54,22 +54,6 @@ public class FileDownloaderTracker implements Runnable{
 		fd.setFileSize(filesize);
 		return fd;
 	}
-
-    /**
-     * Adds a listener called when an execution progress is announced.
-     * 
-     * @param listener
-     *        The listener.
-     */
-    public void addProgressListener(MessageProgressListener listener)
-    {
-        progressListeners.add(listener);
-    }
-
-    private void notifyProgress(double progress, String message)
-    {
-        progressListeners.forEach(l -> l.notifyProgress(progress, message));
-    }
     
     /**
      * Set the name in the local repo of the file to be downloaded
@@ -137,5 +121,21 @@ public class FileDownloaderTracker implements Runnable{
 		}
 		notifyProgress(0.01, name + ": 100%\n");
 	}
+
+    /**
+     * Adds a listener called when an execution progress is announced.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addProgressListener(MessageProgressListener listener)
+    {
+        progressListeners.add(listener);
+    }
+
+    private void notifyProgress(double progress, String message)
+    {
+        progressListeners.forEach(l -> l.notifyProgress(progress, message));
+    }
 
 }

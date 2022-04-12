@@ -305,8 +305,9 @@ public class DownloadableModel {
 		String modelZipFile = MODELS_PATH + File.separator + addTimeStampToFileName(zipFileName);
 		// Download the model
 		downloadFileFromInternet(zipURL, new File(modelZipFile));
-		modelFolder = modelZipFile.substring(modelZipFile.lastIndexOf("."));
+		modelFolder = modelZipFile.substring(0, modelZipFile.lastIndexOf("."));
 		// Unzip the model
+		notifyProgress(0.1, "Unziping model...\n");
         if (!ZipUtil.extract(modelZipFile, modelFolder))
             throw new IOException("Could not unzip model zip file: " + modelZipFile);
 	}
@@ -471,6 +472,11 @@ public class DownloadableModel {
     {
     	if (progressListeners != null && progressListeners.size() > 0)
     		progressListeners.remove(listener);
+    }
+
+    private void notifyProgress(double progress, String message)
+    {
+        progressListeners.forEach(l -> l.notifyProgress(progress, message));
     }
 
 }
