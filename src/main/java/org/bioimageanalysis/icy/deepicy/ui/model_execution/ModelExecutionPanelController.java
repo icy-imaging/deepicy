@@ -241,7 +241,7 @@ public class ModelExecutionPanelController
     {
     	if (modelDescriptor.isModelInLocalRepo())
     		return;
-        notifyProgress(Double.NaN, "Downloading model...");
+        notifyProgress(Double.NaN, "Downloading model...\n");
         Chronometer initChronometer = new Chronometer("Model downloading");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);

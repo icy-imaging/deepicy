@@ -117,10 +117,10 @@ public class FileDownloaderTracker implements Runnable{
 		double modelSizeGb = fileSize / (1024.0 * 1024);
 		if (modelSizeGb > 1000) {
 			double modelSizeMb = Math.round(100 * modelSizeGb / 1024.0) / 100; 
-			notifyProgress(0.0001, name + " size: " + modelSizeMb + " GB");
+			notifyProgress(0.0001, name + " size: " + modelSizeMb + " GB\n");
 		} else {
 			modelSizeGb = Math.round(modelSizeGb * 100) / 100;
-			notifyProgress(0.0001, name + " size: " + modelSizeGb + " MB");
+			notifyProgress(0.0001, name + " size: " + modelSizeGb + " MB\n");
 		}
     }
 
@@ -133,11 +133,11 @@ public class FileDownloaderTracker implements Runnable{
 		String name = new File(filename).getName();
 		while (!thread.isInterrupted() && currentFileSize < fileSize) {
 			currentFileSize = new File(filename).length();
-			if ((timer - System.nanoTime()) > (3 * Math.pow(10, 9))) {
+			if ((System.nanoTime() - timer) > (3 * Math.pow(10, 9))) {
 				// time in seconds with 3 decimals
-				long time = Math.round((timer - System.nanoTime()) / 10^6) /10^3;
+				double time = Math.round((System.nanoTime() - timer) / Math.pow(10, 6)) / Math.pow(10, 3);
 				String progress = Math.round(currentFileSize * 100 / fileSize) + "%"
-						+ " (" + time + " s)";
+						+ " (" + time + " s)\n";
 				notifyProgress(0.01, name + ": " + progress);
 			}
 		}
@@ -145,7 +145,7 @@ public class FileDownloaderTracker implements Runnable{
 			removeAllProgressListener();
 			return;
 		}
-		notifyProgress(0.01, name + ": 100%");
+		notifyProgress(0.01, name + ": 100%\n");
 		removeAllProgressListener();
 	}
 
