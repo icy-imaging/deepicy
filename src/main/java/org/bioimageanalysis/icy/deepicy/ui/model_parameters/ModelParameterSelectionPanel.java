@@ -6,7 +6,6 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemListener;
-import java.nio.file.Path;
 import java.util.List;
 
 import javax.swing.DefaultComboBoxModel;
@@ -15,7 +14,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.ui.common.container.SelectorList;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
@@ -247,28 +245,31 @@ public class ModelParameterSelectionPanel extends JPanel
     {
         return this.inpSelectorList.getSelectors();
     }
-
+    
     /**
-     * Sets the default post-processing with the options retrieved 
-     * from the rdf.yaml file
-     * 
-     * @param descriptor
-     *        information retrieved from the rdf.yaml
+     * Set the pre-processing options for each tensor. In the case any pre-processing 
+     * exits, the 
+     * @param txt
+     * 	list of possible post-processings to be applied for each tensor. 
+     * @param tensorName
+     * 	the name of the tensor to which the post-processing size corresponds
+     * @throws Exception if the tensorName does not correspond with any existing output tensor of the model
      */
-    public void setDefaultPostprocessing(ModelDescriptor descriptor)
-    {
-    	// TODO
+    public void setAvailablePostprocessing(List<String> txt, String tensorName) throws Exception {
+    	ComboBoxSelector<String> seqSelector = (ComboBoxSelector<String>) outSelectorList.getSelectorByName(tensorName);
+    	seqSelector.getComboBox()
+    		.setModel(new DefaultComboBoxModel<>(txt.toArray(new String[txt.size()])));
     }
-
+    
     /**
-     * Retrieves the post-processing for the output tensors
-     * 
-     * @return Path of the protocol.
+     * Gets the name of the post-processing routine selected associated to a tensor
+     * @param tensorName
+     * 	the name of the tensor to which the post-processing corresponds
+     * @throws Exception if the tensorName does not correspond with any existing output tensor of the model
      */
-    public Path getPostprocessingProtocolPath()
-    {
-    	// TODO
-        return null;
+    public String getSelectedPostprocessing(String tensorName) throws Exception {
+    	ComboBoxSelector<String> seqSelector = (ComboBoxSelector<String>) outSelectorList.getSelectorByName(tensorName);
+    	return  (String) seqSelector.getComboBox().getSelectedItem();
     }
     
     /**
@@ -277,7 +278,7 @@ public class ModelParameterSelectionPanel extends JPanel
      * @param txt
      * 	list of possible pre-processings to be applied for each tensor. 
      * @param tensorName
-     * 	the name of the tensor to which the dimension size corresponds
+     * 	the name of the tensor to which the pre-processing corresponds
      * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
      */
     public void setAvailablePreprocessing(List<String> txt, String tensorName) throws Exception {
@@ -351,11 +352,19 @@ public class ModelParameterSelectionPanel extends JPanel
     }
     
     /**
-     * Return the selectorList
+     * Return the input selectorList
      * @return the selectorList
      */
-    public SelectorList getSelectorList() {
+    public SelectorList getInpSelectorList() {
     	return inpSelectorList;
+    }
+    
+    /**
+     * Return the output selectorList
+     * @return the selectorList
+     */
+    public SelectorList getOutSelectorList() {
+    	return outSelectorList;
     }
 
     /**

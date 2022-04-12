@@ -247,7 +247,7 @@ public class ModelParameterSelectionPanelController
         boolean valid = true;
         String errMsg = "";
 		try {
-			SequenceSelector selector = (SequenceSelector) panel.getSelectorList().getSelectorByName(tensor.getName());
+			SequenceSelector selector = (SequenceSelector) panel.getInpSelectorList().getSelectorByName(tensor.getName());
 			validateSequenceExists(selector);
             // Check that the patch has been defined correctly
 			validateIntroducedPatchWithTensor(selector, tensor);
@@ -383,7 +383,7 @@ public class ModelParameterSelectionPanelController
         TensorSpec tensorSpecs = modelDescriptor.findInputTensor(tensorName);
         try {
         	// Set the SequenceSelector axes size to the optimal patch size
-			((SequenceSelector) panel.getSelectorList().getSelectorByName(tensorName))
+			((SequenceSelector) panel.getInpSelectorList().getSelectorByName(tensorName))
 														.getAxesSizeTextBox()
 														.setText(tensorSpecs.getDisplayableOptimalPatch(seq));
 		} catch (Exception e1) {
