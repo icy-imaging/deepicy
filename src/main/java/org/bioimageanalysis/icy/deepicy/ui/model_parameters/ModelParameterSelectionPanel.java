@@ -57,7 +57,7 @@ public class ModelParameterSelectionPanel extends JPanel
         setGridBagLayout();
         addTitle();
         addModelParameterSelectors();
-        addPostprocessingFileSelector();
+        addPostprocessingSelector();
         addProcessButtons();
     }
 
@@ -108,33 +108,17 @@ public class ModelParameterSelectionPanel extends JPanel
     /**
      * Adds the post processing file selector.
      */
-    private void addPostprocessingFileSelector()
+    private void addPostprocessingSelector()
     {
-        fileSelectorPostprocessing = new VerticalFileSelector();
-        fileSelectorPostprocessing.setTitle("Post-processing:");
-        fileSelectorPostprocessing.setDefaultSelectorText("Select a protocol file...");
-        fileSelectorPostprocessing.addChoosableFileFilter(new FileFilter()
-        {
-            @Override
-            public String getDescription()
-            {
-                return "Protocol files";
-            }
+        outSelectorList = new SelectorList();
+        outSelectorList.setTitle("Output parameters");
+        GridBagConstraints gbcOutSelectorList = new GridBagConstraints();
+        gbcOutSelectorList.insets = new Insets(0, 0, 5, 0);
+        gbcOutSelectorList.fill = GridBagConstraints.BOTH;
+        gbcOutSelectorList.gridx = 0;
+        gbcOutSelectorList.gridy = 2;
+        add(outSelectorList, gbcOutSelectorList);
 
-            @Override
-            public boolean accept(File f)
-            {
-                String fileName = f.toPath().getFileName().toString().toLowerCase();
-                return fileName.endsWith(".protocol") || fileName.endsWith(".xml");
-            }
-        });
-
-        GridBagConstraints gbc_fileSelectorPostprocessing = new GridBagConstraints();
-        gbc_fileSelectorPostprocessing.fill = GridBagConstraints.BOTH;
-        gbc_fileSelectorPostprocessing.gridx = 0;
-        gbc_fileSelectorPostprocessing.gridy = 2;
-
-        add(fileSelectorPostprocessing, gbc_fileSelectorPostprocessing);
     }
 
     /**
