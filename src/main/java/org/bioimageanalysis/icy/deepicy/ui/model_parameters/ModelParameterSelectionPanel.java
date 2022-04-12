@@ -34,7 +34,8 @@ public class ModelParameterSelectionPanel extends JPanel
 {
     private static final long serialVersionUID = 6457239760207119381L;
     private JLabel lblTitle;
-    private SelectorList selectorList;
+    private SelectorList inpSelectorList;
+    private SelectorList outSelectorList;
     private VerticalFileSelector fileSelectorPostprocessing;
     private JPanel panelProcessButtons;
     private JButton btnBack;
@@ -94,14 +95,14 @@ public class ModelParameterSelectionPanel extends JPanel
      */
     private void addModelParameterSelectors()
     {
-        selectorList = new SelectorList();
-        selectorList.setTitle("Input parameters");
+        inpSelectorList = new SelectorList();
+        inpSelectorList.setTitle("Input parameters");
         GridBagConstraints gbc_selectorList = new GridBagConstraints();
         gbc_selectorList.insets = new Insets(0, 0, 5, 0);
         gbc_selectorList.fill = GridBagConstraints.BOTH;
         gbc_selectorList.gridx = 0;
         gbc_selectorList.gridy = 1;
-        add(selectorList, gbc_selectorList);
+        add(inpSelectorList, gbc_selectorList);
     }
 
     /**
@@ -192,7 +193,7 @@ public class ModelParameterSelectionPanel extends JPanel
      */
     public void clearInputParameterSelectors()
     {
-        this.selectorList.removeAllSelectors();
+        this.inpSelectorList.removeAllSelectors();
     }
 
     /**
@@ -210,7 +211,7 @@ public class ModelParameterSelectionPanel extends JPanel
         selector.getAxesOrderTextBox().setText(tensor.getDisplayableAxesOrder());
         // Set the axes constraints
         selector.getConstraintsLabel().setText(tensor.getDisplayableStepMinConstraints());
-        this.selectorList.addSelector(selector);
+        this.inpSelectorList.addSelector(selector);
         selector.getSequenceChooser().setActiveSequenceSelected();
     }
 
@@ -225,7 +226,7 @@ public class ModelParameterSelectionPanel extends JPanel
         FileSelector selector = new FileSelector();
         selector.setTitle(name);
         selector.allowDirectorySelection(false);
-        this.selectorList.addSelector(selector);
+        this.inpSelectorList.addSelector(selector);
     }
 
     /**
@@ -239,7 +240,7 @@ public class ModelParameterSelectionPanel extends JPanel
         FileSelector selector = new FileSelector();
         selector.setTitle(name);
         selector.allowDirectorySelection(true);
-        this.selectorList.addSelector(selector);
+        this.inpSelectorList.addSelector(selector);
     }
 
     /**
@@ -249,7 +250,7 @@ public class ModelParameterSelectionPanel extends JPanel
      */
     public List<Selector> getInputParameterSelectors()
     {
-        return this.selectorList.getSelectors();
+        return this.inpSelectorList.getSelectors();
     }
 
     /**
@@ -283,7 +284,7 @@ public class ModelParameterSelectionPanel extends JPanel
      * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
      */
     public void setAvailablePreprocessing(List<String> txt, String tensorName) throws Exception {
-    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	SequenceSelector seqSelector = (SequenceSelector) inpSelectorList.getSelectorByName(tensorName);
     	seqSelector.getPreprocessingComboBox()
     		.getComboBox().setModel(new DefaultComboBoxModel<>(txt.toArray(new String[txt.size()])));
     }
@@ -295,7 +296,7 @@ public class ModelParameterSelectionPanel extends JPanel
      * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
      */
     public String getSelectedPreprocessing(String tensorName) throws Exception {
-    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	SequenceSelector seqSelector = (SequenceSelector) inpSelectorList.getSelectorByName(tensorName);
     	return (String) seqSelector.getPreprocessingComboBox().getComboBox().getSelectedItem();
     }
     
@@ -309,7 +310,7 @@ public class ModelParameterSelectionPanel extends JPanel
      * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
      */
     public void setAxesSize(String txt, String tensorName) throws Exception {
-    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	SequenceSelector seqSelector = (SequenceSelector) inpSelectorList.getSelectorByName(tensorName);
     	seqSelector.getAxesSizeTextBox().setText(txt);
     }
     
@@ -320,7 +321,7 @@ public class ModelParameterSelectionPanel extends JPanel
      * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
      */
     public String getAxesSize(String tensorName) throws Exception {
-    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	SequenceSelector seqSelector = (SequenceSelector) inpSelectorList.getSelectorByName(tensorName);
     	return seqSelector.getAxesSizeTextBox().getText();
     }
     
@@ -334,7 +335,7 @@ public class ModelParameterSelectionPanel extends JPanel
      * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
      */
     public void setAxesOrderInfo(String txt, String tensorName) throws Exception {
-    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	SequenceSelector seqSelector = (SequenceSelector) inpSelectorList.getSelectorByName(tensorName);
     	seqSelector.getAxesOrderTextBox().setText(txt);
     }
     
@@ -348,7 +349,7 @@ public class ModelParameterSelectionPanel extends JPanel
      * @throws Exception if the tensorName does not correspond with any existing input tensor of the model
      */
     public void setAxesConstrainsts(String txt, String tensorName) throws Exception {
-    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	SequenceSelector seqSelector = (SequenceSelector) inpSelectorList.getSelectorByName(tensorName);
     	seqSelector.getConstraintsLabel().setText(txt);
     }
     
@@ -357,7 +358,7 @@ public class ModelParameterSelectionPanel extends JPanel
      * @return the selectorList
      */
     public SelectorList getSelectorList() {
-    	return selectorList;
+    	return inpSelectorList;
     }
 
     /**
@@ -369,7 +370,7 @@ public class ModelParameterSelectionPanel extends JPanel
      */
     public void addSequenceChangeListener(ItemListener listener, String tensorName) throws Exception
     {
-    	SequenceSelector seqSelector = (SequenceSelector) selectorList.getSelectorByName(tensorName);
+    	SequenceSelector seqSelector = (SequenceSelector) inpSelectorList.getSelectorByName(tensorName);
     	// Set the tensor name to the chooser so it can be identified later
     	seqSelector.getSequenceChooser().setName(tensorName);
     	seqSelector.getSequenceChooser().addItemListener(listener);
