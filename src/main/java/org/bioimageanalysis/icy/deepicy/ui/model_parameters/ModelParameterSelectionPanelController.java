@@ -166,7 +166,6 @@ public class ModelParameterSelectionPanelController
         modelDescriptor.getOutputTensors().forEach(tensor -> {
             try {
             	addOutput(tensor);
-            	addOutput(tensor);
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
