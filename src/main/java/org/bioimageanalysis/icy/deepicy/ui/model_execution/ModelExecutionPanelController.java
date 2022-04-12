@@ -243,13 +243,21 @@ public class ModelExecutionPanelController
     		return;
         notifyProgress(Double.NaN, "Downloading model...");
         Chronometer initChronometer = new Chronometer("Model downloading");
+        MessageProgressListener progressListener = (p, m) -> {
+            notifyProgress(p, m);
+            return false;
+        };
+        DownloadableModel modelToDownload = null;
         try
         {
-        	DownloadableModel modelToDownload = DownloadableModel.build(modelDescriptor);
+        	modelToDownload = DownloadableModel.build(modelDescriptor);
+        	modelToDownload.addProgressListener(progressListener);
         	modelToDownload.downloadModel();
         	modelBasePath = new File(modelToDownload.getModelFolder()).toPath();
         	modelDescriptor.markModelAsDownloaded();
         } finally {
+        	if (modelToDownload != null)
+        		modelToDownload.removeProgressListener(progressListener);
             chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
         }
     }

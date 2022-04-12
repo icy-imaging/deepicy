@@ -457,7 +457,8 @@ public class DownloadableModel {
      */
     public void removeProgressListener(MessageProgressListener listener)
     {
-        progressListeners.remove(listener);
+    	if (progressListeners != null && progressListeners.size() > 0)
+    		progressListeners.remove(listener);
     }
 
 }
