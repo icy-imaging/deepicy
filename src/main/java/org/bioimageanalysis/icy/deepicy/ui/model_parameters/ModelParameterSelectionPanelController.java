@@ -213,8 +213,7 @@ public class ModelParameterSelectionPanelController
      * 
      * @return True if no invalid parameters are found.
      */
-    public boolean validateParameters()
-    {
+    public boolean validateParameters() {
         Optional<?> foundInvalidParameters = modelDescriptor.getInputTensors().stream().filter(tensor -> {
             boolean parameterInvalid = true;
             parameterInvalid = !validateInput(tensor);
@@ -359,13 +358,17 @@ public class ModelParameterSelectionPanelController
      * and the object that is represents the tensor
      * @return a map containing the inputs and the values which represent them
      */
-    public Map<String, Map.Entry<String, Object>> getInputTensorsDefinition()
+    public Map<String, Map.Entry<String, Object>> getInputTensorsParameters()
     {
         Map<String, Selector> selectorMap = panel.getInputParameterSelectors().stream()
                 .collect(Collectors.toMap(selector -> selector.getTitle(), Function.identity()));
         return modelDescriptor.getInputTensors().stream()
                 .collect(Collectors.toMap(tensor -> tensor.getName(),
                         tensor -> getSelectorValue(selectorMap.get(tensor.getName()))));
+    }
+    
+    public Map<String, Map.Entry<String, Object>> getOutputTensorsParameters() {
+    	return null;
     }
     
     /**

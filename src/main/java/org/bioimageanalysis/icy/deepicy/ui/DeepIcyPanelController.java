@@ -183,7 +183,7 @@ public class DeepIcyPanelController
             System.out.println(Log.getCurrentTime() + " :Valid parameters");
             // Get the image and patch size associated to every tensor 
             Map<String, Entry<String, Object>> modelExecutionParameters =
-                    modelParameterSelectionPanelController.getInputTensorsDefinition();
+                    modelParameterSelectionPanelController.getInputTensorsParameters();
             // Set the image and patch size associated to every tensor 
             modelExecutionPanelController.setModelExecutionParameters(modelExecutionParameters);
             // Set the model and its corresponding path
