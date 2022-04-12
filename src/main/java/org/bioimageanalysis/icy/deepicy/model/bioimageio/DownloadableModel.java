@@ -19,6 +19,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
+import org.bioimageanalysis.icy.deepicy.tools.FileDownloaderTracker;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
@@ -78,6 +79,10 @@ public class DownloadableModel {
 	 * Name of the folder where the models are downloaded and stored
 	 */
 	private static String MODELS_PATH = new File("models").getAbsolutePath();
+	/**
+	 * Object that prints info about the download in the GUI
+	 */
+	private FileDownloaderTracker fdt;
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
@@ -116,7 +121,7 @@ public class DownloadableModel {
 		addTestInputs();
 		addTestOutputs();
 		addWeights();
-		checkModelWasDownloaded();
+		//checkModelWasDownloaded();
 	}
 	
 	/**
@@ -272,8 +277,9 @@ public class DownloadableModel {
 	/**
 	 * Download the model from the BioImage.io
 	 * @throws IOException if there is any error creating the folder or downloading the files
+	 * @throws InterruptedException if the thread was stopped by the user
 	 */
-	public void downloadModel() throws IOException {
+	public void downloadModel() throws IOException, InterruptedException {
 		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
 		if (downloadZip) {
 			downloadZipModel();
@@ -286,13 +292,14 @@ public class DownloadableModel {
 	 * Download a model by downloading the zip file containing it and decompressing it
 	 * into the corresponding folder
 	 * @throws IOException if there is any error creating the folder or downloading the files
+	 * @throws InterruptedException if the thread was stopped by the user
 	 */
-	public void downloadZipModel() throws IOException {
+	public void downloadZipModel() throws IOException, InterruptedException {
 		String zipURL = getListOfLinks().get(0);
 		String zipFileName = getFileNameFromURLString(zipURL);
 		String modelZipFile = MODELS_PATH + File.separator + addTimeStampToFileName(zipFileName);
 		// Download the model
-		downloadModelFromInternet(zipURL, new File(modelZipFile));
+		downloadFileFromInternet(zipURL, new File(modelZipFile));
 		modelFolder = modelZipFile.substring(modelZipFile.lastIndexOf("."));
 		// Unzip the model
         if (!ZipUtil.extract(modelZipFile, modelFolder))
@@ -325,8 +332,9 @@ public class DownloadableModel {
 	 * Download a model downloading one by one all the files that should be inside
 	 * the model folder into a created folder inside the models repo
 	 * @throws IOException if there is any error creating the folder or downloading the files
+	 * @throws InterruptedException if the thread was stopped by the user
 	 */
-	private void downloadModelFileByFile() throws IOException {
+	private void downloadModelFileByFile() throws IOException, InterruptedException {
 		modelFolder = MODELS_PATH + File.separator + addTimeStampToFileName(descriptor.getName());
 		File folder = new File(modelFolder);
 		boolean created = folder.mkdirs();
@@ -334,7 +342,7 @@ public class DownloadableModel {
 			throw new IOException("Unable to create model folder ->" + modelFolder);
 		for (String item : getListOfLinks()) {
 			String fileName = getFileNameFromURLString(item);
-			downloadModelFromInternet(item, new File(modelFolder, fileName));
+			downloadFileFromInternet(item, new File(modelFolder, fileName));
 		}
 		
 	}
@@ -357,16 +365,16 @@ public class DownloadableModel {
 	 * copies it and unzips it into the models folder
 	 * @throws InterruptedException 
 	 */
-	public static void downloadModelFromInternet(String downloadURL, File targetFile) throws InterruptedException {
+	public static void downloadFileFromInternet(String downloadURL, File targetFile) throws InterruptedException {
 		FileOutputStream fos = null;
 		ReadableByteChannel rbc = null;
 		System.out.println(Log.getCurrentTime() + " -- Downloading " + targetFile.getName());
 		try {
 			URL website = new URL(downloadURL);
-			long webFileSize = getFileSize(website);
 			rbc = Channels.newChannel(website.openStream());
 			// Create the new model file as a zip
 			fos = new FileOutputStream(targetFile);
+			//setFileDownloaderTracker(targetFile.getAbsolutePath(), getFileSize(website));
 			// Send the correct parameters to the progress screen
 			FileDownloader downloader = new FileDownloader(rbc, fos);
 			downloader.call();
@@ -389,6 +397,12 @@ public class DownloadableModel {
         }
 	}
 	
+	private void setFileDownloaderTracker(String filename, long fileSize) {
+		fdt = FileDownloaderTracker.build(filename, fileSize);
+		fdt.setCallerThread(Thread.currentThread());
+		fdt.addProgressListener(null);
+	}
+
 	/**
 	 * Get the size of the file stored in the given URL
 	 * @param url

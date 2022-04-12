@@ -36,8 +36,23 @@ public class FileDownloaderTracker implements Runnable{
 	/**
 	 * Constructor of the class that tracks the download of a file
 	 */
-	public FileDownloaderTracker() {
+	private FileDownloaderTracker() {
         this.progressListeners = new ArrayList<>();
+	}
+	
+	/**
+	 * Build  {@link FileDownloaderTracker} with the filename and file size
+	 * @param filename
+	 * 	String path to the file of interest
+	 * @param filesize
+	 * 	size of the file of interest in bytes
+	 * @return the {@link FileDownloaderTracker}
+	 */
+	public static FileDownloaderTracker build(String filename, double filesize) {
+		FileDownloaderTracker fd = new FileDownloaderTracker();
+		fd.setFilename(filename);
+		fd.setFileSize(filesize);
+		return fd;
 	}
 
     /**
