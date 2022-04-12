@@ -79,12 +79,21 @@ public class ModelParameterSelectionPanelController
     /**
      * String used when no pre-processing is found in the rd.yaml for a particular tensor
      */
-    private String noPreprocessingString = "no preprocessing";
+    private String noPreprocessingString = "no pre-processing";
     /**
      * String used when there are more than one pre-processing available
      * for a tensor
      */
     private String selectPreprocessingString = "Select one of the available pre-processings";
+    /**
+     * String used when no pre-processing is found in the rd.yaml for a particular tensor
+     */
+    private String noPostprocessingString = "no post-processing";
+    /**
+     * String used when there are more than one pre-processing available
+     * for a tensor
+     */
+    private String selectPostprocessingString = "Select one of the available post-processings";
 
     private ModelParameterSelectionPanelController()
     {
@@ -165,7 +174,7 @@ public class ModelParameterSelectionPanelController
         modelDescriptor.getOutputTensors().forEach(tensor -> {
             try {
                 panel.addOutputSelector(tensor);
-                setProcessing(tensor, true);
+                setProcessing(tensor, false);
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
@@ -185,11 +194,11 @@ public class ModelParameterSelectionPanelController
     	List<String> preprocessingTransformations = new ArrayList<String>();
     	// TODO include DeepImageJ pre-processings
     	if (transformations.size() == 0) {
-    		preprocessingTransformations.add(isInput ? noPreprocessingString : "");
+    		preprocessingTransformations.add(isInput ? noPreprocessingString : noPostprocessingString);
     	} else if (transformations.size() == 1) {
     		preprocessingTransformations.add(transformations.get(0).getName());
     	} else {
-    		preprocessingTransformations.add(isInput ? selectPreprocessingString : "");
+    		preprocessingTransformations.add(isInput ? selectPreprocessingString : selectPostprocessingString);
     		transformations.stream().forEach(i -> preprocessingTransformations.add(i.getName()));
     	}
     	if (isInput)
