@@ -371,8 +371,16 @@ public class ModelParameterSelectionPanelController
                         tensor -> getSelectorValue(selectorMap.get(tensor.getName()))));
     }
     
-    public Map<String, Map.Entry<String, Object>> getOutputTensorsParameters() {
-    	return null;
+    /**
+     * Method to retrieve the post-processing methods per output tensors
+     * @return a mat associating each output tensor with their selected list of post-
+     * 	porcessing transformations
+     */
+    public Map<String, List<TransformSpec>> getOutputTensorsParameters() {
+    	List<Selector> outputSelectors = panel.getOutSelectorList().getSelectors();
+    	Map<Object, String> outMap = outputSelectors.stream()
+    		.collect(Collectors.toMap(sel -> sel.getName(), 
+    						sel -> (String) ((ComboBoxSelector<String>) sel).getComboBox().getSelectedItem()));
     }
     
     /**
