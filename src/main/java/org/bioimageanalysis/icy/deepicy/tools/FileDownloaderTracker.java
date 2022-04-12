@@ -72,6 +72,8 @@ public class FileDownloaderTracker implements Runnable{
      */
     public void removeAllProgressListener()
     {
+    	if (progressListeners == null || progressListeners.size() == 0)
+    		return;
     	for (MessageProgressListener listener : progressListeners)
     		progressListeners.remove(listener);
     }

@@ -468,6 +468,7 @@ public class DownloadableModel {
      */
     public void removeProgressListener(MessageProgressListener listener)
     {
+    	fdt.removeAllProgressListener();
     	if (progressListeners != null && progressListeners.size() > 0)
     		progressListeners.remove(listener);
     }
