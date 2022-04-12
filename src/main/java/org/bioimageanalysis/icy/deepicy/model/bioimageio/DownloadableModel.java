@@ -19,6 +19,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
+import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import icy.util.ZipUtil;
@@ -410,5 +411,32 @@ public class DownloadableModel {
 	public String getModelFolder(){
 		return this.modelFolder;
 	}
+
+    /**
+     * Adds a listener called when an execution progress is announced.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addProgressListener(MessageProgressListener listener)
+    {
+        progressListeners.add(listener);
+    }
+
+    /**
+     * Removes a listener called when an execution progress is announced.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void removeProgressListener(MessageProgressListener listener)
+    {
+        progressListeners.remove(listener);
+    }
+
+    private void notifyProgress(double progress, String message)
+    {
+        progressListeners.forEach(l -> l.notifyProgress(progress, message));
+    }
 
 }

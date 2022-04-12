@@ -70,7 +70,7 @@ public class DeepLearningExecutionEnvironment
      */
     private HashMap<String, List<TransformSpec>> postprocessingTransformations;
     /**
-     * 
+     * List of {@link MessageProgressListener} that notidy the progress to the main GUI
      */
     private List<MessageProgressListener> progressListeners;
     /**
