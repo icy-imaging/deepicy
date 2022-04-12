@@ -83,6 +83,10 @@ public class DownloadableModel {
 	 * Object that prints info about the download in the GUI
 	 */
 	private FileDownloaderTracker fdt;
+    /**
+     * List of {@link MessageProgressListener} that notify the progress to the main GUI
+     */
+    private List<MessageProgressListener> progressListeners;
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
@@ -91,6 +95,7 @@ public class DownloadableModel {
 	 */
 	private DownloadableModel(ModelDescriptor descriptor) {
 		this.descriptor = descriptor;
+        this.progressListeners = new ArrayList<>();
 		retriveDownloadModelLinks();
 	}
 

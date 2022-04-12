@@ -13,7 +13,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
  */
 public class FileDownloaderTracker implements Runnable{
     /**
-     * List of {@link MessageProgressListener} that notidy the progress to the main GUI
+     * List of {@link MessageProgressListener} that notify the progress to the main GUI
      */
     private List<MessageProgressListener> progressListeners;
     /**
