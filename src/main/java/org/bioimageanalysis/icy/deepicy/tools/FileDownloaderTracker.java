@@ -3,7 +3,6 @@ package org.bioimageanalysis.icy.deepicy.tools;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Timer;
 
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 
@@ -95,12 +94,29 @@ public class FileDownloaderTracker implements Runnable{
     public void setCallerThread(Thread thread) {
     	this.thread = thread;
     }
+    
+    /**
+     * Method to print the file size of the target file in a readable way
+     */
+    private void printFileSize() {
+		String name = new File(filename).getName();
+		double modelSizeGb = fileSize / (1024.0 * 1024);
+		if (modelSizeGb > 1000) {
+			double modelSizeMb = Math.round(100 * modelSizeGb / 1024.0) / 100; 
+			notifyProgress(0.0001, name + " size: " + modelSizeMb + " GB");
+		} else {
+			modelSizeGb = Math.round(modelSizeGb * 100) / 100;
+			notifyProgress(0.0001, name + " size: " + modelSizeGb + " MB");
+		}
+    }
 
 	@Override
 	public void run() {
 		long currentFileSize = 0;
 		long lastPrinted = 0;
 		int iterations = 0;
+		timer = System.nanoTime();
+		printFileSize();
 		String name = new File(filename).getName();
 		while (!thread.isInterrupted() && currentFileSize < fileSize) {
 			currentFileSize = new File(filename).length();
