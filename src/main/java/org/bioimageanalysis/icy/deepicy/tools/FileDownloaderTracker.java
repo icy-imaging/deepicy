@@ -66,18 +66,6 @@ public class FileDownloaderTracker implements Runnable{
         progressListeners.add(listener);
     }
 
-    /**
-     * Removes all the listeners called when an execution progress is announced.
-     * 
-     */
-    public void removeAllProgressListener()
-    {
-    	if (progressListeners == null || progressListeners.size() == 0)
-    		return;
-    	for (MessageProgressListener listener : progressListeners)
-    		progressListeners.remove(listener);
-    }
-
     private void notifyProgress(double progress, String message)
     {
         progressListeners.forEach(l -> l.notifyProgress(progress, message));
@@ -145,11 +133,9 @@ public class FileDownloaderTracker implements Runnable{
 			}
 		}
 		if (thread.isInterrupted()) {
-			removeAllProgressListener();
 			return;
 		}
 		notifyProgress(0.01, name + ": 100%\n");
-		removeAllProgressListener();
 	}
 
 }

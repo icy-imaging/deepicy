@@ -386,6 +386,7 @@ public class DownloadableModel {
 		} catch (IOException e) {
 			e.printStackTrace();
 		} finally {
+			fdt = null;
 			try {
 				if (fos != null)
 						fos.close();
@@ -468,7 +469,6 @@ public class DownloadableModel {
      */
     public void removeProgressListener(MessageProgressListener listener)
     {
-    	fdt.removeAllProgressListener();
     	if (progressListeners != null && progressListeners.size() > 0)
     		progressListeners.remove(listener);
     }
