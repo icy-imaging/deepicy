@@ -81,12 +81,35 @@ public class FileDownloaderTracker implements Runnable{
     public void setFileSize(double fileSize) {
     	this.fileSize = fileSize;
     }
+    
+    /**
+     * Set the thread of the method that called this thread.
+     * This is purely informative, to know when the caller
+     * thread has been stopped
+     * @param thread
+     */
+    public void setCallerThread(Thread thread) {
+    	this.thread = thread;
+    }
 
 	@Override
 	public void run() {
-		while (!thread.isInterrupted()) {
-			
+		long currentFileSize = 0;
+		long lastPrinted = 0;
+		int iterations = 0;
+		String name = new File(filename).getName();
+		while (!thread.isInterrupted() && currentFileSize < fileSize) {
+			currentFileSize = new File(filename).length();
+			if (lastPrinted < currentFileSize || iterations > 50) {
+				iterations = 0;
+				String progress = Math.round(currentFileSize * 100 / fileSize) + "%";
+				notifyProgress(0.01, name + ": " + progress);
+			}
+			iterations ++;
 		}
+		if (thread.isInterrupted())
+			return;
+		notifyProgress(0.01, name + ": 100%");
 	}
 
 }
