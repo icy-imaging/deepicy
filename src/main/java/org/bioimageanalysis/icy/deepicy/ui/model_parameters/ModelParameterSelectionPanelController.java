@@ -120,18 +120,18 @@ public class ModelParameterSelectionPanelController
         this.modelBasePath = modelBasePath;
         this.modelDescriptor = modelDescriptor;
         setInputParameters();
+        setDefaultPostprocessing();
     }
 
     private void resetUI()
     {
         panel.clearInputParameterSelectors();
-        panel.setPostprocessingProtocolPath(null);
+        panel.setDefaultPostprocessing(modelDescriptor);
     }
 
     private void setInputParameters()
     {
         setInputs();
-        setPostProcessingProtocol();
     }
 
     private void setInputs()
@@ -185,14 +185,14 @@ public class ModelParameterSelectionPanelController
     	panel.setAvailablePreprocessing(preprocessingTransformations, tensor.getName());
     }
 
-    private void setPostProcessingProtocol()
+    private void setDefaultPostprocessing()
     {
         List<Map<String, Object>> postprocessingList = new ArrayList<Map<String, Object>>();
         if (!postprocessingList.isEmpty())
         {
             String postprocessProtocol = (String) postprocessingList.get(0).get("name");
             Path postProtocolPath = this.modelBasePath.resolve(postprocessProtocol);
-            panel.setPostprocessingProtocolPath(postProtocolPath);
+            panel.setDefaultPostprocessing(modelDescriptor);
         }
     }
 

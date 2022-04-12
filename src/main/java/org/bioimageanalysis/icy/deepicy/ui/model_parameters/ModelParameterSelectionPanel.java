@@ -17,6 +17,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.filechooser.FileFilter;
 
+import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.ui.common.container.SelectorList;
 import org.bioimageanalysis.icy.deepicy.ui.common.file.VerticalFileSelector;
@@ -36,7 +37,6 @@ public class ModelParameterSelectionPanel extends JPanel
     private JLabel lblTitle;
     private SelectorList inpSelectorList;
     private SelectorList outSelectorList;
-    private VerticalFileSelector fileSelectorPostprocessing;
     private JPanel panelProcessButtons;
     private JButton btnBack;
     private JButton btnNext;
@@ -238,24 +238,26 @@ public class ModelParameterSelectionPanel extends JPanel
     }
 
     /**
-     * Sets the post-processing protocol file path.
+     * Sets the default post-processing with the options retrieved 
+     * from the rdf.yaml file
      * 
-     * @param protocolPath
-     *        Path of the protocol.
+     * @param descriptor
+     *        information retrieved from the rdf.yaml
      */
-    public void setPostprocessingProtocolPath(Path protocolPath)
+    public void setDefaultPostprocessing(ModelDescriptor descriptor)
     {
-        this.fileSelectorPostprocessing.setSelectedFile(protocolPath);
+    	// TODO
     }
 
     /**
-     * Retrieves the path of the post-processing protocol file.
+     * Retrieves the post-processing for the output tensors
      * 
      * @return Path of the protocol.
      */
     public Path getPostprocessingProtocolPath()
     {
-        return this.fileSelectorPostprocessing.getSelectedFile();
+    	// TODO
+        return null;
     }
     
     /**
