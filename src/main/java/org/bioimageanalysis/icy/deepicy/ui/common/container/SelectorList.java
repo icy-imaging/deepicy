@@ -107,6 +107,7 @@ public class SelectorList extends JPanel
         c.anchor = GridBagConstraints.NORTH;
         c.fill = GridBagConstraints.HORIZONTAL;
         c.gridwidth = GridBagConstraints.REMAINDER;
+        c.insets = new Insets(5, 0, 5, 0);
 
         panelVariables.add(selector, c);
     }
