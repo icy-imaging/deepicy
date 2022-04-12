@@ -370,7 +370,7 @@ public class DownloadableModel {
 	 * copies it and unzips it into the models folder
 	 * @throws InterruptedException 
 	 */
-	public static void downloadFileFromInternet(String downloadURL, File targetFile) throws InterruptedException {
+	public void downloadFileFromInternet(String downloadURL, File targetFile) throws InterruptedException {
 		FileOutputStream fos = null;
 		ReadableByteChannel rbc = null;
 		System.out.println(Log.getCurrentTime() + " -- Downloading " + targetFile.getName());
@@ -379,7 +379,7 @@ public class DownloadableModel {
 			rbc = Channels.newChannel(website.openStream());
 			// Create the new model file as a zip
 			fos = new FileOutputStream(targetFile);
-			//setFileDownloaderTracker(targetFile.getAbsolutePath(), getFileSize(website));
+			setFileDownloaderTracker(targetFile.getAbsolutePath(), getFileSize(website));
 			// Send the correct parameters to the progress screen
 			FileDownloader downloader = new FileDownloader(rbc, fos);
 			downloader.call();
@@ -405,7 +405,8 @@ public class DownloadableModel {
 	private void setFileDownloaderTracker(String filename, long fileSize) {
 		fdt = FileDownloaderTracker.build(filename, fileSize);
 		fdt.setCallerThread(Thread.currentThread());
-		fdt.addProgressListener(null);
+		for (MessageProgressListener listener : this.progressListeners)
+			fdt.addProgressListener(listener);
 	}
 
 	/**
@@ -457,11 +458,6 @@ public class DownloadableModel {
     public void removeProgressListener(MessageProgressListener listener)
     {
         progressListeners.remove(listener);
-    }
-
-    private void notifyProgress(double progress, String message)
-    {
-        progressListeners.forEach(l -> l.notifyProgress(progress, message));
     }
 
 }
