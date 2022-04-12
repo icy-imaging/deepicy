@@ -8,12 +8,14 @@ import java.awt.event.ItemEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -192,20 +194,22 @@ public class ModelParameterSelectionPanelController
      */
     private void setProcessing(TensorSpec tensor, boolean isInput) throws Exception {
     	List<TransformSpec> transformations = isInput ? tensor.getPreprocessing() : tensor.getPostprocessing();
-    	List<String> preprocessingTransformations = new ArrayList<String>();
+    	List<String> processingTransformations = new ArrayList<String>();
     	// TODO include DeepImageJ pre-processings
     	if (transformations.size() == 0) {
-    		preprocessingTransformations.add(isInput ? noPreprocessingString : noPostprocessingString);
+    		processingTransformations.add(isInput ? noPreprocessingString : noPostprocessingString);
     	} else if (transformations.size() == 1) {
-    		preprocessingTransformations.add(transformations.get(0).getName());
+    		processingTransformations.add(transformations.get(0).getName());
     	} else {
-    		preprocessingTransformations.add(isInput ? selectPreprocessingString : selectPostprocessingString);
-    		transformations.stream().forEach(i -> preprocessingTransformations.add(i.getName()));
+    		String[] transformationsArr = new String[transformations.size()];
+    		IntStream.range(0, transformations.size())
+    			.forEach(i -> transformationsArr[i] = transformations.get(i).getName());
+    		processingTransformations.add(Arrays.toString(transformationsArr));
     	}
     	if (isInput)
-    		panel.setAvailablePreprocessing(preprocessingTransformations, tensor.getName());
+    		panel.setAvailablePreprocessing(processingTransformations, tensor.getName());
     	else
-    		panel.setAvailablePostprocessing(preprocessingTransformations, tensor.getName());
+    		panel.setAvailablePostprocessing(processingTransformations, tensor.getName());
     }
 
     /**
