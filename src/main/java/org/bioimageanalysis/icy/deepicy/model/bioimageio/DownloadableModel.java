@@ -402,11 +402,22 @@ public class DownloadableModel {
         }
 	}
 	
+	/**
+	 * Method that sets and launches a {@link FileDownloaderTracker} to
+	 * know the progress of a download
+	 * @param filename
+	 * 	the path to the file to be downloaded
+	 * @param fileSize
+	 * 	the size of the file to be downloaded
+	 */
 	private void setFileDownloaderTracker(String filename, long fileSize) {
 		fdt = FileDownloaderTracker.build(filename, fileSize);
 		fdt.setCallerThread(Thread.currentThread());
 		for (MessageProgressListener listener : this.progressListeners)
 			fdt.addProgressListener(listener);
+		Thread thread = new Thread(fdt);
+		thread.setPriority(Thread.MIN_PRIORITY);
+		thread.start();
 	}
 
 	/**

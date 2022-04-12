@@ -13,9 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -27,22 +24,11 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
-import org.bioimageanalysis.icy.deeplearning.Model;
-import org.bioimageanalysis.icy.deeplearning.Tensor;
-import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
 
 import icy.gui.dialog.MessageDialog;
-import icy.gui.viewer.Viewer;
-import icy.main.Icy;
 import icy.plugin.PluginDescriptor;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
-import icy.plugin.abstract_.Plugin;
-import icy.plugin.interface_.PluginDaemon;
-import icy.sequence.Sequence;
-import icy.sequence.SequenceUtil;
-import icy.system.thread.ThreadUtil;
-import icy.type.DataType;
 import plugins.danyfel80.deeplearningdownloader.DeepLearningVersionSelector;
 
 /**
@@ -251,10 +237,13 @@ public class ModelSelectionPanelController
     public Map.Entry<Path, ModelDescriptor> getSelectedModel()
     {
     	// Substract one because the first index is an informative String
-    	if (panel.isDownloadButtonSelected())
-    		return availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
-    	else 
+		if (panel.isDownloadButtonSelected()) {
+    		Map.Entry<Path, ModelDescriptor> model = availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
+    		model.getValue().setDownloaded(false);
+    		return model;
+		} else {
     		return availableLocalModels.get(panel.getSelectedModelIndex() - 1);
+		}
     }
     
     /**

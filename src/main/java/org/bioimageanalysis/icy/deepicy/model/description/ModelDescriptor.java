@@ -789,11 +789,13 @@ public class ModelDescriptor
 	}
 	
 	/**
-	 * Marks the model as downloaded in case the user wants to re-run the model,
-	 * then the model does not need to be downloaded again
+	 * Mark the model as downloaded or not. This method is useful for when the
+	 * user selects a model from the BioImage.io
+	 * @param dd
+	 * 	whether the model is already downloaded or not
 	 */
-	public void markModelAsDownloaded() {
-		localOrBioImageIo = true;
+	public void setDownloaded(boolean dd) {
+		localOrBioImageIo = false;
 	}
 	
 	/**

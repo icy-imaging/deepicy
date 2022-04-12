@@ -128,21 +128,18 @@ public class FileDownloaderTracker implements Runnable{
 	public void run() {
 		long currentFileSize = 0;
 		long lastPrinted = 0;
-		int iterations = 0;
 		timer = System.nanoTime();
 		printFileSize();
 		String name = new File(filename).getName();
 		while (!thread.isInterrupted() && currentFileSize < fileSize) {
 			currentFileSize = new File(filename).length();
-			if (lastPrinted < currentFileSize || iterations > 50) {
-				iterations = 0;
+			if ((timer - System.nanoTime()) > (3 * Math.pow(10, 9))) {
 				// time in seconds with 3 decimals
 				long time = Math.round((timer - System.nanoTime()) / 10^6) /10^3;
 				String progress = Math.round(currentFileSize * 100 / fileSize) + "%"
 						+ " (" + time + " s)";
 				notifyProgress(0.01, name + ": " + progress);
 			}
-			iterations ++;
 		}
 		if (thread.isInterrupted()) {
 			removeAllProgressListener();
