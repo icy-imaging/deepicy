@@ -215,11 +215,15 @@ public class ModelSelectionPanelController
                 .map(dir -> {
                     try
                     {
-                        return CollectionUtils.createEntry(dir,
-                                ModelDescriptor.loadFromLocalFile(dir.resolve("rdf.yaml").toString()));
-                    }
-                    catch (Exception e)
-                    {
+                    	if (Files.exists(dir.resolve("rdf.yaml"))) {
+                    		return CollectionUtils.createEntry(dir, 
+                    				ModelDescriptor.loadFromLocalFile(dir.resolve("rdf.yaml").toString()));
+                    	} else if (Files.exists(dir.resolve("model.yaml"))) {
+                    		return CollectionUtils.createEntry(dir, 
+                    				ModelDescriptor.loadFromLocalFile(dir.resolve("model.yaml").toString()));
+                    	}
+                    	return null;
+                    } catch (Exception e) {
                         System.err.println("Could not load descriptor for " + dir + ": " + e.getMessage());
                         e.printStackTrace();
                         return null;
