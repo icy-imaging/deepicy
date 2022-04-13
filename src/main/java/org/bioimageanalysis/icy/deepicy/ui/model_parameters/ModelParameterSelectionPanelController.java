@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -79,6 +80,17 @@ public class ModelParameterSelectionPanelController
      * Information contained in the rdf.yaml
      */
     private ModelDescriptor modelDescriptor;
+    /**
+     * Map that stores the possible pre-processings in the value with
+     * the key being the String that appears in the GUI
+     */
+    private Map<String, List<TransformSpec>> preprocMap;
+    /**
+     * Map that stores the possible post-processings in the value with
+     * the key being the String that appears in the GUI
+     */
+    private Map<String, List<TransformSpec>> postprocMap;
+    
     /**
      * String used when no pre-processing is found in the rd.yaml for a particular tensor
      */
@@ -196,15 +208,19 @@ public class ModelParameterSelectionPanelController
     	List<TransformSpec> transformations = isInput ? tensor.getPreprocessing() : tensor.getPostprocessing();
     	List<String> processingTransformations = new ArrayList<String>();
     	// TODO include DeepImageJ pre-processings
-    	if (transformations.size() == 0) {
-    		processingTransformations.add(isInput ? noPreprocessingString : noPostprocessingString);
-    	} else if (transformations.size() == 1) {
+    	if (transformations.size() == 1) {
     		processingTransformations.add(transformations.get(0).getName());
+    		preprocMap.put(transformations.get(0).getName(), transformations);
     	} else {
     		String[] transformationsArr = new String[transformations.size()];
     		IntStream.range(0, transformations.size())
     			.forEach(i -> transformationsArr[i] = transformations.get(i).getName());
     		processingTransformations.add(Arrays.toString(transformationsArr));
+    		preprocMap.put(Arrays.toString(transformationsArr), transformations);
+    	}
+    	if (transformations.size() == 0 || !isInput) {
+    		processingTransformations.add(isInput ? noPreprocessingString : noPostprocessingString);
+    		preprocMap.put(isInput ? noPreprocessingString : noPostprocessingString, new ArrayList<TransformSpec>());
     	}
     	if (isInput)
     		panel.setAvailablePreprocessing(processingTransformations, tensor.getName());
@@ -378,9 +394,14 @@ public class ModelParameterSelectionPanelController
      */
     public Map<String, List<TransformSpec>> getOutputTensorsParameters() {
     	List<Selector> outputSelectors = panel.getOutSelectorList().getSelectors();
-    	Map<Object, String> outMap = outputSelectors.stream()
+    	Map<String, String> selectorMap = outputSelectors.stream()
     		.collect(Collectors.toMap(sel -> sel.getName(), 
     						sel -> (String) ((ComboBoxSelector<String>) sel).getComboBox().getSelectedItem()));
+    	Map<String, List<TransformSpec>> outMap = new HashMap<String, List<TransformSpec>>();
+    	for (String kk : selectorMap.keySet()) {
+    		// From "[ex1,ex2]" -> new String[]{"ex1", "ex2"}
+    		String[] arrStr = selectorMap.get(kk).substring(1, selectorMap.get(kk).length() - 1).split(",");
+    	}
     }
     
     /**
