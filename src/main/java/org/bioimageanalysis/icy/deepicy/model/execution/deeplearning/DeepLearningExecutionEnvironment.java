@@ -19,7 +19,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
-import org.bioimageanalysis.icy.deepicy.model.execution.processing.PreProcessing;
+import org.bioimageanalysis.icy.deepicy.model.execution.processing.Processing;
 import org.bioimageanalysis.icy.deepicy.tools.NDArrayUtils;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
@@ -226,15 +226,16 @@ public class DeepLearningExecutionEnvironment
         resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
         resultSequences.entrySet().stream().forEach(e -> e.getValue().updateChannelsBounds());
 
+        notifyProgress(0.9, "Executing post-processing...\n");
+        timer = new Chronometer("post-processing");
+        executePostProcessing();
+        
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
         resultTensors.keySet().stream()
         		.filter(i -> resultTensors.get(i).isImage())
         		.forEach(i -> result.setResultObject(i, NDArrayToSequence.build(resultTensors.get(i))));
 
-        notifyProgress(0.9, "Executing post-processing...\n");
-        timer = new Chronometer("post-processing");
-        executePostProcessing();
         chronometers.add(CollectionUtils.createEntry("Post-processing", timer.getNanos()));
         notifyProgress(0.99, "Post-processing done.\n");
         // Close the manager and all the resources
@@ -916,9 +917,9 @@ public class DeepLearningExecutionEnvironment
     	Map<String, Object> processedInputs = new HashMap<String, Object>();
     	Map<String, Object> results = new HashMap<String, Object>();
     	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
-    		PreProcessing preproc = 
-    				PreProcessing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
-    		results = preproc.executePreProcessing(tt.getPreprocessing());
+    		Processing preproc = 
+    				Processing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
+    		results = preproc.executeProcessing(tt.getPreprocessing());
     		// Add the results obtained in the pre-processing to the processed inputs map
     		for (String kk : results.keySet()) {
     			if (!processedInputs.keySet().contains(kk) 
@@ -948,9 +949,9 @@ public class DeepLearningExecutionEnvironment
     	Map<String, Object> processedOutputs = new HashMap<String, Object>();
     	Map<String, Object> results = new HashMap<String, Object>();
     	for (TensorSpec tt : this.modelDescriptor.getOutputTensors()) {
-    		PreProcessing preproc = 
-    				PreProcessing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
-    		results = preproc.executePreProcessing(tt.getPreprocessing());
+    		Processing preproc = 
+    				Processing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
+    		results = preproc.executeProcessing(tt.getPreprocessing());
     		// Add the results obtained in the pre-processing to the processed inputs map
     		for (String kk : results.keySet()) {
     			if (!processedOutputs.keySet().contains(kk) 

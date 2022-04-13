@@ -8,6 +8,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deeplearning.TensorManager;
 
+import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
 
@@ -17,7 +18,7 @@ import io.minio.errors.InvalidArgumentException;
  * @author Carlos Garcia Lopez de Haro
  *
  */
-public class PreProcessing {
+public class Processing {
 	/**
 	 * Specifications of the tensor of interest
 	 */
@@ -27,99 +28,121 @@ public class PreProcessing {
 	 */
 	private Sequence tensorImage;
 	/**
+	 * NDArray corresponding to the tensor of interest
+	 */
+	private NDArray tensorNDArray;
+	/**
 	 * Manager needed to handle NDArrays that are the backend of Icy Tensors and 
 	 * are used in the Java pre-processing
 	 */
 	private TensorManager manager;
 	/**
-	 * List containing the names of the pre-processings that need to be applied
+	 * List containing the names of the processings that need to be applied
 	 * to the tensor image
 	 */
-	private List<TransformSpec> preProcessing;
+	private List<TransformSpec> processing;
 	/**
-	 * Key used to identify when the pre-processing transformation is defined in
+	 * Key used to identify when the processing transformation is defined in
 	 * an Icy protocol file
 	 */
 	private static String protocolsKey = "icyProtocolTransformation";
 	/**
-	 * Key used to identify when the pre-processing transformation is defined
+	 * Key used to identify when the processing transformation is defined
 	 * using Java
 	 */
 	private static String javaKey = "javaTransformation";
 	/**
-	 * Key word used in the rdf.yaml to identify that the pre-processing
+	 * Key word used in the rdf.yaml to identify that the processing
 	 * is going to use Icy protocols
 	 */
 	private static String icyTransformationName = "runIcyProtocol";
 	/**
 	 * key used in the rdf.yaml to specify the name of the protocol file used.
-	 * This key is specified in the kwargs of the pre-processing transformation
+	 * This key is specified in the kwargs of the processing transformation
 	 * of a tensor under the method called by the key {@link #icyTransformationName}
 	 * to comply with the rdf.yaml BioImage.io standards
 	 */
 	private static String protocolFileKey = "protocol_file";
-	
+
 	/**
-	 * The object that is going to execute pre-processing on the given image
+	 * The object that is going to execute processing on the given image
 	 * @param tensorSpec
 	 * 	the tensor specifications
 	 * @param seq
-	 * 	the image corresponding to a tensor where pre-processing is going to be executed
+	 * 	the image corresponding to a tensor where processing is going to be executed
 	 * @param manager
 	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
 	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
 	 * 	of Icy Tensors
 	 */
-	private PreProcessing(TensorSpec tensorSpec, Sequence seq, TensorManager manager) {
+	private Processing(TensorSpec tensorSpec, Sequence seq, TensorManager manager) {
 		this.tensorSpec = tensorSpec;
 		this.tensorImage = seq;
 		if (manager == null)
 			manager = TensorManager.build(true);
 		this.manager = manager;
 	}
-	
 	/**
-	 * Create the object that is going to execute pre-processing on the given image
+	 * The object that is going to execute processing on the given image
 	 * @param tensorSpec
 	 * 	the tensor specifications
-	 * @param seq
-	 * 	the image corresponding to a tensor where pre-processing is going to be executed
+	 * @param arr
+	 * 	the NDArray corresponding to a tensor where processing is going to be executed
 	 * @param manager
 	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
 	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
 	 * 	of Icy Tensors
-	 * @return the object for preprocessing
 	 */
-	public static PreProcessing build(TensorSpec tensorSpec, Sequence seq, TensorManager manager) {
-		return new PreProcessing(tensorSpec, seq, manager);
+	private Processing(TensorSpec tensorSpec, NDArray arr, TensorManager manager) {
+		this.tensorSpec = tensorSpec;
+		this.tensorNDArray = arr;
+		if (manager == null)
+			manager = TensorManager.build(true);
+		this.manager = manager;
 	}
 	
 	/**
-	 * Create the object that is going to execute pre-processing on the given image
+	 * Create the object that is going to execute processing on the given image
 	 * @param tensorSpec
 	 * 	the tensor specifications
 	 * @param seq
-	 * 	the image corresponding to a tensor where pre-processing is going to be executed
-	 * @return the object for preprocessing
+	 * 	the image corresponding to a tensor where processing is going to be executed
+	 * @param manager
+	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
+	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
+	 * 	of Icy Tensors
+	 * @return the object for processing
 	 */
-	public static PreProcessing build(TensorSpec tensorSpec, Sequence seq) {
-		return new PreProcessing(tensorSpec, seq, null);
+	public static Processing build(TensorSpec tensorSpec, Sequence seq, TensorManager manager) {
+		return new Processing(tensorSpec, seq, manager);
 	}
 	
 	/**
-	 * Execute the wanted pre-processing on the corresponding tensor.
-	 * The pre-processing can be either Java or Icy protocol.
+	 * Create the object that is going to execute processing on the given image
+	 * @param tensorSpec
+	 * 	the tensor specifications
+	 * @param seq
+	 * 	the image corresponding to a tensor where processing is going to be executed
+	 * @return the object for processing
+	 */
+	public static Processing build(TensorSpec tensorSpec, Sequence seq) {
+		return new Processing(tensorSpec, seq, null);
+	}
+	
+	/**
+	 * Execute the wanted processing on the corresponding tensor.
+	 * The processing can be either Java or Icy protocol.
 	 * @param transformation
-	 * 	the pre-processing routine specified in the yaml file
+	 * 	the processing routine specified in the yaml file
 	 * @throws InvalidArgumentException 
 	 * @throws ClassNotFoundException 
 	 */
-	public Map<String, Object> executePreProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException {
-		this.preProcessing = transformations;
+	public Map<String, Object> executeProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException {
+		this.processing = transformations;
 		Map<String, Object> inputsMap = new HashMap<String, Object>();
 		inputsMap.put(tensorSpec.getName(), tensorImage);
 		int c = 0;
-		for (TransformSpec pp : this.preProcessing) {
+		for (TransformSpec pp : this.processing) {
 			String tranformation = pp.getName();
 			Map<String, Object> kwargs = pp.getKwargs();
 			//  Protocols pre-processing has always to be executed the first
