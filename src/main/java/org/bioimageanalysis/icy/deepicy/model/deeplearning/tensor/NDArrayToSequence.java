@@ -114,7 +114,10 @@ public class NDArrayToSequence {
         // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
         // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
         // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
-        int[] tensorShape = {seqSize[seqDimOrder[0]], seqSize[seqDimOrder[1]], seqSize[seqDimOrder[4]], seqSize[seqDimOrder[2]], seqSize[seqDimOrder[3]]};
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
         float[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
@@ -167,7 +170,10 @@ public class NDArrayToSequence {
         // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
         // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
         // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
-        int[] tensorShape = {seqSize[seqDimOrder[0]], seqSize[seqDimOrder[1]], seqSize[seqDimOrder[4]], seqSize[seqDimOrder[2]], seqSize[seqDimOrder[3]]};
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
         double[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
@@ -220,7 +226,9 @@ public class NDArrayToSequence {
         // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
         // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
         // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
-        int[] tensorShape = {seqSize[seqDimOrder[0]], seqSize[seqDimOrder[1]], seqSize[seqDimOrder[2]], seqSize[seqDimOrder[3]], seqSize[seqDimOrder[4]]};
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
         int[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};

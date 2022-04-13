@@ -243,6 +243,12 @@ public class DeepIcyPanelController
     {
         // Set results into panel
         setModelResultsPanel();
+        try {
+			Thread.sleep(1000);
+		} catch (InterruptedException e1) {
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
+		}
         String logText = modelExecutionPanelController.getExecutionLog();
         List<Map.Entry<String, Long>> chronometers = modelExecutionPanelController.getChronometers();
         modelResultsPanelController.setLog(logText);
