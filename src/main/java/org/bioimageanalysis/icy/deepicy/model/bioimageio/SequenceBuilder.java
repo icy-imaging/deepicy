@@ -1,12 +1,9 @@
 package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
-import java.nio.Buffer;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.Arrays;
-
-import org.bioimageanalysis.icy.deeplearning.Tensor;
 
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
@@ -83,7 +80,9 @@ public final class SequenceBuilder
 	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, FloatBuffer tensor) {
 
         // Create result sequence
-        Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
+        Sequence sequence = createSequence(seqSize, dtype);
+        sequence.beginUpdate();
+        // Fill the sequence with the NDArray data using cursors
 		SequenceCursor cursor = new SequenceCursor(sequence);	
         // Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [xyztc] but in this plugin
@@ -113,6 +112,7 @@ public final class SequenceBuilder
 			}
 		}
 		cursor.commitChanges();
+		sequence.endUpdate();
 		return sequence;
 	}
 
@@ -134,6 +134,7 @@ public final class SequenceBuilder
 	private static Sequence buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, DoubleBuffer tensor) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
+        sequence.beginUpdate();
         // Fill the sequence with the NDArray data using cursors
 		SequenceCursor cursor = new SequenceCursor(sequence);
         // Create an array with the shape of the tensor for every dimension in Icy
@@ -164,6 +165,7 @@ public final class SequenceBuilder
 			}
 		}
 		cursor.commitChanges();
+		sequence.endUpdate();
 		return sequence;
 	}
 
@@ -185,6 +187,7 @@ public final class SequenceBuilder
 	private static Sequence buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, IntBuffer tensor) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
+        sequence.beginUpdate();
         // Fill the sequence with the NDArray data using cursors
 		SequenceCursor cursor = new SequenceCursor(sequence);
         // Create an array with the shape of the tensor for every dimension in Icy
@@ -215,6 +218,7 @@ public final class SequenceBuilder
 			}
 		}
 		cursor.commitChanges();
+		sequence.endUpdate();
 		return sequence;
 	}
 	
@@ -268,6 +272,7 @@ public final class SequenceBuilder
     private static Sequence createSequence(int[] size, icy.type.DataType type)
     {
         Sequence seq = new Sequence();
+        seq.beginUpdate();
         int t, z;
         for (t = 0; t < size[4]; t++)
         {
@@ -276,6 +281,7 @@ public final class SequenceBuilder
                 seq.setImage(t, z, new IcyBufferedImage(size[0], size[1], size[2], type));
             }
         }
+		seq.endUpdate();
         return seq;
     }
     

@@ -70,6 +70,8 @@ public final class SequenceUtils
                         Math.min(newSourceOffset[i] + size[i], sourceSequenceSize[i]) - internalSourceOffset[i]))
                 .toArray();
 
+        sourceSequence.beginUpdate();
+        targetSequence.beginUpdate();
         SequenceCursor sourceCursor = new SequenceCursor(sourceSequence);
         SequenceCursor targetCursor = new SequenceCursor(targetSequence);
         for (int t = 0; t < internalSize[4]; t++)
@@ -100,6 +102,8 @@ public final class SequenceUtils
             }
         }
         targetCursor.commitChanges();
+        sourceSequence.endUpdate();
+        targetSequence.endUpdate();
     }
 
     /**
@@ -142,6 +146,8 @@ public final class SequenceUtils
         int[] newResultOffset = IntStream.range(0, resultOffset.length)
         		.map(i -> Math.min(resultOffset[i], finalSize[i] - areaOfInterestSize[i]))
         		.toArray();
+        resultSequence.beginUpdate();
+        patchSequence.beginUpdate();
         SequenceCursor resultIterator = new SequenceCursor(resultSequence);
         SequenceCursor patchIterator = new SequenceCursor(patchSequence);
         int xResult, yResult, cResult, zResult, tResult;
@@ -188,6 +194,9 @@ public final class SequenceUtils
                 }
             }
         }
+        resultIterator.commitChanges();
+        resultSequence.endUpdate();
+        patchSequence.endUpdate();
     }
 
     /**
@@ -220,6 +229,7 @@ public final class SequenceUtils
         int[] paddingBack = IntStream.range(0, patchStart.length)
 							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
 											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
+        patchSequence.beginUpdate();
         SequenceCursor patchCursorWrite = new SequenceCursor(patchSequence);
         SequenceCursor patchCursorRead = new SequenceCursor(patchSequence);
         for (int t = 0; t < patchSize[4]; t++)
@@ -230,6 +240,7 @@ public final class SequenceUtils
             }
         }
         patchCursorWrite.commitChanges();
+        patchSequence.endUpdate();
     }
 
     private static void mirrorSequenceCube(SequenceCursor patchCursorRead, SequenceCursor patchCursorWrite,
