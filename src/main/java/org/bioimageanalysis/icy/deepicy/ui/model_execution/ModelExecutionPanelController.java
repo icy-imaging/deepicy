@@ -406,7 +406,7 @@ public class ModelExecutionPanelController
     }
 
     /**
-     * Notify if the model execution has ben finished
+     * Notify if the model execution has been finished
      */
     private void notifyExecutionFinished()
     {

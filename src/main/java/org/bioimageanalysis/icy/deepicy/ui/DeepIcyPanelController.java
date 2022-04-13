@@ -242,13 +242,13 @@ public class DeepIcyPanelController
     private void onModelExecutionFinished(ActionEvent e)
     {
         // Set results into panel
+        setModelResultsPanel();
         String logText = modelExecutionPanelController.getExecutionLog();
         List<Map.Entry<String, Long>> chronometers = modelExecutionPanelController.getChronometers();
         modelResultsPanelController.setLog(logText);
         modelResultsPanelController.setChronometers(chronometers);
         modelResultsPanelController.printResults();
 
-        setModelResultsPanel();
     }
 
     private ModelResultsPanel modelResultsPanel;
