@@ -3,12 +3,15 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.TensorManager;
 
 import ai.djl.ndarray.NDArray;
+import ai.djl.ndarray.NDManager;
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
 
@@ -24,13 +27,10 @@ public class Processing {
 	 */
 	private TensorSpec tensorSpec;
 	/**
-	 * Image corresponding to the tensor of interest
+	 * Map containing all the needed input objects to make the processing.
+	 * It has to contain the tensor of interest.
 	 */
-	private Sequence tensorImage;
-	/**
-	 * NDArray corresponding to the tensor of interest
-	 */
-	private NDArray tensorNDArray;
+	private Map<String, Object> inputMap;
 	/**
 	 * Manager needed to handle NDArrays that are the backend of Icy Tensors and 
 	 * are used in the Java pre-processing
@@ -77,28 +77,27 @@ public class Processing {
 	 */
 	private Processing(TensorSpec tensorSpec, Sequence seq, TensorManager manager) {
 		this.tensorSpec = tensorSpec;
-		this.tensorImage = seq;
+		this.inputMap = new HashMap<String, Object>();
+		inputMap.put(tensorSpec.getName(), seq);
+		setManager();
 		if (manager == null)
 			manager = TensorManager.build(true);
-		this.manager = manager;
 	}
 	/**
 	 * The object that is going to execute processing on the given image
 	 * @param tensorSpec
 	 * 	the tensor specifications
-	 * @param arr
-	 * 	the NDArray corresponding to a tensor where processing is going to be executed
-	 * @param manager
-	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
+	 * @param map
+	 * 	map containing all the objects that will be needed for processing
 	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
 	 * 	of Icy Tensors
 	 */
-	private Processing(TensorSpec tensorSpec, NDArray arr, TensorManager manager) {
+	private Processing(TensorSpec tensorSpec, Map<String, Object> map) {
 		this.tensorSpec = tensorSpec;
-		this.tensorNDArray = arr;
+		this.inputMap = map;
+		setManager();
 		if (manager == null)
-			manager = TensorManager.build(arr.getManager());
-		this.manager = manager;
+			manager = TensorManager.build(true);
 	}
 	
 	/**
@@ -133,16 +132,12 @@ public class Processing {
 	 * Create the object that is going to execute processing on the given image
 	 * @param tensorSpec
 	 * 	the tensor specifications
-	 * @param arr
-	 * 	the NDArray corresponding to a tensor where processing is going to be executed
-	 * @param manager
-	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
-	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
-	 * 	of Icy Tensors
+	 * @param map
+	 * 	map containing all the objects that will be needed for processing
 	 * @return the object for processing
 	 */
-	public static Processing build(TensorSpec tensorSpec, NDArray arr, TensorManager manager) {
-		return new Processing(tensorSpec, seq, manager);
+	public static Processing build(TensorSpec tensorSpec, Map<String, Object> map) {
+		return new Processing(tensorSpec, map);
 	}
 	
 	/**
@@ -162,10 +157,10 @@ public class Processing {
 			String tranformation = pp.getName();
 			Map<String, Object> kwargs = pp.getKwargs();
 			//  Protocols pre-processing has always to be executed the first
-			if (identifyPreprocessing(tranformation).equals(protocolsKey) && c == 0) {
+			if (identifyProcessing(tranformation).equals(protocolsKey) && c == 0) {
 				ProtocolsPreprocessing preproc = ProtocolsPreprocessing.definePreprocessing((String)kwargs.get(protocolFileKey));
 				inputsMap = preproc.execute(tensorSpec.getName(), tensorImage);
-			} else if (identifyPreprocessing(tranformation).equals(javaKey)) {
+			} else if (identifyProcessing(tranformation).equals(javaKey)) {
 				JavaPreprocessing preproc = JavaPreprocessing.definePreprocessing(tranformation, kwargs, manager);
 				inputsMap = preproc.execute(tensorSpec, inputsMap);
 			}
@@ -175,15 +170,32 @@ public class Processing {
 	}
 	
 	/**
-	 * Identifies whether the pre-processing transformation is developed
+	 * Identifies whether the processing transformation is developed
 	 * in Java or in Icy protocols
 	 * @param transformationName
 	 * 	the name of the transformation
 	 * @return the key corresponding to either Java or Icy protocols
 	 */
-	public String identifyPreprocessing(String transformationName) {
+	public String identifyProcessing(String transformationName) {
 		if (transformationName.startsWith(icyTransformationName + "::"))
 			return protocolsKey;
 		return javaKey;
+	}
+	
+	/**
+	 * MEthod that retrieves the TensorManager from the inputs to the processing
+	 */
+	private void setManager() {
+		for (Entry<String, Object> kk : inputMap.entrySet()) {
+			if (kk.getValue() instanceof NDArray) {
+				NDManager mngr = ((NDArray) kk.getValue()).getManager();
+				manager = TensorManager.build(mngr);
+				return;
+			} else if (kk.getValue() instanceof Tensor) {
+				NDManager mngr = ((Tensor) kk.getValue()).getData().getManager();
+				manager = TensorManager.build(mngr);
+				return;
+			}
+		}
 	}
 }
