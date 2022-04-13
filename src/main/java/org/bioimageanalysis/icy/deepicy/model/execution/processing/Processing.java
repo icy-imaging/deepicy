@@ -30,7 +30,7 @@ public class Processing {
 	 * Map containing all the needed input objects to make the processing.
 	 * It has to contain the tensor of interest.
 	 */
-	private Map<String, Object> inputMap;
+	private Map<String, Object> inputsMap;
 	/**
 	 * Manager needed to handle NDArrays that are the backend of Icy Tensors and 
 	 * are used in the Java pre-processing
@@ -77,8 +77,8 @@ public class Processing {
 	 */
 	private Processing(TensorSpec tensorSpec, Sequence seq, TensorManager manager) {
 		this.tensorSpec = tensorSpec;
-		this.inputMap = new HashMap<String, Object>();
-		inputMap.put(tensorSpec.getName(), seq);
+		this.inputsMap = new HashMap<String, Object>();
+		inputsMap.put(tensorSpec.getName(), seq);
 		setManager();
 		if (manager == null)
 			manager = TensorManager.build(true);
@@ -94,7 +94,7 @@ public class Processing {
 	 */
 	private Processing(TensorSpec tensorSpec, Map<String, Object> map) {
 		this.tensorSpec = tensorSpec;
-		this.inputMap = map;
+		this.inputsMap = map;
 		setManager();
 		if (manager == null)
 			manager = TensorManager.build(true);
@@ -145,28 +145,49 @@ public class Processing {
 	 * The processing can be either Java or Icy protocol.
 	 * @param transformation
 	 * 	the processing routine specified in the yaml file
-	 * @throws InvalidArgumentException 
-	 * @throws ClassNotFoundException 
+	 * @throws InvalidArgumentException if the arguments for the Protocol processing are invalid
+	 * @throws ClassNotFoundException if the Java processing class is not found in the loaded classes
 	 */
 	public Map<String, Object> executeProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException {
 		this.processing = transformations;
-		Map<String, Object> inputsMap = new HashMap<String, Object>();
-		inputsMap.put(tensorSpec.getName(), tensorImage);
 		int c = 0;
 		for (TransformSpec pp : this.processing) {
-			String tranformation = pp.getName();
+			String transformation = pp.getName();
 			Map<String, Object> kwargs = pp.getKwargs();
 			//  Protocols pre-processing has always to be executed the first
-			if (identifyProcessing(tranformation).equals(protocolsKey) && c == 0) {
-				ProtocolsPreprocessing preproc = ProtocolsPreprocessing.definePreprocessing((String)kwargs.get(protocolFileKey));
-				inputsMap = preproc.execute(tensorSpec.getName(), tensorImage);
-			} else if (identifyProcessing(tranformation).equals(javaKey)) {
-				JavaPreprocessing preproc = JavaPreprocessing.definePreprocessing(tranformation, kwargs, manager);
-				inputsMap = preproc.execute(tensorSpec, inputsMap);
+			if (identifyProcessing(transformation).equals(protocolsKey) && c == 0) {
+				executeProtocolPreprocessing(kwargs);
+			} else if (identifyProcessing(transformation).equals(javaKey)) {
+				executeJavaProcessing(transformation, kwargs);
 			}
 			c ++;
 		}
 		return inputsMap;
+	}
+	
+	/**
+	 * Execute the processing specified in a protocol file.
+	 * @param kwargs
+	 * 	arguments to the protocol processing
+	 * @throws InvalidArgumentException if the arguments for the Protocol processing are invalid
+	 */
+	public void executeProtocolPreprocessing(Map<String, Object> kwargs) throws InvalidArgumentException {
+		ProtocolsPreprocessing preproc = ProtocolsPreprocessing.definePreprocessing((String)kwargs.get(protocolFileKey));
+		Sequence seq = (Sequence) inputsMap.get(tensorSpec.getName());
+		inputsMap = preproc.execute(tensorSpec.getName(), seq);
+	}
+	
+	/**
+	 * Execute processing defined with Java.
+	 * @param transformation
+	 * 	the name of the class that is going to be executed
+	 * @param kwargs
+	 * 	the args of the transformation to be executed
+	 * @throws ClassNotFoundException if the Java processing class is not found in the loaded classes
+	 */
+	public void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException {
+		JavaPreprocessing preproc = JavaPreprocessing.definePreprocessing(transformation, kwargs, manager);
+		inputsMap = preproc.execute(tensorSpec, inputsMap);
 	}
 	
 	/**
@@ -186,7 +207,7 @@ public class Processing {
 	 * MEthod that retrieves the TensorManager from the inputs to the processing
 	 */
 	private void setManager() {
-		for (Entry<String, Object> kk : inputMap.entrySet()) {
+		for (Entry<String, Object> kk : inputsMap.entrySet()) {
 			if (kk.getValue() instanceof NDArray) {
 				NDManager mngr = ((NDArray) kk.getValue()).getManager();
 				manager = TensorManager.build(mngr);
