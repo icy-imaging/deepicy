@@ -241,7 +241,7 @@ public class DeepIcyPanelController
      */
     private void onModelExecutionFinished(ActionEvent e)
     {
-    	// REcalculate panel
+    	// Recalculate panel
     	prepareModelResultsPanel();
         // Set results into panel
         setModelResultsPanel();

@@ -937,14 +937,35 @@ public class DeepLearningExecutionEnvironment
     	this.inputValuesMap = results;
     }
 
-    /**
-     * Executes the post-processing trasnformations on the corresponding tensors.
+    /** TODO add log
+     * Executes the pre-processing trasnformations on the corresponding tensors.
+     * @throws ClassNotFoundException if any of the Java pre-processing class is not found
+     * @throws InvalidArgumentException if the arguments retrieved on the rdf.yaml cannot be executed
+     * 	or if the pre-processing for separate tensors produce the results with the same name
      */
-    private void executePostProcessing()
+    private void executePostProcessing() throws InvalidArgumentException, ClassNotFoundException
     {
-    	HashMap<String, Object> processedOutputs = new HashMap<String, Object>();
+    	Map<String, Object> processedOutputs = new HashMap<String, Object>();
+    	Map<String, Object> results = new HashMap<String, Object>();
     	for (TensorSpec tt : this.modelDescriptor.getOutputTensors()) {
-    		
+    		PreProcessing preproc = 
+    				PreProcessing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
+    		results = preproc.executePreProcessing(tt.getPreprocessing());
+    		// Add the results obtained in the pre-processing to the processed inputs map
+    		for (String kk : results.keySet()) {
+    			if (!processedOutputs.keySet().contains(kk) 
+    					&& (results.get(kk) instanceof Tensor || results.get(kk) instanceof Sequence)) {
+    				processedOutputs.put(kk, results.get(kk));
+    			} else if (processedOutputs.keySet().contains(kk) 
+    					&& !processedOutputs.get(kk).equals(results.get(kk))
+    					&& (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor)) {
+    				// If there exists a pre-processing output repeated throw an exception
+    				throw new IllegalArgumentException("Pre-processing outputs of different tensors"
+    						+ "cannot share the same name ('" + kk + "' in this case). Please review the name "
+							+ "given to the pre-processing outputs.");
+    			}
+    		}
     	}
+    	this.inputValuesMap = results;
     }
 }
