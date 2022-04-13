@@ -105,7 +105,8 @@ public class NDArrayToSequence {
 
         // Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
-		SequenceCursor cursor = new SequenceCursor(sequence);	
+        sequence.beginUpdate();
+        SequenceCursor cursor = new SequenceCursor(sequence);	
         // Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [xyzbc] but in this plugin
         // to keep the convention with ImageJ and Fiji, we will always act as
@@ -134,6 +135,7 @@ public class NDArrayToSequence {
 			}
 		}
 		cursor.commitChanges();
+		sequence.endUpdate();
 		return sequence;
 	}
 
@@ -155,6 +157,7 @@ public class NDArrayToSequence {
 	private static Sequence buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, DoubleBuffer tensor) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
+        sequence.beginUpdate();
         // Fill the sequence with the NDArray data using cursors
 		SequenceCursor cursor = new SequenceCursor(sequence);
 		// Create an array with the shape of the tensor for every dimension in Icy
@@ -185,6 +188,7 @@ public class NDArrayToSequence {
 			}
 		}
 		cursor.commitChanges();
+		sequence.endUpdate();
 		return sequence;
 	}
 
@@ -206,6 +210,7 @@ public class NDArrayToSequence {
 	private static Sequence buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, IntBuffer tensor) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
+        sequence.beginUpdate();
         // Fill the sequence with the NDArray data using cursors
 		SequenceCursor cursor = new SequenceCursor(sequence);
 		// Create an array with the shape of the tensor for every dimension in Icy
@@ -236,6 +241,7 @@ public class NDArrayToSequence {
 			}
 		}
 		cursor.commitChanges();
+		sequence.endUpdate();
 		return sequence;
 	}
 	

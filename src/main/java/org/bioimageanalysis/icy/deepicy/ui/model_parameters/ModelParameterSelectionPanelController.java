@@ -378,7 +378,8 @@ public class ModelParameterSelectionPanelController
     {
     	Map<String, Map<String, Object>> inputs = new HashMap<String, Map<String, Object>>();
     	for (Selector ss : panel.getInpSelectorList().getSelectors()) {
-    		inputs.put(ss.getName(), getInputSelectorParams((SequenceSelector) ss));
+    		SequenceSelector seqS = (SequenceSelector) ss;
+    		inputs.put(seqS.getTitle(), getInputSelectorParams(seqS));
     	}
         return inputs;
     }
@@ -387,7 +388,7 @@ public class ModelParameterSelectionPanelController
     {
     	Map<String, Map<String, Object>> outputs = new HashMap<String, Map<String, Object>>();
     	for (Selector ss : panel.getOutSelectorList().getSelectors()) {
-    		outputs.put(ss.getName(), getOutputSelectorParams((ComboBoxSelector<String>) ss));
+    		outputs.put(ss.getTitle(), getOutputSelectorParams((ComboBoxSelector<String>) ss));
     	}
         return outputs;
     }
