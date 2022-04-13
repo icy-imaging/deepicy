@@ -135,7 +135,7 @@ public class ModelParameterSelectionPanelController
         this.modelDescriptor = modelDescriptor;
         transformationsMap = new HashMap<String, List<TransformSpec>>();
         setInputs();
-        setDefaultPostprocessing();
+        setOutputs();
     }
 
     private void resetUI()
@@ -180,7 +180,7 @@ public class ModelParameterSelectionPanelController
      * Create a selector for each of the output tensors and set the corresponding
      * post-processing transformations as options
      */
-    private void setDefaultPostprocessing()
+    private void setOutputs()
     {
         modelDescriptor.getOutputTensors().forEach(tensor -> {
             try {
@@ -374,13 +374,13 @@ public class ModelParameterSelectionPanelController
      * and the object that is represents the tensor
      * @return a map containing the inputs and the values which represent them
      */
-    public Map<String, Map.Entry<String, Object>> getInputTensorsParameters()
+    public Map<String, Map<String, Object>> getInputTensorsParameters()
     {
-        Map<String, Selector> selectorMap = panel.getInputParameterSelectors().stream()
-                .collect(Collectors.toMap(selector -> selector.getTitle(), Function.identity()));
-        return modelDescriptor.getInputTensors().stream()
-                .collect(Collectors.toMap(tensor -> tensor.getName(),
-                        tensor -> getSelectorValue(selectorMap.get(tensor.getName()))));
+    	Map<String, Map<String, Object>> inputs = new HashMap<String, Map<String, Object>>();
+    	for (Selector ss : panel.getInpSelectorList().getSelectors()) {
+    		inputs.put(ss.getName(), getInputSelectorParams((SequenceSelector) ss));
+    	}
+        return inputs;
     }
     
     /**
@@ -418,21 +418,34 @@ public class ModelParameterSelectionPanelController
     }
 
     /**
-     * Create a map entry for tensor that contains the type of input that the tensor is 
-     * and the actual object. 
+     * Create a map for tensor inputs that contains the type of input that the tensor is 
+     * with its corresponding object and the pre-processing selected
      * TODO at the moment only input sequences are supported
      * @param selector
      * 	the selector where the info of the object is retrieved
      * @return a map entry containing the type of object and actual object
      */
-    private Map.Entry<String, Object> getSelectorValue(Selector selector)
+    private Map<String, Object> getInputSelectorParams(SequenceSelector selector)
     {
-        String type = "sequence";
-        Object value = null;
-        if (selector != null){
-            value = ((SequenceSelector) selector).getSequenceChooser().getSelectedSequence();
-        }
-        return CollectionUtils.createEntry(type, value);
+    	Map<String, Object> params = new HashMap<String, Object>();
+    	if (selector == null) {
+    		throw new IllegalArgumentException("An error has occurred retrieving the "
+    				+ "input parameters.");
+    	}
+    	Object seqObject = selector.getSequenceChooser().getSelectedSequence();
+    	if (seqObject == null)
+    		throw new IllegalArgumentException("The sequence selected for input tensor '"
+    				+ selector.getName() + "' needs to be open for the model execution.");
+    	if (seqObject instanceof Sequence) {
+    		params.put("sequence", seqObject);
+    	} else {
+    		throw new IllegalArgumentException("Error defining input tensor '"
+    				+ selector.getName() + "'. At the moment DeepIcy only suppports Icy"
+    						+ " sequences as inputs.");
+    	}
+    	String selectedPreproc = (String) selector.getPreprocessingComboBox().getComboBox().getSelectedItem();
+    	params.put("preprocessing", transformationsMap.get(selectedPreproc));
+        return params;
     }
     
     /**
