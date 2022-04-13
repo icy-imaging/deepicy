@@ -383,14 +383,31 @@ public class ModelParameterSelectionPanelController
     }
     
     /**
-     * Method to retrieve the post-processing methods per output tensors
-     * @return a mat associating each output tensor with their selected list of post-
+     * Method that retrieves a per tensor list of pre-processing transformations selected by the user
+     * @return a map with the pre-processing transformations per tensor selected by the user
+     */
+    public Map<String, List<TransformSpec>> retrievePreprocessing(){
+    	return retrieveProcessingTransformations(panel.getInpSelectorList().getSelectors());
+    }
+    
+    /**
+     * Method that retrieves a per tensor list of post-processing transformations selected by the user
+     * @return a map with the post-processing transformations per tensor selected by the user
+     */
+    public Map<String, List<TransformSpec>> retrievePostprocessing(){
+    	return retrieveProcessingTransformations(panel.getOutSelectorList().getSelectors());
+    }
+    
+    /**
+     * Method to retrieve the processing transformation methods per tensors
+     * @param selectors
+     * 	the list of selectors where the transformations are defined
+     * @return a map associating each  tensor with their selected list of
      * 	porcessing transformations
      */
-    public Map<String, List<TransformSpec>> getOutputTensorsParameters() {
-    	List<Selector> outputSelectors = panel.getOutSelectorList().getSelectors();
+    private Map<String, List<TransformSpec>> retrieveProcessingTransformations(List<Selector> selectors) {
     	Map<String, List<TransformSpec>> outMap = new HashMap<String, List<TransformSpec>>();
-    	for (Selector ss : outputSelectors) {
+    	for (Selector ss : selectors) {
     		String tensorName = ss.getName();
     		String selection = (String) ((ComboBoxSelector<String>) ss).getComboBox().getSelectedItem();
     		List<TransformSpec> trans = transformationsMap.get(selection);
