@@ -97,7 +97,7 @@ public class Processing {
 		this.tensorSpec = tensorSpec;
 		this.tensorNDArray = arr;
 		if (manager == null)
-			manager = TensorManager.build(true);
+			manager = TensorManager.build(arr.getManager());
 		this.manager = manager;
 	}
 	
@@ -127,6 +127,22 @@ public class Processing {
 	 */
 	public static Processing build(TensorSpec tensorSpec, Sequence seq) {
 		return new Processing(tensorSpec, seq, null);
+	}
+	
+	/**
+	 * Create the object that is going to execute processing on the given image
+	 * @param tensorSpec
+	 * 	the tensor specifications
+	 * @param arr
+	 * 	the NDArray corresponding to a tensor where processing is going to be executed
+	 * @param manager
+	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
+	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
+	 * 	of Icy Tensors
+	 * @return the object for processing
+	 */
+	public static Processing build(TensorSpec tensorSpec, NDArray arr, TensorManager manager) {
+		return new Processing(tensorSpec, seq, manager);
 	}
 	
 	/**
