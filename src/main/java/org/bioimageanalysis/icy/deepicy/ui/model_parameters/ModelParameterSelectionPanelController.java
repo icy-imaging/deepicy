@@ -382,48 +382,23 @@ public class ModelParameterSelectionPanelController
     	}
         return inputs;
     }
-    
-    /**
-     * Method that retrieves a per tensor list of pre-processing transformations selected by the user
-     * @return a map with the pre-processing transformations per tensor selected by the user
-     */
-    public Map<String, List<TransformSpec>> retrievePreprocessing(){
-    	return retrieveProcessingTransformations(panel.getInpSelectorList().getSelectors());
-    }
-    
-    /**
-     * Method that retrieves a per tensor list of post-processing transformations selected by the user
-     * @return a map with the post-processing transformations per tensor selected by the user
-     */
-    public Map<String, List<TransformSpec>> retrievePostprocessing(){
-    	return retrieveProcessingTransformations(panel.getOutSelectorList().getSelectors());
-    }
-    
-    /**
-     * Method to retrieve the processing transformation methods per tensors
-     * @param selectors
-     * 	the list of selectors where the transformations are defined
-     * @return a map associating each  tensor with their selected list of
-     * 	porcessing transformations
-     */
-    private Map<String, List<TransformSpec>> retrieveProcessingTransformations(List<Selector> selectors) {
-    	Map<String, List<TransformSpec>> outMap = new HashMap<String, List<TransformSpec>>();
-    	for (Selector ss : selectors) {
-    		String tensorName = ss.getName();
-    		String selection = (String) ((ComboBoxSelector<String>) ss).getComboBox().getSelectedItem();
-    		List<TransformSpec> trans = transformationsMap.get(selection);
-    		outMap.put(tensorName, trans);
-    	}
-    	return outMap;
-    }
 
+    public Map<String, Map<String, Object>> getOutputTensorsParameters()
+    {
+    	Map<String, Map<String, Object>> outputs = new HashMap<String, Map<String, Object>>();
+    	for (Selector ss : panel.getOutSelectorList().getSelectors()) {
+    		outputs.put(ss.getName(), getInputSelectorParams((SequenceSelector) ss));
+    	}
+        return outputs;
+    }
+    
     /**
      * Create a map for tensor inputs that contains the type of input that the tensor is 
      * with its corresponding object and the pre-processing selected
      * TODO at the moment only input sequences are supported
      * @param selector
      * 	the selector where the info of the object is retrieved
-     * @return a map entry containing the type of object and actual object
+     * @return a map entry containing the type of object and actual object and the pre-procssing selected
      */
     private Map<String, Object> getInputSelectorParams(SequenceSelector selector)
     {
@@ -445,6 +420,24 @@ public class ModelParameterSelectionPanelController
     	}
     	String selectedPreproc = (String) selector.getPreprocessingComboBox().getComboBox().getSelectedItem();
     	params.put("preprocessing", transformationsMap.get(selectedPreproc));
+        return params;
+    }
+
+    /**
+     * Create a map for tensor outputs that contains the post-processing selected
+     * @param selector
+     * 	the selector where the info of the object is retrieved
+     * @return a map entry containing the post-processing selected
+     */
+    private Map<String, Object> getOutputSelectorParams(ComboBoxSelector<String> selector)
+    {
+    	Map<String, Object> params = new HashMap<String, Object>();
+    	if (selector == null) {
+    		throw new IllegalArgumentException("An error has occurred retrieving the "
+    				+ "output parameters.");
+    	}
+    	String selectedPostproc = (String) selector.getComboBox().getSelectedItem();
+    	params.put("postprocessing", transformationsMap.get(selectedPostproc));
         return params;
     }
     
