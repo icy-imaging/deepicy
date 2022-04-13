@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.stream.IntStream;
@@ -946,11 +947,12 @@ public class DeepLearningExecutionEnvironment
      */
     private void executePostProcessing() throws InvalidArgumentException, ClassNotFoundException
     {
+    	Map<String, Object> results = getOutputsMap();
+    	
     	Map<String, Object> processedOutputs = new HashMap<String, Object>();
-    	Map<String, Object> results = new HashMap<String, Object>();
     	for (TensorSpec tt : this.modelDescriptor.getOutputTensors()) {
     		Processing preproc = 
-    				Processing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
+    				Processing.build(tt, results);
     		results = preproc.executeProcessing(tt.getPreprocessing());
     		// Add the results obtained in the pre-processing to the processed inputs map
     		for (String kk : results.keySet()) {
@@ -967,6 +969,46 @@ public class DeepLearningExecutionEnvironment
     			}
     		}
     	}
-    	this.inputValuesMap = results;
+    	retrieveSequenceOutputs(results);
+    	retrieveTensorOutputs(results);
+    }
+    
+    /**
+     * REtrieve for the {@link #resultSequences} the sequences of the map
+     * @param map
+     * 	map that might contain sequences
+     */
+    private void retrieveSequenceOutputs(Map<String, Object> map) {
+    	for ( Entry<String, Object> entry : map.entrySet()) {
+    		if (entry.getValue() instanceof Sequence) 
+    			resultSequences.put(entry.getKey(), (Sequence) entry.getValue());
+		}
+    }
+    
+    /**
+     * REtrieve for the {@link #resultTensors} the tensors of the map
+     * @param map
+     * 	map that might contain sequences
+     */
+    private void retrieveTensorOutputs(Map<String, Object> map) {
+    	for ( Entry<String, Object> entry : map.entrySet()) {
+    		if (entry.getValue() instanceof Sequence) 
+    			resultTensors.put(entry.getKey(), (Tensor) entry.getValue());
+		}
+    }
+    
+    /**
+     * Get map with all the output objects of the model together, either Sequences or NDArrays
+     * @return a map with all the outputs together
+     */
+    private Map<String, Object> getOutputsMap() {
+    	Map<String, Object> results = new HashMap<String, Object>();
+    	results.putAll(resultSequences);
+    	results.putAll(resultTensors);
+    	if (results.keySet().size() != (resultSequences.keySet().size() + resultTensors.keySet().size())) {
+    		throw new IllegalArgumentException("Error in the model outputs. There are two or more outputs"
+    				+ " with the same name. Each of the output names has to be unique.");
+    	}
+    	return results;
     }
 }
