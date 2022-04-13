@@ -88,9 +88,13 @@ public class ModelExecutionPanelController
      */
     private ModelDescriptor modelDescriptor;
     /**
-     * Parameters defined by the user to execute the model
+     * Input parameters defined by the user to execute the model
      */
-    private Map<String, Entry<String, Object>> modelExecutionParameters;
+    private Map<String, Map<String, Object>> inputParameters;
+    /**
+     * Output parameters defined by the user to execute the model
+     */
+    private Map<String, Map<String, Object>> outputParameters;
     /**
      * Pool of threads where the model is goinf to be executed
      */
@@ -141,13 +145,19 @@ public class ModelExecutionPanelController
     }
 
     /**
-     * Set the image corresponding to each of the input tensors
-     * @param modelExecutionParameters
-     * 	map containing the image with its corresponding associated tensor
+     * Set the input and output parameters
+     * @param inputParameters
+     * 	map containing the information for each input tensor. This information
+     * 	is the image corresponding to the tensor and the pre-processing
+     * @param outputParameters
+     * 	map containing the information for each output tensor. This information
+     * 	is the post-processing
      */
-    public void setModelExecutionParameters(Map<String, Entry<String, Object>> modelExecutionParameters)
+    public void setModelExecutionParameters(Map<String, Map<String, Object>> inputParameters,
+    							Map<String, Map<String, Object>> outputParameters)
     {
-        this.modelExecutionParameters = modelExecutionParameters;
+        this.inputParameters = inputParameters;
+        this.outputParameters = outputParameters;
     }
 
     /**
@@ -328,7 +338,7 @@ public class ModelExecutionPanelController
     {
     	modelDescriptor.getInputTensors().forEach(t -> {
             Entry<String, Object> inputEntry =
-                    modelExecutionParameters.getOrDefault(t.getName(), CollectionUtils.createEntry(null, null));
+                    inputParameters.getOrDefault(t.getName(), CollectionUtils.createEntry(null, null));
             modelExecution.addInput(t.getName(), inputEntry.getValue());
         	modelExecution.addPreprocessing(t.getName(), t.getPreprocessing());
         });

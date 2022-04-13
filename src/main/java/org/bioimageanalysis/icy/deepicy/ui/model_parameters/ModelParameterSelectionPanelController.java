@@ -387,7 +387,7 @@ public class ModelParameterSelectionPanelController
     {
     	Map<String, Map<String, Object>> outputs = new HashMap<String, Map<String, Object>>();
     	for (Selector ss : panel.getOutSelectorList().getSelectors()) {
-    		outputs.put(ss.getName(), getInputSelectorParams((SequenceSelector) ss));
+    		outputs.put(ss.getName(), getOutputSelectorParams((ComboBoxSelector<String>) ss));
     	}
         return outputs;
     }
