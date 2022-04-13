@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -21,6 +22,7 @@ import javax.swing.SwingUtilities;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
@@ -336,11 +338,11 @@ public class ModelExecutionPanelController
      */
     private void setInputAndPreprocessing()
     {
-    	modelDescriptor.getInputTensors().forEach(t -> {
-            Entry<String, Object> inputEntry =
-                    inputParameters.getOrDefault(t.getName(), CollectionUtils.createEntry(null, null));
-            modelExecution.addInput(t.getName(), inputEntry.getValue());
-        	modelExecution.addPreprocessing(t.getName(), t.getPreprocessing());
+    	inputParameters.keySet().stream().forEach(t -> {
+            Map<String, Object> inputEntry =
+                    inputParameters.getOrDefault(t, new HashMap<String, Object>());
+            modelExecution.addInput(t, inputEntry.get("sequence"));
+        	modelExecution.addPreprocessing(t, (List<TransformSpec>) inputEntry.get("preprocessing"));
         });
     }
 
@@ -349,8 +351,10 @@ public class ModelExecutionPanelController
      */
     private void setOutputsAndPostprocessing()
     {
-    	modelDescriptor.getInputTensors().forEach(t -> {
-            modelExecution.addPostprocessing(t.getName(), t.getPostprocessing());
+    	outputParameters.keySet().stream().forEach(t -> {
+            Map<String, Object> inputEntry =
+            		outputParameters.getOrDefault(t, new HashMap<String, Object>());
+        	modelExecution.addPostprocessing(t, (List<TransformSpec>) inputEntry.get("postprocessing"));
         });
     }
 

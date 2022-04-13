@@ -182,12 +182,12 @@ public class DeepIcyPanelController
         {
             System.out.println(Log.getCurrentTime() + " :Valid parameters");
             // Get the image and patch size associated to every tensor 
-            Map<String, Map<String, Object>> inputParameters =
+            Map<String, Map<String, Object>> inpParameters =
                     modelParameterSelectionPanelController.getInputTensorsParameters();
             Map<String, Map<String, Object>> outParameters =
                     modelParameterSelectionPanelController.getOutputTensorsParameters();
             // Set the image and patch size associated to every tensor 
-            modelExecutionPanelController.setModelExecutionParameters(modelExecutionParameters);
+            modelExecutionPanelController.setModelExecutionParameters(inpParameters, outParameters);
             // Set the model and its corresponding path
             modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
             modelExecutionPanelController.resetLog();
