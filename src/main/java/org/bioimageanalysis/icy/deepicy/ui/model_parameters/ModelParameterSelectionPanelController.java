@@ -416,19 +416,6 @@ public class ModelParameterSelectionPanelController
     	}
     	return outMap;
     }
-    
-    /**
-     * Return a map that associates each tensor with the selected pre-processing
-     * @return a map associating each tensor name with a pre-procesing transformation
-     */
-    public Map<String, String> getPreprocessingPerTensor(){
-    	return panel.getInputParameterSelectors()
-			.stream()
-			.collect(Collectors
-					.toMap(selector -> (String) selector.getName(), 
-							selector -> (String) ((SequenceSelector) selector)
-										.getPreprocessingComboBox().getComboBox().getSelectedItem()));
-    }
 
     /**
      * Create a map entry for tensor that contains the type of input that the tensor is 
