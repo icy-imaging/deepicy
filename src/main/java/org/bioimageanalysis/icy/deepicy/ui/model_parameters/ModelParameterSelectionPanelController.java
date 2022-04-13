@@ -133,6 +133,7 @@ public class ModelParameterSelectionPanelController
     {
         resetUI();
         this.modelDescriptor = modelDescriptor;
+        transformationsMap = new HashMap<String, List<TransformSpec>>();
         setInputs();
         setDefaultPostprocessing();
     }
@@ -206,7 +207,7 @@ public class ModelParameterSelectionPanelController
     	if (transformations.size() == 1) {
     		processingTransformations.add(transformations.get(0).getName());
     		transformationsMap.put(transformations.get(0).getName(), transformations);
-    	} else {
+    	} else if (transformations.size() > 1){
     		String[] transformationsArr = new String[transformations.size()];
     		IntStream.range(0, transformations.size())
     			.forEach(i -> transformationsArr[i] = transformations.get(i).getName());
