@@ -1,0 +1,362 @@
+attachments:
+  files:
+    - ./zero_mean_unit_variance.ijm
+authors:
+  - name: Constantin Pape; @constantinpape
+cite:
+  - text: training library
+    url: https://github.com/constantinpape/torch-em.git
+  - text: architecture
+    url: https://doi.org/10.1007/978-3-319-24574-4_28
+  - text: segmentation algorithm
+    url: https://doi.org/10.7554/eLife.57613.sa2
+  - text: data
+    url: https://doi.org/10.7554/eLife.57613.sa2
+config:
+  deepimagej:
+    allow_tiling: true
+    model_keys: null
+    prediction:
+      postprocess:
+        - spec: null
+      preprocess:
+        - kwargs: zero_mean_unit_variance.ijm
+          spec: ij.IJ::runMacroFile
+    pyramidal_model: false
+    test_information:
+      inputs:
+        - name: sample_input.tif
+          pixel_size:
+            x: 1
+            'y': 1
+            z: 1
+          size: 512 x 512 x 1 x 1
+      memory_peak: null
+      outputs:
+        - name: sample_output.tif
+          size: 512 x 512 x 1 x 1
+          type: image
+      runtime: null
+  _rdf_file: >-
+    https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/rdf.yaml
+  _doi: 10.5072/zenodo.882061
+  _conceptdoi: 10.5072/zenodo.881973
+  _deposit:
+    conceptdoi: 10.5072/zenodo.881973
+    conceptrecid: '881973'
+    created: '2021-07-15T20:54:20.511204+00:00'
+    doi: 10.5072/zenodo.882061
+    files:
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:f5c7bed9d0436a92e9c9748065d38b5a
+        key: cover.jpg
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/cover.jpg
+        size: 26717
+        type: jpg
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:b8402501a58de50925d52d8e1d0d3ec2
+        key: documentation.md
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/documentation.md
+        size: 282
+        type: md
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:cf04da87d0fd3c6a33cb5c27664ba568
+        key: environment.yaml
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/environment.yaml
+        size: 87
+        type: yaml
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:f3d703afe8bf1f86c5092ea026e9f9dc
+        key: __pycache__:unet.cpython-38.pyc
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/__pycache__%3Aunet.cpython-38.pyc
+        size: 17264
+        type: pyc
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:d53d3ba6f8d700d610992ad7fbfffaba
+        key: rdf.yaml
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/rdf.yaml
+        size: 11690
+        type: yaml
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:6ddfe5ec6278958c9d672aa92c4eb4d9
+        key: sample_input.tif
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/sample_input.tif
+        size: 262400
+        type: tif
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:ea0ae42aac8bcd0f3f7f3f8e98e976d9
+        key: sample_output.tif
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/sample_output.tif
+        size: 1048848
+        type: tif
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:0ee843f6342c47cf2f8985fc1cd53200
+        key: test_input.npy
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/test_input.npy
+        size: 262272
+        type: npy
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:b7e5c54ad513dd941dbe7aab87ead1f2
+        key: test_output.npy
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/test_output.npy
+        size: 1048704
+        type: npy
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:8401fc81c9c55eced7e9795771527f6d
+        key: unet.py
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/unet.py
+        size: 20805
+        type: py
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:80991c8a7d3861c1d335bc7a40ef04f6
+        key: weights.pt
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/weights.pt
+        size: 115787533
+        type: pt
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:eb3e2f8cdd807fd3030c43d714438111
+        key: weights-torchscript.pt
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/weights-torchscript.pt
+        size: 115903989
+        type: pt
+      - bucket: 8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+        checksum: md5:27291ee8bff04dc91aab10c559e4fdea
+        key: zero_mean_unit_variance.ijm
+        links:
+          self: >-
+            https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce/zero_mean_unit_variance.ijm
+        size: 845
+        type: ijm
+    id: 882061
+    links:
+      badge: https://sandbox.zenodo.org/badge/doi/10.5072/zenodo.882061.svg
+      bucket: >-
+        https://sandbox.zenodo.org/api/files/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce
+      conceptbadge: https://sandbox.zenodo.org/badge/doi/10.5072/zenodo.881973.svg
+      conceptdoi: https://doi.org/10.5072/zenodo.881973
+      doi: https://doi.org/10.5072/zenodo.882061
+      html: https://sandbox.zenodo.org/record/882061
+      latest: https://sandbox.zenodo.org/api/records/882061
+      latest_html: https://sandbox.zenodo.org/record/882061
+      self: https://sandbox.zenodo.org/api/records/882061
+      thumb250: >-
+        https://sandbox.zenodo.org/api/iiif/v2/8f98d5cb-c4bb-4ba0-aa0e-2a7ab1f2cbce:252341b1-69f6-4774-87f2-6ca28c21ed62:cover.jpg/full/250,/0/default.jpg
+      thumbs:
+        '10': https://sandbox.zenodo.org/record/882061/thumb10
+        '50': https://sandbox.zenodo.org/record/882061/thumb50
+        '100': https://sandbox.zenodo.org/record/882061/thumb100
+        '250': https://sandbox.zenodo.org/record/882061/thumb250
+        '750': https://sandbox.zenodo.org/record/882061/thumb750
+        '1200': https://sandbox.zenodo.org/record/882061/thumb1200
+    metadata:
+      access_right: open
+      access_right_category: success
+      communities:
+        - id: bioimage-io
+      creators:
+        - name: Constantin Pape
+      description: >-
+        <a href="https://bioimage.io/#/p/zenodo:882061"><span class="label
+        label-success">Download RDF Package</span></a><br>
+      doi: 10.5072/zenodo.882061
+      keywords:
+        - bioimage.io
+        - bioimage.io:model
+        - u-net
+        - ovules-segmentation
+        - segmentation
+        - light-microscopy
+        - arabidopsis
+        - ovules
+        - confocal-microscopy
+        - affinity-prediction
+      license:
+        id: CC-BY-4.0
+      notes: Arabidopsis-ovules-BoundaryModel (Uploaded via https://bioimage.io)
+      publication_date: '2021-07-15'
+      related_identifiers:
+        - identifier: https://sandbox.zenodo.org/record/882061/files/cover.jpg
+          relation: hasPart
+          resource_type: image-figure
+          scheme: url
+        - identifier: https://bioimage.io/#/r/ilastik%2Filastik
+          relation: references
+          resource_type: other
+          scheme: url
+        - identifier: https://bioimage.io/#/r/10.5072%2Fzenodo.881893
+          relation: references
+          resource_type: other
+          scheme: url
+        - identifier: https://bioimage.io/#/r/deepimagej%2Fdeepimagej
+          relation: references
+          resource_type: other
+          scheme: url
+        - identifier: https://bioimage.io/#/r/imjoy%2FBioImageIO-Packager
+          relation: references
+          resource_type: other
+          scheme: url
+        - identifier: https://sandbox.zenodo.org/record/882061/files/rdf.yaml
+          relation: isCompiledBy
+          resource_type: other
+          scheme: url
+        - identifier: https://sandbox.zenodo.org/record/882061/files/documentation.md
+          relation: isDocumentedBy
+          resource_type: publication-technicalnote
+          scheme: url
+        - identifier: 10.5072/zenodo.881973
+          relation: isVersionOf
+          scheme: doi
+      relations:
+        version:
+          - count: 2
+            index: 1
+            is_last: true
+            last_child:
+              pid_type: recid
+              pid_value: '882061'
+            parent:
+              pid_type: recid
+              pid_value: '881973'
+      resource_type:
+        title: Other
+        type: other
+      title: Arabidopsis-ovules-BoundaryModel
+    owners:
+      - 77667
+    revision: 1
+    stats:
+      downloads: 0
+      unique_downloads: 0
+      unique_views: 0
+      version_downloads: 59
+      version_unique_downloads: 13
+      version_unique_views: 0
+      version_views: 0
+      version_volume: 240466659
+      views: 0
+      volume: 0
+    updated: '2021-07-15T20:54:20.930800+00:00'
+  _id: 10.5072/zenodo.881973
+covers:
+  - ./cover.jpg
+dependencies: conda:./environment.yaml
+description: Arabidopsis-ovules-BoundaryModel
+documentation: ./documentation.md
+format_version: 0.3.2
+framework: pytorch
+inputs:
+  - axes: bcyx
+    data_range:
+      - 0
+      - 255
+    data_type: uint8
+    name: input
+    preprocessing:
+      - kwargs:
+          axes: bcyx
+          mode: per_sample
+        name: zero_mean_unit_variance
+    shape:
+      min:
+        - 1
+        - 1
+        - 32
+        - 32
+      step:
+        - 0
+        - 0
+        - 16
+        - 16
+kwargs:
+  depth: 4
+  final_activation: null
+  gain: 2
+  in_channels: 1
+  initial_features: 64
+  out_channels: 8
+  postprocessing: affinities_to_boundaries3d
+  return_side_outputs: false
+language: python
+license: CC-BY-4.0
+links:
+  - ilastik/ilastik
+  - 10.5072/zenodo.881893
+  - deepimagej/deepimagej
+  - imjoy/BioImageIO-Packager
+name: Arabidopsis-ovules-BoundaryModel
+outputs:
+  - axes: bcyx
+    data_range:
+      - '-inf'
+      - inf
+    data_type: float32
+    halo:
+      - 0
+      - 0
+      - 50
+      - 50
+    name: output
+    shape:
+      offset:
+        - 0
+        - 0
+        - 0
+        - 0
+      reference_tensor: input
+      scale:
+        - 1
+        - 1
+        - 1
+        - 1
+sample_inputs:
+  - ./sample_input.tif
+sample_outputs:
+  - ./sample_output.tif
+sha256: 49cc4bd009e4bfbdba7e8bd68ebf1a206983c9f108941be79fe658198d0e2275
+source: ./unet.py:UNet2d
+tags:
+  - u-net
+  - ovules-segmentation
+  - segmentation
+  - light-microscopy
+  - arabidopsis
+  - ovules
+  - confocal-microscopy
+  - affinity-prediction
+  - bioengine
+test_inputs:
+  - ./test_input.npy
+test_outputs:
+  - ./test_output.npy
+timestamp: '2021-07-15T17:48:25.824246'
+type: model
+weights:
+  torchscript:
+    sha256: 0e1bd845735fd922d6800acc1859f6b0abd78d5fa1ac3f6ef2d2800a285eece1
+    source: ./weights-torchscript.pt
+    pytorch_version: 1.7.1
+version: 0.1.0

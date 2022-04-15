@@ -155,7 +155,9 @@ public class ModelWeight
      */
     private String findLocalEngine(String version, String trainingVersion) {
     	String engine = weightsDic.get(version).getWeightsFormat();
-    	if (!supported.contains(engine)) {
+    	if (engine.equals(bioengineIdentifier)) {
+    		return "";
+    	} else if (!supported.contains(engine)) {
     		return notSupported;
     	}
     	List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(engine);
@@ -219,6 +221,8 @@ public class ModelWeight
 			this.selectedEngine = tfJsIdentifier;
 		} else if (selectedWeights.startsWith(torchscriptIdentifier)) {
 			this.selectedEngine = torchscriptIdentifier;
+		} else if (selectedWeights.startsWith(bioengineIdentifier)) {
+			this.selectedEngine = bioengineIdentifier;
 		} else {
 			throw new IllegalArgumentException("Unsupported Deep Learning framework in DeepIcy.");
 		}
@@ -232,6 +236,10 @@ public class ModelWeight
 	 * 	the selected weights format and version by the user in the GUI
 	 */
 	private void setSelectedVersion(String selectedWeights) {
+		if (selectedWeights.equals(bioengineIdentifier)) {
+			this.selectedVersion =  "";
+			return;
+		}
 		String preffix = this.selectedEngine + "_v";
 		this.selectedVersion = selectedWeights.substring(preffix.length());
 		
@@ -254,7 +262,7 @@ public class ModelWeight
      * @return the complete weights name
      */
     private String bioEngineName() {
-    	String name = bioengineIdentifier + "_v";
+    	String name = bioengineIdentifier;
 		return name;
 	}
 

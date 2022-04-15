@@ -277,7 +277,7 @@ public class ModelDescriptor
     private void addBioEngine() throws MalformedURLException {
     	for (String tag : tags) {
     		if (tag.toLowerCase().equals(bioengineTag.toLowerCase())) {
-    			// TODO decide waht to do with servers
+    			// TODO decide what to do with servers. Probably need permissions
     			weights.addBioEngine("https://ai.imjoy.io");
     		}
     	}

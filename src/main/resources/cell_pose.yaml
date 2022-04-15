@@ -1,0 +1,107 @@
+attachments:
+  files:
+    - ./zero_mean_unit_variance.ijm
+authors:
+  - name: Constantin Pape; @constantinpape
+cite:
+  - text: training library
+    url: https://github.com/constantinpape/torch-em.git
+  - text: architecture
+    url: https://doi.org/10.1007/978-3-319-24574-4_28
+  - text: segmentation algorithm
+    url: https://doi.org/10.7554/eLife.57613.sa2
+  - text: data
+    url: https://doi.org/10.7554/eLife.57613.sa2
+covers:
+  - ./cover.jpg
+description: cell pose
+documentation: ./documentation.md
+format_version: 0.3.2
+framework: pytorch
+inputs:
+  - axes: cyx
+    data_range:
+      - 0
+      - 255
+    data_type: uint8
+    name: input
+    preprocessing:
+      - kwargs:
+          axes: bcyx
+          mode: per_sample
+        name: zero_mean_unit_variance
+    shape:
+      min:
+        - 1
+        - 1
+        - 32
+        - 32
+      step:
+        - 0
+        - 0
+        - 16
+        - 16
+kwargs:
+  depth: 4
+  final_activation: null
+  gain: 2
+  in_channels: 1
+  initial_features: 64
+  out_channels: 8
+  postprocessing: affinities_to_boundaries3d
+  return_side_outputs: false
+language: python
+license: CC-BY-4.0
+links:
+  - ilastik/ilastik
+  - 10.5072/zenodo.881893
+  - deepimagej/deepimagej
+  - imjoy/BioImageIO-Packager
+name: Arabidopsis-ovules-BoundaryModel
+outputs:
+  - axes: bcyx
+    data_range:
+      - '-inf'
+      - inf
+    data_type: float32
+    halo:
+      - 0
+      - 0
+      - 50
+      - 50
+    name: output
+    shape:
+      offset:
+        - 0
+        - 0
+        - 0
+        - 0
+      reference_tensor: input
+      scale:
+        - 1
+        - 1
+        - 1
+        - 1
+sample_inputs:
+  - ./sample_input.tif
+sample_outputs:
+  - ./sample_output.tif
+sha256: 49cc4bd009e4bfbdba7e8bd68ebf1a206983c9f108941be79fe658198d0e2275
+source: ./unet.py:UNet2d
+tags:
+  - u-net
+  - ovules-segmentation
+  - segmentation
+  - light-microscopy
+  - arabidopsis
+  - ovules
+  - confocal-microscopy
+  - affinity-prediction
+  - bioengine
+test_inputs:
+  - ./test_input.npy
+test_outputs:
+  - ./test_output.npy
+timestamp: '2021-07-15T17:48:25.824246'
+type: model
+version: 0.1.0
