@@ -105,3 +105,6 @@ test_outputs:
 timestamp: '2021-07-15T17:48:25.824246'
 type: model
 version: 0.1.0
+weights:
+  bioengine:
+    sha256: 0e1bd845735fd922d6800acc1859f6b0abd78d5fa1ac3f6ef2d2800a285eece1
