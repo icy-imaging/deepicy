@@ -1,20 +1,25 @@
 package org.bioimageanalysis.icy.deepicy.model.description;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Map.Entry;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.YAMLUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
@@ -288,12 +293,31 @@ public class ModelDescriptor
      * Method that retrieves the sample BioEngine models that Icy provides as an example
      * to test the BioEngine
      */
-    private static void addSampleBioEngineModels() {
+    public static ArrayList<Entry<Path, ModelDescriptor>> addSampleBioEngineModels() {
+    	ArrayList<Entry<Path, ModelDescriptor>> sampleModels = new ArrayList<Entry<Path, ModelDescriptor>>();
     	for (String sample : sampleBioengineModels) {
-        	InputStream stream = ModelDescriptor.class.getClass().getClassLoader()
-        												.getResourceAsStream(sample + "rdf.yaml");
+			 try {
+	        	InputStream inputStream = ModelDescriptor.class.getClass().getClassLoader()
+	        												.getResourceAsStream(sample + "rdf.yaml");
+	        	ByteArrayOutputStream result = new ByteArrayOutputStream();
+				 byte[] buffer = new byte[1024];
+				 for (int length; (length = inputStream.read(buffer)) != -1; ) {
+				     result.write(buffer, 0, length);
+				 }
+				 // StandardCharsets.UTF_8.name() > JDK 7
+				 String txt = result.toString("UTF-8");
+				 result.close();
+				 inputStream.close();
+				 CollectionUtils.createEntry(Paths.get(sample), loadFromJsonTextString(txt));
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			} catch (Exception e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
     	}
-    	
+    	return sampleModels;
     }
     
     /**

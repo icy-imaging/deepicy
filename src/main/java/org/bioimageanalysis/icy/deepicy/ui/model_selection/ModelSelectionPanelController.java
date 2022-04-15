@@ -231,6 +231,7 @@ public class ModelSelectionPanelController
                 })
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
+        availableLocalModels.addAll(ModelDescriptor.addSampleBioEngineModels());
     }
 
     /**
