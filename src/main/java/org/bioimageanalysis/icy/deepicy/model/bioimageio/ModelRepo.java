@@ -1,8 +1,10 @@
 package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -109,13 +111,18 @@ public class ModelRepo {
 			URL u = new URL(url);
 			con = (HttpsURLConnection) u.openConnection();
 			con.connect();
-			BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream()));
-			StringBuilder sb = new StringBuilder();
-			String line;
-			while ((line = br.readLine()) != null)
-				sb.append(line + "\n");
-			br.close();
-			return sb.toString();
+			InputStream inputStream = con.getInputStream();
+			
+			 ByteArrayOutputStream result = new ByteArrayOutputStream();
+			 byte[] buffer = new byte[1024];
+			 for (int length; (length = inputStream.read(buffer)) != -1; ) {
+			     result.write(buffer, 0, length);
+			 }
+			 // StandardCharsets.UTF_8.name() > JDK 7
+			 String txt = result.toString("UTF-8");
+			 inputStream.close();
+			 result.close();
+			 return txt;
 		} 
 		catch (MalformedURLException ex) {
 			System.out.println(Log.getCurrentTime() + " -- BioImage.io: There has been an error accessing the API. No model retrieved");

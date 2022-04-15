@@ -2,6 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.description;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -61,7 +62,7 @@ public class ModelDescriptor
     private Map<String, String> parent;
     private boolean localOrBioImageIo;
     private static String fromLocalKey = "fromLocalRepo";
-    private static List<String> defaultBioengineModels = Arrays.asList(new String[] {"", "", ""});
+    private static List<String> sampleBioengineModels = Arrays.asList(new String[] {"cell_pose", "inception", "stardist"});
     private static String bioengineTag = "bioengine";
 
     private ModelDescriptor()
@@ -281,6 +282,18 @@ public class ModelDescriptor
     			weights.addBioEngine("https://ai.imjoy.io");
     		}
     	}
+    }
+    
+    /**
+     * Method that retrieves the sample BioEngine models that Icy provides as an example
+     * to test the BioEngine
+     */
+    private static void addSampleBioEngineModels() {
+    	for (String sample : sampleBioengineModels) {
+        	InputStream stream = ModelDescriptor.class.getClass().getClassLoader()
+        												.getResourceAsStream(sample + "rdf.yaml");
+    	}
+    	
     }
     
     /**
