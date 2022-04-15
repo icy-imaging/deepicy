@@ -41,6 +41,7 @@ public class ModelWeight
     private static String tfIdentifier = "tensorflow_saved_model_bundle";
     private static String tfJsIdentifier = "tensorflow_js";
     private static String torchscriptIdentifier = "torchscript";
+    private static String bioengineIdentifier = "bioengine";
     /**
      * List of all the not supported Deep Learning frameworks by DeepIcy
      */
@@ -89,6 +90,15 @@ public class ModelWeight
 	    	}
         }
         return model;
+    }
+    
+    /**
+     * Method to add the possiblity to run a model in the BioEngine
+     * @param server
+     * 	server where the model is going to be run
+     */
+    public void addBioEngine(String server) {
+    	
     }
 
 	/**

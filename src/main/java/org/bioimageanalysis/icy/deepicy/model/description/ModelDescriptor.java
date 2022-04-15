@@ -61,6 +61,8 @@ public class ModelDescriptor
     private Map<String, String> parent;
     private boolean localOrBioImageIo;
     private static String fromLocalKey = "fromLocalRepo";
+    private static List<String> defaultBioengineModels = Arrays.asList(new String[] {"", "", ""});
+    private static String bioengineTag = "bioengine";
 
     private ModelDescriptor()
     {
@@ -262,7 +264,21 @@ public class ModelDescriptor
                 throw new IOException("Invalid model element: " + field + "->" + e.getMessage());
             }
         }
+        
+        modelDescription.addBioEngine();
         return modelDescription;
+    }
+    
+    /**
+     * If the rrdf.yaml contains the tag "bioengine", the possibility to run the
+     * model on the BioEngine is added to the list of engines.
+     */
+    private void addBioEngine() {
+    	for (String tag : tags) {
+    		if (tag.toLowerCase().equals(bioengineTag.toLowerCase())) {
+    			weights.addBioEngine("Server");
+    		}
+    	}
     }
     
     /**
