@@ -272,11 +272,13 @@ public class ModelDescriptor
     /**
      * If the rrdf.yaml contains the tag "bioengine", the possibility to run the
      * model on the BioEngine is added to the list of engines.
+     * @throws MalformedURLException if the server does not correspond to an existing URL
      */
-    private void addBioEngine() {
+    private void addBioEngine() throws MalformedURLException {
     	for (String tag : tags) {
     		if (tag.toLowerCase().equals(bioengineTag.toLowerCase())) {
-    			weights.addBioEngine("Server");
+    			// TODO decide waht to do with servers
+    			weights.addBioEngine("https://ai.imjoy.io");
     		}
     	}
     }
