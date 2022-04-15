@@ -307,7 +307,7 @@ links:
   - 10.5072/zenodo.881893
   - deepimagej/deepimagej
   - imjoy/BioImageIO-Packager
-name: Arabidopsis-ovules-BoundaryModel
+name: stardist
 outputs:
   - axes: bcyx
     data_range:

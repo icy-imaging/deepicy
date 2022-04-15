@@ -297,8 +297,8 @@ public class ModelDescriptor
     	ArrayList<Entry<Path, ModelDescriptor>> sampleModels = new ArrayList<Entry<Path, ModelDescriptor>>();
     	for (String sample : sampleBioengineModels) {
 			 try {
-	        	InputStream inputStream = ModelDescriptor.class.getClass().getClassLoader()
-	        												.getResourceAsStream(sample + "rdf.yaml");
+	        	InputStream inputStream = ModelDescriptor.class.getClassLoader()
+	        												.getResourceAsStream(sample + ".yaml");
 	        	ByteArrayOutputStream result = new ByteArrayOutputStream();
 				 byte[] buffer = new byte[1024];
 				 for (int length; (length = inputStream.read(buffer)) != -1; ) {
@@ -308,13 +308,10 @@ public class ModelDescriptor
 				 String txt = result.toString("UTF-8");
 				 result.close();
 				 inputStream.close();
-				 CollectionUtils.createEntry(Paths.get(sample), loadFromJsonTextString(txt));
-			} catch (IOException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
+				 sampleModels.add(CollectionUtils.createEntry(Paths.get(sample), loadFromYamlTextString(txt)));
 			} catch (Exception e) {
-				// TODO Auto-generated catch block
 				e.printStackTrace();
+				System.out.println(Log.getCurrentTime() + " -- BioEngine: unable to load sample model " + sample);
 			}
     	}
     	return sampleModels;
