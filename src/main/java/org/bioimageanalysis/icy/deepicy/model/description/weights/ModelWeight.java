@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.description.weights;
 
 import java.io.IOException;
+import java.net.MalformedURLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -93,12 +94,14 @@ public class ModelWeight
     }
     
     /**
-     * Method to add the possiblity to run a model in the BioEngine
+     * Method to add the possibility to run a model in the BioEngine
      * @param server
      * 	server where the model is going to be run
+     * @throws MalformedURLException if the server String does not correspond to an existing URL
      */
-    public void addBioEngine(String server) {
-    	
+    public void addBioEngine(String server) throws MalformedURLException {
+    	BioEngineWeights weightsObject = new BioEngineWeights(server);
+    	weightsDic.put(bioEngineName(), weightsObject);
     }
 
 	/**
@@ -243,6 +246,16 @@ public class ModelWeight
 	 */
 	private void setSelectedWeights(String selectedWeights) throws IOException {
 		this.selectedWeights = getWeightsByIdentifier(selectedWeights);
+	}
+
+    /** TODO finish when the BioEngine is better defined in the BioImage.io
+     * Create the name for the BioEngine weights. The name contains the name of the BioEngine
+     * 
+     * @return the complete weights name
+     */
+    private String bioEngineName() {
+    	String name = bioengineIdentifier + "_v";
+		return name;
 	}
 
     /**
