@@ -23,6 +23,7 @@ import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.BioEngineWeights;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
@@ -251,7 +252,7 @@ public class ModelExecutionPanelController
      */
     private void downloadModel() throws Exception
     {
-    	if (modelDescriptor.isModelInLocalRepo())
+    	if (modelDescriptor.isModelInLocalRepo() || modelDescriptor.getWeights().getSelectedWeights() instanceof BioEngineWeights)
     		return;
         notifyProgress(Double.NaN, "Downloading model...\n");
         Chronometer initChronometer = new Chronometer("Model downloading");
