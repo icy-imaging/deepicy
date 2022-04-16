@@ -33,11 +33,9 @@ inputs:
     shape:
       min:
         - 1
-        - 1
         - 32
         - 32
       step:
-        - 0
         - 0
         - 16
         - 16
@@ -59,7 +57,7 @@ links:
   - imjoy/BioImageIO-Packager
 name: cell pose
 outputs:
-  - axes: bcyx
+  - axes: cyx
     data_range:
       - '-inf'
       - inf
@@ -67,18 +65,15 @@ outputs:
     halo:
       - 0
       - 0
-      - 50
-      - 50
+      - 0
     name: output
     shape:
       offset:
         - 0
         - 0
         - 0
-        - 0
       reference_tensor: input
       scale:
-        - 1
         - 1
         - 1
         - 1
