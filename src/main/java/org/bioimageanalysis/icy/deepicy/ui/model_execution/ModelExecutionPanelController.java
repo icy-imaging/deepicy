@@ -178,14 +178,18 @@ public class ModelExecutionPanelController
             Chronometer generalChrono = new Chronometer("Complete Execution");
             try
             {
-            	downloadModel();
-                initModel();
-                prepareModelExecution(); // Creates model execution environment
-                setInputAndPreprocessing(); // Sets model input on execution environment
-                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
-                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
-                showResults();
-                notifyExecutionFinished();
+            	if (modelDescriptor.getWeights().getSelectedWeights() instanceof BioEngineWeights) {
+            		
+            	} else {
+	            	downloadModel();
+	                initModel();
+	                prepareModelExecution(); // Creates model execution environment
+	                setInputAndPreprocessing(); // Sets model input on execution environment
+	                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
+	                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
+	                showResults();
+	                notifyExecutionFinished();
+            	}
             }
             catch (Exception e)
             {
@@ -252,7 +256,7 @@ public class ModelExecutionPanelController
      */
     private void downloadModel() throws Exception
     {
-    	if (modelDescriptor.isModelInLocalRepo() || modelDescriptor.getWeights().getSelectedWeights() instanceof BioEngineWeights)
+    	if (modelDescriptor.isModelInLocalRepo())
     		return;
         notifyProgress(Double.NaN, "Downloading model...\n");
         Chronometer initChronometer = new Chronometer("Model downloading");
