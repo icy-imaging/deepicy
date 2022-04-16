@@ -421,8 +421,8 @@ public class ModelDescriptor
      * 	the input tensors
      */
     public void setInputTensors(List<TensorSpec> inputTensors) {
-    	boolean tiling = getConfig() == null ? false : 
-    				(getConfig().getDeepImageJ() == null ? false : getConfig().getDeepImageJ().isAllowTiling());
+    	boolean tiling = getConfig() == null ? true : 
+    				(getConfig().getDeepImageJ() == null ? true : getConfig().getDeepImageJ().isAllowTiling());
     	for (TensorSpec tt : inputTensors)
     		tt.setTiling(tiling);
     	this.input_tensors = inputTensors;
