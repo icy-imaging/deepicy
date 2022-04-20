@@ -433,10 +433,10 @@ public class ModelExecutionPanelController
             notifyProgress(p, m);
             return false;
         };
-        modelExecution.addProgressListener(progressListener);
+        bioengineModelExecution.addProgressListener(progressListener);
         try
         {
-        	modelExecutionResult = modelExecution.call();
+        	modelExecutionResult = bioengineModelExecution.call();
             chronometers.addAll(modelExecutionResult.getChronometers());
         }
         finally
