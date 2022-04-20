@@ -179,7 +179,11 @@ public class ModelExecutionPanelController
             try
             {
             	if (modelDescriptor.getWeights().getSelectedWeights() instanceof BioEngineWeights) {
-            		
+            		prepareModelExecution(); // Creates model execution environment
+	                setInputAndPreprocessing(); // Sets model input on execution environment
+	                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
+	                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
+	                showResults();
             	} else {
 	            	downloadModel();
 	                initModel();
