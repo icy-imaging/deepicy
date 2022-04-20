@@ -33,6 +33,7 @@ import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDManager;
 import icy.sequence.Sequence;
+import icy.sequence.SequenceUtil;
 import icy.system.profile.Chronometer;
 import icy.type.DataType;
 import io.minio.errors.InvalidArgumentException;
@@ -148,7 +149,6 @@ public class BioEngineExecutionEnvironment
         notifyProgress(0.01, "Executing pre-processing...\n");
         Chronometer timer = new Chronometer("pre-processing");
         chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
-        executePreProcessing();
         notifyProgress(0.1, "Pre-processing done.\n");
 
         timer = new Chronometer("Prediction");
@@ -162,7 +162,6 @@ public class BioEngineExecutionEnvironment
 
         notifyProgress(0.9, "Executing post-processing...\n");
         timer = new Chronometer("post-processing");
-        executePostProcessing();
         
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
@@ -180,7 +179,7 @@ public class BioEngineExecutionEnvironment
      */
     private void computePatchGrid() throws RuntimeException
     {
-        PatchGridCalculator gridCalculator = PatchGridCalculator.build(this.targetModel, this.inputValuesMap);
+        PatchGridCalculator gridCalculator = PatchGridCalculator.build(this.modelDescriptor, this.inputValuesMap);
         gridSpecs = gridCalculator.call();
     }
 
@@ -277,7 +276,7 @@ public class BioEngineExecutionEnvironment
         }
 
         // Crop the needed patches from input images
-        HashMap<String, Tensor> patchInputs = getPatchTensors(patchIndex);
+        HashMap<String, Sequence> patchInputs = getPatchTensors(patchIndex);
         
         // Prepare tensors and run it
     	List<Tensor> inputTensors = new ArrayList<Tensor>();
@@ -405,25 +404,16 @@ public class BioEngineExecutionEnvironment
      * 	using the wrong Java type. The allowed types are {@link Sequence}, {@link NDArray} and
      * 	{@link Tensor}
      */
-    private HashMap<String, Tensor> getPatchTensors(int[] patchIndex) throws NullPointerException,
+    private HashMap<String, Sequence> getPatchTensors(int[] patchIndex) throws NullPointerException,
     																		IllegalArgumentException{
-    	HashMap<String, Tensor> inputPatchesMap = new HashMap<String, Tensor>();
+    	HashMap<String, Sequence> inputPatchesMap = new HashMap<String, Sequence>();
     	for (TensorSpec kk : this.modelDescriptor.getInputTensors()) {
     		if (inputValuesMap.get(kk.getName()) == null)
     			throw new NullPointerException("Input tensor '" + kk.getName() + "' is missing.");
-
-    		NDArray ndarray = null;
-    		Tensor tt;
+    		Sequence sequenceInputPatch = null;
     		if (this.inputValuesMap.get(kk.getName()) instanceof Sequence) {
-                Sequence sequenceInputPatch = 
+                sequenceInputPatch = 
                 		cutPatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
-                ndarray = SequenceToNDArray.build(sequenceInputPatch, kk.getAxesOrder(), manager);
-    		} else if (this.inputValuesMap.get(kk.getName()) instanceof NDArray) {
-    			ndarray = 
-    					cutPatch(kk, (NDArray) inputValuesMap.get(kk.getName()), patchIndex);
-    		} else if (this.inputValuesMap.get(kk.getName()) instanceof Tensor) {
-    			ndarray = 
-    					cutPatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getData(), patchIndex);
     		} else {
     			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
     					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "
@@ -434,9 +424,8 @@ public class BioEngineExecutionEnvironment
             // Check that the axes order is accepted by DeepIcy
             checkAxesOrder(kk.getAxesOrder());
             // Convert to 32 bits before creating the tensor
-            ndarray = NDArrayUtils.convertToType(ndarray, ai.djl.ndarray.types.DataType.FLOAT32);
-            tt = manager.createTensor(kk.getName(), kk.getAxesOrder(), ndarray);
-            inputPatchesMap.put(kk.getName(), tt);
+            sequenceInputPatch = SequenceUtil.convertToType(sequenceInputPatch, DataType.FLOAT, false);
+            inputPatchesMap.put(kk.getName(), sequenceInputPatch);
     	}
     	return inputPatchesMap;
     }
