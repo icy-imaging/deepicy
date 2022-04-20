@@ -19,12 +19,14 @@ import java.util.concurrent.TimeUnit;
 
 import javax.swing.SwingUtilities;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.BioEngineWeights;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.BioEngineExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
@@ -110,6 +112,10 @@ public class ModelExecutionPanelController
      * Environment used to execute the model
      */
     private DeepLearningExecutionEnvironment modelExecution;
+    /** TODO remove as it is provisional
+     * Environment used to execute the model
+     */
+    private BioEngineExecutionEnvironment bioengineModelExecution;
     /**
      * Class that retrieves the results of the execution
      */
@@ -179,8 +185,8 @@ public class ModelExecutionPanelController
             try
             {
             	if (modelDescriptor.getWeights().getSelectedWeights() instanceof BioEngineWeights) {
-            		prepareModelExecution(); // Creates model execution environment
-	                setInputAndPreprocessing(); // Sets model input on execution environment
+            		prepareBioEngineExecution();
+                    setInputAndPreprocessing(); // Sets model input on execution environment
 	                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
 	                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
 	                showResults();
@@ -339,6 +345,16 @@ public class ModelExecutionPanelController
     {
         Chronometer prepostChronometer = new Chronometer("Creating the execution environment");
         modelExecution = new DeepLearningExecutionEnvironment(dlModel, modelDescriptor);
+        chronometers.add(CollectionUtils.createEntry("Execution environment created", prepostChronometer.getNanos()));
+    }
+
+    /** TODO remove
+     * Prepare DeepIcy to execute a model
+     */
+    private void prepareBioEngineExecution()
+    {
+        Chronometer prepostChronometer = new Chronometer("Creating the execution environment");
+        bioengineModelExecution = new BioEngineExecutionEnvironment(BioEngineServer.build("https://ai.imjoy.io"), modelDescriptor);
         chronometers.add(CollectionUtils.createEntry("Execution environment created", prepostChronometer.getNanos()));
     }
 
