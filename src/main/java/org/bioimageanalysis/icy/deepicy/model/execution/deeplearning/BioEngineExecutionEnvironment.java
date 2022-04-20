@@ -11,6 +11,7 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.NDArrayToSequence;
@@ -52,24 +53,11 @@ public class BioEngineExecutionEnvironment
 	/**
 	 * Model containing the actual Deep LEarning model and its info
 	 */
-    private DeepLearningModel targetModel;
+    private BioEngineServer targetModel;
     /**
      * Map containing the input tensor associated to the corresponding Icy object
      */
     private Map<String, Object> inputValuesMap;
-    /**
-     * MAnager needed to create Icy Tensors and to run a model. Has to be closed when
-     * the execution of the model is done
-     */
-    private TensorManager manager;
-    /**
-     * Map containing the pre-processing transformations associated to each tensor
-     */
-    private HashMap<String, List<TransformSpec>> preprocessingTransformations;
-    /**
-     * Map containing the post-processing transformations associated to each tensor
-     */
-    private HashMap<String, List<TransformSpec>> postprocessingTransformations;
     /**
      * List of {@link MessageProgressListener} that notidy the progress to the main GUI
      */
@@ -86,10 +74,6 @@ public class BioEngineExecutionEnvironment
      * Map containing the result sequences associated to their name
      */
     private Map<String, Sequence> resultSequences = new HashMap<>();
-    /**
-     * Map containing the result Tensor associated to their name
-     */
-    private Map<String, Tensor> resultTensors = new HashMap<>();
 
     /**
      * Creates an execution instance for the target model.
@@ -101,12 +85,10 @@ public class BioEngineExecutionEnvironment
      * @param postProcessingProtocol
      *        Non-standard post-processing protocol (can be null).
      */
-    public BioEngineExecutionEnvironment(DeepLearningModel targetModel,  ModelDescriptor modelDescriptor)
+    public BioEngineExecutionEnvironment(BioEngineServer targetModel,  ModelDescriptor modelDescriptor)
     {
         this.targetModel = targetModel;
         this.inputValuesMap = new HashMap<>();
-        this.preprocessingTransformations = new HashMap<String, List<TransformSpec>>();
-        this.postprocessingTransformations = new HashMap<String, List<TransformSpec>>();
         this.progressListeners = new ArrayList<>();
         this.modelDescriptor = modelDescriptor;
     }
@@ -123,30 +105,6 @@ public class BioEngineExecutionEnvironment
     {
     	inputValuesMap.put(key, value);
     }
-    
-    /**
-     * Add the pre-processing transformations
-     * 
-     * @param key
-     * 	the tensor of interest
-     * @param transformationList
-     * 	list of pre-processing transformations to be applied on the tensor
-     */
-    public void addPreprocessing(String key, List<TransformSpec> transformationList) {
-    	preprocessingTransformations.put(key, transformationList);
-    }
-    
-    /**
-     * Add the post-processing transformations
-     * 
-     * @param key
-     * 	the tensor of interest
-     * @param transformationList
-     * 	list of post-processing transformations to be applied on the tensor
-     */
-    public void addPostprocessing(String key, List<TransformSpec> transformationList) {
-    	postprocessingTransformations.put(key, transformationList);
-    }
 
     /**
      * @return The unmodifiable map of the input values map.
@@ -154,30 +112,6 @@ public class BioEngineExecutionEnvironment
     public Map<String, Object> getInputMap()
     {
         return Collections.unmodifiableMap(inputValuesMap);
-    }
-    
-    /**
-     * Method that sets the TensorManager of the class to handle the tensors.
-     * The manager is obtained or created from the inputs, if there is any {@link Tensor} or
-     * {@link NDArray} input. Or if there are not {@link Tensor} or {@link NDArray} 
-     * inputs, the manager is created
-     */
-    private void setTensorManager() {
-    	for (String kk : inputValuesMap.keySet()) {
-    		if (inputValuesMap.get(kk) instanceof Tensor) {
-    			NDManager ndManager = ((Tensor) inputValuesMap.get(kk)).getData().getManager();
-    			this.manager = TensorManager.build(ndManager);
-    			return;
-    		}
-    	}
-    	for (String kk : inputValuesMap.keySet()) {
-    		if (inputValuesMap.get(kk) instanceof NDArray) {
-    			NDManager ndManager = ((NDArray) inputValuesMap.get(kk)).getManager();
-    			this.manager = TensorManager.build(ndManager);
-    			return;
-    		}
-    	}
-    	this.manager = TensorManager.build(true);
     }
 
     /**
@@ -211,7 +145,6 @@ public class BioEngineExecutionEnvironment
     {
         List<Map.Entry<String, Long>> chronometers = new ArrayList<>();
         notifyProgress(0.01, "Setting the TensorManager...\n");
-        setTensorManager();
         notifyProgress(0.01, "Executing pre-processing...\n");
         Chronometer timer = new Chronometer("pre-processing");
         chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
@@ -233,14 +166,9 @@ public class BioEngineExecutionEnvironment
         
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
-        resultTensors.keySet().stream()
-        		.filter(i -> resultTensors.get(i).isImage())
-        		.forEach(i -> result.setResultObject(i, NDArrayToSequence.build(resultTensors.get(i))));
 
         chronometers.add(CollectionUtils.createEntry("Post-processing", timer.getNanos()));
         notifyProgress(0.99, "Post-processing done.\n");
-        // Close the manager and all the resources
-        manager.close();
         result.setChronometers(chronometers);
         return result;
 
@@ -262,7 +190,7 @@ public class BioEngineExecutionEnvironment
      * 	the model
      * @throws InterruptedException if the execution was interrupted manually
      */
-    private void processPatches(DeepLearningModel model) throws InterruptedException
+    private void processPatches(BioEngineServer model) throws InterruptedException
     {
     	int[] patch = PatchSpec.getGridSize(gridSpecs);
         long patchCount = Arrays.stream(patch).asLongStream().reduce(1, (a, b) -> a * b);
@@ -390,7 +318,7 @@ public class BioEngineExecutionEnvironment
                 		&& isModelTilingEnabled()
                 		&& !isModelPyramidal()) {
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
-                    addPatchToResultsMap(outputTensor, outTensorSpec, patchIndex);
+                    addSeqPatchToResultsMap(outputTensor, outTensorSpec, patchIndex);
                 } else if (Objects.equals(outTensorSpec.getType(), "image") 
                 		&& (isModelPyramidal() || !isModelTilingEnabled())) {
                     // TODO Sequence outputPatchSequence = NDArrayToSequence.build(outputTensor);
@@ -410,110 +338,6 @@ public class BioEngineExecutionEnvironment
         	inputTensors.forEach(tr -> tr.close());
         	outputTensors.forEach(tr -> tr.close());
         }
-    }
-    
-    /**
-     * This method adds the outputted patch by the model to the final image corresponding to the
-     * same tensor as the patch
-     * @param patch
-     * 	output patch of the model
-     * @param name
-     * 	name of the tensor
-     * @param tensor
-     * 	specs of the tensor
-     * @param patchIndex
-     * 	array specifying which patch is being processed along every axis
-     */
-    private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
-    	addPatchToResultsMap(tensor, tensorSpec, patchIndex, true);
-    }
-    
-    /**
-     * This method adds the outputted patch by the model to the final image corresponding to the
-     * same tensor as the patch
-     * @param patch
-     * 	output patch of the model
-     * @param name
-     * 	name of the tensor
-     * @param tensor
-     * 	specs of the tensor
-     * @param patchIndex
-     * 	array specifying which patch is being processed along every axis
-     * @param asNDArray
-     * 	wheether the patch is goig to be extracted as NDArray or not (as an Icy Sequence)
-     */
-    private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex, boolean asNDArray) {
-    	if (asNDArray) {
-    		addNDArrayPatchToResultsMap(tensor, tensorSpec, patchIndex);
-    	} else {
-    		addSeqPatchToResultsMap(tensor, tensorSpec, patchIndex);
-    	}
-    }
-        
-        /**
-         * This method adds the outputed patch by the model to the final image corresponding to the
-         * same tensor as the patch. The image created corersponds to an NDArray
-         * @param patch
-         * 	output patch of the model
-         * @param name
-         * 	name of the tensor
-         * @param tensor
-         * 	specs of the tensor
-         * @param patchIndex
-         * 	array specifying which patch is being processed along every axis
-         */
-        private void addNDArrayPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
-	    	// Result image is tiled, merge patch with the result image.
-	    	String name = tensor.getName();
-	        Tensor finalTensor = resultTensors.get(name);
-	        // Initialize result sequence if not initialized.
-	        if (finalTensor == null)
-	        {
-	        	NDArray finalNDArray = createResultObject(tensorSpec, tensor.getData());
-	        	finalTensor = manager.createTensor(name, tensor.getAxesString(), finalNDArray);
-	        	resultTensors.put(name, finalTensor);
-	        }
-	        // Get the total halo, which is the same for every input. As long as it is not
-	        // It can be used for every output as long as the tiling is done correctly (removing
-	        // correct pixels that are going to be replaced later by other correct pixels
-	        // coming from other patch does not matter)
-	        int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
-	        int[][] paddingAxesOrder = new int[padding.length][padding[0].length];
-	        paddingAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[0], tensorSpec.getAxesOrder(), "xyczb");
-	        paddingAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[1], tensorSpec.getAxesOrder(), "xyczb");
-	        // GEt the size of interest of the output patch. 
-	        // The area not affected by halo or offset
-	        int[] patchSize = NDArrayUtils.getNDArraySizeArray(tensor.getData());
-	        // Convert the tensor offset and scale into image offset and scale
-	        float[] offset = 
-	        		PatchGridCalculator.arrayToWantedAxesOrderAddZeros(createImageOffset(tensorSpec), 
-	        															"xyczb", tensorSpec.getAxesOrder());
-	        float[] scale = 
-	        		PatchGridCalculator.arrayToWantedAxesOrderAddOnes(createImageScale(tensorSpec), 
-	        															"xyczb", tensorSpec.getAxesOrder());
-	        paddingAxesOrder[0] =  PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[0], 
-	        		"xyczb", tensorSpec.getAxesOrder());
-	        paddingAxesOrder[1] =  PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[1], 
-	        		"xyczb", tensorSpec.getAxesOrder());
-	        int[] areaOfInterestSize = IntStream.range(0, scale.length)
-	            	.map(i -> patchSize[i] 
-	            			- (int)(2 * offset[i])
-	            			- (int)((paddingAxesOrder[0][i] + paddingAxesOrder[1][i]) * scale[i]))
-	            	.toArray();
-	        // Results offset measures up to which pixel in each axis is already painted
-	        // in the final output image. Regard that the number of pixels painted in each axis
-	        // not only depends on the number of patches but on the offset and the padding too
-	        int[] patchIndexAux = 
-	        		PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchIndex, "xyczb", tensorSpec.getAxesOrder());
-	        int[] resultOffset =
-	                IntStream.range(0, patchIndexAux.length)
-	                	.map(i -> patchIndexAux[i] * areaOfInterestSize[i]).toArray();
-	
-	        // Fill the final sequence with the area of interest of the patch.
-	        // Regard that with respect to the padding, we are using only the
-	        // first row, which contains the upper and left padding
-	        NDArrayUtils.fillNDArrayAt(finalTensor.getData(), tensor.getData(), resultOffset,
-	        		paddingAxesOrder[0], areaOfInterestSize);
     }
     
     /**
@@ -642,45 +466,6 @@ public class BioEngineExecutionEnvironment
         Sequence patchSequence = SequenceUtils.createSequence(inputSequence.getDataType_(), patchSize);
         SequenceUtils.copySequenceData(inputSequence, patchSequence, patchStart, padSize[1]);
         SequenceUtils.addMirrorToPatchSequence(inputSequence, patchSequence, patchStart, padSize);
-        return patchSequence;
-    }
-
-    /**
-     * Extract the specified patch from the image as an NDArray
-     * @param tensor
-     * 	tensor corresponding to the patch
-     * @param inputNDArray
-     * 	NDArray from which the patch is going to be extracted
-     * @param patchIndex
-     * 	index representing which patch goes now in each axis
-     * @return the patch of interest
-     */
-    private NDArray cutPatch(TensorSpec tensor, NDArray inputNDArray, int[] patchIndex)
-    {
-    	PatchSpec grid = PatchSpec.getPathSpecFromListByName(gridSpecs, tensor.getName());
-        // Convert the patch axes order (which are always "xyczb") into the tensor axes order
-        String patchAxesOrder = "xyczb";
-        int[] patchSize = grid.getPatchInputSize();
-        int[] patchSizeTensorAxes = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchSize,
-				patchAxesOrder, tensor.getAxesOrder());
-        int[] patchIndexTensorAxes = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchIndex,
-				patchAxesOrder, tensor.getAxesOrder());
-        int[][] padSize = grid.getPatchPaddingSize();
-        int[][] padSizeAxesOrder = new int[padSize.length][padSize[0].length];
-        padSizeAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[0],
-				patchAxesOrder, tensor.getAxesOrder());
-        padSizeAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[1],
-				patchAxesOrder, tensor.getAxesOrder());
-        
-        int[] roiSizeAxesOrder = IntStream.range(0, patchIndexTensorAxes.length)
-        		.map(i -> patchSizeTensorAxes[i] - padSizeAxesOrder[0][i] - padSizeAxesOrder[1][i]).toArray();
-        int[] patchStartAxesOrder = IntStream.range(0, patchIndexTensorAxes.length)
-                .map(i -> roiSizeAxesOrder[i] * patchIndexTensorAxes[i]
-                        - padSizeAxesOrder[0][i]).toArray();
-        
-        NDArray patchSequence = NDArrayUtils.createZerosNDArraySameManager(inputNDArray, patchSizeTensorAxes);
-        NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesOrder[1]);
-        NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesOrder);
         return patchSequence;
     }
 
@@ -905,110 +690,5 @@ public class BioEngineExecutionEnvironment
 														tensor.getAxesOrder().toLowerCase(),
 														seqAxesOrder);
         return scale;
-    }
-
-    /** TODO add log
-     * Executes the pre-processing trasnformations on the corresponding tensors.
-     * @throws ClassNotFoundException if any of the Java pre-processing class is not found
-     * @throws InvalidArgumentException if the arguments retrieved on the rdf.yaml cannot be executed
-     * 	or if the pre-processing for separate tensors produce the results with the same name
-     */
-    private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException
-    {
-    	Map<String, Object> processedInputs = new HashMap<String, Object>();
-    	Map<String, Object> results = new HashMap<String, Object>();
-    	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
-    		Processing preproc = 
-    				Processing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
-    		results = preproc.executeProcessing(tt.getPreprocessing());
-    		// Add the results obtained in the pre-processing to the processed inputs map
-    		for (String kk : results.keySet()) {
-    			if (!processedInputs.keySet().contains(kk) 
-    					&& (results.get(kk) instanceof Tensor || results.get(kk) instanceof Sequence)) {
-    				processedInputs.put(kk, results.get(kk));
-    			} else if (processedInputs.keySet().contains(kk) 
-    					&& !processedInputs.get(kk).equals(results.get(kk))
-    					&& (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor)) {
-    				// If there exists a pre-processing output repeated throw an exception
-    				throw new IllegalArgumentException("Pre-processing outputs of different tensors"
-    						+ "cannot share the same name ('" + kk + "' in this case). Please review the name "
-							+ "given to the pre-processing outputs.");
-    			}
-    		}
-    	}
-    	this.inputValuesMap = results;
-    }
-
-    /** TODO add log
-     * Executes the pre-processing trasnformations on the corresponding tensors.
-     * @throws ClassNotFoundException if any of the Java pre-processing class is not found
-     * @throws InvalidArgumentException if the arguments retrieved on the rdf.yaml cannot be executed
-     * 	or if the pre-processing for separate tensors produce the results with the same name
-     */
-    private void executePostProcessing() throws InvalidArgumentException, ClassNotFoundException
-    {
-    	Map<String, Object> results = getOutputsMap();
-    	
-    	Map<String, Object> processedOutputs = new HashMap<String, Object>();
-    	for (TensorSpec tt : this.modelDescriptor.getOutputTensors()) {
-    		Processing preproc = 
-    				Processing.build(tt, results);
-    		results = preproc.executeProcessing(tt.getPreprocessing());
-    		// Add the results obtained in the pre-processing to the processed inputs map
-    		for (String kk : results.keySet()) {
-    			if (!processedOutputs.keySet().contains(kk) 
-    					&& (results.get(kk) instanceof Tensor || results.get(kk) instanceof Sequence)) {
-    				processedOutputs.put(kk, results.get(kk));
-    			} else if (processedOutputs.keySet().contains(kk) 
-    					&& !processedOutputs.get(kk).equals(results.get(kk))
-    					&& (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor)) {
-    				// If there exists a pre-processing output repeated throw an exception
-    				throw new IllegalArgumentException("Pre-processing outputs of different tensors"
-    						+ "cannot share the same name ('" + kk + "' in this case). Please review the name "
-							+ "given to the pre-processing outputs.");
-    			}
-    		}
-    	}
-    	retrieveSequenceOutputs(results);
-    	retrieveTensorOutputs(results);
-    }
-    
-    /**
-     * REtrieve for the {@link #resultSequences} the sequences of the map
-     * @param map
-     * 	map that might contain sequences
-     */
-    private void retrieveSequenceOutputs(Map<String, Object> map) {
-    	for ( Entry<String, Object> entry : map.entrySet()) {
-    		if (entry.getValue() instanceof Sequence) 
-    			resultSequences.put(entry.getKey(), (Sequence) entry.getValue());
-		}
-    }
-    
-    /**
-     * REtrieve for the {@link #resultTensors} the tensors of the map
-     * @param map
-     * 	map that might contain sequences
-     */
-    private void retrieveTensorOutputs(Map<String, Object> map) {
-    	for ( Entry<String, Object> entry : map.entrySet()) {
-    		if (entry.getValue() instanceof Sequence) 
-    			resultTensors.put(entry.getKey(), (Tensor) entry.getValue());
-		}
-    }
-    
-    /**
-     * Get map with all the output objects of the model together, either Sequences or NDArrays
-     * @return a map with all the outputs together
-     */
-    private Map<String, Object> getOutputsMap() {
-    	Map<String, Object> results = new HashMap<String, Object>();
-    	results.putAll(resultSequences);
-    	results.putAll(resultTensors);
-    	if (results.keySet().size() != (resultSequences.keySet().size() + resultTensors.keySet().size())) {
-    		throw new IllegalArgumentException("Error in the model outputs. There are two or more outputs"
-    				+ " with the same name. Each of the output names has to be unique.");
-    	}
-    	return results;
     }
 }
