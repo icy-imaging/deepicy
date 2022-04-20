@@ -186,9 +186,8 @@ public class ModelExecutionPanelController
             {
             	if (modelDescriptor.getWeights().getSelectedWeights() instanceof BioEngineWeights) {
             		prepareBioEngineExecution();
-                    setInputAndPreprocessing(); // Sets model input on execution environment
-	                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
-	                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
+            		setBioengineInputAndPreprocessing(); // Sets model input on execution environment
+            		runBioEngine(); // Uses pre-processed inputs to run the TF model in exec env.
 	                showResults();
             	} else {
 	            	downloadModel();
@@ -354,7 +353,8 @@ public class ModelExecutionPanelController
     private void prepareBioEngineExecution()
     {
         Chronometer prepostChronometer = new Chronometer("Creating the execution environment");
-        bioengineModelExecution = new BioEngineExecutionEnvironment(BioEngineServer.build("https://ai.imjoy.io"), modelDescriptor);
+        String server = modelDescriptor.getWeights().getSelectedWeights().getSource();
+        bioengineModelExecution = new BioEngineExecutionEnvironment(BioEngineServer.build(server), modelDescriptor);
         chronometers.add(CollectionUtils.createEntry("Execution environment created", prepostChronometer.getNanos()));
     }
 
@@ -371,15 +371,27 @@ public class ModelExecutionPanelController
         });
     }
 
+    /** TOD remove provisional
+     * Prepare the inputs for the model execution
+     */
+    private void setBioengineInputAndPreprocessing()
+    {
+    	inputParameters.keySet().stream().forEach(t -> {
+            Map<String, Object> inputEntry =
+                    inputParameters.getOrDefault(t, new HashMap<String, Object>());
+            bioengineModelExecution.addInput(t, inputEntry.get("sequence"));
+        });
+    }
+
     /**
      * Prepare the outputs for the model execution
      */
     private void setOutputsAndPostprocessing()
     {
     	outputParameters.keySet().stream().forEach(t -> {
-            Map<String, Object> inputEntry =
+            Map<String, Object> outputEntry =
             		outputParameters.getOrDefault(t, new HashMap<String, Object>());
-        	modelExecution.addPostprocessing(t, (List<TransformSpec>) inputEntry.get("postprocessing"));
+        	modelExecution.addPostprocessing(t, (List<TransformSpec>) outputEntry.get("postprocessing"));
         });
     }
 
@@ -388,6 +400,32 @@ public class ModelExecutionPanelController
      * @throws Exception if there is any error running the model
      */
     private void runModel() throws Exception
+    {
+        notifyProgress(Double.NaN, "Execution started.\n");
+        Chronometer executionChrono = new Chronometer("Model execution");
+        MessageProgressListener progressListener = (p, m) -> {
+            notifyProgress(p, m);
+            return false;
+        };
+        modelExecution.addProgressListener(progressListener);
+        try
+        {
+        	modelExecutionResult = modelExecution.call();
+            chronometers.addAll(modelExecutionResult.getChronometers());
+        }
+        finally
+        {
+            modelExecution.removeProgressListener(progressListener);
+            chronometers
+                    .add(CollectionUtils.createEntry("Model execution (pre+predict+post)", executionChrono.getNanos()));
+        }
+    }
+
+    /** TODO remove provisional
+     * Run a Deep Learning model on the inputs selected
+     * @throws Exception if there is any error running the model
+     */
+    private void runBioEngine() throws Exception
     {
         notifyProgress(Double.NaN, "Execution started.\n");
         Chronometer executionChrono = new Chronometer("Model execution");

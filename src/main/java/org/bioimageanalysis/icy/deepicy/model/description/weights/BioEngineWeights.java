@@ -80,7 +80,7 @@ public class BioEngineWeights implements WeightFormatInterface{
 		
 	}
 
-	private String source = "";
+	private String source;
 	@Override
 	public String getSource() {
 		return source;
