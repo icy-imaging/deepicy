@@ -25,11 +25,6 @@ inputs:
       - 255
     data_type: uint8
     name: input
-    preprocessing:
-      - kwargs:
-          axes: bcyx
-          mode: per_sample
-        name: zero_mean_unit_variance
     shape:
       min:
         - 3
