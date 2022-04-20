@@ -11,6 +11,8 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineInput;
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineOutput;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
@@ -52,9 +54,9 @@ public class BioEngineExecutionEnvironment
 {
 
 	/**
-	 * Model containing the actual Deep LEarning model and its info
+	 * Server where the model of interest is stored
 	 */
-    private BioEngineServer targetModel;
+    private BioEngineServer server;
     /**
      * Map containing the input tensor associated to the corresponding Icy object
      */
@@ -88,7 +90,7 @@ public class BioEngineExecutionEnvironment
      */
     public BioEngineExecutionEnvironment(BioEngineServer targetModel,  ModelDescriptor modelDescriptor)
     {
-        this.targetModel = targetModel;
+        this.server = targetModel;
         this.inputValuesMap = new HashMap<>();
         this.progressListeners = new ArrayList<>();
         this.modelDescriptor = modelDescriptor;
@@ -156,7 +158,7 @@ public class BioEngineExecutionEnvironment
         notifyProgress(0.01, "Computing patches...");
         computePatchGrid();
 
-        processPatches(targetModel);
+        processPatches(server);
         resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
         resultSequences.entrySet().stream().forEach(e -> e.getValue().updateChannelsBounds());
 
@@ -281,12 +283,12 @@ public class BioEngineExecutionEnvironment
         // Prepare tensors and run it
     	List<Tensor> inputTensors = new ArrayList<Tensor>();
         List<Tensor> outputTensors = new ArrayList<Tensor>();
+        BioEngineInput inputs = BioEngineInput.build(modelDescriptor.getName());
+    	inputs.addParameterInput("diameter", 30);
         try  {
             for (String inputName : inputValuesMap.keySet()) {
                 if (patchInputs.keySet().contains(inputName)) {
-                	inputTensors.add(patchInputs.get(inputName));
-                } else if (inputValuesMap.get(inputName) instanceof Tensor){
-                	inputTensors.add((Tensor) inputValuesMap.get(inputName));
+                	inputs.addArrayInput((Sequence) inputValuesMap.get(inputName), new int[] {2,1,0});
                 } else {
                 	throw new IllegalArgumentException("The input tensor '" + inputName
                 			+ "' created duing the pre-processing should be of the type "
@@ -295,11 +297,13 @@ public class BioEngineExecutionEnvironment
                 			+ ".");
                 }
             }
+        	inputs.setAllInputs();
             for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
             	outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
             }
             // Run model
-            outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
+        	byte[] respon = server.executeModelOnBioEngine(inputs.serializeAndCompress());
+        	BioEngineOutput bioengineOutput = BioEngineOutput.build(respon);
 
         } catch (RunModelException ex) {
         	
