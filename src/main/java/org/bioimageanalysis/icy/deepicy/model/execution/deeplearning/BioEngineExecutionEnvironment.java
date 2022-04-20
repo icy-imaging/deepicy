@@ -1,5 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.deeplearning;
 
+import java.io.IOException;
+import java.net.MalformedURLException;
+import java.net.ProtocolException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -13,7 +16,9 @@ import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineInput;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineOutput;
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineOutputArray;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.NDArrayToSequence;
@@ -31,6 +36,8 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.bioimageanalysis.icy.deeplearning.TensorManager;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
 
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDManager;
@@ -305,10 +312,31 @@ public class BioEngineExecutionEnvironment
         	byte[] respon = server.executeModelOnBioEngine(inputs.serializeAndCompress());
         	BioEngineOutput bioengineOutput = BioEngineOutput.build(respon);
 
+
+            for (BioEngineOutputArray outArr : bioengineOutput.getArrayOutputs()) {
+        		Sequence seq = SequenceBuilder.build(outArr, new int[] {2, 1 ,0});
+        		seq.updateChannelsBounds();
+        		System.out.print("");
+        	}
         } catch (RunModelException ex) {
         	
-        }
-
+        } catch (ProtocolException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (MalformedURLException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (JsonProcessingException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+        
         // Collect patch results
         try
         {
@@ -328,10 +356,10 @@ public class BioEngineExecutionEnvironment
                 	// TODO outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
                 	// TODO resultSequences.put(tensorName, outputPatchSequence);
                 	// TODO resultNDArrays.put(tensorName, outputTensor.getData());
-                	resultTensors.put(tensorName, outputTensor);
+                	//resultTensors.put(tensorName, outputTensor);
                 } else {
                 	// TODO resultNDArrays.put(tensorName, outputTensor.getData());
-                	resultTensors.put(tensorName, outputTensor);
+                	//resultTensors.put(tensorName, outputTensor);
                 }
                 outputTensors.get(count).close();
                 count ++;
