@@ -286,7 +286,15 @@ public class BioEngineExecutionEnvironment
                 			+ ".");
                 }
             }
-        	inputs.addParameterInput("diameter", 30);
+            // TODO for provisional bioengine support add the inputs to the three models manually
+            if (modelDescriptor.getName().equals("cellpose-python")) {
+            		inputs.addParameterInput("diameter", 30);
+            		inputs.addParameterInput("model_type", "cyto");
+            } else if (modelDescriptor.getName().equals("bestfitting-inceptionv3-single-cell")) {
+        		// NO EXTRA PARAMS
+            } else if (modelDescriptor.getName().equals("stardist")) {
+        		inputs.addParameterInput("diameter", 30);
+            }
         	inputs.setAllInputs();
             for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
             	outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
