@@ -1,7 +1,5 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.deeplearning;
 
-import java.io.IOException;
-import java.net.MalformedURLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -23,18 +21,13 @@ import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.tools.NDArrayUtils;
-import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
-import org.bioimageanalysis.icy.deeplearning.Tensor;
-import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
-
-import com.fasterxml.jackson.core.JsonProcessingException;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceUtil;
-import icy.system.profile.Chronometer;
 import icy.type.DataType;
 
 /** TODO change the processing (tiling and mirroring from sequence to arrays)

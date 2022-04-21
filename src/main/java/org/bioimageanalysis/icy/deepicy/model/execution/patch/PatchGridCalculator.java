@@ -11,7 +11,7 @@ import java.util.stream.IntStream;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deeplearning.Tensor;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;

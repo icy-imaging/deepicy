@@ -3,14 +3,13 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
-import java.nio.Buffer;
 import java.util.HashMap;
 import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deeplearning.Tensor;
-import org.bioimageanalysis.icy.deeplearning.TensorManager;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.bioimageanalysis.icy.deeplearning.tensor.TensorManager;
 
 import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
@@ -24,7 +23,7 @@ import icy.sequence.Sequence;
  * @author Carlos Garcia Lopez de Haro
  *
  */
-public class JavaPreprocessing {
+public class JavaProcessing {
 	/**
 	 * Manager needed to handle NDArrays that are the backend of Icy Tensors and 
 	 * are used in the Java pre-processing
@@ -83,7 +82,7 @@ public class JavaPreprocessing {
 	 * 	manager containing the NDMananger needed to handle NDArrays
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found in the classpath
 	 */
-	private JavaPreprocessing(String javaMethod, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
+	private JavaProcessing(String javaMethod, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
 		this.rdfSpec = javaMethod;
 		this.args = args;
 		if (manager == null)
@@ -103,8 +102,8 @@ public class JavaPreprocessing {
 	 * @return result of runnning Java pre-processing on the tensor
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found
 	 */
-	public static JavaPreprocessing definePreprocessing(String methodName, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
-		return new JavaPreprocessing(methodName, args, manager);
+	public static JavaProcessing definePreprocessing(String methodName, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
+		return new JavaProcessing(methodName, args, manager);
 	}
 	
 	/**
@@ -216,7 +215,7 @@ public class JavaPreprocessing {
 	 * @throws ClassNotFoundException if the class does not exist in the classpath
 	 */
 	private void findClassInClassPath() throws ClassNotFoundException {
-		Class.forName(this.javaClassName, false, JavaPreprocessing.class.getClassLoader());
+		Class.forName(this.javaClassName, false, JavaProcessing.class.getClassLoader());
 	}
 	
 	/**

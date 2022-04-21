@@ -1,14 +1,9 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-import org.bioimageanalysis.icy.deeplearning.Tensor;
-import org.bioimageanalysis.icy.deeplearning.TensorManager;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.bioimageanalysis.icy.deeplearning.tensor.TensorManager;
 
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDManager;

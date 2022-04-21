@@ -25,8 +25,8 @@ import org.bioimageanalysis.icy.deepicy.tools.NDArrayUtils;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
-import org.bioimageanalysis.icy.deeplearning.Tensor;
-import org.bioimageanalysis.icy.deeplearning.TensorManager;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.bioimageanalysis.icy.deeplearning.tensor.TensorManager;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
 import ai.djl.ndarray.NDArray;

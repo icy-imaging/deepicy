@@ -6,9 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.bioimageanalysis.icy.deeplearning.Tensor;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
-import icy.main.Icy;
 import icy.sequence.Sequence;
 
 /**

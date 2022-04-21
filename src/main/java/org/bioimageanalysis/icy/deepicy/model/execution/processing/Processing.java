@@ -7,8 +7,8 @@ import java.util.Map.Entry;
 
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
-import org.bioimageanalysis.icy.deeplearning.Tensor;
-import org.bioimageanalysis.icy.deeplearning.TensorManager;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.bioimageanalysis.icy.deeplearning.tensor.TensorManager;
 
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDManager;
@@ -186,7 +186,7 @@ public class Processing {
 	 * @throws ClassNotFoundException if the Java processing class is not found in the loaded classes
 	 */
 	public void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException {
-		JavaPreprocessing preproc = JavaPreprocessing.definePreprocessing(transformation, kwargs, manager);
+		JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs, manager);
 		inputsMap = preproc.execute(tensorSpec, inputsMap);
 	}
 	
