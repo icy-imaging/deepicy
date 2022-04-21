@@ -228,7 +228,8 @@ public class BioEngineExecutionEnvironment
                             }
                             catch (Exception e)
                             {
-                            	String msg = "Error processing patch #" + patchProcessed + "(" + (patchX ++)
+                            	notifyProgress(1, e.getMessage() + "...\n");
+                                String msg = "Error processing patch #" + patchProcessed + "(" + (patchX ++)
                                         + "," + (patchY ++) + "," + (patchC ++) + "," + (patchZ ++) + "," + (patchT ++) + ")";
                                 notifyProgress(1, msg + "...\n");
                                 throw new RuntimeException(msg, e);
@@ -338,27 +339,7 @@ public class BioEngineExecutionEnvironment
             if (resultSequences.size() == 0) {
             	throw new Exception("No output tensor defined in the rdf.yaml found in the outputs of the model");
             }
-        } catch (RunModelException e) {
-            notifyProgress(1, e.getMessage() + "...\n");
-			e.printStackTrace();
-			throw e;
-        } catch (MalformedURLException e) {
-            notifyProgress(1, e.getMessage() + "...\n");
-			e.printStackTrace();
-			throw e;
-		} catch (JsonProcessingException e) {
-            notifyProgress(1, e.getMessage() + "...\n");
-			e.printStackTrace();
-			throw e;
-		} catch (IOException e) {
-            notifyProgress(1, e.getMessage() + "...\n");
-			e.printStackTrace();
-			throw e;
-		} catch (Exception e) {
-            notifyProgress(1, e.getMessage() + "...\n");
-			e.printStackTrace();
-			throw e;
-		} finally {
+        } finally {
         	inputTensors.forEach(tr -> tr.close());
         	outputTensors.forEach(tr -> tr.close());
         }

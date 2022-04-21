@@ -56,15 +56,15 @@ outputs:
     data_range:
       - '-inf'
       - inf
-    data_type: float32
+    data_type: uint16
     halo:
       - 0
       - 0
       - 0
-    name: output
+    name: mask
     shape:
       offset:
-        - 0
+        - 1
         - 0
         - 0
       reference_tensor: input
