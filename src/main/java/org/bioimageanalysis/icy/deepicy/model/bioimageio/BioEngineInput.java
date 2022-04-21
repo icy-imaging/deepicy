@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPOutputStream;
 
+import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
+import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
+import org.bioimageanalysis.icy.deeplearning.Tensor;
 import org.msgpack.jackson.dataformat.MessagePackFactory;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -115,24 +118,27 @@ public class BioEngineInput {
 	 * when there are no more inputs to define.
 	 * @param seq
 	 * 	the sequence we want as an input
-	 * @param shape
+	 * @param axesOrder
 	 * 	the shape of the array of interest
 	 * @throws Exception if the data type of the sequence is not within the allowed ones 
 	 */
-	public void addArrayInput(Sequence seq, int[] shape) throws Exception {
-		addArrayInput(sequence2buffer(seq, shape), new int[]{3,256,256});
+	public void addArrayInput(Sequence seq, String axesOrder) throws Exception {
+		int[] arrAxesOrder = Tensor.convertToTensorDimOrder(axesOrder);
+		int[] seqSize = SequenceUtils.getSequenceSizeArray(seq);
+		int [] shapeAxesOrder = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(seqSize, "xyczb", axesOrder);
+		addArrayInput(sequence2buffer(seq, arrAxesOrder), shapeAxesOrder);
 	}
 	
 	/**
 	 * Adds the buffer as an input to the model
 	 * @param buff
 	 * 	the buffer we want as an input
-	 * @param shape
+	 * @param axesOrder
 	 * 	the shape of the array of interest
 	 * @throws Exception if the data type of the buffer is not within the allowed ones 
 	 */
-	public void addArrayInput(Buffer buff, int[] shape) throws Exception {
-		inputs.add(BioEngineInputTensor.build(buff, shape));
+	public void addArrayInput(Buffer buff, int[] axesOrder) throws Exception {
+		inputs.add(BioEngineInputTensor.build(buff, axesOrder));
 	}
 	
 	public static Buffer sequence2buffer(Sequence seq, int[] shape) {
