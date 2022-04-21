@@ -223,14 +223,15 @@ public class BioEngineExecutionEnvironment
                             }
                             catch (InterruptedException e)
                             {
+                                notifyProgress(1, e.getMessage() + "...\n");
                                 throw e;
                             }
                             catch (Exception e)
                             {
-                                throw new RuntimeException(
-                                        "Error processing patch #" + patchProcessed + "(" + (patchX ++)
-                                                + "," + (patchY ++) + "," + (patchC ++) + "," + (patchZ ++) + "," + (patchT ++) + ")",
-                                        e);
+                            	String msg = "Error processing patch #" + patchProcessed + "(" + (patchX ++)
+                                        + "," + (patchY ++) + "," + (patchC ++) + "," + (patchZ ++) + "," + (patchT ++) + ")";
+                                notifyProgress(1, msg + "...\n");
+                                throw new RuntimeException(msg, e);
                             }
                             long patchTimeEnd = System.currentTimeMillis();
                             patchProcessed++;
@@ -253,9 +254,10 @@ public class BioEngineExecutionEnvironment
         for (TensorSpec tt : modelDescriptor.getInputTensors()) {
             Object inputObject =  inputValuesMap.get(tt.getName());
             if (inputObject == null) {
-                throw new NoSuchElementException(
-                        "Input tensor '" + tt.getName() + "' is not found among the model"
-                        		+ " inputs after the pre-processing.");
+            	String msg = "Input tensor '" + tt.getName() + "' is not found among the model"
+                		+ " inputs after the pre-processing.";
+                notifyProgress(1, msg + "...\n");
+                throw new NoSuchElementException(msg);
             }
         }
     }
