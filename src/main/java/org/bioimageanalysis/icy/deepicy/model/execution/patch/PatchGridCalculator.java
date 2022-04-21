@@ -77,8 +77,8 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     public List<PatchSpec> call() throws RuntimeException, IllegalArgumentException
     {
     	List<TensorSpec> inputTensors = findInputImageTensorSpec();
-        List<Object> inputSequences = findInputSequences(inputTensors);
-        List<PatchSpec> listPatchSpecs = computePatchSpecsForEveryTensor(inputTensors, inputSequences);
+        List<Object> inputImages = findModelInputImages(inputTensors);
+        List<PatchSpec> listPatchSpecs = computePatchSpecsForEveryTensor(inputTensors, inputImages);
         // Check that the obtained patch specs are not going to cause errors
         checkPatchSpecs(listPatchSpecs);
         return listPatchSpecs;
@@ -143,7 +143,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * @return the list of input images
      * @throws NoSuchElementException if there is an image missing for each of the input tensors
      */
-    private List<Object> findInputSequences(List<TensorSpec> inputTensorSpec) throws NoSuchElementException
+    private List<Object> findModelInputImages(List<TensorSpec> inputTensorSpec) throws NoSuchElementException
     {
     	List<Object> seqList = inputTensorSpec.stream()
 							    	.filter(t -> inputValuesMap.get(t.getName()) != null)
@@ -312,7 +312,11 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      */
     private boolean isPyramidalModel()
     {
-        return descriptor.getConfig().getDeepImageJ().isPyramidalModel();
+    	boolean val = false;
+    	if (descriptor.getConfig() != null && descriptor.getConfig().getDeepImageJ() != null) {
+    		val = descriptor.getConfig().getDeepImageJ().isPyramidalModel();
+    	}
+        return val;
     }
 
     /**
@@ -321,7 +325,11 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      */
     private boolean isTilingEnabled()
     {
-        return descriptor.getConfig().getDeepImageJ().isAllowTiling();
+    	boolean val = false;
+    	if (descriptor.getConfig() != null && descriptor.getConfig().getDeepImageJ() != null) {
+    		val = descriptor.getConfig().getDeepImageJ().isAllowTiling();
+    	}
+        return val;
     }
     
     /**
