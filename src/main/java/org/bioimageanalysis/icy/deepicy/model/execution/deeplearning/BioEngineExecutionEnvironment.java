@@ -291,7 +291,6 @@ public class BioEngineExecutionEnvironment
     	List<Tensor> inputTensors = new ArrayList<Tensor>();
         List<Tensor> outputTensors = new ArrayList<Tensor>();
         BioEngineInput inputs = BioEngineInput.build(modelDescriptor.getName());
-    	inputs.addParameterInput("diameter", 30);
         try  {
             for (String inputName : inputValuesMap.keySet()) {
                 if (patchInputs.keySet().contains(inputName)) {
@@ -305,6 +304,7 @@ public class BioEngineExecutionEnvironment
                 			+ ".");
                 }
             }
+        	inputs.addParameterInput("diameter", 30);
         	inputs.setAllInputs();
             for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
             	outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
@@ -313,9 +313,11 @@ public class BioEngineExecutionEnvironment
         	byte[] respon = server.executeModelOnBioEngine(inputs.serializeAndCompress());
         	BioEngineOutput bioengineOutput = BioEngineOutput.build(respon);
 
-
             for (BioEngineOutputArray outArr : bioengineOutput.getArrayOutputs()) {
-        		Sequence seq = SequenceBuilder.build(outArr, new int[] {2, 1 ,0});
+            	TensorSpec outTensor = modelDescriptor.findOutputTensor(outArr.getName());
+            	if (outTensor == null)
+            		continue;
+        		Sequence seq = SequenceBuilder.build(outArr, outTensor.getAxesOrder());
         		seq.updateChannelsBounds();
         		System.out.print("");
         	}

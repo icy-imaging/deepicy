@@ -5,6 +5,8 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 
+import org.bioimageanalysis.icy.deeplearning.Tensor;
+
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
@@ -19,6 +21,21 @@ public final class SequenceBuilder
      */
     private SequenceBuilder()
     {
+    }
+
+    /**
+     * Build an Icy sequence using the information from a tensor (NDArray) arranged with some
+     * particular axes order specified with tensorDimOrder
+     * @param tensor
+     * 	NDArray containing the data to be transferred to the sequence
+     * @param axesOrder
+     * 	order of the axes in the tensor in String form
+     * @return an Icy sequence with the information of the tensor
+     * @throws IllegalArgumentException
+     */
+    public static Sequence build(BioEngineOutputArray data, String axesOrder) throws IllegalArgumentException
+    {
+    	return build(data, Tensor.convertToTensorDimOrder(axesOrder));
     }
 
     /**

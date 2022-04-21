@@ -711,6 +711,25 @@ public class ModelDescriptor
     }
 
     /**
+     * Searches for an output tensor with the given name.
+     * 
+     * @param name
+     *        Name of the tensor.
+     * @return The tensor with the provided name. null is returned if no tensor is found or if the output tensors list is not initialized.
+     */
+    public TensorSpec findOutputTensor(String name)
+    {
+        if (output_tensors == null)
+        {
+            return null;
+        }
+
+        return output_tensors.stream()
+                .filter(t -> t.getName().equals(name))
+                .findAny().orElse(null);
+    }
+
+    /**
      * @return The list of output tensor specification instances for this model.
      */
     public List<TensorSpec> getOutputTensors()
