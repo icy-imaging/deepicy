@@ -314,35 +314,33 @@ public class BioEngineExecutionEnvironment
         	BioEngineOutput bioengineOutput = BioEngineOutput.build(respon);
 
             for (BioEngineOutputArray outArr : bioengineOutput.getArrayOutputs()) {
-            	TensorSpec outTensor = modelDescriptor.findOutputTensor(outArr.getName());
-            	if (outTensor == null)
+            	TensorSpec outTensorSpec = modelDescriptor.findOutputTensor(outArr.getName());
+            	if (outTensorSpec == null)
             		continue;
-        		Sequence seq = SequenceBuilder.build(outArr, outTensor.getAxesOrder());
-        		seq.updateChannelsBounds();
-        		System.out.print("");
+        		
+        		String tensorName = outTensorSpec.getName();
+            	Tensor outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
+                // Image tensors
+                if (Objects.equals(outTensorSpec.getType(), "image") 
+                		&& isModelTilingEnabled()
+                		&& !isModelPyramidal()) {
+            		Sequence seq = SequenceBuilder.build(outArr, outTensorSpec.getAxesOrder());
+                    // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
+                    addSeqPatchToResultsMap(seq, outTensorSpec, patchIndex);
+                } else if (Objects.equals(outTensorSpec.getType(), "image") 
+                		&& (isModelPyramidal() || !isModelTilingEnabled())) {
+                    // TODO Sequence outputPatchSequence = NDArrayToSequence.build(outputTensor);
+                	// TODO outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
+                	// TODO resultSequences.put(tensorName, outputPatchSequence);
+                	// TODO resultNDArrays.put(tensorName, outputTensor.getData());
+                	//resultTensors.put(tensorName, outputTensor);
+                } else {
+                	// TODO resultNDArrays.put(tensorName, outputTensor.getData());
+                	//resultTensors.put(tensorName, outputTensor);
+                }
+                outputTensors.get(count).close();
+                count ++;
         	}
-        } catch (RunModelException ex) {
-        	
-        } catch (ProtocolException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (MalformedURLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (JsonProcessingException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (Exception e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-        
-        // Collect patch results
-        try
-        {
         	int count = 0;
             for (TensorSpec outTensorSpec : this.modelDescriptor.getOutputTensors()) {
             	String tensorName = outTensorSpec.getName();
@@ -367,8 +365,21 @@ public class BioEngineExecutionEnvironment
                 outputTensors.get(count).close();
                 count ++;
             }
-                
-        } finally {
+        } catch (RunModelException ex) {
+        	
+        } catch (MalformedURLException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (JsonProcessingException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} finally {
         	inputTensors.forEach(tr -> tr.close());
         	outputTensors.forEach(tr -> tr.close());
         }
@@ -386,7 +397,7 @@ public class BioEngineExecutionEnvironment
      * @param patchIndex
      * 	array specifying which patch is being processed along every axis
      */
-    private void addSeqPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
+    private void addSeqPatchToResultsMap(Sequence patch, TensorSpec tensorSpec, int[] patchIndex) {
     	// Result image is tiled, merge patch with the result image.
     	String name = tensor.getName();
     	Sequence patch = NDArrayToSequence.build(tensor);

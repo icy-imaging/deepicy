@@ -375,7 +375,7 @@ public class DeepLearningExecutionEnvironment
             outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
 
         } catch (RunModelException ex) {
-        	
+        	ex.printStackTrace();
         }
 
         // Collect patch results
@@ -415,11 +415,9 @@ public class DeepLearningExecutionEnvironment
     /**
      * This method adds the outputted patch by the model to the final image corresponding to the
      * same tensor as the patch
-     * @param patch
-     * 	output patch of the model
-     * @param name
-     * 	name of the tensor
      * @param tensor
+     * 	output tensor patch of the model
+     * @param tensorSpec
      * 	specs of the tensor
      * @param patchIndex
      * 	array specifying which patch is being processed along every axis
@@ -431,16 +429,14 @@ public class DeepLearningExecutionEnvironment
     /**
      * This method adds the outputted patch by the model to the final image corresponding to the
      * same tensor as the patch
-     * @param patch
-     * 	output patch of the model
-     * @param name
-     * 	name of the tensor
      * @param tensor
+     * 	output tensor patch of the model
+     * @param tensorSpec
      * 	specs of the tensor
      * @param patchIndex
      * 	array specifying which patch is being processed along every axis
      * @param asNDArray
-     * 	wheether the patch is goig to be extracted as NDArray or not (as an Icy Sequence)
+     * 	true if final image is build as NDArray or Sequence
      */
     private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex, boolean asNDArray) {
     	if (asNDArray) {
@@ -449,71 +445,69 @@ public class DeepLearningExecutionEnvironment
     		addSeqPatchToResultsMap(tensor, tensorSpec, patchIndex);
     	}
     }
-        
-        /**
-         * This method adds the outputed patch by the model to the final image corresponding to the
-         * same tensor as the patch. The image created corersponds to an NDArray
-         * @param patch
-         * 	output patch of the model
-         * @param name
-         * 	name of the tensor
-         * @param tensor
-         * 	specs of the tensor
-         * @param patchIndex
-         * 	array specifying which patch is being processed along every axis
-         */
-        private void addNDArrayPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
-	    	// Result image is tiled, merge patch with the result image.
-	    	String name = tensor.getName();
-	        Tensor finalTensor = resultTensors.get(name);
-	        // Initialize result sequence if not initialized.
-	        if (finalTensor == null)
-	        {
-	        	NDArray finalNDArray = createResultObject(tensorSpec, tensor.getData());
-	        	finalTensor = manager.createTensor(name, tensor.getAxesString(), finalNDArray);
-	        	resultTensors.put(name, finalTensor);
-	        }
-	        // Get the total halo, which is the same for every input. As long as it is not
-	        // It can be used for every output as long as the tiling is done correctly (removing
-	        // correct pixels that are going to be replaced later by other correct pixels
-	        // coming from other patch does not matter)
-	        int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
-	        int[][] paddingAxesOrder = new int[padding.length][padding[0].length];
-	        paddingAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[0], tensorSpec.getAxesOrder(), "xyczb");
-	        paddingAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[1], tensorSpec.getAxesOrder(), "xyczb");
-	        // GEt the size of interest of the output patch. 
-	        // The area not affected by halo or offset
-	        int[] patchSize = NDArrayUtils.getNDArraySizeArray(tensor.getData());
-	        // Convert the tensor offset and scale into image offset and scale
-	        float[] offset = 
-	        		PatchGridCalculator.arrayToWantedAxesOrderAddZeros(createImageOffset(tensorSpec), 
-	        															"xyczb", tensorSpec.getAxesOrder());
-	        float[] scale = 
-	        		PatchGridCalculator.arrayToWantedAxesOrderAddOnes(createImageScale(tensorSpec), 
-	        															"xyczb", tensorSpec.getAxesOrder());
-	        paddingAxesOrder[0] =  PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[0], 
-	        		"xyczb", tensorSpec.getAxesOrder());
-	        paddingAxesOrder[1] =  PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[1], 
-	        		"xyczb", tensorSpec.getAxesOrder());
-	        int[] areaOfInterestSize = IntStream.range(0, scale.length)
-	            	.map(i -> patchSize[i] 
-	            			- (int)(2 * offset[i])
-	            			- (int)((paddingAxesOrder[0][i] + paddingAxesOrder[1][i]) * scale[i]))
-	            	.toArray();
-	        // Results offset measures up to which pixel in each axis is already painted
-	        // in the final output image. Regard that the number of pixels painted in each axis
-	        // not only depends on the number of patches but on the offset and the padding too
-	        int[] patchIndexAux = 
-	        		PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchIndex, "xyczb", tensorSpec.getAxesOrder());
-	        int[] resultOffset =
-	                IntStream.range(0, patchIndexAux.length)
-	                	.map(i -> patchIndexAux[i] * areaOfInterestSize[i]).toArray();
-	
-	        // Fill the final sequence with the area of interest of the patch.
-	        // Regard that with respect to the padding, we are using only the
-	        // first row, which contains the upper and left padding
-	        NDArrayUtils.fillNDArrayAt(finalTensor.getData(), tensor.getData(), resultOffset,
-	        		paddingAxesOrder[0], areaOfInterestSize);
+    
+    /**
+     * This method adds the outputed patch by the model to the final image corresponding to the
+     * same tensor as the patch. The image created corresponds to an NDArray
+     * @param tensor
+     * 	output tensor patch of the model
+     * @param tensorSpec
+     * 	specs of the tensor
+     * @param patchIndex
+     * 	array specifying which patch is being processed along every axis
+     */
+    private void addNDArrayPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
+    	// Result image is tiled, merge patch with the result image.
+    	String name = tensor.getName();
+        Tensor finalTensor = resultTensors.get(name);
+        // Initialize result sequence if not initialized.
+        if (finalTensor == null)
+        {
+        	NDArray finalNDArray = createResultObject(tensorSpec, tensor.getData());
+        	finalTensor = manager.createTensor(name, tensor.getAxesString(), finalNDArray);
+        	resultTensors.put(name, finalTensor);
+        }
+        // Get the total halo, which is the same for every input. As long as it is not
+        // It can be used for every output as long as the tiling is done correctly (removing
+        // correct pixels that are going to be replaced later by other correct pixels
+        // coming from other patch does not matter)
+        int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
+        int[][] paddingAxesOrder = new int[padding.length][padding[0].length];
+        paddingAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[0], tensorSpec.getAxesOrder(), "xyczb");
+        paddingAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[1], tensorSpec.getAxesOrder(), "xyczb");
+        // GEt the size of interest of the output patch. 
+        // The area not affected by halo or offset
+        int[] patchSize = NDArrayUtils.getNDArraySizeArray(tensor.getData());
+        // Convert the tensor offset and scale into image offset and scale
+        float[] offset = 
+        		PatchGridCalculator.arrayToWantedAxesOrderAddZeros(createImageOffset(tensorSpec), 
+        															"xyczb", tensorSpec.getAxesOrder());
+        float[] scale = 
+        		PatchGridCalculator.arrayToWantedAxesOrderAddOnes(createImageScale(tensorSpec), 
+        															"xyczb", tensorSpec.getAxesOrder());
+        paddingAxesOrder[0] =  PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[0], 
+        		"xyczb", tensorSpec.getAxesOrder());
+        paddingAxesOrder[1] =  PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[1], 
+        		"xyczb", tensorSpec.getAxesOrder());
+        int[] areaOfInterestSize = IntStream.range(0, scale.length)
+            	.map(i -> patchSize[i] 
+            			- (int)(2 * offset[i])
+            			- (int)((paddingAxesOrder[0][i] + paddingAxesOrder[1][i]) * scale[i]))
+            	.toArray();
+        // Results offset measures up to which pixel in each axis is already painted
+        // in the final output image. Regard that the number of pixels painted in each axis
+        // not only depends on the number of patches but on the offset and the padding too
+        int[] patchIndexAux = 
+        		PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchIndex, "xyczb", tensorSpec.getAxesOrder());
+        int[] resultOffset =
+                IntStream.range(0, patchIndexAux.length)
+                	.map(i -> patchIndexAux[i] * areaOfInterestSize[i]).toArray();
+
+        // Fill the final sequence with the area of interest of the patch.
+        // Regard that with respect to the padding, we are using only the
+        // first row, which contains the upper and left padding
+        NDArrayUtils.fillNDArrayAt(finalTensor.getData(), tensor.getData(), resultOffset,
+        		paddingAxesOrder[0], areaOfInterestSize);
     }
     
     /**
