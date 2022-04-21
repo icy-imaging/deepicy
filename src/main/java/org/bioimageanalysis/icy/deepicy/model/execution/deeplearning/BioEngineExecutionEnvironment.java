@@ -152,7 +152,7 @@ public class BioEngineExecutionEnvironment
 
         timer = new Chronometer("Prediction");
 
-        notifyProgress(0.01, "Computing patches...");
+        notifyProgress(0.01, "Computing patches...\n");
         computePatchGrid();
 
         processPatches(server);
@@ -215,7 +215,7 @@ public class BioEngineExecutionEnvironment
                             patchIndex[0] = patchX;
                             long patchTimeStart = System.currentTimeMillis();
                             notifyProgress(patchProcessed / (double) patchCount,
-                                    "Processing patch " + (patchProcessed + 1) + "/" + patchCount + "...");
+                                    "Processing patch " + (patchProcessed + 1) + "/" + patchCount + "...\n");
 
                             try
                             {
@@ -236,7 +236,7 @@ public class BioEngineExecutionEnvironment
                             long patchTimeEnd = System.currentTimeMillis();
                             patchProcessed++;
                             notifyProgress(patchProcessed / (double) patchCount,
-                                    " Done in "
+                                    "Done in "
                                             + (patchTimeEnd - patchTimeStart) + " msecs\n");
                         }
                     }
@@ -269,7 +269,7 @@ public class BioEngineExecutionEnvironment
      * @throws InterruptedException if the execution is stopped
      */
     private void processPatch(int[] patchIndex)
-            throws InterruptedException
+            throws InterruptedException, Exception
     {
         if (Thread.interrupted()) {
             throw new InterruptedException(
@@ -335,21 +335,29 @@ public class BioEngineExecutionEnvironment
                 outputTensors.get(count).close();
                 count ++;
         	}
+            if (resultSequences.size() == 0) {
+            	throw new Exception("No output tensor defined in the rdf.yaml found in the outputs of the model");
+            }
         } catch (RunModelException e) {
             notifyProgress(1, e.getMessage() + "...\n");
 			e.printStackTrace();
+			throw e;
         } catch (MalformedURLException e) {
             notifyProgress(1, e.getMessage() + "...\n");
 			e.printStackTrace();
+			throw e;
 		} catch (JsonProcessingException e) {
             notifyProgress(1, e.getMessage() + "...\n");
 			e.printStackTrace();
+			throw e;
 		} catch (IOException e) {
             notifyProgress(1, e.getMessage() + "...\n");
 			e.printStackTrace();
+			throw e;
 		} catch (Exception e) {
             notifyProgress(1, e.getMessage() + "...\n");
 			e.printStackTrace();
+			throw e;
 		} finally {
         	inputTensors.forEach(tr -> tr.close());
         	outputTensors.forEach(tr -> tr.close());
