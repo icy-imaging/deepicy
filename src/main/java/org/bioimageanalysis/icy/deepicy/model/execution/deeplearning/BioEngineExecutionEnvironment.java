@@ -144,13 +144,6 @@ public class BioEngineExecutionEnvironment
     public DeepLearningExecutionResult call() throws Exception
     {
         List<Map.Entry<String, Long>> chronometers = new ArrayList<>();
-        notifyProgress(0.01, "Setting the TensorManager...\n");
-        notifyProgress(0.01, "Executing pre-processing...\n");
-        Chronometer timer = new Chronometer("pre-processing");
-        chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
-        notifyProgress(0.1, "Pre-processing done.\n");
-
-        timer = new Chronometer("Prediction");
 
         notifyProgress(0.01, "Computing patches...\n");
         computePatchGrid();
@@ -159,14 +152,10 @@ public class BioEngineExecutionEnvironment
         resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
         resultSequences.entrySet().stream().forEach(e -> e.getValue().updateChannelsBounds());
 
-        notifyProgress(0.9, "Executing post-processing...\n");
-        timer = new Chronometer("post-processing");
         
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
 
-        chronometers.add(CollectionUtils.createEntry("Post-processing", timer.getNanos()));
-        notifyProgress(0.99, "Post-processing done.\n");
         result.setChronometers(chronometers);
         return result;
 
@@ -490,7 +479,7 @@ public class BioEngineExecutionEnvironment
 
     private boolean isModelTilingEnabled()
     {
-    	boolean val = false;
+    	boolean val = true;
     	if (modelDescriptor.getConfig() != null && modelDescriptor.getConfig().getDeepImageJ() != null) {
     		val = modelDescriptor.getConfig().getDeepImageJ().isAllowTiling();
     	}

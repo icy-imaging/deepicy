@@ -188,7 +188,6 @@ public class ModelExecutionPanelController
             		prepareBioEngineExecution();
             		setBioengineInputAndPreprocessing(); // Sets model input on execution environment
             		runBioEngine(); // Uses pre-processed inputs to run the TF model in exec env.
-	                showResults();
             	} else {
 	            	downloadModel();
 	                initModel();
@@ -196,9 +195,9 @@ public class ModelExecutionPanelController
 	                setInputAndPreprocessing(); // Sets model input on execution environment
 	                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
 	                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
-	                showResults();
-	                notifyExecutionFinished();
             	}
+                showResults();
+                notifyExecutionFinished();
             }
             catch (Exception e)
             {
@@ -441,7 +440,7 @@ public class ModelExecutionPanelController
         }
         finally
         {
-            modelExecution.removeProgressListener(progressListener);
+        	bioengineModelExecution.removeProgressListener(progressListener);
             chronometers
                     .add(CollectionUtils.createEntry("Model execution (pre+predict+post)", executionChrono.getNanos()));
         }
@@ -460,7 +459,7 @@ public class ModelExecutionPanelController
             {
                 Object object = modelExecutionResult.getResultObject(outputName);
                 if (object instanceof Sequence) {
-                	((Sequence) object).setName(dlModel.getName() + "_" + outputName);
+                	((Sequence) object).setName(modelDescriptor.getName() + "_" + outputName);
                     ((Sequence) object).updateChannelsBounds();
                     Icy.getMainInterface().addSequence((Sequence) object);
                 }

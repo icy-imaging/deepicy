@@ -707,7 +707,7 @@ public class DeepLearningExecutionEnvironment
 
     private boolean isModelTilingEnabled()
     {
-    	boolean val = false;
+    	boolean val = true;
     	if (modelDescriptor.getConfig() != null && modelDescriptor.getConfig().getDeepImageJ() != null) {
     		val = modelDescriptor.getConfig().getDeepImageJ().isAllowTiling();
     	}
