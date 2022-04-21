@@ -281,6 +281,8 @@ public class ModelDescriptor
      * @throws MalformedURLException if the server does not correspond to an existing URL
      */
     private void addBioEngine() throws MalformedURLException {
+    	if (tags == null)
+    		return;
     	for (String tag : tags) {
     		if (tag.toLowerCase().equals(bioengineTag.toLowerCase())) {
     			// TODO decide what to do with servers. Probably need permissions
