@@ -333,19 +333,20 @@ public class BioEngineExecutionEnvironment
                 outputTensors.get(count).close();
                 count ++;
         	}
-        } catch (RunModelException ex) {
-        	
+        } catch (RunModelException e) {
+            notifyProgress(1, e.getMessage() + "...\n");
+			e.printStackTrace();
         } catch (MalformedURLException e) {
-			// TODO Auto-generated catch block
+            notifyProgress(1, e.getMessage() + "...\n");
 			e.printStackTrace();
 		} catch (JsonProcessingException e) {
-			// TODO Auto-generated catch block
+            notifyProgress(1, e.getMessage() + "...\n");
 			e.printStackTrace();
 		} catch (IOException e) {
-			// TODO Auto-generated catch block
+            notifyProgress(1, e.getMessage() + "...\n");
 			e.printStackTrace();
 		} catch (Exception e) {
-			// TODO Auto-generated catch block
+            notifyProgress(1, e.getMessage() + "...\n");
 			e.printStackTrace();
 		} finally {
         	inputTensors.forEach(tr -> tr.close());
@@ -535,46 +536,6 @@ public class BioEngineExecutionEnvironment
 		}
 
         Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, outSeqSize);
-        seq.setName(outputTensorSpec.getName());
-        return seq;
-    }
-
-    /**
-     * Creates the result sequence that is going to be obtained after patching
-     * for tensors where tiling is allowed
-     * @param outputTensorSpec
-     * 	the specs for the output tensor of interest
-     * @param outNDArray
-     * 	the output sequence produced after processing a patch
-     * @return an empty sequence with the dimensions required by the rdf.yaml (specs)
-     */
-    private NDArray createResultObject(TensorSpec outputTensorSpec, NDArray outNDArray)
-    {
-    	TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
-        int[] outNDArraySize = NDArrayUtils.getNDArraySizeArray(outNDArray);
-        int[] inpNDArraySize = findReferenceImageInputSize(inputTensorSpec);
-        // Sequence axes order is the same both for input and output sequences
-        String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
-        ShapeSpec shape = outputTensorSpec.getShape();
-        
-        if (inputTensorSpec != null && !shape.isFixedSize()) {
-            String inputAxesOrder = inputTensorSpec.getAxesOrder().toLowerCase();
-        	for (int i = 0; i < outTensorAxesOrderArr.length; i++) {
-            	int ind = inputAxesOrder.indexOf(outTensorAxesOrderArr[i]);
-    			if (ind == -1) 
-    				continue;
-				outNDArraySize[ind] = (int) (inpNDArraySize[ind] * shape.getScale()[i]);
-            }
-		} else if (inputTensorSpec != null && shape.isFixedSize()) {
-			outNDArraySize = getTotalSequenceExplicitSize(inputTensorSpec, inpNDArraySize, outNDArraySize);
-		} else if (shape.isFixedSize()) {
-			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize);
-		} else {
-			// TODO this should never happen with a correct yaml
-			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize);
-		}
-
-        NDArray seq = NDArrayUtils.createZerosNDArraySameManager(outNDArray, outNDArraySize);
         seq.setName(outputTensorSpec.getName());
         return seq;
     }
