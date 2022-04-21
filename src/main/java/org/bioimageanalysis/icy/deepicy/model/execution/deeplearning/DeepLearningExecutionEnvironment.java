@@ -698,12 +698,20 @@ public class DeepLearningExecutionEnvironment
 
     private boolean isModelPyramidal()
     {
-        return modelDescriptor.getConfig().getDeepImageJ().isPyramidalModel();
+    	boolean val = false;
+    	if (modelDescriptor.getConfig() != null && modelDescriptor.getConfig().getDeepImageJ() != null) {
+    		val = modelDescriptor.getConfig().getDeepImageJ().isPyramidalModel();
+    	}
+        return val;
     }
 
     private boolean isModelTilingEnabled()
     {
-        return modelDescriptor.getConfig().getDeepImageJ().isAllowTiling();
+    	boolean val = false;
+    	if (modelDescriptor.getConfig() != null && modelDescriptor.getConfig().getDeepImageJ() != null) {
+    		val = modelDescriptor.getConfig().getDeepImageJ().isAllowTiling();
+    	}
+        return val;
     }
 
     /**
