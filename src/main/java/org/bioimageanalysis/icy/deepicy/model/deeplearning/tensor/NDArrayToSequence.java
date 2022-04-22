@@ -8,7 +8,6 @@ import java.util.Arrays;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import ai.djl.ndarray.NDArray;
-import ai.djl.ndarray.types.DataType;
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
