@@ -34,7 +34,7 @@ public class NDArrayToSequence {
      */
     public static Sequence build(Tensor tensor) throws IllegalArgumentException
     {
-		return build(tensor.getData(), tensor.getAxesOrder(), tensor.getDType());
+		return build(tensor.getDataAsNDArray(), tensor.getAxesOrder(), tensor.getDType());
     }
 
     /**

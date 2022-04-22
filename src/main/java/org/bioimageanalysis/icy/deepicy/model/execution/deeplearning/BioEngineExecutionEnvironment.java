@@ -548,7 +548,7 @@ public class BioEngineExecutionEnvironment
 			} else if (inputObject instanceof NDArray) {
 				inputSeqSize  = NDArrayUtils.getNDArraySizeArray((NDArray) inputObject);
 			} else if (inputObject instanceof Tensor) {
-				inputSeqSize  = NDArrayUtils.getNDArraySizeArray(((Tensor) inputObject).getData());
+				inputSeqSize  = NDArrayUtils.getNDArraySizeArray(((Tensor) inputObject).getDataAsNDArray());
 			} else {
     			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
     					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "

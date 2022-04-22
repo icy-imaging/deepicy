@@ -213,7 +213,7 @@ public class Processing {
 				manager = TensorManager.build(mngr);
 				return;
 			} else if (kk.getValue() instanceof Tensor) {
-				NDManager mngr = ((Tensor) kk.getValue()).getData().getManager();
+				NDManager mngr = ((Tensor) kk.getValue()).getDataAsNDArray().getManager();
 				manager = TensorManager.build(mngr);
 				return;
 			}

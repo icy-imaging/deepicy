@@ -172,7 +172,7 @@ public class JavaProcessing {
 			int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
 			this.tensor = SequenceToNDArray.build((Sequence) inputTensor, tensorAxesOrderInt, manager);
 		} else if (inputTensor instanceof Tensor) {
-			this.tensor = ((Tensor) inputTensor).getData();
+			this.tensor = ((Tensor) inputTensor).getDataAsNDArray();
 		}
 	}
 	

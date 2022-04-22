@@ -165,7 +165,7 @@ public class DeepLearningExecutionEnvironment
     private void setTensorManager() {
     	for (String kk : inputValuesMap.keySet()) {
     		if (inputValuesMap.get(kk) instanceof Tensor) {
-    			NDManager ndManager = ((Tensor) inputValuesMap.get(kk)).getData().getManager();
+    			NDManager ndManager = ((Tensor) inputValuesMap.get(kk)).getDataAsNDArray().getManager();
     			this.manager = TensorManager.build(ndManager);
     			return;
     		}
@@ -463,7 +463,7 @@ public class DeepLearningExecutionEnvironment
         // Initialize result sequence if not initialized.
         if (finalTensor == null)
         {
-        	NDArray finalNDArray = createResultObject(tensorSpec, tensor.getData());
+        	NDArray finalNDArray = createResultObject(tensorSpec, tensor.getDataAsNDArray());
         	finalTensor = manager.createTensor(name, tensor.getAxesString(), finalNDArray);
         	resultTensors.put(name, finalTensor);
         }
@@ -477,7 +477,7 @@ public class DeepLearningExecutionEnvironment
         paddingAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[1], tensorSpec.getAxesOrder(), "xyczb");
         // GEt the size of interest of the output patch. 
         // The area not affected by halo or offset
-        int[] patchSize = NDArrayUtils.getNDArraySizeArray(tensor.getData());
+        int[] patchSize = NDArrayUtils.getNDArraySizeArray(tensor.getDataAsNDArray());
         // Convert the tensor offset and scale into image offset and scale
         float[] offset = 
         		PatchGridCalculator.arrayToWantedAxesOrderAddZeros(createImageOffset(tensorSpec), 
@@ -506,7 +506,7 @@ public class DeepLearningExecutionEnvironment
         // Fill the final sequence with the area of interest of the patch.
         // Regard that with respect to the padding, we are using only the
         // first row, which contains the upper and left padding
-        NDArrayUtils.fillNDArrayAt(finalTensor.getData(), tensor.getData(), resultOffset,
+        NDArrayUtils.fillNDArrayAt(finalTensor.getDataAsNDArray(), tensor.getDataAsNDArray(), resultOffset,
         		paddingAxesOrder[0], areaOfInterestSize);
     }
     
@@ -593,7 +593,7 @@ public class DeepLearningExecutionEnvironment
     					cutPatch(kk, (NDArray) inputValuesMap.get(kk.getName()), patchIndex);
     		} else if (this.inputValuesMap.get(kk.getName()) instanceof Tensor) {
     			ndarray = 
-    					cutPatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getData(), patchIndex);
+    					cutPatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getDataAsNDArray(), patchIndex);
     		} else {
     			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
     					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "
@@ -815,7 +815,7 @@ public class DeepLearningExecutionEnvironment
 			} else if (inputObject instanceof NDArray) {
 				inputSeqSize  = NDArrayUtils.getNDArraySizeArray((NDArray) inputObject);
 			} else if (inputObject instanceof Tensor) {
-				inputSeqSize  = NDArrayUtils.getNDArraySizeArray(((Tensor) inputObject).getData());
+				inputSeqSize  = NDArrayUtils.getNDArraySizeArray(((Tensor) inputObject).getDataAsNDArray());
 			} else {
     			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
     					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "

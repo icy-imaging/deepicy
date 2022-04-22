@@ -199,7 +199,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     	} else if (inputObject instanceof NDArray) {
     		return computePatchSpecs(inputTensorSpec, (NDArray) inputObject);
     	} else if(inputObject instanceof Tensor ) {
-    		return computePatchSpecs(inputTensorSpec, ((Tensor) inputObject).getData());
+    		return computePatchSpecs(inputTensorSpec, ((Tensor) inputObject).getDataAsNDArray());
     	} else {
     		throw new IllegalArgumentException("Input tensor '" + inputTensorSpec.getName()
     		+ "' is not represented with a Java type (" + inputObject.getClass().toString()
