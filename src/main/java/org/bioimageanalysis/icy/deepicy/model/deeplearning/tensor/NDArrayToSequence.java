@@ -8,6 +8,7 @@ import java.util.Arrays;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import ai.djl.ndarray.NDArray;
+import ai.djl.ndarray.types.DataType;
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
@@ -34,7 +35,7 @@ public class NDArrayToSequence {
      */
     public static Sequence build(Tensor tensor) throws IllegalArgumentException
     {
-		return build(tensor.getDataAsNDArray(), tensor.getAxesOrder(), tensor.getDType());
+		return build(tensor.getDataAsNDArray(), tensor.getAxesOrder(), tensor.getDataType());
     }
 
     /**
@@ -51,7 +52,7 @@ public class NDArrayToSequence {
      * @throws IllegalArgumentException
      */
     // TODO datatype??
-    public static Sequence build(NDArray data, int[] axesOrder, String dtype) throws IllegalArgumentException
+    public static Sequence build(NDArray data, int[] axesOrder, ai.djl.ndarray.types.DataType dtype) throws IllegalArgumentException
     {
 		// TODO adapt to several batch sizes
     	long[] dataShape = data.getShape().getShape();
@@ -66,18 +67,18 @@ public class NDArrayToSequence {
         int[] seqSize = getSequenceSize(axesOrder, dataShape);
         // Create an Icy sequence of the same type of the tensor
         // TODO fix these datatypes
-        if (dtype.equals("int32") || dtype.equals("uint16") 
-        		|| dtype.equals("uint8") || dtype.equals("int8"))
+        if (dtype == ai.djl.ndarray.types.DataType.INT32 || dtype == ai.djl.ndarray.types.DataType.INT8
+        		|| dtype == ai.djl.ndarray.types.DataType.UINT8)
         {
             return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, 
             		IntBuffer.wrap(data.toIntArray()));
         }
-        else if (dtype.equals("float32"))
+        else if (dtype == ai.djl.ndarray.types.DataType.FLOAT32)
         {
             return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, 
             		FloatBuffer.wrap(data.toFloatArray()));
         }
-        else if (dtype.equals("float64"))
+        else if (dtype == ai.djl.ndarray.types.DataType.FLOAT32)
         {
             return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, 
             		DoubleBuffer.wrap(data.toDoubleArray()));
