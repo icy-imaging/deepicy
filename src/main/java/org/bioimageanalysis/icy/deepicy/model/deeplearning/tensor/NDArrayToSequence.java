@@ -34,7 +34,7 @@ public class NDArrayToSequence {
      */
     public static Sequence build(Tensor tensor) throws IllegalArgumentException
     {
-		return build(tensor.getDataAsNDArray(), tensor.getAxesOrder(), tensor.getDataType());
+		return build(tensor.getDataAsNDArray(), tensor.getAxesOrder());
     }
 
     /**
@@ -45,14 +45,12 @@ public class NDArrayToSequence {
      * 	NDArray containing the data to be transferred to the sequence
      * @param axesOrder
      * 	order of the axes in the tensor in int array form
-     * @param dtype
-     * data type of the tensor
      * @return an Icy sequence with the information of the tensor
      * @throws IllegalArgumentException
      */
-    // TODO datatype??
-    public static Sequence build(NDArray data, int[] axesOrder, ai.djl.ndarray.types.DataType dtype) throws IllegalArgumentException
+    public static Sequence build(NDArray data, int[] axesOrder) throws IllegalArgumentException
     {
+    	ai.djl.ndarray.types.DataType dtype= data.getDataType();
 		// TODO adapt to several batch sizes
     	long[] dataShape = data.getShape().getShape();
 		// Check if the axes order is valid
