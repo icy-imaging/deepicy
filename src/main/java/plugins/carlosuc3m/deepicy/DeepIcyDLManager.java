@@ -15,6 +15,7 @@ import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineOutput;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineOutputArray;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deeplearning.Model;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
@@ -106,7 +107,7 @@ public class DeepIcyDLManager extends EzPlug
     
     private void setInput() throws Exception
     {
-    	inputs = BioEngineInput.build(modelName);
+    	NDArray input = SequenceToNDArray.build(sequence, ENGINES_PATH, null)
     	inputs.addArrayInput(sequence, "cyx");
     	inputs.addParameterInput("diameter", 30);
     	inputs.setAllInputs();

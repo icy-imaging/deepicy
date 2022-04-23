@@ -93,7 +93,7 @@ public class SequenceToNDArray {
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static NDArray build(Sequence sequence, int[] tensorDimOrder, NDManager manager)
+    private static NDArray build(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
         switch (sequence.getDataType_())
         {
@@ -126,7 +126,7 @@ public class SequenceToNDArray {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    public static NDArray buildByte(Sequence sequence, int[] tensorDimOrder, NDManager manager)
+    private static NDArray buildByte(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
         if (sequence.getDataType_() != DataType.BYTE && sequence.getDataType_() != DataType.UBYTE)
             throw new IllegalArgumentException("Image is not of byte type: " + sequence.getDataType_());
@@ -178,7 +178,7 @@ public class SequenceToNDArray {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    public static NDArray buildInt(Sequence sequence, int[] tensorDimOrder, NDManager manager)
+    private static NDArray buildInt(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
         if (sequence.getDataType_() != DataType.SHORT && sequence.getDataType_() != DataType.USHORT
                 && sequence.getDataType_() != DataType.INT && sequence.getDataType_() != DataType.UINT)
@@ -233,7 +233,7 @@ public class SequenceToNDArray {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    public static NDArray buildFloat(Sequence sequence, int[] tensorDimOrder, NDManager manager)
+    private static NDArray buildFloat(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
         if (sequence.getDataType_() != DataType.FLOAT)
             throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
@@ -287,7 +287,7 @@ public class SequenceToNDArray {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    public static NDArray buildDouble(Sequence sequence, int[] tensorDimOrder, NDManager manager)
+    private static NDArray buildDouble(Sequence sequence, int[] tensorDimOrder, NDManager manager)
     {
         if (sequence.getDataType_() != DataType.DOUBLE)
             throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
