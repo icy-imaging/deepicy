@@ -84,6 +84,7 @@ public class DeepIcyDLManager extends EzPlug
     	EngineInfo.setStaticJarsDirectory(ENGINES_PATH);
     	EngineInfo engineInfo = EngineInfo.defineDLEngine("torchscript", "1.7.1");
     	model = Model.createDeepLearningModel(basePath, modelSource, engineInfo);
+    	model.loadModel();
     }
 
     List<Tensor> inputs;
