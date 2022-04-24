@@ -103,7 +103,7 @@ public class DeepIcyDLManager extends EzPlug
     	outputs.add(out);
     }
 
-    private void runModel() throws RunModelException   
+    private void runModel() throws RunModelException , Exception 
     {
     	model.runModel(inputs, outputs);
     	System.out.print("");
