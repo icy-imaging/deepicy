@@ -102,11 +102,10 @@ public class BioEngineInput {
 	 */
 	private BioEngineInput(String modelName) {
 		this.modelName = modelName;
+		kwargs.put(modelNameKey, modelName);
 		if (modelName.equals(genericBioImageIoModelName)) {
-			kwargs.put(modelNameKey, genericBioImageIoModelName);
 			kwargs.put(serializationKey, serializationVal);
 		} else {
-			kwargs.put(modelNameKey, modelName);
 			kwargs.put(decodeJsonKey, decodeJsonVal);
 		}
 	}
