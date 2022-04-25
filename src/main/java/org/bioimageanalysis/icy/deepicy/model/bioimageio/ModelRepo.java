@@ -43,9 +43,17 @@ public class ModelRepo {
 	public static String location = "https://raw.githubusercontent.com/bioimage-io/collection-bioimage-io/gh-pages/collection.json";
 
 	public HashMap<String, ModelDescriptor> models = new HashMap<String, ModelDescriptor>();
+	/**
+	 * JSon containing all the info about the Bioimage.io models
+	 */
+	private JsonArray collections;
+	/**
+	 * List of all the model IDs of the models existing in the BioImage.io
+	 */
+	private List<String> modelIDs;
 	
 	public static void main(String[] args) {
-		listAllModels();
+		connect().listAllModels();
 	}
 	
 	public ModelRepo() {
@@ -67,7 +75,7 @@ public class ModelRepo {
 	 * @return an object containing the zip location of the model as key and the {@link ModelDescriptor}
 	 * 	with the yaml file information in the value
 	 */
-	public static List<Map.Entry<Path, ModelDescriptor>> listAllModels() {
+	public List<Map.Entry<Path, ModelDescriptor>> listAllModels() {
 		System.out.println(Log.getCurrentTime() + " -- BioImage.io: Accessing the BioImage.io API to retrieve available models");
 		List<Map.Entry<Path, ModelDescriptor>> models = new ArrayList<Map.Entry<Path, ModelDescriptor>>();
 		String text = getJSONFromUrl(location);
@@ -107,19 +115,29 @@ public class ModelRepo {
 		return models;
 	}
 	
+	/**
+	 * Method that stores all the model IDs for the models available in the BIoImage.io repo
+	 */
 	private void setColelctionsRepo() {
 		String text = getJSONFromUrl(location);
 		if (text == null) {
 			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to find models.");
 			return;
 		}
-		JsonObject json2 = (JsonObject) JsonParser.parseString(text);
+		JsonObject json = (JsonObject) JsonParser.parseString(text);
 		// Iterate over the array corresponding to the key: "resources"
 		// which contains all the resources of the Bioimage.io
-		JsonArray collections = (JsonArray) json2.get("collection");
+		collections = (JsonArray) json.get("collection");
 		if (collections == null) {
 			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to find models.");
 			return;
+		}
+		for (Object resource : collections) {
+			JsonObject jsonResource = (JsonObject) resource;
+			if (jsonResource.get("type") == null || !jsonResource.get("type").getAsString().equals("model"))
+				continue;
+			String modelID = jsonResource.get("id").getAsString();
+			modelIDs.add(modelID);
 		}
 	}
 
