@@ -82,6 +82,18 @@ public class BioEngineInput {
 	 * {@link #kwargs} map. It is fixed.
 	 */
 	private boolean decodeJsonVal = true;
+	/**
+	 * Name of the generic model runner of the BioEngine
+	 */
+	private String genericBioImageIoModelName = "bioengine-model-runner";
+	/**
+	 * Key for the input of the BioEngine corresponding to the type of serialization
+	 */
+	private String serializationKey = "serialization";
+	/**
+	 * Value for the BioEngine serialization
+	 */
+	private String serializationVal = "imjoy";
 	
 	/**
 	 * Create the Bioengine input 
@@ -90,8 +102,13 @@ public class BioEngineInput {
 	 */
 	private BioEngineInput(String modelName) {
 		this.modelName = modelName;
-		kwargs.put(modelNameKey, modelName);
-		kwargs.put(decodeJsonKey, decodeJsonVal);
+		if (modelName.equals(genericBioImageIoModelName)) {
+			kwargs.put(modelNameKey, genericBioImageIoModelName);
+			kwargs.put(serializationKey, serializationVal);
+		} else {
+			kwargs.put(modelNameKey, modelName);
+			kwargs.put(decodeJsonKey, decodeJsonVal);
+		}
 	}
 	
 	/**
