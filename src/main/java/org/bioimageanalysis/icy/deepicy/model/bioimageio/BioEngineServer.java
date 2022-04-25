@@ -4,7 +4,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.ProtocolException;
@@ -236,6 +235,14 @@ public class BioEngineServer {
 			return true;
 		else
 			return false;
+	}
+	
+	/**
+	 * REturn the name of the model used to run the BioImage.io repo models
+	 * @return the name of the general model runner for Bioimage.io
+	 */
+	public static String bioImageIoModelName() {
+		return defaultBioimageIoModelName;
 	}
 	
 	public static void main(String[] args) throws IOException {

@@ -87,10 +87,6 @@ public class BioEngineInput {
 	 */
 	private static boolean decodeJsonVal = true;
 	/**
-	 * Name of the generic model runner of the BioEngine
-	 */
-	private static String genericBioImageIoModelName = "bioengine-model-runner";
-	/**
 	 * Key for the input of the BioEngine corresponding to the type of serialization
 	 */
 	private static String serializationKey = "serialization";
@@ -112,7 +108,7 @@ public class BioEngineInput {
 		this.modelName = modelName;
 		bioimageioModelId = modelID;
 		kwargs.put(modelNameKey, modelName);
-		if (modelName.equals(genericBioImageIoModelName)) {
+		if (BioEngineServer.isBioImageIoKey(modelName)) {
 			kwargs.put(serializationKey, serializationVal);
 		} else {
 			kwargs.put(decodeJsonKey, decodeJsonVal);
@@ -140,7 +136,7 @@ public class BioEngineInput {
 	 * 	inputs to the BioEngine
 	 */
 	public static BioEngineInput buildBioimageioInput(String modelName) {
-		return new BioEngineInput(genericBioImageIoModelName, modelName);
+		return new BioEngineInput(BioEngineServer.bioImageIoModelName(), modelName);
 	}
 	
 	/**
@@ -156,11 +152,11 @@ public class BioEngineInput {
 	 * 	inputs to the BioEngine
 	 */
 	public static BioEngineInput build(String modelName, String modelId) {
-		if (modelId != null && !modelName.equals(genericBioImageIoModelName)) {
+		if (modelId != null && !BioEngineServer.isBioImageIoKey(modelName)) {
 			throw new IllegalArgumentException("A non null second parameter (model_id) should "
 					+ "only be provided in the case a model available in the BioImage.io "
 					+ "is going to be run. In that case, the first parameter (modelName) must "
-					+ "always be: " + genericBioImageIoModelName);
+					+ "always be: " + BioEngineServer.bioImageIoModelName());
 		}
 		return new BioEngineInput(modelName, modelId);
 	}
