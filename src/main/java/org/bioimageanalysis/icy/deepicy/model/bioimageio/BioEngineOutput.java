@@ -62,6 +62,12 @@ public class BioEngineOutput {
 	 */
 	private static String outputInfoNameKey = "name";
 	/**
+	 * Key in the __info__ HashMap that contains the name of the BioENgine model run.
+	 * It can be either the name of the model or "bioimage.model-runner" if the model
+	 * being run comes from the bioimage.io repo
+	 */
+	private static String modelNameKey = "model_name";
+	/**
 	 * Key for the field in the output dictionary that specifies whether the model
 	 * execution has been a success or not
 	 */
@@ -159,21 +165,32 @@ public class BioEngineOutput {
 	 * 	the map containing the info of interest
 	 */
 	private void createOutputFromMap(String outputName, HashMap<String, Object> output) {
-		if (bioimageio && ((boolean) output.get(successKey))) {
-			output = (HashMap<String, Object>) output.get(outputName);
-		}
 		if (output.get(outputRTypeKey) != null && output.get(outputRTypeKey).equals(imageArrayValue)) {
-			try {
-				this.list.add(BioEngineOutputArray.buildOutput(outputName, output));
-			} catch (IllegalArgumentException ex) {
-				ex.printStackTrace();
-				MessageDialog.showDialog("Invalid output", ex.getMessage(), MessageDialog.ERROR_MESSAGE);
-			} catch (Exception ex) {
-				ex.printStackTrace();
-				MessageDialog.showDialog("Invalid output", "Error retrieving output '" + outputName + "'.",
-						MessageDialog.ERROR_MESSAGE);
-			}
-		} 
+			addOutputToList(outputName, output);
+		} else if (bioimageio && ((boolean) output.get(successKey))) {
+			List<HashMap<String, Object>> outputList = (List<HashMap<String, Object>>) output.get(outputName);
+			addOutputToList(outputName, outputList.get(0));
+		}
+	}
+	
+	/**
+	 * Adds output to list of outputs obtained from the BioEngine
+	 * @param outputName
+	 * 	name of the output
+	 * @param output
+	 * 	output Map
+	 */
+	private void addOutputToList(String outputName, HashMap<String, Object> output) {
+		try {
+			this.list.add(BioEngineOutputArray.buildOutput(outputName, output));
+		} catch (IllegalArgumentException ex) {
+			ex.printStackTrace();
+			MessageDialog.showDialog("Invalid output", ex.getMessage(), MessageDialog.ERROR_MESSAGE);
+		} catch (Exception ex) {
+			ex.printStackTrace();
+			MessageDialog.showDialog("Invalid output", "Error retrieving output '" + outputName + "'.",
+					MessageDialog.ERROR_MESSAGE);
+		}
 	}
 	
 	/**
@@ -211,7 +228,7 @@ public class BioEngineOutput {
 		if (this.outputsInfo == null) {
 			HashMap<String, Object> __info__ = (HashMap<String, Object>) this.deserializedOutput.get(outputInfoKey);
 			this.outputsInfo = (List<HashMap<String, Object>>) __info__.get(outputInfoListKey );
-			bioimageio = BioEngineServer.isBioImageIoKey((String) __info__.get(outputInfoNameKey));
+			bioimageio = BioEngineServer.isBioImageIoKey((String) __info__.get(modelNameKey));
 		}
 	}
 	
