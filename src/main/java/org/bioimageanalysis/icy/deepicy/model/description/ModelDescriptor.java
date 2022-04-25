@@ -68,7 +68,7 @@ public class ModelDescriptor
     private boolean localOrBioImageIo;
     private static String fromLocalKey = "fromLocalRepo";
     private static List<String> sampleBioengineModels = Arrays.asList(new String[] {"cell_pose", "inception", "stardist"});
-    private static String bioengineTag = "bioengine";
+    private String modelID;
 
     private ModelDescriptor()
     {
@@ -182,6 +182,9 @@ public class ModelDescriptor
                         break;
                     case "description":
                         modelDescription.description = (String) fieldElement;
+                        break;
+                    case "id":
+                        modelDescription.modelID = (String) fieldElement;
                         break;
                     case "authors":
                         modelDescription.authors = buildAuthorElements((List<?>) fieldElement);
@@ -595,6 +598,14 @@ public class ModelDescriptor
     public String getName()
     {
         return name;
+    }
+
+    /**
+     * @return The ID of this model.
+     */
+    public String getModelID()
+    {
+        return modelID;
     }
 
     /**

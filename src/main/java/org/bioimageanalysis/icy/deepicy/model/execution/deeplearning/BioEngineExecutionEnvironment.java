@@ -262,8 +262,18 @@ public class BioEngineExecutionEnvironment
         // Crop the needed patches from input images
         HashMap<String, Sequence> patchInputs = getPatchTensors(patchIndex);
         
-        // Prepare tensors and run it
-        BioEngineInput inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
+        // Prepare tensors and run it, depending on whether the BioEngine is running a sample
+        // model or a BioImage.io model, the inputs are defined differently
+        BioEngineInput inputs;
+        if (modelDescriptor.getName().equals("cellpose-python")) {
+        	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
+	    } else if (modelDescriptor.getName().equals("bestfitting-inceptionv3-single-cell")) {
+	    	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
+	    } else if (modelDescriptor.getName().equals("stardist")) {
+	    	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
+	    } else {
+	    	inputs = BioEngineInput.buildBioimageioInput(modelDescriptor.getModelID());
+	    }
         try  {
             for (String inputName : inputValuesMap.keySet()) {
                 if (patchInputs.keySet().contains(inputName)) {
