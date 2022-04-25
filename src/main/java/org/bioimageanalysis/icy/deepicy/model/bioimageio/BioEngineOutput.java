@@ -170,6 +170,8 @@ public class BioEngineOutput {
 		} else if (bioimageio && ((boolean) output.get(successKey))) {
 			List<HashMap<String, Object>> outputList = (List<HashMap<String, Object>>) output.get(outputName);
 			addOutputToList(outputName, outputList.get(0));
+			a
+			// TODO
 		}
 	}
 	
