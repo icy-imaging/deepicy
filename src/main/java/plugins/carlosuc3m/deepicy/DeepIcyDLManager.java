@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.NDArrayToSequence;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
 import org.bioimageanalysis.icy.deeplearning.Model;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
@@ -105,8 +106,12 @@ public class DeepIcyDLManager extends EzPlug
 
     private void runModel() throws RunModelException , Exception 
     {
-    	model.runModel(inputs, outputs);
+    	List<Tensor> aa = model.runModel(inputs, outputs);
+    	Icy.getMainInterface().addSequence(NDArrayToSequence.build(aa.get(0)));
+    	inputs.stream().forEach(tt -> tt.close());
+    	outputs.stream().forEach(tt -> tt.close());
     	System.out.print("");
+    	manager.close();
     }
     
 
