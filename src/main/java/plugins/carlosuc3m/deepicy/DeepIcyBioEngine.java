@@ -80,7 +80,7 @@ public class DeepIcyBioEngine extends EzPlug
     }
 
     private BioEngineServer server;
-    String modelName = "cellpose-python";
+    String modelName = "bioengine-model-runner";
     ModelDescriptor modelDescriptor;
     
     private void loadModel() throws Exception
@@ -94,8 +94,10 @@ public class DeepIcyBioEngine extends EzPlug
     private void setInput() throws Exception
     {
     	inputs = BioEngineInput.build(modelName);
-    	inputs.addArrayInput(sequence, "cyx");
-    	inputs.addParameterInput("diameter", 30);
+    	inputs.addArrayInput(sequence, "bcyx");
+    	inputs.addParameterInput("model_id", "10.5281/zenodo.6200999");
+    	inputs.addParameterInput("serialization", "imjoy");
+    	//inputs.addParameterInput("diameter", 30);
     	inputs.setAllInputs();
     }
 
@@ -104,98 +106,10 @@ public class DeepIcyBioEngine extends EzPlug
     	byte[] respon = server.executeModelOnBioEngine(inputs.serializeAndCompress());
     	BioEngineOutput bioengineOutput = BioEngineOutput.build(respon);
     	for (BioEngineOutputArray outArr : bioengineOutput.getArrayOutputs()) {
-    		Sequence seq = SequenceBuilder.build(outArr, new int[] {2, 1 ,0});
+    		Sequence seq = SequenceBuilder.build(outArr, "bcyx");
     		seq.updateChannelsBounds();
     		addSequence(seq);
     	}		
-    }
-    
-    private static Sequence buildFromTensorInt(int[] seqDimOrder, float[] flatImageArray) {
-		// Get the sequence size using Icy's axes order
-        int[] seqSize = new int[] {256,256,1,1,3};
-        // Create result sequence
-        Sequence sequence = createSequence(seqSize, icy.type.DataType.FLOAT);
-        // Fill the sequence with the NDArray data using cursors
-		SequenceCursor cursor = new SequenceCursor(sequence);
-        // Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [xyztc] but in this plugin
-        // to keep the convention with ImageJ and Fiji, we will always act as
-        // they were [xyczt]. That is why in the following command, after
-        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
-        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
-        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
-        int[] tensorShape = {seqSize[seqDimOrder[0]], seqSize[seqDimOrder[1]], seqSize[seqDimOrder[2]], seqSize[seqDimOrder[3]], seqSize[seqDimOrder[4]]};
-		int pos = 0;
-		int[] auxInd = {0, 0, 0, 0, 0};
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			auxInd[0] = i0;
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				auxInd[1] = i1;
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					auxInd[2] = i2;
-					for (int i3 = 0; i3 < tensorShape[3]; i3 ++) {
-						auxInd[3] = i3;
-						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
-							auxInd[4] = i4;
-							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (float) flatImageArray[pos ++]);
-						}
-					}
-				}
-			}
-		}
-		cursor.commitChanges();
-		return sequence;
-	}
-    
-    private static Sequence buildFromTensorInt(int[] seqDimOrder, int[] flatImageArray) {
-		// Get the sequence size using Icy's axes order
-        int[] seqSize = new int[] {256,256,1,1,1};
-        // Create result sequence
-        Sequence sequence = createSequence(seqSize, icy.type.DataType.INT);
-        // Fill the sequence with the NDArray data using cursors
-		SequenceCursor cursor = new SequenceCursor(sequence);
-        // Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [xyztc] but in this plugin
-        // to keep the convention with ImageJ and Fiji, we will always act as
-        // they were [xyczt]. That is why in the following command, after
-        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
-        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
-        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
-        int[] tensorShape = {seqSize[seqDimOrder[0]], seqSize[seqDimOrder[1]], seqSize[seqDimOrder[2]], seqSize[seqDimOrder[3]], seqSize[seqDimOrder[4]]};
-		int pos = 0;
-		int[] auxInd = {0, 0, 0, 0, 0};
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			auxInd[0] = i0;
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				auxInd[1] = i1;
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					auxInd[2] = i2;
-					for (int i3 = 0; i3 < tensorShape[3]; i3 ++) {
-						auxInd[3] = i3;
-						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
-							auxInd[4] = i4;
-							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (int) flatImageArray[pos ++]);
-						}
-					}
-				}
-			}
-		}
-		cursor.commitChanges();
-		return sequence;
-	}
-
-    private static Sequence createSequence(int[] size, icy.type.DataType type)
-    {
-        Sequence seq = new Sequence();
-        int t, z;
-        for (t = 0; t < size[4]; t++)
-        {
-            for (z = 0; z < size[3]; z++)
-            {
-                seq.setImage(t, z, new IcyBufferedImage(size[0], size[1], size[2], type));
-            }
-        }
-        return seq;
     }
     
 
