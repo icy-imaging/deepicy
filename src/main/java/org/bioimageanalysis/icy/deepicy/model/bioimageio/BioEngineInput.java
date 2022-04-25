@@ -63,44 +63,48 @@ public class BioEngineInput {
 	 */
 	private List<Object> inputs = new ArrayList<Object>();
 	/**
+	 * Models available in the BioImage.io have a model_id to identify them
+	 */
+	private String bioimageioModelId;
+	/**
 	 * String key corresponding to the model name parameter in the 
 	 * {@link #kwargs} map
 	 */
-	private String modelNameKey = "model_name";
+	private static String modelNameKey = "model_name";
 	/**
 	 * String key corresponding to the actual tensor inputs in the 
 	 * {@link #kwargs} map
 	 */
-	private String inputsKey = "inputs";
+	private static String inputsKey = "inputs";
 	/**
 	 * String key corresponding to the decode Json parameter in the 
 	 * {@link #kwargs} map
 	 */
-	private String decodeJsonKey = "decode_json";
+	private static String decodeJsonKey = "decode_json";
 	/**
 	 * Value corresponding to the decode Json parameter in the 
 	 * {@link #kwargs} map. It is fixed.
 	 */
-	private boolean decodeJsonVal = true;
+	private static boolean decodeJsonVal = true;
 	/**
 	 * Name of the generic model runner of the BioEngine
 	 */
-	private String genericBioImageIoModelName = "bioengine-model-runner";
+	private static String genericBioImageIoModelName = "bioengine-model-runner";
 	/**
 	 * Key for the input of the BioEngine corresponding to the type of serialization
 	 */
-	private String serializationKey = "serialization";
+	private static String serializationKey = "serialization";
 	/**
 	 * Value for the BioEngine serialization
 	 */
-	private String serializationVal = "imjoy";
+	private static String serializationVal = "imjoy";
 	
 	/**
 	 * Create the Bioengine input 
 	 * @param modelName
 	 * 	name of the model that is going to be called
 	 */
-	private BioEngineInput(String modelName) {
+	private BioEngineInput(String modelName, String modelID) {
 		this.modelName = modelName;
 		kwargs.put(modelNameKey, modelName);
 		if (modelName.equals(genericBioImageIoModelName)) {
@@ -118,8 +122,20 @@ public class BioEngineInput {
 	 * @return an object that can be used to provide
 	 * 	inputs to the BioEngine
 	 */
-	public static BioEngineInput build(String modelName) {
-		return new BioEngineInput(modelName);
+	public static BioEngineInput nonBioimageioInput(String modelName) {
+		return new BioEngineInput(modelName, null);
+	}
+	
+	/**
+	 * Build the object that contains the inputs to
+	 * the BioEngine in the corresponding format
+	 * @param modelName
+	 * 	the name of the model of interest
+	 * @return an object that can be used to provide
+	 * 	inputs to the BioEngine
+	 */
+	public static BioEngineInput bioimageioInput(String modelName) {
+		return new BioEngineInput(genericBioImageIoModelName, modelName);
 	}
 	
 	/**
@@ -127,6 +143,7 @@ public class BioEngineInput {
 	 */
 	public void setAllInputs() {
 		kwargs.put(inputsKey, inputs);
+		System.out.println("");
 	}
 	
 	/**

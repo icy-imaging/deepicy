@@ -263,7 +263,7 @@ public class BioEngineExecutionEnvironment
         HashMap<String, Sequence> patchInputs = getPatchTensors(patchIndex);
         
         // Prepare tensors and run it
-        BioEngineInput inputs = BioEngineInput.build(modelDescriptor.getName());
+        BioEngineInput inputs = BioEngineInput.nonBioimageioInput(modelDescriptor.getName());
         try  {
             for (String inputName : inputValuesMap.keySet()) {
                 if (patchInputs.keySet().contains(inputName)) {

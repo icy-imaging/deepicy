@@ -35,43 +35,43 @@ public class BioEngineOutputArray {
 	 * Key in the output Map corresponding to the array information.
 	 * This array information is provided as an array of bytes.
 	 */
-	private String dataKey = "_rvalue";
+	private static String dataKey = "_rvalue";
 	/**
 	 * Key in the output Map corresponding to the array shape.
 	 */
-	private String shapeKey = "_rshape";
+	private static String shapeKey = "_rshape";
 	/**
 	 * Key in the output Map corresponding to the array data type.
 	 */
-	private String dTypeKey = "_rdtype";
+	private static String dTypeKey = "_rdtype";
 	/**
 	 * Key for the float32 data type
 	 */
-	private String float32Key = "float32";
+	private static String float32Key = "float32";
 	/**
 	 * Key for the int32 data type
 	 */
-	private String int32Key = "int32";
+	private static String int32Key = "int32";
 	/**
 	 * Key for the float64 data type
 	 */
-	private String floa64Key = "float64";
+	private static String floa64Key = "float64";
 	/**
 	 * Key for the uint16 data type
 	 */
-	private String uint16Key = "uint16";
+	private static String uint16Key = "uint16";
 	/**
 	 * Key for the int16 data type
 	 */
-	private String int16Key = "int16";
+	private static String int16Key = "int16";
 	/**
 	 * Key for the uint8 data type
 	 */
-	private String uint8Key = "uint8";
+	private static String uint8Key = "uint8";
 	/**
 	 * Key for the int8 data type
 	 */
-	private String int8Key = "int8";
+	private static String int8Key = "int8";
 	/**
 	 * Buffer containing the data of the output array of the BioEngine
 	 */
