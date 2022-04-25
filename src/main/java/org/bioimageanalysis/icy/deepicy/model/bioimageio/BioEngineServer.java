@@ -48,7 +48,7 @@ public class BioEngineServer {
 	/**
 	 * Name of the default model used to run a model coming from the BioImage.io repo
 	 */
-	private String defaultBioimageIoModelName = "bioengine-model-runner";
+	private static String defaultBioimageIoModelName = "bioengine-model-runner";
 	
 	/**
 	 * Class to interact with a server that hosts the BioENgine
@@ -225,6 +225,19 @@ public class BioEngineServer {
         return result;
 	}
 	
+	/**
+	 * Whether the name of the model corresponds to the key used to run BioImage.io models
+	 * @param name
+	 * 	name of a model
+	 * @return true if the model name correpsonds to the Bioimage.io runner and false otherwise
+	 */
+	public static boolean isBioImageIoKey(String name) {
+		if (name.equals(defaultBioimageIoModelName))
+			return true;
+		else
+			return false;
+	}
+	
 	public static void main(String[] args) throws IOException {
 		float[] data = new float[196608];
 		ByteBuffer byteBuffer = ByteBuffer.allocate(data.length * 4);        
@@ -293,6 +306,5 @@ public class BioEngineServer {
 		}
 
         
-		//IcyBufferedImage example = IcyBufferedImage.createEmptyImage(10, 10, IcyColorModel.createInstance());
 	}
 }

@@ -44,12 +44,12 @@ public class BioEngineOutput {
 	 * about the other outputs of the BioEngine. This information covers
 	 * the output names, the shape, the datatype and the size
 	 */
-	private String outputInfoKey = "__info__";
+	private static String outputInfoKey = "__info__";
 	/**
 	 * Key to the information about the outputs inside the __info__
 	 * dictionary
 	 */
-	private String outputInfoListKey = "outputs";
+	private static String outputInfoListKey = "outputs";
 	/**
 	 * List of dictionaries, containing each of them information about
 	 * each of the outputs. This information corresponds to the name of the 
@@ -60,14 +60,14 @@ public class BioEngineOutput {
 	 * Key in the __info__ HashMap that contains the name of each
 	 * of teh outputs of the model
 	 */
-	private String outputInfoNameKey = "name";
+	private static String outputInfoNameKey = "name";
 	/**
 	 * For each output,key that defined the output object that it is.
 	 * Currently it is only available for the type "ndarray" which corresponds
 	 * to an image. If it does not exist, te output is assumed to be a 
 	 * parameter
 	 */
-	private String outputRTypeKey = "_rtype";
+	private static String outputRTypeKey = "_rtype";
 	/**
 	 * Value of the {@link #outputRTypeKey} that corresponds to an
 	 * image array
@@ -205,7 +205,7 @@ public class BioEngineOutput {
 		if (this.outputsInfo == null) {
 			HashMap<String, Object> __info__ = (HashMap<String, Object>) this.deserializedOutput.get(outputInfoKey);
 			this.outputsInfo = (List<HashMap<String, Object>>) __info__.get(outputInfoListKey );
-			bioimageio = outputsInfo.get("model_name").equals()
+			bioimageio = BioEngineServer.isBioImageIoKey(outputsInfo.get("model_name"));
 		}
 	}
 	
