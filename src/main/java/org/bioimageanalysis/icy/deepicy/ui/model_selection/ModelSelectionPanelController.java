@@ -115,6 +115,10 @@ public class ModelSelectionPanelController
      * Default message used to ask the user to select a Deep Learning framework
      */
     private static String selectEngineDefault = "Please select a Deep Learning framework";
+    /**
+     * Object containing all the info about the models in the Bioimage.io
+     */
+    private ModelRepo modelRepo;
 
     /**
      * Used by the builder.
@@ -132,6 +136,7 @@ public class ModelSelectionPanelController
     public void refreshAvailableModels() {
     	// Get the date to be able to log with the time
 		System.out.println(Log.getCurrentTime() + " -- LOADING MODELS\n");
+		modelRepo = ModelRepo.connect()
     	// Look for models in the local directory
     	Thread threadLocal = new Thread(){
     		public void run(){
@@ -178,7 +183,7 @@ public class ModelSelectionPanelController
      */
     public void refreshAvailableBioimageioModels()
     {
-    	availableBioimageioModels = ModelRepo.listAllModels();
+    	availableBioimageioModels = modelRepo.listAllModels();
         // Activate the download button once the models are loaded
         panel.setDownloadButtonEnabled(true);
         

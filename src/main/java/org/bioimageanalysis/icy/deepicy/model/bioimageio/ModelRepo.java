@@ -78,18 +78,9 @@ public class ModelRepo {
 	public List<Map.Entry<Path, ModelDescriptor>> listAllModels() {
 		System.out.println(Log.getCurrentTime() + " -- BioImage.io: Accessing the BioImage.io API to retrieve available models");
 		List<Map.Entry<Path, ModelDescriptor>> models = new ArrayList<Map.Entry<Path, ModelDescriptor>>();
-		String text = getJSONFromUrl(location);
-		if (text == null) {
-			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to retrieve models.");
-			return null;
-		}
-		JsonObject json2 = (JsonObject) JsonParser.parseString(text);
-		// Iterate over the array corresponding to the key: "resources"
-		// which contains all the resources of the Bioimage.io
-		JsonArray collections = (JsonArray) json2.get("collection");
 		if (collections == null) {
 			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to retrieve models.");
-			return null;
+			return models;
 		}
 		for (Object resource : collections) {
 			Path modelPath = null;
@@ -119,6 +110,7 @@ public class ModelRepo {
 	 * Method that stores all the model IDs for the models available in the BIoImage.io repo
 	 */
 	private void setColelctionsRepo() {
+		modelIDs = new ArrayList<String>();
 		String text = getJSONFromUrl(location);
 		if (text == null) {
 			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to find models.");
@@ -132,6 +124,7 @@ public class ModelRepo {
 			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to find models.");
 			return;
 		}
+		System.out.println(Log.getCurrentTime() + " -- BioImage.io: Get the model IDs.");
 		for (Object resource : collections) {
 			JsonObject jsonResource = (JsonObject) resource;
 			if (jsonResource.get("type") == null || !jsonResource.get("type").getAsString().equals("model"))
@@ -209,5 +202,13 @@ public class ModelRepo {
 			path = new File(downloadUrl).toPath();
 		}
 		return path;
+	}
+	
+	/**
+	 * Return a list with all the model IDs for the models existing in the Bioimage.io repo
+	 * @return list with the ids for each of the models in the repo
+	 */
+	public List<String> getModelIDs(){
+		return modelIDs;
 	}
 }
