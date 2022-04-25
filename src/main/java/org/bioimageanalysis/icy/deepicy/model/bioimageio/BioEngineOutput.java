@@ -62,6 +62,11 @@ public class BioEngineOutput {
 	 */
 	private static String outputInfoNameKey = "name";
 	/**
+	 * Key for the field in the output dictionary that specifies whether the model
+	 * execution has been a success or not
+	 */
+	private static String successKey = "success";
+	/**
 	 * For each output,key that defined the output object that it is.
 	 * Currently it is only available for the type "ndarray" which corresponds
 	 * to an image. If it does not exist, te output is assumed to be a 
@@ -154,8 +159,9 @@ public class BioEngineOutput {
 	 * 	the map containing the info of interest
 	 */
 	private void createOutputFromMap(String outputName, HashMap<String, Object> output) {
-		if (bioimageio && output.get(successKey))
-			output = output.get(outputName);
+		if (bioimageio && ((boolean) output.get(successKey))) {
+			output = (HashMap<String, Object>) output.get(outputName);
+		}
 		if (output.get(outputRTypeKey) != null && output.get(outputRTypeKey).equals(imageArrayValue)) {
 			try {
 				this.list.add(BioEngineOutputArray.buildOutput(outputName, output));
@@ -167,7 +173,7 @@ public class BioEngineOutput {
 				MessageDialog.showDialog("Invalid output", "Error retrieving output '" + outputName + "'.",
 						MessageDialog.ERROR_MESSAGE);
 			}
-		} else if (bioimageio && )
+		} 
 	}
 	
 	/**
@@ -205,7 +211,7 @@ public class BioEngineOutput {
 		if (this.outputsInfo == null) {
 			HashMap<String, Object> __info__ = (HashMap<String, Object>) this.deserializedOutput.get(outputInfoKey);
 			this.outputsInfo = (List<HashMap<String, Object>>) __info__.get(outputInfoListKey );
-			bioimageio = BioEngineServer.isBioImageIoKey(outputsInfo.get("model_name"));
+			bioimageio = BioEngineServer.isBioImageIoKey((String) __info__.get(outputInfoNameKey));
 		}
 	}
 	

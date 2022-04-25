@@ -232,7 +232,7 @@ public class BioEngineServer {
 	 * @return true if the model name correpsonds to the Bioimage.io runner and false otherwise
 	 */
 	public static boolean isBioImageIoKey(String name) {
-		if (name.equals(defaultBioimageIoModelName))
+		if (name != null && name.equals(defaultBioimageIoModelName))
 			return true;
 		else
 			return false;
