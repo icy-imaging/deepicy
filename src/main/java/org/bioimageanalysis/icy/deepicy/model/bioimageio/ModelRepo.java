@@ -49,7 +49,16 @@ public class ModelRepo {
 	}
 	
 	public ModelRepo() {
-		//connect();
+		setColelctionsRepo();
+	}
+	
+	/**
+	 * Create an instance of the models stored in the Bioimage.io repository reading the 
+	 * collections rdf.yaml.
+	 * @return an instance of the {@link ModelRepo}
+	 */
+	public static ModelRepo connect() {
+		return new ModelRepo();
 	}
 	
 	/**
@@ -96,6 +105,22 @@ public class ModelRepo {
 			}
 		}
 		return models;
+	}
+	
+	private void setColelctionsRepo() {
+		String text = getJSONFromUrl(location);
+		if (text == null) {
+			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to find models.");
+			return;
+		}
+		JsonObject json2 = (JsonObject) JsonParser.parseString(text);
+		// Iterate over the array corresponding to the key: "resources"
+		// which contains all the resources of the Bioimage.io
+		JsonArray collections = (JsonArray) json2.get("collection");
+		if (collections == null) {
+			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to find models.");
+			return;
+		}
 	}
 
 	/**
