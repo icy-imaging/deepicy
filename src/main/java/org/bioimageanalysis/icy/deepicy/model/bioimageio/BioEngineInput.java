@@ -98,6 +98,10 @@ public class BioEngineInput {
 	 * Value for the BioEngine serialization
 	 */
 	private static String serializationVal = "imjoy";
+	/**
+	 * Key for the Bioimage.io model_id as in the rdf.yaml
+	 */
+	private static String modelIDKey = "model_id";
 	
 	/**
 	 * Create the Bioengine input 
@@ -106,6 +110,7 @@ public class BioEngineInput {
 	 */
 	private BioEngineInput(String modelName, String modelID) {
 		this.modelName = modelName;
+		bioimageioModelId = modelID;
 		kwargs.put(modelNameKey, modelName);
 		if (modelName.equals(genericBioImageIoModelName)) {
 			kwargs.put(serializationKey, serializationVal);
@@ -139,13 +144,19 @@ public class BioEngineInput {
 	}
 	
 	/**
-	 * 
+	 * Build the object that contains the inputs to
+	 * the BioEngine in the corresponding format
 	 * @param modelName
+	 * 	the name of the model of interest
 	 * @param modelId
-	 * @return
+	 * 	the model_id of the model of interest as of in the rdf.yaml. Must be always null
+	 * 	unless the wanted model comes from the bioimage.io repo. In that case modelName 
+	 * 	always has to be "bioengine-model-runner"
+	 * @return an object that can be used to provide
+	 * 	inputs to the BioEngine
 	 */
 	public static BioEngineInput build(String modelName, String modelId) {
-		if (modelId != null && modelName.equals(genericBioImageIoModelName)) {
+		if (modelId != null && !modelName.equals(genericBioImageIoModelName)) {
 			throw new IllegalArgumentException("A non null second parameter (model_id) should "
 					+ "only be provided in the case a model available in the BioImage.io "
 					+ "is going to be run. In that case, the first parameter (modelName) must "
@@ -158,8 +169,17 @@ public class BioEngineInput {
 	 * MEthod to be called when no more inputs need to be defined
 	 */
 	public void setAllInputs() {
-		kwargs.put(inputsKey, inputs);
-		System.out.println("");
+		if (bioimageioModelId != null) {
+			Map<String, Object> auxMap = new HashMap<String, Object>();
+			auxMap.put(inputsKey, inputs);
+			auxMap.put(modelIDKey, bioimageioModelId);
+			ArrayList<Object> auxList = new ArrayList<Object>();
+			auxList.add(auxMap);
+			kwargs.put(inputsKey, auxList);
+		} else {
+			kwargs.put(inputsKey, inputs);
+		}
+		System.out.print(decodeJsonVal);
 	}
 	
 	/**

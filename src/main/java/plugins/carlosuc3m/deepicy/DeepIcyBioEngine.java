@@ -15,19 +15,14 @@ import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineOutputArray;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.msgpack.jackson.dataformat.MessagePackFactory;
 
 import com.fasterxml.jackson.core.JsonParseException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
-import icy.image.IcyBufferedImage;
 import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.sequence.Sequence;
-import icy.sequence.SequenceCursor;
 import icy.system.IcyHandledException;
 import plugins.adufour.ezplug.EzPlug;
 import plugins.adufour.ezplug.EzVarSequence;
@@ -94,9 +89,8 @@ public class DeepIcyBioEngine extends EzPlug
     
     private void setInput() throws Exception
     {
-    	inputs = BioEngineInput.buildNonBioimageioInput(modelName);
+    	inputs = BioEngineInput.build(modelName, "10.5281/zenodo.6200999");
     	inputs.addArrayInput(sequence, "bcyx");
-    	inputs.addParameterInput("model_id", "10.5281/zenodo.6200999");
     	//inputs.addParameterInput("diameter", 30);
     	inputs.setAllInputs();
     }
