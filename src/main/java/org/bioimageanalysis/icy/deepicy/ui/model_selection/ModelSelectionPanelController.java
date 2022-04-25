@@ -136,7 +136,7 @@ public class ModelSelectionPanelController
     public void refreshAvailableModels() {
     	// Get the date to be able to log with the time
 		System.out.println(Log.getCurrentTime() + " -- LOADING MODELS\n");
-		modelRepo = ModelRepo.connect()
+		modelRepo = ModelRepo.connect();
     	// Look for models in the local directory
     	Thread threadLocal = new Thread(){
     		public void run(){
@@ -183,6 +183,7 @@ public class ModelSelectionPanelController
      */
     public void refreshAvailableBioimageioModels()
     {
+    	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Looking for models in the Bioimage.io model Zoo");
     	availableBioimageioModels = modelRepo.listAllModels();
         // Activate the download button once the models are loaded
         panel.setDownloadButtonEnabled(true);
@@ -196,7 +197,6 @@ public class ModelSelectionPanelController
      */
     public void getLocalModels() {
     	// Get the date to be able to log with the time
-    	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Looking for models in the Bioimage.io model Zoo");
     	Path modelsDirectory = new File(MODELS_PATH).getAbsoluteFile().toPath();
         System.out.println(Log.getCurrentTime() + " -- LOCAL: Looking for models in " + modelsDirectory.toString());
         List<Path> modelDirectories;

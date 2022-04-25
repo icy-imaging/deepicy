@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
@@ -286,7 +287,16 @@ public class ModelDescriptor
      */
     private void addBioEngine() throws MalformedURLException {
 		// TODO decide what to do with servers. Probably need permissions / Implement authentication
-		weights.addBioEngine("https://ai.imjoy.io");
+    	List<String> modelIDs = ModelRepo.getModelIDs();
+    	if (modelID == null)
+    		return;
+    	for (String id : modelIDs) {
+    		String auxID = id + "/";
+    		if (id.equals(modelID) || auxID.startsWith(modelID)) {
+    			weights.addBioEngine("https://ai.imjoy.io");
+    			return;
+    		}
+    	}
     }
     
     /**

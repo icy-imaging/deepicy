@@ -50,7 +50,7 @@ public class ModelRepo {
 	/**
 	 * List of all the model IDs of the models existing in the BioImage.io
 	 */
-	private List<String> modelIDs;
+	private static List<String> modelIDs;
 	
 	public static void main(String[] args) {
 		connect().listAllModels();
@@ -208,7 +208,7 @@ public class ModelRepo {
 	 * Return a list with all the model IDs for the models existing in the Bioimage.io repo
 	 * @return list with the ids for each of the models in the repo
 	 */
-	public List<String> getModelIDs(){
+	public static List<String> getModelIDs(){
 		return modelIDs;
 	}
 }
