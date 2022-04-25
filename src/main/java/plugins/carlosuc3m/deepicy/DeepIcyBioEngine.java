@@ -86,7 +86,7 @@ public class DeepIcyBioEngine extends EzPlug
     private void loadModel() throws Exception
     {
     	server = BioEngineServer.build("https://ai.imjoy.io");
-    	modelDescriptor = server.getModelDescriptor(modelName);
+    	//modelDescriptor = server.getModelDescriptor(modelName);
     }
     
     BioEngineInput inputs;
