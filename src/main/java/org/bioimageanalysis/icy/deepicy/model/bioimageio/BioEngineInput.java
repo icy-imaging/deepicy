@@ -179,7 +179,6 @@ public class BioEngineInput {
 		} else {
 			kwargs.put(inputsKey, inputs);
 		}
-		System.out.print(decodeJsonVal);
 	}
 	
 	/**

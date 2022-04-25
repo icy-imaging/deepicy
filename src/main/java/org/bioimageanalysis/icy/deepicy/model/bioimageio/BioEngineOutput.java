@@ -74,6 +74,11 @@ public class BioEngineOutput {
 	 */
 	private String imageArrayValue = "ndarray";
 	/**
+	 * Whether the model whose output this object represents comes from the
+	 * BioImage.io repo
+	 */
+	private boolean bioimageio = false;
+	/**
 	 * List containing the output arrays of the BioEngine model
 	 * The entries are {@link BioEngineOuputArray}
 	 */
@@ -149,6 +154,8 @@ public class BioEngineOutput {
 	 * 	the map containing the info of interest
 	 */
 	private void createOutputFromMap(String outputName, HashMap<String, Object> output) {
+		if (bioimageio && output.get(successKey))
+			output = output.get(outputName);
 		if (output.get(outputRTypeKey) != null && output.get(outputRTypeKey).equals(imageArrayValue)) {
 			try {
 				this.list.add(BioEngineOutputArray.buildOutput(outputName, output));
@@ -160,7 +167,7 @@ public class BioEngineOutput {
 				MessageDialog.showDialog("Invalid output", "Error retrieving output '" + outputName + "'.",
 						MessageDialog.ERROR_MESSAGE);
 			}
-		}
+		} else if (bioimageio && )
 	}
 	
 	/**
@@ -198,6 +205,7 @@ public class BioEngineOutput {
 		if (this.outputsInfo == null) {
 			HashMap<String, Object> __info__ = (HashMap<String, Object>) this.deserializedOutput.get(outputInfoKey);
 			this.outputsInfo = (List<HashMap<String, Object>>) __info__.get(outputInfoListKey );
+			bioimageio = outputsInfo.get("model_name").equals()
 		}
 	}
 	

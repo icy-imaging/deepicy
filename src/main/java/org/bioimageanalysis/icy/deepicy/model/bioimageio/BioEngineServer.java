@@ -45,6 +45,10 @@ public class BioEngineServer {
 	 * be sent to the server to make inference on
 	 */
 	private byte[] data;
+	/**
+	 * Name of the default model used to run a model coming from the BioImage.io repo
+	 */
+	private String defaultBioimageIoModelName = "bioengine-model-runner";
 	
 	/**
 	 * Class to interact with a server that hosts the BioENgine

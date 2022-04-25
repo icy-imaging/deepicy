@@ -86,10 +86,10 @@ public class DeepIcyBioEngine extends EzPlug
     }
     
     BioEngineInput inputs;
-    
+    String modelId = "10.5281/zenodo.6200999";
     private void setInput() throws Exception
     {
-    	inputs = BioEngineInput.build(modelName, "10.5281/zenodo.6200999");
+    	inputs = BioEngineInput.build(modelName, modelId);
     	inputs.addArrayInput(sequence, "bcyx");
     	//inputs.addParameterInput("diameter", 30);
     	inputs.setAllInputs();
