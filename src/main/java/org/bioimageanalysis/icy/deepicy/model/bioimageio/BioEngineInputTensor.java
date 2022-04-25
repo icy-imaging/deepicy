@@ -101,7 +101,6 @@ public class BioEngineInputTensor {
 	private BioEngineInputTensor(Buffer buff, int[] shape) throws Exception {
 		this.inputs.put(typeKey, typeVal);
 		this.inputs.put(shapeKey, shape);
-		float aa = ((FloatBuffer) buff).array()[70000];
 		this.buff = buff;
 		setDType();
 		this.inputs.put(valKey, bufferInputToByteArray());
@@ -134,7 +133,6 @@ public class BioEngineInputTensor {
 		// and it is what is used in the BioEngine
 		ByteBuffer byteBuffer = ByteBuffer.allocate(buff.capacity() * nBytes).order(ByteOrder.LITTLE_ENDIAN);
 		// Fill the buffer from data coming from each of the buffers
-		byte[] output = new byte[buff.capacity() * 4];
 		if (this.buff instanceof IntBuffer) {
 			byteBuffer.asIntBuffer().put((IntBuffer) buff);
 		} else if (this.buff instanceof ByteBuffer) {

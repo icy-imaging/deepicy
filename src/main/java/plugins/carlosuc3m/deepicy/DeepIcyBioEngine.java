@@ -94,11 +94,11 @@ public class DeepIcyBioEngine extends EzPlug
     
     private void setInput() throws Exception
     {
-    	inputs = BioEngineInput.build(modelName2);
-    	inputs.addArrayInput(sequence, "cyx");
-    	//inputs.addParameterInput("model_id", "10.5281/zenodo.6200999");
-    	//inputs.addParameterInput("serialization", "imjoy");
-    	inputs.addParameterInput("diameter", 30);
+    	inputs = BioEngineInput.build(modelName);
+    	inputs.addArrayInput(sequence, "bcyx");
+    	inputs.addParameterInput("model_id", "10.5281/zenodo.6200999");
+    	inputs.addParameterInput("serialization", "imjoy");
+    	//inputs.addParameterInput("diameter", 30);
     	inputs.setAllInputs();
     }
 
