@@ -276,19 +276,14 @@ public class ModelDescriptor
     }
     
     /**
-     * If the rrdf.yaml contains the tag "bioengine", the possibility to run the
-     * model on the BioEngine is added to the list of engines.
+     * Every model in the bioimage.io can be run in the BioEngine as long as it is in the
+     * collections repo: 
+     * https://github.com/bioimage-io/collection-bioimage-io/blob/e77fec7fa4d92d90c25e11331a7d19f14b9dc2cf/rdfs/10.5281/zenodo.6200999/6224243/rdf.yaml
      * @throws MalformedURLException if the server does not correspond to an existing URL
      */
     private void addBioEngine() throws MalformedURLException {
-    	if (tags == null)
-    		return;
-    	for (String tag : tags) {
-    		if (tag.toLowerCase().equals(bioengineTag.toLowerCase())) {
-    			// TODO decide what to do with servers. Probably need permissions
-    			weights.addBioEngine("https://ai.imjoy.io");
-    		}
-    	}
+		// TODO decide what to do with servers. Probably need permissions / Implement authentication
+		weights.addBioEngine("https://ai.imjoy.io");
     }
     
     /**
