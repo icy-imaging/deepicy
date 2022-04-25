@@ -122,7 +122,7 @@ public class BioEngineInput {
 	 * @return an object that can be used to provide
 	 * 	inputs to the BioEngine
 	 */
-	public static BioEngineInput nonBioimageioInput(String modelName) {
+	public static BioEngineInput buildNonBioimageioInput(String modelName) {
 		return new BioEngineInput(modelName, null);
 	}
 	
@@ -134,8 +134,24 @@ public class BioEngineInput {
 	 * @return an object that can be used to provide
 	 * 	inputs to the BioEngine
 	 */
-	public static BioEngineInput bioimageioInput(String modelName) {
+	public static BioEngineInput buildBioimageioInput(String modelName) {
 		return new BioEngineInput(genericBioImageIoModelName, modelName);
+	}
+	
+	/**
+	 * 
+	 * @param modelName
+	 * @param modelId
+	 * @return
+	 */
+	public static BioEngineInput build(String modelName, String modelId) {
+		if (modelId != null && modelName.equals(genericBioImageIoModelName)) {
+			throw new IllegalArgumentException("A non null second parameter (model_id) should "
+					+ "only be provided in the case a model available in the BioImage.io "
+					+ "is going to be run. In that case, the first parameter (modelName) must "
+					+ "always be: " + genericBioImageIoModelName);
+		}
+		return new BioEngineInput(modelName, modelId);
 	}
 	
 	/**
