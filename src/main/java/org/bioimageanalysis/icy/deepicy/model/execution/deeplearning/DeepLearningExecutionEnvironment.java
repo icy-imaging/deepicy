@@ -334,7 +334,9 @@ public class DeepLearningExecutionEnvironment
         }
     }
 
-    /**
+    /**TODO
+     * TODO
+     * TODO HAndle errors when the run fails
      * Creates the corresponding patches from the images and executes the model on them
      * @param patchIndex
      * 	index of the patch in each direction that is going to be executed
@@ -369,14 +371,17 @@ public class DeepLearningExecutionEnvironment
                 }
             }
             for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
-            	outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
+            	outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), 
+            			outputTensorSpec.getAxesOrder(), manager));
             }
             // Run model
             outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
 
         } catch (RunModelException ex) {
         	ex.printStackTrace();
-        }
+        } catch (Exception e) {
+			e.printStackTrace();
+		}
 
         // Collect patch results
         try

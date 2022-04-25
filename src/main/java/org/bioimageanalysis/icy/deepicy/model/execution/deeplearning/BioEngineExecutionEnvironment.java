@@ -263,8 +263,6 @@ public class BioEngineExecutionEnvironment
         HashMap<String, Sequence> patchInputs = getPatchTensors(patchIndex);
         
         // Prepare tensors and run it
-    	List<Tensor> inputTensors = new ArrayList<Tensor>();
-        List<Tensor> outputTensors = new ArrayList<Tensor>();
         BioEngineInput inputs = BioEngineInput.build(modelDescriptor.getName());
         try  {
             for (String inputName : inputValuesMap.keySet()) {
@@ -289,9 +287,6 @@ public class BioEngineExecutionEnvironment
         		inputs.addParameterInput("diameter", 30);
             }
         	inputs.setAllInputs();
-            for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
-            	outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
-            }
             // Run model
         	byte[] respon = server.executeModelOnBioEngine(inputs.serializeAndCompress());
         	BioEngineOutput bioengineOutput = BioEngineOutput.build(respon);
@@ -323,15 +318,12 @@ public class BioEngineExecutionEnvironment
                 	// TODO resultNDArrays.put(tensorName, outputTensor.getData());
                 	//resultTensors.put(tensorName, outputTensor);
                 }
-                outputTensors.get(count).close();
                 count ++;
         	}
             if (resultSequences.size() == 0) {
             	throw new Exception("No output tensor defined in the rdf.yaml found in the outputs of the model");
             }
         } finally {
-        	inputTensors.forEach(tr -> tr.close());
-        	outputTensors.forEach(tr -> tr.close());
         }
     }
     
