@@ -469,7 +469,7 @@ public class DeepLearningExecutionEnvironment
         if (finalTensor == null)
         {
         	NDArray finalNDArray = createResultObject(tensorSpec, tensor.getDataAsNDArray());
-        	finalTensor = manager.createTensor(name, tensor.getAxesOrderString(), finalNDArray);
+        	finalTensor = manager.createTensor(modelDescriptor.getName() + "_" + name, tensor.getAxesOrderString(), finalNDArray);
         	resultTensors.put(name, finalTensor);
         }
         // Get the total halo, which is the same for every input. As long as it is not

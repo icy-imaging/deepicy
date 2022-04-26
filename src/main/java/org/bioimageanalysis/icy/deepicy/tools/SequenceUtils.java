@@ -225,7 +225,7 @@ public final class SequenceUtils
         		.map(i -> Math.min(newPatchStart[i], imSize[i] + padding[1][i] - patchSize[i]))
         		.toArray();
         int[] paddingFront = IntStream.range(0, patchStart.length)
-        						.map(i -> patchStart[i] < 0 ? patchStart[i] * -1 : 0).toArray();
+        						.map(i -> patchStart[i] < 0 ? patchStart[i] * - 1 : 0).toArray();
         int[] paddingBack = IntStream.range(0, patchStart.length)
 							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
 											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
@@ -360,7 +360,7 @@ public final class SequenceUtils
             length = length < 0 ? (-length) + 1 : length;
             length = length % ((2 * period) - 1); // Reduce to 2 x period
             length = (length >= period) ? 2 * period - length : length; // invert if >= period
-            return frontPaddingStart + length;
+            return frontPaddingStart + length - 1;
         }
         else if (pos >= backPaddingStart)
         {

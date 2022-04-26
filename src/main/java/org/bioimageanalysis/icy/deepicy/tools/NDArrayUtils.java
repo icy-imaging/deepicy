@@ -358,7 +358,7 @@ public final class NDArrayUtils
             length = length < 0 ? (-length) + 1 : length;
             length = length % ((2 * period) - 1); // Reduce to 2 x period
             length = (length >= period) ? 2 * period - length : length; // invert if >= period
-            return frontPaddingStart + length;
+            return frontPaddingStart + length - 1;
         }
         else if (pos >= backPaddingStart)
         {
@@ -402,7 +402,7 @@ public final class NDArrayUtils
     }
     
     /**
-     * Method to overwrite an NDarray with teh data contained in a Number arrat
+     * Method to overwrite an NDarray with the data contained in a Number array
      * @param arr
      * 	the data to be written in the NDArray
      * @param ndArray
