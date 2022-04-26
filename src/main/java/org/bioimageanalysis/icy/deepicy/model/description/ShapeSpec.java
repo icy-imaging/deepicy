@@ -54,8 +54,8 @@ public class ShapeSpec
             {
             	// If scale and offset are not defined in the yaml, create the default (non-affecting) ones
                 shape.scale = new float[shape.patchRecomendedSize.length];
-                for (int i = 0; i < shape.scale.length; i ++) {shape.scale[i] = 1;}
                 shape.offset = new float[shape.patchRecomendedSize.length];
+                for (int i = 0; i < shape.scale.length; i ++) {shape.scale[i] = 1;}
             }
             shape.fixedSize = true;
         }

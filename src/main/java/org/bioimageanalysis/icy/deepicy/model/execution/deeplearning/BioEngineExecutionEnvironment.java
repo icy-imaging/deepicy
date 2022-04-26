@@ -626,7 +626,10 @@ public class BioEngineExecutionEnvironment
     private float[] createImageOffset(TensorSpec tensor) {
         ShapeSpec shape = tensor.getShape();
         String seqAxesOrder = "XYCZB".toLowerCase();
-        float[] offset = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(shape.getOffset(),
+        float[] offsetTensorAxes = new float[tensor.getAxesOrder().length()];
+        if (shape.getOffset() != null)
+        	offsetTensorAxes = shape.getOffset();
+        float[] offset = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(offsetTensorAxes,
 														tensor.getAxesOrder().toLowerCase(),
 														seqAxesOrder);
         return offset;
