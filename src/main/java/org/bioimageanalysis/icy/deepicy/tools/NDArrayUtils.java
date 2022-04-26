@@ -215,22 +215,36 @@ public final class NDArrayUtils
         int[] paddingBack = IntStream.range(0, patchStart.length)
 							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
 											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
-
+        balancePadding(padding, paddingFront, paddingBack);
         Number[] targetArr = patchNDArr.toArray();
         mirrorNDArray5D(targetArr, to5DFillWith1(patchSize),
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
         patchNDArr = overwriteNDArray(targetArr, patchNDArr);
     }
     
+    /**
+     * MEthods that balances the number of front and back pixels to have a similar amount
+     * @param padding
+     * 	total padding needed by the model
+     * @param paddingFront
+     * 	the actual number of front padding pixels that the image is going to have
+     * @param paddingBack
+     * 	the actual number of back padding pixels that the image is going to have
+     */
     private static void balancePadding(int[][] padding, int[] paddingFront, int[] paddingBack) {
     	int[] extraFrontPadding = IntStream.range(0, paddingFront.length)
 				.map(i -> paddingFront[i] - padding[0][i]).toArray();
     	int[] extraBackPadding = IntStream.range(0, paddingBack.length)
 				.map(i -> paddingBack[i] - padding[1][i]).toArray();
     	int[] totalExtraPadding = IntStream.range(0, paddingFront.length)
-				.map(i -> paddingBack[i] + paddingFront[i]).toArray();
+				.map(i -> extraFrontPadding[i] + extraBackPadding[i]).toArray();
+    	int[] nExtraFront = IntStream.range(0, totalExtraPadding.length)
+				.map(i -> (int) Math.ceil((double) totalExtraPadding[i] / 2)).toArray();
+    	int[] nExtraback = IntStream.range(0, totalExtraPadding.length)
+				.map(i -> (int) Math.floor((double) totalExtraPadding[i] / 2)).toArray();
     	for (int i = 0; i < totalExtraPadding.length; i ++) {
-    		
+    		paddingFront[i] = padding[0][i] + nExtraFront[i];
+    		paddingBack[i] = padding[1][i] + nExtraback[i];
     	}
     	
     }
