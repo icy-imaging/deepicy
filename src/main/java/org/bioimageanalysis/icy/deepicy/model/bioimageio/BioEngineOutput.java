@@ -84,7 +84,7 @@ public class BioEngineOutput {
 	 * Key for the field of the BioEngine output dictionary that contains the results 
 	 * of the model execution for BioImage.io models ONLY
 	 */
-	private static String bioimageioResultKey = "result";
+	private static String bioimageioResultKey = "outputs";
 	/**
 	 * Value of the {@link #outputRTypeKey} that corresponds to an
 	 * image array
@@ -185,9 +185,7 @@ public class BioEngineOutput {
 		Objects.requireNonNull(output);
 		if (output.get(successKey) == null || !((boolean) output.get(successKey)))
 				return;
-		HashMap<String, Object> result = (HashMap<String, Object>) output.get(outputName);
-		Objects.requireNonNull(result);
-		List<HashMap<String, Object>> outputList = (List<HashMap<String, Object>>) result.get(bioimageioResultKey);
+		List<HashMap<String, Object>> outputList = (List<HashMap<String, Object>>) output.get(bioimageioResultKey);
 		Objects.requireNonNull(outputList);
 		createOutputsFromList(outputName, outputList);
 	}
