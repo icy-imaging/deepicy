@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang.NullArgumentException;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
@@ -101,9 +102,10 @@ public class VersionManagement {
 	 */
 	private static String missingArgument(String version, List<String> versionList, String engine) {
 		if (versionList == null || versionList.size() == 0) {
-			
+			return null;
 		} else if (engine == null) {
-			
+			throw new NullArgumentException("In order to find the most compatible version for a "
+					+ "framework, please introduce a non-null Deep Learning framework wanted.");
 		}
 		// The other option is version == null
 		List<Integer> intVs = listOfStringVersionsIntoListOfIntVersions(versionList);
