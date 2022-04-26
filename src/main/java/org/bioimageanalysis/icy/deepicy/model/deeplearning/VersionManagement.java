@@ -37,7 +37,7 @@ public class VersionManagement {
     	// GEt all the supported versions by the Deep Learning Manager
         List<String> availableVersions = AvailableDeepLearningVersions.getAvailableCompatiblePythonVersions();
         return availableVersions;
-    }
+    }		
 
 	/** TODO clean a little bit the code
 	 * Return the most convenient engine version to load the model trained with
@@ -49,13 +49,14 @@ public class VersionManagement {
 	 * @return the most convenient version
 	 */
 	public static String getMostCompatibleEngineVersion(String version, List<String> versionList, String engine) {
+		if (version == null || versionList == null || versionList.size() == 0 || engine == null) {
+			return 
+		}
 		int nPoints = getNumberOfPoints(Arrays.asList(new String[]{version}));
 		nPoints = nPoints > getNumberOfPoints(versionList) ? nPoints : getNumberOfPoints(versionList);
 		versionList = uniformVersionList(versionList, nPoints);
 		version = uniformVersionList(Arrays.asList(new String[]{version}), nPoints).get(0);
-		List<Integer> intVersionList = versionList.stream()
-												.map(VersionManagement::convertVersionIntoInteger)
-												.collect(Collectors.toList());
+		List<Integer> intVersionList = listOfStringVersionsIntoListOfIntVersions(versionList);
 		// If there are no downloaded versions return null
 		if (intVersionList.size() == 0)
 			return null;
@@ -84,6 +85,23 @@ public class VersionManagement {
 				return versionList.get(closestSmallerInd);
 		}
 		return null;
+	}
+	
+	private static String missingArgument(String version, List<String> versionList, String engine) {
+		
+	}
+	
+	/**
+	 * Convert list of String versions into list of Integer versions
+	 * @param strs
+	 * 	list of String versions
+	 * @return list of int versions
+	 */
+	private static List<Integer> listOfStringVersionsIntoListOfIntVersions(List<String> strs){
+		List<Integer> intVersionList = strs.stream()
+				.map(VersionManagement::convertVersionIntoInteger)
+				.collect(Collectors.toList());
+		return intVersionList;
 	}
 	
 	/**
