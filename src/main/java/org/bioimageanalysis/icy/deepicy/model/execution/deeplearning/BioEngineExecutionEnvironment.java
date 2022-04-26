@@ -645,7 +645,10 @@ public class BioEngineExecutionEnvironment
     private float[] createImageScale(TensorSpec tensor) {
         ShapeSpec shape = tensor.getShape();
         String seqAxesOrder = "XYCZB".toLowerCase();
-        float[] scale = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(shape.getScale(),
+        float[] scaleTensorAxes = new float[tensor.getAxesOrder().length()];
+        if (shape.getOffset() != null)
+        	scaleTensorAxes = shape.getScale();
+        float[] scale = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(scaleTensorAxes,
 														tensor.getAxesOrder().toLowerCase(),
 														seqAxesOrder);
         return scale;
