@@ -301,7 +301,10 @@ public class BioEngineExecutionEnvironment
         	BioEngineOutput bioengineOutput = BioEngineOutput.build(respon);
 
             for (BioEngineOutputArray outArr : bioengineOutput.getArrayOutputs()) {
-            	TensorSpec outTensorSpec = modelDescriptor.findOutputTensor(outArr.getName());
+            	// TODO ask wei to adapt to rdf.yaml name convention to be able to have several outputs
+            	// TODO each output has to be named after a tensor in the yaml
+            	//TensorSpec outTensorSpec = modelDescriptor.findOutputTensor(outArr.getName());
+            	TensorSpec outTensorSpec = modelDescriptor.getInputTensors().get(0);
             	if (outTensorSpec == null)
             		continue;
         		
