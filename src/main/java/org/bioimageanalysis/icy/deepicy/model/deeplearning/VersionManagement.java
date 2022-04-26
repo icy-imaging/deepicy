@@ -49,8 +49,8 @@ public class VersionManagement {
 	 * @return the most convenient version
 	 */
 	public static String getMostCompatibleEngineVersion(String version, List<String> versionList, String engine) {
-		if (version == null || versionList == null || versionList.size() == 0 || engine == null) {
-			return 
+		if (version == null || versionList == null || versionList.size() == 0) {
+			return missingArgument(version, versionList, engine);
 		}
 		int nPoints = getNumberOfPoints(Arrays.asList(new String[]{version}));
 		nPoints = nPoints > getNumberOfPoints(versionList) ? nPoints : getNumberOfPoints(versionList);
@@ -87,8 +87,35 @@ public class VersionManagement {
 		return null;
 	}
 	
+	/**
+	 * In case any of the arguments of the {@link #getMostCompatibleEngineVersion(String, List, String)}
+	 * is null or empty, find the highest version available and return it. IF there is no available
+	 * versions or engine throw an exception
+	 * @param version
+	 * 	version of interest
+	 * @param versionList
+	 * 	list of available versions
+	 * @param engine
+	 * 	engine of interest
+	 * @return version wanted
+	 */
 	private static String missingArgument(String version, List<String> versionList, String engine) {
-		
+		if (versionList == null || versionList.size() == 0) {
+			
+		} else if (engine == null) {
+			
+		}
+		// The other option is version == null
+		List<Integer> intVs = listOfStringVersionsIntoListOfIntVersions(versionList);
+		int v = 0;
+		int ind = 0;
+		for (int i = 0; i < intVs.size(); i ++) {
+			if (intVs.get(i) > v) {
+				v = intVs.get(i);
+				ind = i;
+			}
+		}
+		return versionList.get(ind);
 	}
 	
 	/**
