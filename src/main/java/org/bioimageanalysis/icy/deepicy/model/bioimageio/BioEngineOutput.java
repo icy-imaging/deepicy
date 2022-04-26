@@ -137,12 +137,17 @@ public class BioEngineOutput {
 	 * Creates readable outputs by the Java software from the BioEngine
 	 * output. The BioEngine output consists in bytes for every image and 
 	 * parameter. This method will create buffers of data that can easily be
-	 * transformed into an Icy sequence or Fiji/ImageJ image
+	 * transformed into an Icy sequence or Fiji/ImageJ image 
 	 */
 	private void processOutputs() {
 		setOutputsInfo();
 		try {
 			createOutputsFromInfo();
+		} catch (NullPointerException ex) {
+			String msg = "DeepIcy does not recognize the format of the BioEngine output. Either the "
+					+ "output is incorrect or the format of the BioEngine has changed and DeepIcy has"
+					+ " not adapted yet.";
+			MessageDialog.showDialog("Empty/Incorrect BioEngine output", msg, MessageDialog.ERROR_MESSAGE);
 		} catch (Exception ex) {
 			MessageDialog.showDialog("Empty/Incorrect BioEngine output", ex.getMessage(), MessageDialog.ERROR_MESSAGE);
 		}
@@ -177,6 +182,7 @@ public class BioEngineOutput {
 	 * 	the map containing the info of interest
 	 */
 	private void createOutputBioImageIo(String outputName, HashMap<String, Object> output) {
+		Objects.requireNonNull(output);
 		if (output.get(successKey) == null || !((boolean) output.get(successKey)))
 				return;
 		HashMap<String, Object> result = (HashMap<String, Object>) output.get(outputName);
