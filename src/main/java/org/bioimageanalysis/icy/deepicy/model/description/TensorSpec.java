@@ -91,6 +91,7 @@ public class TensorSpec {
         tensor.axes = (String) tensorSpecMap.get("axes");
         tensor.dataType = (String) tensorSpecMap.get("data_type");
         tensor.description = (String) tensorSpecMap.get("description");
+        tensor.input = input;
         // TODO
         // List<String> rangeList = (List<String>) tensorSpecMap.get("data_range");
         // tensor.range = rangeList == null ? null : new ArrayList<>(rangeList);
