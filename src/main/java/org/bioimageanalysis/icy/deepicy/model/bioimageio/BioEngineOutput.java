@@ -100,6 +100,10 @@ public class BioEngineOutput {
 	 * The entries are {@link BioEngineOuputArray}
 	 */
 	private List<BioEngineOutputArray> list = new ArrayList<BioEngineOutputArray>();
+	/**
+	 * Whether the outputs have been closed or not
+	 */
+	private boolean closed = false;
 	
 	/**
 	 * Create the Bioengine input 
@@ -299,5 +303,16 @@ public class BioEngineOutput {
 	 */
 	public List<BioEngineOutputArray> getArrayOutputs(){
 		return this.list;
+	}
+
+	/**
+	 * Close the outputs of the BioEngine to free the memory
+	 */
+	public void close() {
+		list = null;
+		deserializedOutput = null;
+		outputsInfo = null;
+		imageArrayValue = null;
+		closed = true;
 	}
 }

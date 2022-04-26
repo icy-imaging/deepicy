@@ -98,6 +98,10 @@ public class BioEngineInput {
 	 * Key for the Bioimage.io model_id as in the rdf.yaml
 	 */
 	private static String modelIDKey = "model_id";
+	/**
+	 * Whether the inputs have been closed or not
+	 */
+	private boolean closed = false;
 	
 	/**
 	 * Create the Bioengine input 
