@@ -220,6 +220,8 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * 	specs of the tensor
      * @param inputSequence
      * 	sequence that is going to be patched
+     * @param inputPatch
+     * 	input patch to the model
      * @return an object containing the specs needed to perform patching for the particular tensor
      */
     private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, NDArray inputSequence)
@@ -253,8 +255,14 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
                     .map(i -> (int) Math.ceil((double) inputSequenceSize[i] / ((double) inputPatchSize[i] - halo[i] * 2)))
                     .toArray();
         }
+        paddingSize[0] = IntStream.range(0, inputPatchSize.length)
+                .map(i -> 
+                	(int) Math.ceil( (double) (inputPatchSize[i] - inputSequenceSize[i]) / 2)
+                ).toArray();
+        paddingSize[1] = IntStream.range(0, inputPatchSize.length)
+            .map(i -> inputPatchSize[i] - inputSequenceSize[i] - paddingSize[0][i]).toArray();
 
-        return PatchSpec.create(inputTensorSpec.getName() ,inputPatchSize, patchGridSize, paddingSize);
+        return PatchSpec.create(inputTensorSpec.getName(), inputPatchSize, patchGridSize, paddingSize);
     }
 
     /**

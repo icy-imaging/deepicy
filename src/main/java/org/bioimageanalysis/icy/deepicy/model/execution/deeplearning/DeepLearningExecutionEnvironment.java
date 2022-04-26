@@ -31,6 +31,7 @@ import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDManager;
+import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
 import icy.type.DataType;
@@ -665,21 +666,22 @@ public class DeepLearningExecutionEnvironment
         int[] patchIndexTensorAxes = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchIndex,
 				patchAxesOrder, tensor.getAxesOrder());
         int[][] padSize = grid.getPatchPaddingSize();
-        int[][] padSizeAxesOrder = new int[padSize.length][padSize[0].length];
-        padSizeAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[0],
+        int[][] padSizeAxesTensorAxes = new int[padSize.length][padSize[0].length];
+        padSizeAxesTensorAxes[0] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[0],
 				patchAxesOrder, tensor.getAxesOrder());
-        padSizeAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[1],
+        padSizeAxesTensorAxes[1] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[1],
 				patchAxesOrder, tensor.getAxesOrder());
         
         int[] roiSizeAxesOrder = IntStream.range(0, patchIndexTensorAxes.length)
-        		.map(i -> patchSizeTensorAxes[i] - padSizeAxesOrder[0][i] - padSizeAxesOrder[1][i]).toArray();
+        		.map(i -> patchSizeTensorAxes[i] - padSizeAxesTensorAxes[0][i] - padSizeAxesTensorAxes[1][i]).toArray();
         int[] patchStartAxesOrder = IntStream.range(0, patchIndexTensorAxes.length)
                 .map(i -> roiSizeAxesOrder[i] * patchIndexTensorAxes[i]
-                        - padSizeAxesOrder[0][i]).toArray();
+                        - padSizeAxesTensorAxes[0][i]).toArray();
         
         NDArray patchSequence = NDArrayUtils.createZerosNDArraySameManager(inputNDArray, patchSizeTensorAxes);
-        NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesOrder[1]);
-        NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesOrder);
+        NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
+        NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
+    	Sequence aa = NDArrayToSequence.build(patchSequence, new int[] {4, 2,1,0});
         return patchSequence;
     }
 
