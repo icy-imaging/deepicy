@@ -264,6 +264,7 @@ public class BioEngineOutput {
 	 * from the same output of the BioEngine
 	 */
 	public void setOutputsInfo() {
+    	throwExceptionIfClosed();
 		if (this.outputsInfo == null) {
 			HashMap<String, Object> __info__ = (HashMap<String, Object>) this.deserializedOutput.get(outputInfoKey);
 			this.outputsInfo = (List<HashMap<String, Object>>) __info__.get(outputInfoListKey );
@@ -294,6 +295,7 @@ public class BioEngineOutput {
 	 * @return the output of the BioEngine
 	 */
 	public HashMap<String, Object> getDeserializedOutput(){
+    	throwExceptionIfClosed();
 		return this.deserializedOutput;
 	}
 	
@@ -302,6 +304,7 @@ public class BioEngineOutput {
 	 * @return the array outputs produced
 	 */
 	public List<BioEngineOutputArray> getArrayOutputs(){
+    	throwExceptionIfClosed();
 		return this.list;
 	}
 
@@ -315,4 +318,22 @@ public class BioEngineOutput {
 		imageArrayValue = null;
 		closed = true;
 	}
+    
+    /**
+     * Whether the tensor is closed or not
+     * @return true if closed, false otherwise
+     */
+    public boolean isClosed() {
+    	return closed;
+    }
+    
+    /**
+     * Throw {@link IllegalStateException} if the tensor has been closed
+     */
+    private void throwExceptionIfClosed() {
+    	if (!closed)
+    		return;
+    	throw new IllegalStateException("The tensor that is trying to be modified has already been "
+    			+ "closed.");
+    }
 }

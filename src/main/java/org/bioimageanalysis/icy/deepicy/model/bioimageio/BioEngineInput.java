@@ -169,6 +169,7 @@ public class BioEngineInput {
 	 * MEthod to be called when no more inputs need to be defined
 	 */
 	public void setAllInputs() {
+    	throwExceptionIfClosed();
 		if (bioimageioModelId != null) {
 			Map<String, Object> auxMap = new HashMap<String, Object>();
 			auxMap.put(inputsKey, inputs);
@@ -191,6 +192,7 @@ public class BioEngineInput {
 	 * @throws Exception if the data type of the sequence is not within the allowed ones 
 	 */
 	public void addArrayInput(Sequence seq, String axesOrder) throws Exception {
+    	throwExceptionIfClosed();
 		int[] arrAxesOrder = Tensor.convertToTensorDimOrder(axesOrder);
 		int[] seqSize = SequenceUtils.getSequenceSizeArray(seq);
 		int [] shapeAxesOrder = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(seqSize, "xyczb", axesOrder);
@@ -206,6 +208,7 @@ public class BioEngineInput {
 	 * @throws Exception if the data type of the buffer is not within the allowed ones 
 	 */
 	public void addArrayInput(Buffer buff, int[] axesOrder) throws Exception {
+    	throwExceptionIfClosed();
 		inputs.add(BioEngineInputTensor.build(buff, axesOrder));
 	}
 	
@@ -225,6 +228,7 @@ public class BioEngineInput {
 	 * 	the value of the input single dimension tensor
 	 */
 	public void addParameterInput(String paramKey, Object param) {
+    	throwExceptionIfClosed();
 		Map<String, Object> pp = new HashMap<String, Object>();
 		pp.put(paramKey, param);
 		inputs.add(pp);
@@ -240,6 +244,7 @@ public class BioEngineInput {
 	 * @throws IOException if the serialized inputs could not be compressed
 	 */
 	public byte[] serializeAndCompress() throws JsonProcessingException, IOException {
+    	throwExceptionIfClosed();
 		return compress(serialize());
 	}
 	
@@ -272,6 +277,7 @@ public class BioEngineInput {
 	 * serialization
 	 */
 	public byte[] serialize() throws JsonProcessingException {
+    	throwExceptionIfClosed();
 		ObjectMapper objectMapper = new ObjectMapper(new MessagePackFactory());
 		byte[] bytes = objectMapper.writeValueAsBytes(this.kwargs);
 		return bytes;
@@ -282,6 +288,7 @@ public class BioEngineInput {
 	 * @return the modelName
 	 */
 	public String getModelName() {
+    	throwExceptionIfClosed();
 		return modelName;
 	}
 
@@ -293,6 +300,24 @@ public class BioEngineInput {
 		inputs = null;
 		kwargs = null;
 		bioimageioModelId = null;
-		
+		closed = true;
 	}
+    
+    /**
+     * Whether the tensor is closed or not
+     * @return true if closed, false otherwise
+     */
+    public boolean isClosed() {
+    	return closed;
+    }
+    
+    /**
+     * Throw {@link IllegalStateException} if the tensor has been closed
+     */
+    private void throwExceptionIfClosed() {
+    	if (!closed)
+    		return;
+    	throw new IllegalStateException("The tensor that is trying to be modified has already been "
+    			+ "closed.");
+    }
 }
