@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 import org.msgpack.jackson.dataformat.MessagePackFactory;
 
@@ -79,6 +80,11 @@ public class BioEngineOutput {
 	 * parameter
 	 */
 	private static String outputRTypeKey = "_rtype";
+	/**
+	 * Key for the field of the BioEngine output dictionary that contains the results 
+	 * of the model execution for BioImage.io models ONLY
+	 */
+	private static String bioimageioResultKey = "result";
 	/**
 	 * Value of the {@link #outputRTypeKey} that corresponds to an
 	 * image array
@@ -164,14 +170,32 @@ public class BioEngineOutput {
 	 * @param output
 	 * 	the map containing the info of interest
 	 */
+	private void createOutputBioImageIo(String outputName, HashMap<String, Object> output) {
+		if (output.get(successKey) == null || !((boolean) output.get(successKey))
+				return;
+		HashMap<String, Object> result = (HashMap<String, Object>) output.get(bioimageioResultKey);
+		Objects.requireNonNull(result);
+		List<Object> outputList = (List<Object>) result.get(outputName);
+		Objects.requireNonNull(outputList);
+		for (int i = 0; i < outputList.size(); i ++) {
+			
+		}
+		if (output.get(outputRTypeKey) != null && output.get(outputRTypeKey).equals(imageArrayValue)) {
+			addOutputToList(outputName, output);
+		}
+	}
+	
+	/**
+	 * Create an array output readable by Java from a single output map produced
+	 * by the BioEngine
+	 * @param outputName
+	 * 	the name of the output of interest
+	 * @param output
+	 * 	the map containing the info of interest
+	 */
 	private void createOutputFromMap(String outputName, HashMap<String, Object> output) {
 		if (output.get(outputRTypeKey) != null && output.get(outputRTypeKey).equals(imageArrayValue)) {
 			addOutputToList(outputName, output);
-		} else if (bioimageio && ((boolean) output.get(successKey))) {
-			List<HashMap<String, Object>> outputList = (List<HashMap<String, Object>>) output.get(outputName);
-			addOutputToList(outputName, outputList.get(0));
-			a
-			// TODO
 		}
 	}
 	
@@ -214,9 +238,11 @@ public class BioEngineOutput {
 	 * 	the name of the output of interest
 	 */
 	private void createOutput(String outputName) {
-		if (this.deserializedOutput.get(outputName) instanceof HashMap<?, ?>) {
-			HashMap<String, Object> output = (HashMap<String, Object>) this.deserializedOutput.get(outputName);
-			createOutputFromMap(outputName, output);
+		Object outObject = deserializedOutput.get(outputName);
+		if (!bioimageio && outObject instanceof HashMap<?, ?>) {
+			createOutputFromMap(outputName, (HashMap<String, Object>) outObject);
+		} else if (bioimageio && outObject instanceof HashMap<?, ?>) {
+			createOutputBioImageIo(outputName, (HashMap<String, Object>) outObject);
 		} else if (this.deserializedOutput.get(outputName) instanceof List<?>) {
 			// TODO what to do with other types of output
 		}
