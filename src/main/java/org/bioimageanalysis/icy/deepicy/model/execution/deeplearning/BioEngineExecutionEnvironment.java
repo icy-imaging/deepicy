@@ -305,7 +305,7 @@ public class BioEngineExecutionEnvironment
             	// TODO ask wei to adapt to rdf.yaml name convention to be able to have several outputs
             	// TODO each output has to be named after a tensor in the yaml
             	//TensorSpec outTensorSpec = modelDescriptor.findOutputTensor(outArr.getName());
-            	TensorSpec outTensorSpec = modelDescriptor.getInputTensors().get(0);
+            	TensorSpec outTensorSpec = modelDescriptor.getOutputTensors().get(0);
             	if (outTensorSpec == null)
             		continue;
         		
