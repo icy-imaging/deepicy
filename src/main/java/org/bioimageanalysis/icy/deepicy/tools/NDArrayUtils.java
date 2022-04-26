@@ -206,7 +206,6 @@ public final class NDArrayUtils
     	for (int i = 0; i < paddingFront.length; i ++) {
     		paddingFront[i] = padding[i] - nExtraFront[i];
     	}
-    	
     }
 
     /**

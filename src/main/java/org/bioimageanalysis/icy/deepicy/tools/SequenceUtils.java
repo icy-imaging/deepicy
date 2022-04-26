@@ -129,7 +129,7 @@ public final class SequenceUtils
      *        The sequence where the data is copied from.
      * @param newResultOffset
      *        The position in the result sequence where the data is pasted.
-     * @param patchOffset
+     * @param paddingFront
      *        The position in the patch sequence where the copy starts.
      * @param areaOfInterestSize
      *        The length on each axis to be copied from the patch sequence.
@@ -137,7 +137,7 @@ public final class SequenceUtils
      *        corresponding to padding are left out
      */
     public static void fillSequenceAt(Sequence resultSequence, Sequence patchSequence, int[] resultOffset,
-            int[] patchOffset, int[] areaOfInterestSize)
+            int[] paddingFront, int[] areaOfInterestSize)
     {
     	int[] finalSize = getSequenceSizeArray(resultSequence);
     	// Recalculate the source offset for the case it is the last patch,
@@ -181,9 +181,9 @@ public final class SequenceUtils
                                                         xResult, yResult, zResult,
                                                         tResult, cResult,
                                                         patchIterator.get(
-                                                                patchOffset[0] + x, patchOffset[1] + y,
-                                                                patchOffset[3] + z,
-                                                                patchOffset[4] + t, patchOffset[2] + c));
+                                                                paddingFront[0] + x, paddingFront[1] + y,
+                                                                paddingFront[3] + z,
+                                                                paddingFront[4] + t, paddingFront[2] + c));
                                             }
                                         }
                                     }
@@ -197,6 +197,27 @@ public final class SequenceUtils
         resultIterator.commitChanges();
         resultSequence.endUpdate();
         patchSequence.endUpdate();
+    }
+    
+    /**
+     * MEthods that balances the number of front padding pixels to share it with
+     * the back pixels
+     * @param padding
+     * 	total padding needed by the model
+     * @param paddingFront
+     * 	the actual number of front padding pixels that the image is going to have
+     */
+    private static void balanceOffset(int[] padding, int[] paddingFront) {
+    	int[] auxPaddingFront = new int[paddingFront.length];
+    	for (int i = 0; i < padding.length; i ++)
+    		auxPaddingFront[i] = (int) Math.abs(paddingFront[i]);
+    	int[] extraFrontPadding = IntStream.range(0, paddingFront.length)
+				.map(i -> auxPaddingFront[i] - padding[i]).toArray();
+    	int[] nExtraFront = IntStream.range(0, extraFrontPadding.length)
+				.map(i -> (int) Math.ceil((double) extraFrontPadding[i] / 2)).toArray();
+    	for (int i = 0; i < paddingFront.length; i ++) {
+    		paddingFront[i] = padding[i] - nExtraFront[i];
+    	}
     }
 
     /**
