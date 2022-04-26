@@ -111,6 +111,7 @@ public final class SequenceBuilder
         int[] tensorShape = new int[5];
         tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
         float[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
@@ -166,6 +167,7 @@ public final class SequenceBuilder
         int[] tensorShape = new int[5];
         tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
         double[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
@@ -221,6 +223,7 @@ public final class SequenceBuilder
         int[] tensorShape = new int[5];
         tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
         int[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
