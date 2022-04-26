@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.description;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -59,7 +60,7 @@ public class ShapeSpec
             }
             shape.fixedSize = true;
         }
-        else
+        else if (shapeElem instanceof HashMap<?, ?>)
         {
             Map<String, Object> map = (Map<String, Object>) shapeElem;
             if (input)
@@ -83,6 +84,9 @@ public class ShapeSpec
                 shape.setOffset(YAMLUtils.castListToFloatArray((List<Integer>) map.get("offset")));
             }
             shape.fixedSize = false;
+        } else {
+        	throw new IllegalArgumentException("The shape of a tensor has to defined either with a map "
+        			+ "of specifications or with a fixed array shape.");
         }
         return shape;
     }
