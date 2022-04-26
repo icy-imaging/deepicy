@@ -125,7 +125,7 @@ public final class NDArrayUtils
      *        corresponding to padding are left out
      */
     public static void fillNDArrayAt(NDArray resultNDArray, NDArray patchNDArray, int[] resultOffset,
-            int[] patchOffset, int[] areaOfInterestSize)
+            int[] paddingFront, int[] areaOfInterestSize)
     {
     	int[] sourceSize = getNDArraySizeArray(patchNDArray);
     	int[] finalSize = getNDArraySizeArray(resultNDArray);
@@ -134,40 +134,41 @@ public final class NDArrayUtils
     	int[] finalSize5D = to5DFillWith1(finalSize);
     	int[] resultOffset5D = to5DFillWith0(resultOffset);
     	int[] areaOfInterestSize5D = to5DFillWith1(areaOfInterestSize);
-    	int[] patchOffset5D = to5DFillWith0(patchOffset);
+    	int[] paddingFront5D = to5DFillWith0(paddingFront);
     	// Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
-        int[] newResultOffset = IntStream.range(0, resultOffset5D.length)
+        int[] newPaddingFront = IntStream.range(0, resultOffset5D.length)
         		.map(i -> Math.min(resultOffset5D[i], finalSize5D[i] - areaOfInterestSize5D[i]))
         		.toArray();
+        balanceOffset(paddingFront5D, newPaddingFront);
         int d4T, d3T, d2T, d1T, d0T;
         int d4, d3, d2, d1, d0;
         Number[] arr = patchNDArray.toArray();
         Number[] targetArr = resultNDArray.toArray();
-        for (d0 = patchOffset5D[0]; d0 < patchOffset5D[0] + areaOfInterestSize5D[0]; d0++)
+        for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
         {
-            d0T = newResultOffset[0] + d0 - patchOffset5D[0];
+            d0T = newPaddingFront[0] + d0 - paddingFront5D[0];
             if (d0T >= 0 && d0T < finalSize5D[4])
             {
-                for (d1 = patchOffset5D[1]; d1 < patchOffset5D[1] + areaOfInterestSize5D[1]; d1++)
+                for (d1 = paddingFront5D[1]; d1 < paddingFront5D[1] + areaOfInterestSize5D[1]; d1++)
                 {
-                    d1T = newResultOffset[1] + d1 - patchOffset5D[1];
+                    d1T = newPaddingFront[1] + d1 - paddingFront5D[1];
                     if (d1T >= 0 && d1T < finalSize5D[1])
                     {
-                        for (d2 = patchOffset5D[2]; d2 < patchOffset5D[2] + areaOfInterestSize5D[2]; d2++)
+                        for (d2 = paddingFront5D[2]; d2 < paddingFront5D[2] + areaOfInterestSize5D[2]; d2++)
                         {
-                            d2T = newResultOffset[2] + d2 - patchOffset5D[2];
+                            d2T = newPaddingFront[2] + d2 - paddingFront5D[2];
                             if (d2T >= 0 && d2T < finalSize5D[2])
                             {
-                                for (d3 = patchOffset5D[3]; d3 < patchOffset5D[3] + areaOfInterestSize5D[3]; d3++)
+                                for (d3 = paddingFront5D[3]; d3 < paddingFront5D[3] + areaOfInterestSize5D[3]; d3++)
                                 {
-                                    d3T = newResultOffset[3] + d3 - patchOffset5D[3];
+                                    d3T = newPaddingFront[3] + d3 - paddingFront5D[3];
                                     if (d3T >= 0 && d3T < finalSize5D[3])
                                     {
-                                        for (d4 = patchOffset5D[4]; d4 < patchOffset5D[4] + areaOfInterestSize5D[4]; d4++)
+                                        for (d4 = paddingFront5D[4]; d4 < paddingFront5D[4] + areaOfInterestSize5D[4]; d4++)
                                         {
-                                            d4T = newResultOffset[4] + d4 - patchOffset5D[4];
+                                            d4T = newPaddingFront[4] + d4 - paddingFront5D[4];
                                             if (d4T >= 0 && d4T < finalSize5D[4])
                                             {
                                             	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
@@ -184,6 +185,28 @@ public final class NDArrayUtils
             }
         }
         resultNDArray = overwriteNDArray(targetArr, resultNDArray);
+    }
+    
+    /**
+     * MEthods that balances the number of front padding pixels to share it with
+     * the back pixels
+     * @param padding
+     * 	total padding needed by the model
+     * @param paddingFront
+     * 	the actual number of front padding pixels that the image is going to have
+     */
+    private static void balanceOffset(int[] padding, int[] paddingFront) {
+    	int[] auxPaddingFront = new int[paddingFront.length];
+    	for (int i = 0; i < padding.length; i ++)
+    		auxPaddingFront[i] = (int) Math.abs(paddingFront[i]);
+    	int[] extraFrontPadding = IntStream.range(0, paddingFront.length)
+				.map(i -> auxPaddingFront[i] - padding[i]).toArray();
+    	int[] nExtraFront = IntStream.range(0, extraFrontPadding.length)
+				.map(i -> (int) Math.ceil((double) extraFrontPadding[i] / 2)).toArray();
+    	for (int i = 0; i < paddingFront.length; i ++) {
+    		paddingFront[i] = padding[i] - nExtraFront[i];
+    	}
+    	
     }
 
     /**
