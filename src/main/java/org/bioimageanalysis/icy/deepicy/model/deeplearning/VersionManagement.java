@@ -142,6 +142,8 @@ public class VersionManagement {
 	 * @return true if the versions are the same and false otherwise
 	 */
 	public static boolean areTheyTheSameVersion(String v1, String v2) {
+		if (v1 == null || v2 == null)
+			return false;
 		int nPoints = getNumberOfPoints(Arrays.asList(new String[]{v1, v2}));
 		List<String> versionList = uniformVersionList(Arrays.asList(new String[]{v1, v2}), nPoints);
 		return versionList.get(0).equals(versionList.get(1));
