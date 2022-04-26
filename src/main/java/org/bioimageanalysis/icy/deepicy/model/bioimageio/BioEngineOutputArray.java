@@ -2,6 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
@@ -226,7 +227,16 @@ public class BioEngineOutputArray {
 	 * @return a float buffer containing the wanted data
 	 */
 	public static FloatBuffer convertIntoSignedFloat32(byte[] arr) {
-		return ByteBuffer.wrap(arr).asFloatBuffer();
+		float[] float32 = new float[arr.length / 4];
+		for ( int i = 0; i < arr.length / 4; i ++) {
+			byte[] floatArr = new byte[4];
+			floatArr[0] = arr[i * 4];
+			floatArr[1] = arr[i * 4 + 1];
+			floatArr[2] = arr[i * 4 + 2];
+			floatArr[3] = arr[i * 4 + 3];
+			float32[i] = ByteBuffer.wrap(floatArr).order(ByteOrder.LITTLE_ENDIAN).getFloat();
+		}
+		return FloatBuffer.wrap(float32);
 	}
 	
 	/**
