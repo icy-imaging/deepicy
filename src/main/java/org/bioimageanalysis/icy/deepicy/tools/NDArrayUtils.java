@@ -221,6 +221,19 @@ public final class NDArrayUtils
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
         patchNDArr = overwriteNDArray(targetArr, patchNDArr);
     }
+    
+    private static void balancePadding(int[][] padding, int[] paddingFront, int[] paddingBack) {
+    	int[] extraFrontPadding = IntStream.range(0, paddingFront.length)
+				.map(i -> paddingFront[i] - padding[0][i]).toArray();
+    	int[] extraBackPadding = IntStream.range(0, paddingBack.length)
+				.map(i -> paddingBack[i] - padding[1][i]).toArray();
+    	int[] totalExtraPadding = IntStream.range(0, paddingFront.length)
+				.map(i -> paddingBack[i] + paddingFront[i]).toArray();
+    	for (int i = 0; i < totalExtraPadding.length; i ++) {
+    		
+    	}
+    	
+    }
 
     /**
      * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back.
