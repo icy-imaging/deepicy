@@ -52,7 +52,7 @@ public class BioEngineInput {
 	 *  -An entry called model_name with the name of the model
 	 *  -A fixed entry called decoe_json that equals to true
 	 */
-	public HashMap<String, Object> kwargs = new HashMap<String, Object>();
+	private HashMap<String, Object> kwargs = new HashMap<String, Object>();
 	/**
 	 * List containing encoded tensors that are going to be used by the BioEngine.
 	 * The entries of this list can be either:
@@ -279,5 +279,16 @@ public class BioEngineInput {
 	 */
 	public String getModelName() {
 		return modelName;
+	}
+
+	/**
+	 * Free from the memory the creaated bioengine inputs
+	 */
+	public void close() {
+		modelName = null;
+		inputs = null;
+		kwargs = null;
+		bioimageioModelId = null;
+		
 	}
 }

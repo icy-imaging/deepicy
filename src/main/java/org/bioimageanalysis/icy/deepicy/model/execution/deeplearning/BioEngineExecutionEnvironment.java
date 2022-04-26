@@ -334,6 +334,7 @@ public class BioEngineExecutionEnvironment
             	throw new Exception("No output tensor defined in the rdf.yaml found in the outputs of the model");
             }
         } finally {
+        	inputs.close();
         }
     }
     
