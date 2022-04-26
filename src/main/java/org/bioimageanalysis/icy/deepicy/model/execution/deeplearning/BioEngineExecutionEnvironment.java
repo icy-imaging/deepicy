@@ -290,9 +290,8 @@ public class BioEngineExecutionEnvironment
             // TODO for provisional bioengine support add the inputs to the three models manually
             if (modelDescriptor.getName().equals("cellpose-python")) {
             		inputs.addParameterInput("diameter", 30);
-            		inputs.addParameterInput("model_type", "cyto");
             } else if (modelDescriptor.getName().equals("bestfitting-inceptionv3-single-cell")) {
-        		// NO EXTRA PARAMS
+        		inputs.addParameterInput("model_type", "cyto");
             } else if (modelDescriptor.getName().equals("stardist")) {
         		inputs.addParameterInput("diameter", 30);
             }
@@ -301,7 +300,6 @@ public class BioEngineExecutionEnvironment
         	byte[] respon = server.executeModelOnBioEngine(inputs.serializeAndCompress());
         	BioEngineOutput bioengineOutput = BioEngineOutput.build(respon);
 
-        	int count = 0;
             for (BioEngineOutputArray outArr : bioengineOutput.getArrayOutputs()) {
             	TensorSpec outTensorSpec = modelDescriptor.findOutputTensor(outArr.getName());
             	if (outTensorSpec == null)
@@ -328,7 +326,6 @@ public class BioEngineExecutionEnvironment
                 	// TODO resultNDArrays.put(tensorName, outputTensor.getData());
                 	//resultTensors.put(tensorName, outputTensor);
                 }
-                count ++;
         	}
             if (resultSequences.size() == 0) {
             	throw new Exception("No output tensor defined in the rdf.yaml found in the outputs of the model");
