@@ -141,24 +141,30 @@ public class BioEngineOutput {
 	 */
 	private void processOutputs() {
 		setOutputsInfo();
-		createOutputsFromInfo();
+		try {
+			createOutputsFromInfo();
+		} catch (Exception ex) {
+			MessageDialog.showDialog("Empty/Incorrect BioEngine output", ex.getMessage(), MessageDialog.ERROR_MESSAGE);
+		}
 	}
 	
 	/**
 	 * Create readable objects from the deserialized output of the BioEngine using
 	 * the information provided by the BioEngine
+	 * @throws Exception if no output can be retrieved from the data returned by the BioEngine
 	 */
-	private void createOutputsFromInfo() {
+	private void createOutputsFromInfo() throws Exception {
 		if (this.outputsInfo != null && this.outputsInfo.size() != 0)
 			for (HashMap<String, Object> output : this.outputsInfo) {
 				createOutput((String) output.get(outputInfoNameKey));
 		} else if (this.deserializedOutput != null && this.deserializedOutput.size() != 0) {
 			for (String outputName : this.deserializedOutput.keySet())
 				createOutput(outputName);
-		} else {
+		}
+		if (list == null || list.size() == 0) {
 			String msg = "The deserialized BioEngine output did not contain (or\n"
 					   + "the program could not find) any information.";
-			MessageDialog.showDialog("Empty/Incorrect BioEngine output", msg, MessageDialog.ERROR_MESSAGE);
+			throw new Exception(msg);
 		}
 	}
 	
@@ -171,18 +177,13 @@ public class BioEngineOutput {
 	 * 	the map containing the info of interest
 	 */
 	private void createOutputBioImageIo(String outputName, HashMap<String, Object> output) {
-		if (output.get(successKey) == null || !((boolean) output.get(successKey))
+		if (output.get(successKey) == null || !((boolean) output.get(successKey)))
 				return;
-		HashMap<String, Object> result = (HashMap<String, Object>) output.get(bioimageioResultKey);
+		HashMap<String, Object> result = (HashMap<String, Object>) output.get(outputName);
 		Objects.requireNonNull(result);
-		List<Object> outputList = (List<Object>) result.get(outputName);
+		List<HashMap<String, Object>> outputList = (List<HashMap<String, Object>>) result.get(bioimageioResultKey);
 		Objects.requireNonNull(outputList);
-		for (int i = 0; i < outputList.size(); i ++) {
-			
-		}
-		if (output.get(outputRTypeKey) != null && output.get(outputRTypeKey).equals(imageArrayValue)) {
-			addOutputToList(outputName, output);
-		}
+		createOutputsFromList(outputName, outputList);
 	}
 	
 	/**
@@ -222,13 +223,15 @@ public class BioEngineOutput {
 	/**
 	 * Create an array output readable by Java from a single output List produced
 	 * by the BioEngine
-	 * @param outputName
-	 * 	the name of the output of interest
-	 * @param output
+	 * @param outputList
 	 * 	the list containing the info of interest
 	 */
-	private void createOutputFromList(String outputName, List<?> output) {
-		//TODO
+	private void createOutputsFromList(String name, List<HashMap<String, Object>> outputList) {
+		for (int i = 0; i < outputList.size(); i ++) {
+			HashMap<String, Object> output = outputList.get(i);
+			String outputName = name + "_" + i;
+			createOutputFromMap(outputName, output);
+		}
 	}
 	
 	/**
