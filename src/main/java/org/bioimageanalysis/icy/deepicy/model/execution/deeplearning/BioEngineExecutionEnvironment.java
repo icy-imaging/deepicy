@@ -265,7 +265,7 @@ public class BioEngineExecutionEnvironment
         // Prepare tensors and run it, depending on whether the BioEngine is running a sample
         // model or a BioImage.io model, the inputs are defined differently
         BioEngineInput inputs;
-        BioEngineOutput bioengineOutput;
+        BioEngineOutput bioengineOutputs = null;
         if (modelDescriptor.getName().equals("cellpose-python")) {
         	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
 	    } else if (modelDescriptor.getName().equals("bestfitting-inceptionv3-single-cell")) {
@@ -299,9 +299,9 @@ public class BioEngineExecutionEnvironment
         	inputs.setAllInputs();
             // Run model
         	byte[] respon = server.executeModelOnBioEngine(inputs.serializeAndCompress());
-        	bioengineOutput = BioEngineOutput.build(respon);
+        	bioengineOutputs = BioEngineOutput.build(respon);
 
-            for (BioEngineOutputArray outArr : bioengineOutput.getArrayOutputs()) {
+            for (BioEngineOutputArray outArr : bioengineOutputs.getArrayOutputs()) {
             	// TODO ask wei to adapt to rdf.yaml name convention to be able to have several outputs
             	// TODO each output has to be named after a tensor in the yaml
             	//TensorSpec outTensorSpec = modelDescriptor.findOutputTensor(outArr.getName());
@@ -336,7 +336,8 @@ public class BioEngineExecutionEnvironment
             }
         } finally {
         	inputs.close();
-        	bioengineOutput.close();
+        	if (bioengineOutputs != null)
+        		bioengineOutputs.close();
         }
     }
     
