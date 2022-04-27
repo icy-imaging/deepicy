@@ -389,7 +389,6 @@ public class BioEngineExecutionEnvironment
         // Fill the final sequence with the area of interest of the patch.
         // Regard that with respect to the padding, we are using only the
         // first row, which contains the upper and left padding
-        Icy.getMainInterface().addSequence(patch);
         SequenceUtils.fillSequenceAt(finalSeq, patch, resultOffset,
         							padding[0], areaOfInterestSize);
         finalSeq.updateChannelsBounds();
@@ -520,8 +519,13 @@ public class BioEngineExecutionEnvironment
             	int ind = sequenceAxesOrder.indexOf(outTensorAxesOrderArr[a]);
     			if (ind == -1) 
     				continue;
-				outSeqSize[ind] = 
-						(int) (inputSeqSize[ind] * shape.getScale()[a]);
+    			if (outTensorAxesOrderArr[a].toLowerCase().equals("c")) {
+					outSeqSize[ind] = 
+							(int) ((inputSeqSize[ind] * shape.getScale()[a]) + 2 * shape.getOffset()[a]);
+    			} else {
+					outSeqSize[ind] = 
+							(int) (inputSeqSize[ind] * shape.getScale()[a]);
+    			}
             }
 		} else if (inputTensorSpec != null && shape.isFixedSize()) {
 			outSeqSize = getTotalSequenceExplicitSize(inputTensorSpec, inputSeqSize, outSeqSize);

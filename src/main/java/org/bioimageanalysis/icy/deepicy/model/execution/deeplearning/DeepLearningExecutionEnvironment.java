@@ -31,7 +31,6 @@ import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
 import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDManager;
-import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
 import icy.type.DataType;
@@ -681,7 +680,6 @@ public class DeepLearningExecutionEnvironment
         NDArray patchSequence = NDArrayUtils.createZerosNDArraySameManager(inputNDArray, patchSizeTensorAxes);
         NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
         NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
-    	Sequence aa = NDArrayToSequence.build(patchSequence, new int[] {4, 2,1,0});
         return patchSequence;
     }
 
@@ -746,8 +744,13 @@ public class DeepLearningExecutionEnvironment
             	int ind = sequenceAxesOrder.indexOf(outTensorAxesOrderArr[a]);
     			if (ind == -1) 
     				continue;
-				outSeqSize[ind] = 
-						(int) (inputSeqSize[ind] * shape.getScale()[a]);
+    			if (outTensorAxesOrderArr[a].toLowerCase().equals("c")) {
+					outSeqSize[ind] = 
+							(int) ((inputSeqSize[ind] * shape.getScale()[a]) + 2 * shape.getOffset()[a]);
+    			} else {
+					outSeqSize[ind] = 
+							(int) (inputSeqSize[ind] * shape.getScale()[a]);
+    			}
             }
 		} else if (inputTensorSpec != null && shape.isFixedSize()) {
 			outSeqSize = getTotalSequenceExplicitSize(inputTensorSpec, inputSeqSize, outSeqSize);
@@ -787,7 +790,13 @@ public class DeepLearningExecutionEnvironment
             	int ind = inputAxesOrder.indexOf(outTensorAxesOrderArr[i]);
     			if (ind == -1) 
     				continue;
-				outNDArraySize[ind] = (int) (inpNDArraySize[ind] * shape.getScale()[i]);
+    			if (outTensorAxesOrderArr[i].toLowerCase().equals("c")) {
+    				outNDArraySize[ind] = 
+							(int) ((inpNDArraySize[ind] * shape.getScale()[i]) + 2 * shape.getOffset()[i]);
+    			} else {
+    				outNDArraySize[ind] = 
+							(int) (inpNDArraySize[ind] * shape.getScale()[i]);
+    			}
             }
 		} else if (inputTensorSpec != null && shape.isFixedSize()) {
 			outNDArraySize = getTotalSequenceExplicitSize(inputTensorSpec, inpNDArraySize, outNDArraySize);
