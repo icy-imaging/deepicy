@@ -26,6 +26,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import ai.djl.ndarray.NDArray;
+import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceUtil;
 import icy.type.DataType;
@@ -388,6 +389,7 @@ public class BioEngineExecutionEnvironment
         // Fill the final sequence with the area of interest of the patch.
         // Regard that with respect to the padding, we are using only the
         // first row, which contains the upper and left padding
+        Icy.getMainInterface().addSequence(patch);
         SequenceUtils.fillSequenceAt(finalSeq, patch, resultOffset,
         							padding[0], areaOfInterestSize);
         finalSeq.updateChannelsBounds();

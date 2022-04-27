@@ -490,7 +490,10 @@ public class ModelDescriptor
 				if (ind == -1)
 					continue;
 				float inputHalo = out.getHalo()[ind];
+				// No halo in channel C because of offset
 				float inputOffset = -1 * out.getShape().getOffset()[ind];
+				if (targetForm[i].toLowerCase().equals("c"))
+					inputOffset = 0;
 				float possibleHalo = (inputHalo + inputOffset) / out.getShape().getScale()[ind];
 				if (possibleHalo > halo[i])
 					halo[i] = possibleHalo;
