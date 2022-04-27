@@ -362,6 +362,8 @@ public class ModelDescriptor
         List<Author> authors = new ArrayList<>();
         for (Object elem : authElements)
         {
+            if (!(elem instanceof Map<?, ?>))
+            	continue;
             @SuppressWarnings("unchecked")
             Map<String, String> dict = (Map<String, String>) elem;
             authors.add(Author.build(dict.get("affiliation"), dict.get("email"), dict.get("github_user"), dict.get("name"), dict.get("orcid")));
@@ -376,6 +378,8 @@ public class ModelDescriptor
         List<Cite> cites = new ArrayList<>();
         for (Object elem : citeElements)
         {
+            if (!(elem instanceof Map<?, ?>))
+            	continue;
             @SuppressWarnings("unchecked")
             Map<String, Object> dict = (Map<String, Object>) elem;
             cites.add(Cite.build((String) dict.get("text"), (String) dict.get("doi"), (String) dict.get("url")));
@@ -417,6 +421,8 @@ public class ModelDescriptor
         List<Badge> badges = new ArrayList<>();
         for (Object elem : coverElements)
         {
+            if (!(elem instanceof Map<?, ?>))
+            	continue;
             Map<String, Object> dict = (Map<String, Object>) elem;
         	badges.add(Badge.build((String) dict.get("label"), (String) dict.get("icon"), (String) dict.get("url")));
         }
@@ -431,6 +437,8 @@ public class ModelDescriptor
         List<TensorSpec> tensors = new ArrayList<>(list.size());
         for (Object elem : list)
         {
+            if (!(elem instanceof Map<?, ?>))
+            	continue;
             tensors.add(TensorSpec.build((Map<String, Object>) elem, true));
         }
         return tensors;
@@ -457,6 +465,8 @@ public class ModelDescriptor
         List<TensorSpec> tensors = new ArrayList<>(list.size());
         for (Object elem : list)
         {
+            if (!(elem instanceof Map<?, ?>))
+            	continue;
             tensors.add(TensorSpec.build((Map<String, Object>) elem, false));
         }
         return tensors;
