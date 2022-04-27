@@ -372,7 +372,7 @@ public class BioEngineExecutionEnvironment
         // The area not affected by halo or offset
         int[] patchSize = SequenceUtils.getSequenceSizeArray(patch);
         // Convert the tensor offset and scale into image offset and scale
-        float[] offset = createImageOffset(tensorSpec);
+        float[] offset = createImageOffset(tensorSpec, true);        
         float[] scale = createImageScale(tensorSpec);
         int[] areaOfInterestSize = IntStream.range(0, patchSize.length)
             	.map(i -> patchSize[i] 
@@ -624,20 +624,29 @@ public class BioEngineExecutionEnvironment
     
     /**
      * Convert the tensor offset and scale into image offset and scale.
-     * This means adapting the offset to the DeepIcy axes order ("XYCZB")
+     * This means adapting the offset to the DeepIcy axes order ("XYCZB").
+     * It gives the possibility to setting the C-axes offset to 0. Axes C
+     * is treated differently in offset as it is the only axes whose offset
+     * affects directly the final size of the output.
      * @param tensor
      * 	the tensor owning the offset
+     * @param removeOffsetC
+     * 	whether the offset corresponding to axes C is always set to 0 or not
      * @return adapted scale
      */
-    private float[] createImageOffset(TensorSpec tensor) {
+    private float[] createImageOffset(TensorSpec tensor, boolean removeOffsetC) {
         ShapeSpec shape = tensor.getShape();
         String seqAxesOrder = "XYCZB".toLowerCase();
         float[] offsetTensorAxes = new float[tensor.getAxesOrder().length()];
         if (shape.getOffset() != null)
-        	offsetTensorAxes = shape.getOffset();
+        	offsetTensorAxes = shape.getOffset();        	
         float[] offset = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(offsetTensorAxes,
 														tensor.getAxesOrder().toLowerCase(),
 														seqAxesOrder);
+        if (removeOffsetC && seqAxesOrder.toLowerCase().contains("c")) {
+        	int ind = seqAxesOrder.toLowerCase().indexOf("c");
+        	offset[ind] = 0;
+        }
         return offset;
     }
     
