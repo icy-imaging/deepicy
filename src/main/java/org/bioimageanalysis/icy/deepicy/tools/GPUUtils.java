@@ -183,9 +183,9 @@ public class GPUUtils {
 	public static List<String> getCUDAEnvVariables() {
 		String os = System.getProperty("os.name").toLowerCase();
 		if (os.contains("win"))
-			return getCUDAEnvVariablesWin();
+			return getCUDAInstallationWin();
 		else if (os.contains("linux") || os.contains("unix"))
-			return getCUDAEnvVariablesLinux();
+			return getCUDAInstallationLinux();
 		else if (os.contains("mac"))
 			return new ArrayList<String>();
 		else 
@@ -198,7 +198,7 @@ public class GPUUtils {
 	 * for the installed TF or Pytorch version, it is possible that
 	 * we are using a GPU
 	 */
-	public static List<String> getCUDAEnvVariablesLinux() {
+	public static List<String> getCUDAInstallationLinux() {
 		ArrayList<String> nvccFiles = findNVCCFile();
 		List<String> foundCudaVersions = new ArrayList<String>();
 		for (String str : nvccFiles) {
@@ -380,12 +380,12 @@ public class GPUUtils {
 	}
 
 	/*
-	 * Find enviromental variables corresponding to CUDA files.
-	 * If they are present and correspond to the needed CUDA vesion
+	 * Find environment variables corresponding to CUDA files.
+	 * If they are present and correspond to the needed CUDA version
 	 * for the installed TF or Pytorch version, it is possible that
 	 * we are using a GPU
 	 */
-	public static List<String> getCUDAEnvVariablesWin() {
+	public static List<String> getCUDAInstallationWin() {
 		List<String> cuda = new ArrayList<String>();
 		// Look for environment variable containing the path to CUDA
 		String cudaPath = System.getenv("CUDA_PATH");
@@ -401,7 +401,7 @@ public class GPUUtils {
 	 * Method that checks that the environment variables of the cuDNN installtion
 	 * are correctly set in the PATH environment variable.
 	 * @param cudaPath
-	 * 	path to the CUDA installation defined in the environment variable
+	 * 	path to the CUDA installation defined in the environment variables
 	 */
 	private static void checkCuDNNEnvironment(String cudaPath) {
 		String vars = System.getenv("path");

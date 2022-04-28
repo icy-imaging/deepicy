@@ -106,11 +106,11 @@ public class ModelSelectionPanelController
     /**
      * Description that appears by default when the local button is selected, but no model is selected
      */
-    private static String defaultLocalModelDescription = "";
+    private String defaultLocalModelDescription;
     /**
      * Description that appears by default when the Bioimage.io button is selected, but no model is selected
      */
-    private static String defaultBioimageioModelDescription = "";
+    private String defaultBioimageioModelDescription;
     /**
      * Default message used to ask the user to select a Deep Learning framework
      */
@@ -478,6 +478,19 @@ public class ModelSelectionPanelController
     public void removeNextActionListener(ActionListener listener)
     {
         panel.removeNextButtonListener(listener);
+    }
+    
+    /**
+     * Method that creates the messages that will be displayed in the model selection
+     * panel when there is no model selected.
+     */
+    private void createHomeMessages() {
+    	String welcome = "Welcome to DeepIcy!\n"
+    			+ "This is the plugin to run models Deep Learning models in Icy.\n\n"
+    			+ "Please select a Deep Learning model and start analysing your images.\n\n";
+    	this.defaultLocalModelDescription = welcome;
+    	this.defaultBioimageioModelDescription = welcome;
+    	
     }
 
 }
