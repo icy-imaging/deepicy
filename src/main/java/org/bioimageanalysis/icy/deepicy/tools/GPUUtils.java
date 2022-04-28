@@ -499,6 +499,10 @@ public class GPUUtils {
 	 * @return a list with all the compatible CUDA versions
 	 */
 	public static List<String> getListOfCompatibleCUDA(String engine, String pythonVersion) {
-		return compatibilities.get(engine).get(pythonVersion);
+		List<String> emptyList = new ArrayList<String>();
+		if (compatibilities.get(engine.toLowerCase()) == null 
+				|| compatibilities.get(engine.toLowerCase()).get(pythonVersion) == null)
+			return emptyList;
+		return compatibilities.get(engine.toLowerCase()).get(pythonVersion);
 	}
 }
