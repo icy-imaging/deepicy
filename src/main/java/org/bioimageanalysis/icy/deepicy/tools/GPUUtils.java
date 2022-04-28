@@ -5,9 +5,6 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.lang.management.ManagementFactory;
-import java.lang.management.MemoryMXBean;
-import java.lang.management.OperatingSystemMXBean;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -19,93 +16,6 @@ import java.util.Arrays;
  */
 
 public class GPUUtils {
-	
-	private static String checkFiji = null;
-	private static boolean fiji = false;
-
-	public static String getMemoryMB() {
-		MemoryMXBean mem = ManagementFactory.getMemoryMXBean();
-		double c = 1.0 / (1024.0 * 1024.0);
-		double heap = mem.getHeapMemoryUsage().getUsed() * c;
-		return String.format("%6.1fMb ", heap);
-	}
-
-	public String getMemoryUsage() {
-		MemoryMXBean mem = ManagementFactory.getMemoryMXBean();
-		double c = 1.0 / (1024.0 * 1024.0);
-		double heap = mem.getHeapMemoryUsage().getUsed() * c;
-		double nonheap = mem.getNonHeapMemoryUsage().getUsed() * c;
-		return String.format("Heap:%6.1fMb NonHeap:%6.1fMb ", heap, nonheap);
-	}
-
-	public static String getMemory() {
-		MemoryMXBean mem = ManagementFactory.getMemoryMXBean();
-		String heap = NumFormat.bytes(mem.getHeapMemoryUsage().getUsed());
-		String max = NumFormat.bytes(mem.getHeapMemoryUsage().getMax());
-		return heap + "/" + max;
-	}
-	
-	public static String getMaxMemory() {
-		MemoryMXBean mem = ManagementFactory.getMemoryMXBean();
-		return NumFormat.bytes(mem.getHeapMemoryUsage().getMax());
-	}
-
-
-	public static String getCores() {
-		String load = "" + Runtime.getRuntime().availableProcessors() + " cores";
-		return load;
-	}
-
-	public static double getHeapUsed() {
-		MemoryMXBean mem = ManagementFactory.getMemoryMXBean();
-		return mem.getHeapMemoryUsage().getUsed();
-	}
-
-	public static double getNonHeapUsed() {
-		MemoryMXBean mem = ManagementFactory.getMemoryMXBean();
-		return mem.getNonHeapMemoryUsage().getUsed();
-	}
-	
-	public static double[] getHeap() {
-		MemoryMXBean mem = ManagementFactory.getMemoryMXBean();
-		double u = mem.getHeapMemoryUsage().getUsed();
-		double m = mem.getHeapMemoryUsage().getMax();
-		double i = mem.getHeapMemoryUsage().getInit();
-		return new double[] { i, u, m };
-	}
-
-	public static String getNonHeap() {
-		MemoryMXBean mem = ManagementFactory.getMemoryMXBean();
-		double c = 1.0 / (1024.0 * 1024.0);
-		double u = mem.getNonHeapMemoryUsage().getUsed() * c;
-		double m = mem.getNonHeapMemoryUsage().getMax() * c;
-		double i = mem.getNonHeapMemoryUsage().getMax() * c;
-		return String.format("u=%3.2f m=%3.2f i=%3.2f Mb", u, m, i);
-	}
-
-	public static double getLoad() {
-		try {
-			OperatingSystemMXBean os = ManagementFactory.getOperatingSystemMXBean();
-			return os.getSystemLoadAverage();
-		}
-		catch (Exception ex) {
-		}
-		return 0;
-	}
-	
-	public static double getAvailableSpace() {
-		File[] roots = File.listRoots();
-		for(File root : roots)
-			return root.getUsableSpace();
-		return 0;
-	}
-
-	public static double getTotalSpace() {
-		File[] roots = File.listRoots();
-		for(File root : roots)
-			return root.getTotalSpace();
-		return 0;
-	}
 	
 	/*
 	 * Compare nvidia-smi outputs before and after loading the model
@@ -569,28 +479,6 @@ public class GPUUtils {
 			// If bin and libnvvp is missing return 'libnvvp' and 'bin' 
 			// separated by ';'
 			return cudaVersion + ";" + cudaPath + File.separator + "libnvvp" + ";" + cudaPath + File.separator + "bin";
-		}
-	}
-	
-	/*
-	 * Check whether the plugin is running on an IJ1 or Fiji/IJ2 distribution
-	 */
-	public static boolean checkFiji() {
-		if (checkFiji != null) {
-			return fiji;
-		}
-		try {
-			// Try loading the service 'net.imagej.ImageJService'. This service should
-			// always load in IJ2/Fiji but not in IJ1
-			ClassLoader cl = IJ.getClassLoader();
-			Class<?> dijClass = cl.loadClass("net.imagej.ImageJService");
-			fiji = true;
-			checkFiji = "done";
-			return fiji;
-		} catch (Exception ex) {
-			fiji = false;
-			checkFiji = "done";
-			return fiji;
 		}
 	}
 }
