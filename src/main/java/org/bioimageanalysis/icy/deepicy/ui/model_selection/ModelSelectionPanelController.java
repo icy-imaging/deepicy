@@ -502,10 +502,10 @@ public class ModelSelectionPanelController
     	
     	this.defaultLocalModelDescription = welcome + 
     			"In this tab you will see the models installed in your local repository: " +  "<br>"
-    			+ new File("models") + "<br>" + availableCUDA;
+    			+ new File("models").getAbsolutePath() + "<br>" + "<br>" + availableCUDA;
     	this.defaultBioimageioModelDescription = welcome + 
-    			"In this tab you will see the models ready to download from the Bioimage.io "
-    			+ "repository." + "<br>" + availableCUDA;
+    			"In this tab you will see the models ready to download and run from the Bioimage.io "
+    			+ "repository." + "<br>" + "<br>" + availableCUDA;
     	
     }
 
