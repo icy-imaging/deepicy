@@ -535,9 +535,11 @@ public class ModelSelectionPanelController
     	String enginesInstalled = "Found the following Deep Learning engines installed in Icy:" + "<br>";
     	for (DeepLearningVersion vv : versions) {
     		enginesInstalled += " -" + vv.getEngine() + " " + vv.getPythonVersion()
-    				+ " " + vv.getOs() + " CPU: " + "YES";
-    		if (true) {
+    				+ " " + vv.getOsShort() + " CPU: " + "YES";
+    		if (vv.getMode().toLowerCase().equals("gpu")) {
     			List<String> cudas = GPUUtils.getListOfCompatibleCUDA(vv.getEngine(), vv.getPythonVersion());
+    			if (cudas.size() == 0)
+    				cudas.add("UNKNOWN");
     			enginesInstalled += " GPU: " + "YES (CUDA " + cudas.toString() + ")" + "<br>";
     		} else {
     			enginesInstalled += " GPU: " + "NO" + "<br>";
