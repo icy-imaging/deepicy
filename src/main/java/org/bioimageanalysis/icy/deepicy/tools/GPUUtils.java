@@ -23,14 +23,15 @@ public class GPUUtils {
 	static {
 		Map<String, List<String>> ptCompatibilities = new HashMap <String, List<String>>();
 		Map<String, List<String>> tfCompatibilities = new HashMap <String, List<String>>();
-		ptCompatibilities.put("1.4.0", Arrays.asList(new String[]{""}));
-		ptCompatibilities.put("1.5.0", Arrays.asList(new String[]{""}));
-		ptCompatibilities.put("1.6.0", Arrays.asList(new String[]{""}));
-		ptCompatibilities.put("1.7.0", Arrays.asList(new String[]{""}));
-		ptCompatibilities.put("1.7.1", Arrays.asList(new String[]{""}));
-		ptCompatibilities.put("1.8.1", Arrays.asList(new String[]{""}));
-		ptCompatibilities.put("1.9.0", Arrays.asList(new String[]{""}));
-		ptCompatibilities.put("1.9.1", Arrays.asList(new String[]{""}));
+		ptCompatibilities.put("1.4.0", Arrays.asList(new String[]{"9.2", "10.1"}));
+		ptCompatibilities.put("1.5.0", Arrays.asList(new String[]{"9.2", "10.1", "10.2"}));
+		ptCompatibilities.put("1.6.0", Arrays.asList(new String[]{"10.1", "10.2"}));
+		ptCompatibilities.put("1.7.0", Arrays.asList(new String[]{"10.1", "10.2", "11.0"}));
+		ptCompatibilities.put("1.7.1", Arrays.asList(new String[]{"10.1", "10.2", "11.0"}));
+		ptCompatibilities.put("1.8.1", Arrays.asList(new String[]{"10.2", "11.1"}));
+		ptCompatibilities.put("1.9.0", Arrays.asList(new String[]{"10.2", "11.1"}));
+		ptCompatibilities.put("1.9.1", Arrays.asList(new String[]{"10.2", "11.1"}));
+		ptCompatibilities.put("1.10.0", Arrays.asList(new String[]{"10.2", "11.3"}));
 		tfCompatibilities.put("1.12", Arrays.asList(new String[]{""}));
 		tfCompatibilities.put("1.13", Arrays.asList(new String[]{""}));
 		tfCompatibilities.put("1.14", Arrays.asList(new String[]{""}));
