@@ -180,16 +180,16 @@ public class GPUUtils {
 	 * for the installed TF or Pytorch version, it is possible that
 	 * we are using a GPU
 	 */
-	public static String getCUDAEnvVariables() {
+	public static List<String> getCUDAEnvVariables() {
 		String os = System.getProperty("os.name").toLowerCase();
 		if (os.contains("win"))
 			return getCUDAEnvVariablesWin();
 		else if (os.contains("linux") || os.contains("unix"))
 			return getCUDAEnvVariablesLinux();
 		else if (os.contains("mac"))
-			return "nocuda";
+			return new ArrayList<String>();
 		else 
-			return "nocuda";
+			return new ArrayList<String>();
 	}
 
 	/*
@@ -200,14 +200,14 @@ public class GPUUtils {
 	 */
 	public static List<String> getCUDAEnvVariablesLinux() {
 		ArrayList<String> nvccFiles = findNVCCFile();
-		String nvccFilesString = nvccFiles.toString();
-		ArrayList<String> cudaVersionFiles = findCudaVersionFile();
 		List<String> foundCudaVersions = new ArrayList<String>();
 		for (String str : nvccFiles) {
 			String version = findNVCCVersion(str);
 			if (version != null && str.toLowerCase().contains("cuda"))
 				foundCudaVersions.add(version);
 		}
+		String nvccFilesString = nvccFiles.toString();
+		ArrayList<String> cudaVersionFiles = findCudaVersionFile();
 		for (String str : cudaVersionFiles) {
 			// First find if the parent directory does not correspond
 			// to a directory already evaluated
@@ -385,11 +385,12 @@ public class GPUUtils {
 	 * for the installed TF or Pytorch version, it is possible that
 	 * we are using a GPU
 	 */
-	public static String getCUDAEnvVariablesWin() {
+	public static List<String> getCUDAEnvVariablesWin() {
+		List<String> cuda = new ArrayList<String>();
 		// Look for environment variable containing the path to CUDA
 		String cudaPath = System.getenv("CUDA_PATH");
 		if (cudaPath == null || !(new File(cudaPath).exists()))
-			return "nocuda";
+			return cuda;
 		String cudaVersion = new File(cudaPath).getName();
 		String vars = System.getenv("path");
 		String[] arrVars = vars.split(";");
@@ -399,26 +400,27 @@ public class GPUUtils {
 		boolean bin = false;
 		boolean libnvvp = false;
 		for (String i : arrVars) {
-			if (i.equals(cudaPath + File.separator + "bin"))
+			if (i.trim().equals(cudaPath + File.separator + "bin"))
 				bin = true;
-			else if (i.equals(cudaPath + File.separator + "libnvvp"))
+			else if (i.trim().equals(cudaPath + File.separator + "libnvvp"))
 				libnvvp = true;
 		}
 		
 		if (bin && libnvvp) {
 			// If all the needed variables are set, return the CUDA version
 			// In all possible cases return first the CUDA version found followed by ";"
-			return cudaVersion;
+			cuda.add(cudaVersion);
 		} else if (!bin && libnvvp) {
 			// If bin is missing return 'bin'
-			return cudaVersion + ";" + cudaPath + File.separator + "bin";
+			cuda.add(cudaVersion + ";" + cudaPath + File.separator + "bin");
 		} else if (bin && !libnvvp) {
 			// If libnvvp is missing return 'libnvvp'
-			return cudaVersion + ";" + cudaPath + File.separator + "libnvvp";
+			cuda.add(cudaVersion + ";" + cudaPath + File.separator + "libnvvp");
 		} else {
 			// If bin and libnvvp is missing return 'libnvvp' and 'bin' 
 			// separated by ';'
-			return cudaVersion + ";" + cudaPath + File.separator + "libnvvp" + ";" + cudaPath + File.separator + "bin";
+			cuda.add(cudaVersion + ";" + cudaPath + File.separator + "libnvvp" + ";" + cudaPath + File.separator + "bin");
 		}
+		return cuda;
 	}
 }
