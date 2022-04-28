@@ -7,7 +7,9 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 /**
  * Class containing the tools needed to know if there is a GPU and CUDA available or not
  * 
@@ -16,6 +18,28 @@ import java.util.List;
  */
 
 public class GPUUtils {
+	
+	private static Map<String, Map<String, List<String>>> compatibilities;
+	static {
+		Map<String, List<String>> ptCompatibilities = new HashMap <String, List<String>>();
+		Map<String, List<String>> tfCompatibilities = new HashMap <String, List<String>>();
+		ptCompatibilities.put("1.4.0", Arrays.asList(new String[]{""}));
+		ptCompatibilities.put("1.5.0", Arrays.asList(new String[]{""}));
+		ptCompatibilities.put("1.6.0", Arrays.asList(new String[]{""}));
+		ptCompatibilities.put("1.7.0", Arrays.asList(new String[]{""}));
+		ptCompatibilities.put("1.7.1", Arrays.asList(new String[]{""}));
+		ptCompatibilities.put("1.8.1", Arrays.asList(new String[]{""}));
+		ptCompatibilities.put("1.9.0", Arrays.asList(new String[]{""}));
+		ptCompatibilities.put("1.9.1", Arrays.asList(new String[]{""}));
+		tfCompatibilities.put("1.12", Arrays.asList(new String[]{""}));
+		tfCompatibilities.put("1.13", Arrays.asList(new String[]{""}));
+		tfCompatibilities.put("1.14", Arrays.asList(new String[]{""}));
+		tfCompatibilities.put("1.15", Arrays.asList(new String[]{""}));
+		tfCompatibilities.put("2.2", Arrays.asList(new String[]{""}));
+		tfCompatibilities.put("2.3", Arrays.asList(new String[]{""}));
+		tfCompatibilities.put("2.4", Arrays.asList(new String[]{""}));
+		tfCompatibilities.put("2.5", Arrays.asList(new String[]{""}));
+	}
 	
 	/*
 	 * Compare nvidia-smi outputs before and after loading the model
