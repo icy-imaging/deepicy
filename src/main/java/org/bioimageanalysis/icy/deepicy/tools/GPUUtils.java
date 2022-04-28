@@ -40,12 +40,12 @@ public class GPUUtils {
 		return result;
 	}
 	
-	public static int numberOfImageJInstances() {
+	public static int numberOfIcyInstances() {
 		String os = System.getProperty("os.name").toLowerCase();
 		if (os.contains("win"))
-			return numberOfImageJInstancesWin();
+			return numberOfIcyInstancesWin();
 		else if (os.contains("lin") || os.contains("unix"))
-			return numberOfImageJInstancesLinux();
+			return numberOfIcyInstancesLinux();
 		else if (os.contains("ios"))
 			return 1;
 		else 
@@ -56,7 +56,7 @@ public class GPUUtils {
 	 * Get the number of ImageJ instances open. The value will be used to deduce
 	 * if the instance of interest is using a GPU or not. 
 	 */
-	public static int numberOfImageJInstancesLinux() {
+	public static int numberOfIcyInstancesLinux() {
 		Process proc;
 		int nIJInstances = 0;
 		try {
@@ -80,7 +80,7 @@ public class GPUUtils {
 	 * Get the number of ImageJ instances open. The value will be used to deduce
 	 * if the instance of interest is using a GPU or not. 
 	 */
-	public static int numberOfImageJInstancesWin() {
+	public static int numberOfIcyInstancesWin() {
 		Process proc;
 		int nIJInstances = 0;
 		try {
