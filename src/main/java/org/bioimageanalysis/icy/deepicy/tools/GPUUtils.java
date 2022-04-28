@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 /**
  * Class containing the tools needed to know if there is a GPU and CUDA available or not
  * 
@@ -174,7 +175,7 @@ public class GPUUtils {
 	}
 
 	/*
-	 * Find enviromental variables corresponding to CUDA files.
+	 * Find environment variables corresponding to CUDA files.
 	 * If they are present and correspond to the needed CUDA vesion
 	 * for the installed TF or Pytorch version, it is possible that
 	 * we are using a GPU
@@ -192,20 +193,20 @@ public class GPUUtils {
 	}
 
 	/*
-	 * Find enviromental variables corresponding to CUDA files.
+	 * Find environment variables corresponding to CUDA files.
 	 * If they are present and correspond to the needed CUDA vesion
 	 * for the installed TF or Pytorch version, it is possible that
 	 * we are using a GPU
 	 */
-	public static String getCUDAEnvVariablesLinux() {
+	public static List<String> getCUDAEnvVariablesLinux() {
 		ArrayList<String> nvccFiles = findNVCCFile();
 		String nvccFilesString = nvccFiles.toString();
 		ArrayList<String> cudaVersionFiles = findCudaVersionFile();
-		String foundCudaVersions = "";
+		List<String> foundCudaVersions = new ArrayList<String>();
 		for (String str : nvccFiles) {
 			String version = findNVCCVersion(str);
 			if (version != null && str.toLowerCase().contains("cuda"))
-				foundCudaVersions += version + "---";
+				foundCudaVersions.add(version);
 		}
 		for (String str : cudaVersionFiles) {
 			// First find if the parent directory does not correspond
@@ -214,18 +215,16 @@ public class GPUUtils {
 			if (!nvccFilesString.contains(parentDir + ",")) {
 				String version = findVersionFromFile(str);
 				// Add version if it was not found already
-				if (version != null && str.toLowerCase().contains("cuda") && !foundCudaVersions.toString().contains(version))
-					foundCudaVersions += version + "---";
+				if (version != null && str.toLowerCase().contains("cuda") && !foundCudaVersions.contains(version))
+					foundCudaVersions.add(version);
 			}
 		}
-		if (foundCudaVersions.equals(""))
-			return "nocuda";
-		else
-			return foundCudaVersions;
+		return foundCudaVersions;
 	}
 	
 	/*
-	 * In Linux, runs nvcc command to find CUDA version
+	 * In Linux, runs nvcc command to find CUDA .
+	 * Gets the version with as BIGVERSION.MediumVersion. For example: 9.0, 11.5
 	 */
 	public static String findVersionFromFile(String command) {
 		Process proc;
@@ -247,6 +246,7 @@ public class GPUUtils {
 	        	if (aux != null && aux.toLowerCase().contains("cuda")) {
 	        		aux = aux.split(" ")[2];
 	        		result = aux.substring(0, aux.lastIndexOf("."));
+	        		break;
 	        	}
 	        	aux = reader.readLine();
 	        }
@@ -309,6 +309,7 @@ public class GPUUtils {
 	        BufferedReader reader =  
 	              new BufferedReader(new InputStreamReader(proc.getInputStream()));
 	        // Version information comes after the following header
+	        // TODO document header
 	        String aux = reader.readLine();
 	        while(aux != null) {
 	        	if (aux != null && aux.endsWith(File.separator + "nvcc"))
