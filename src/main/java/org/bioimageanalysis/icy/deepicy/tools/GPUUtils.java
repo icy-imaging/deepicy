@@ -391,7 +391,19 @@ public class GPUUtils {
 		String cudaPath = System.getenv("CUDA_PATH");
 		if (cudaPath == null || !(new File(cudaPath).exists()))
 			return cuda;
-		String cudaVersion = new File(cudaPath).getName();
+		checkCuDNNInstalled(cudaPath);
+		checkCuDNNEnvironment(cudaPath);
+		cuda.add(new File(cudaPath).getName());
+		return cuda;
+	}
+	
+	/**
+	 * Method that checks that the environment variables of the cuDNN installtion
+	 * are correctly set in the PATH environment variable.
+	 * @param cudaPath
+	 * 	path to the CUDA installation defined in the environment variable
+	 */
+	private static void checkCuDNNEnvironment(String cudaPath) {
 		String vars = System.getenv("path");
 		String[] arrVars = vars.split(";");
 		// Look for the other needed environment variables in the path
@@ -405,27 +417,15 @@ public class GPUUtils {
 			else if (i.trim().equals(cudaPath + File.separator + "libnvvp"))
 				libnvvp = true;
 		}
-		
-		if (!bin || !libnvvp) {
-			String msg = "Incorrectly installed " + cudaVersion + ". Please check "
-					+ "that cuDNN has been installed. The following files should be installed "
-					+ "and added to the environment variables";
-			
+		if (!(bin && libnvvp)) {
+			String msg = "The environment variables for the cuDNN installation are not set correctly."
+					+ "The following paths are missing from the PATH  environment variable:\n";
+					if (!bin)
+						msg += " -" + cudaPath + File.separator + "bin\n";
+					if (!libnvvp)
+						msg += " -" + cudaPath + File.separator + "libnvvp\n";
+					throw new IllegalArgumentException(msg);
 		}
-		
-		if (!bin && libnvvp) {
-			// If bin is missing throw exception
-			cuda.add(cudaVersion + ";" + cudaPath + File.separator + "bin");
-		} else if (bin && !libnvvp) {
-			// If libnvvp is missing throw exception
-			cuda.add(cudaVersion + ";" + cudaPath + File.separator + "libnvvp");
-		} else {
-			// If bin and libnvvp is missing throw exception
-			// separated by ';'
-			cuda.add(cudaVersion + ";" + cudaPath + File.separator + "libnvvp" + ";" + cudaPath + File.separator + "bin");
-		}
-		cuda.add(cudaVersion);
-		return cuda;
 	}
 	
 	/**
@@ -433,7 +433,7 @@ public class GPUUtils {
 	 * @param cudaPath
 	 * 	path to the CUDA installation defined in the environment variable
 	 */
-	private void checkCuDNNInstalled(String cudaPath) {
+	private static void checkCuDNNInstalled(String cudaPath) {
 		boolean bin = false;
 		boolean libnvvp = false;
 		if (new File(cudaPath + File.separator + "bin").isDirectory())
@@ -451,7 +451,5 @@ public class GPUUtils {
 						msg += " -" + cudaPath + File.separator + "libnvvp\n";
 					throw new IllegalArgumentException(msg);
 		}
-		
-			
 	}
 }
