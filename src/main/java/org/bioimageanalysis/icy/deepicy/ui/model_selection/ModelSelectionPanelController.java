@@ -491,9 +491,21 @@ public class ModelSelectionPanelController
     			+ "This is the plugin to run Deep Learning models in Icy." + "<br>"
     			+ "Please select a Deep Learning model and start analysing your images." + "<br>" + "<br>";
     	List<String> installedCudas = GPUUtils.getInstalledCUDA();
-    	String availableCUDA = "";
-    	this.defaultLocalModelDescription = welcome;
-    	this.defaultBioimageioModelDescription = welcome;
+    	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU.";
+    	if (installedCudas.size() > 0) {
+    		availableCUDA = "Found the following CUDA installations:" + "<br>";
+    		for (String vv : installedCudas)
+    			availableCUDA += " -" + vv + "<br>";
+    		availableCUDA = "With the correct Deep Learning engine you might be able to run your models"
+    				+ " in a GPU connected to your computer." + "<br>";
+    	}
+    	
+    	this.defaultLocalModelDescription = welcome + 
+    			"In this tab you will see the models installed in your local repository: " +  "<br>"
+    			+ new File("models") + "<br>" + availableCUDA;
+    	this.defaultBioimageioModelDescription = welcome + 
+    			"In this tab you will see the models ready to download from the Bioimage.io "
+    			+ "repository." + "<br>" + availableCUDA;
     	
     }
 
