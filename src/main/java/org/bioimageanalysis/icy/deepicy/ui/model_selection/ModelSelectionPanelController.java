@@ -25,6 +25,8 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
+import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
+import org.bioimageanalysis.icy.deeplearning.versionmanager.version.DeepLearningVersion;
 
 import icy.gui.dialog.MessageDialog;
 import icy.plugin.PluginDescriptor;
@@ -388,9 +390,13 @@ public class ModelSelectionPanelController
                 panel.setModelDescription(defaultBioimageioModelDescription);
             }
         }
-        else if (e.getStateChange() == ItemEvent.DESELECTED)
+        else if (e.getStateChange() == ItemEvent.DESELECTED && panel.isImportButtonSelected())
         {
-            panel.setModelDescription("KKK");
+            panel.setModelDescription(defaultLocalModelDescription);
+        }
+        else if (e.getStateChange() == ItemEvent.DESELECTED && panel.isDownloadButtonSelected())
+        {
+            panel.setModelDescription(defaultLocalModelDescription);
         }
     }
     
@@ -495,10 +501,11 @@ public class ModelSelectionPanelController
     	
     	this.defaultLocalModelDescription = welcome + 
     			"In this tab you will see the models installed in your local repository: " +  "<br>"
-    			+ new File("models").getAbsolutePath() + "<br>" + "<br>" + availableCUDA;
+    			+ new File("models").getAbsolutePath() + "<br>" + "<br>" + availableCUDA + availableEngines;
     	this.defaultBioimageioModelDescription = welcome + 
     			"In this tab you will see the models ready to download and run directly from the Bioimage.io "
-    			+ "repository." + "<br>" + "<br>" + availableCUDA;
+    			+ "repository." + "<br>" + "<br>" + availableCUDA + availableEngines;
+    	
     	
     }
     
@@ -524,16 +531,12 @@ public class ModelSelectionPanelController
      * @return an informative String about the installed engines
      */
     private static String installedEngines() {
-    	List<String> installedCudas = GPUUtils.getInstalledCUDA();
-    	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU.";
-    	if (installedCudas.size() > 0) {
-    		availableCUDA = "Found the following CUDA installations:" + "<br>";
-    		for (String vv : installedCudas)
-    			availableCUDA += " -" + vv + "<br>";
-    		availableCUDA = "With the correct Deep Learning engine you might be able to run your models"
-    				+ " in a GPU connected to your computer." + "<br>";
+    	AvailableDeepLearningVersions versions = AvailableDeepLearningVersions.loadCompatibleOnly();
+    	String enginesInstalled = "Found the following Deep Learning engines installed in Icy:" + "<br>";
+    	for (DeepLearningVersion vv : versions.getVersions()) {
+    		enginesInstalled += " -" + vv.getEngine() + " " + vv.getPythonVersion() + "<br>";
     	}
-    	return availableCUDA;
+    	return enginesInstalled;
     }
 
 }
