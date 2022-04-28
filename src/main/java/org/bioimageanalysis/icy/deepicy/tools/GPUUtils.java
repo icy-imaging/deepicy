@@ -32,14 +32,22 @@ public class GPUUtils {
 		ptCompatibilities.put("1.9.0", Arrays.asList(new String[]{"10.2", "11.1"}));
 		ptCompatibilities.put("1.9.1", Arrays.asList(new String[]{"10.2", "11.1"}));
 		ptCompatibilities.put("1.10.0", Arrays.asList(new String[]{"10.2", "11.3"}));
-		tfCompatibilities.put("1.12", Arrays.asList(new String[]{""}));
-		tfCompatibilities.put("1.13", Arrays.asList(new String[]{""}));
-		tfCompatibilities.put("1.14", Arrays.asList(new String[]{""}));
-		tfCompatibilities.put("1.15", Arrays.asList(new String[]{""}));
-		tfCompatibilities.put("2.2", Arrays.asList(new String[]{""}));
-		tfCompatibilities.put("2.3", Arrays.asList(new String[]{""}));
-		tfCompatibilities.put("2.4", Arrays.asList(new String[]{""}));
-		tfCompatibilities.put("2.5", Arrays.asList(new String[]{""}));
+		tfCompatibilities.put("1.12", Arrays.asList(new String[]{"9.0"}));
+		tfCompatibilities.put("1.13", Arrays.asList(new String[]{"10.0"}));
+		tfCompatibilities.put("1.14", Arrays.asList(new String[]{"10.0"}));
+		tfCompatibilities.put("1.15", Arrays.asList(new String[]{"10.0"}));
+		tfCompatibilities.put("2.0.0", Arrays.asList(new String[]{"10.0"}));
+		tfCompatibilities.put("2.1.0", Arrays.asList(new String[]{"10.1"}));
+		tfCompatibilities.put("2.2.0", Arrays.asList(new String[]{"10.1"}));
+		tfCompatibilities.put("2.3.0", Arrays.asList(new String[]{"10.1"}));
+		tfCompatibilities.put("2.3.1", Arrays.asList(new String[]{"10.1"}));
+		tfCompatibilities.put("2.4.0", Arrays.asList(new String[]{"11.0"}));
+		tfCompatibilities.put("2.4.1", Arrays.asList(new String[]{"11.0"}));
+		tfCompatibilities.put("2.5.0", Arrays.asList(new String[]{"11.2"}));
+		tfCompatibilities.put("2.6.0", Arrays.asList(new String[]{"11.2"}));
+		tfCompatibilities.put("2.7.0", Arrays.asList(new String[]{"11.2"}));
+		tfCompatibilities.put("2.7.1", Arrays.asList(new String[]{"11.2"}));
+		tfCompatibilities.put("2.8.0", Arrays.asList(new String[]{"11.2"}));
 	}
 	
 	/*
