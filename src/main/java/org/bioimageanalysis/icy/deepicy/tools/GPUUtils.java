@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
-
 /**
  * Class containing the tools needed to know if there is a GPU and CUDA available or not
  * 
@@ -38,66 +37,6 @@ public class GPUUtils {
 			}
 		}
 		return result;
-	}
-	
-	public static int numberOfIcyInstances() {
-		String os = System.getProperty("os.name").toLowerCase();
-		if (os.contains("win"))
-			return numberOfIcyInstancesWin();
-		else if (os.contains("lin") || os.contains("unix"))
-			return numberOfIcyInstancesLinux();
-		else if (os.contains("ios"))
-			return 1;
-		else 
-			return 1;
-	}
-	
-	/*
-	 * Get the number of ImageJ instances open. The value will be used to deduce
-	 * if the instance of interest is using a GPU or not. 
-	 */
-	public static int numberOfIcyInstancesLinux() {
-		Process proc;
-		int nIJInstances = 0;
-		try {
-			String line;
-			proc = Runtime.getRuntime().exec("ps");
-
-		    BufferedReader input =
-		            new BufferedReader(new InputStreamReader(proc.getInputStream()));
-		    while ((line = input.readLine()) != null) {
-		        if (line.toUpperCase().contains("IMAGEJ"))
-		        	nIJInstances += 1;
-		    }
-		    input.close();
-		} catch (Exception err) {
-		    err.printStackTrace();
-		}
-		return nIJInstances;
-	}
-	
-	/*
-	 * Get the number of ImageJ instances open. The value will be used to deduce
-	 * if the instance of interest is using a GPU or not. 
-	 */
-	public static int numberOfIcyInstancesWin() {
-		Process proc;
-		int nIJInstances = 0;
-		try {
-			String line;
-			proc = Runtime.getRuntime().exec(System.getenv("windir") +"\\system32\\"+"tasklist.exe");
-
-		    BufferedReader input =
-		            new BufferedReader(new InputStreamReader(proc.getInputStream()));
-		    while ((line = input.readLine()) != null) {
-		        if (line.toUpperCase().contains("IMAGEJ"))
-		        	nIJInstances += 1;
-		    }
-		    input.close();
-		} catch (Exception err) {
-		    err.printStackTrace();
-		}
-		return nIJInstances;
 	}
 	
 	/*
