@@ -180,7 +180,7 @@ public class GPUUtils {
 	 * for the installed TF or Pytorch version, it is possible that
 	 * we are using a GPU
 	 */
-	public static List<String> getCUDAEnvVariables() {
+	public static List<String> getInstalledCUDA() {
 		String os = System.getProperty("os.name").toLowerCase();
 		if (os.contains("win"))
 			return getCUDAInstallationWin();

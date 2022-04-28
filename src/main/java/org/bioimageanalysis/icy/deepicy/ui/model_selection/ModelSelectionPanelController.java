@@ -23,6 +23,7 @@ import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
+import org.bioimageanalysis.icy.deepicy.tools.GPUUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import icy.gui.dialog.MessageDialog;
@@ -125,6 +126,7 @@ public class ModelSelectionPanelController
      */
     private ModelSelectionPanelController()
     {
+    	createHomeMessages();
     }
 
     public static final String MODELS_PATH = "models";
@@ -485,9 +487,11 @@ public class ModelSelectionPanelController
      * panel when there is no model selected.
      */
     private void createHomeMessages() {
-    	String welcome = "Welcome to DeepIcy!\n"
-    			+ "This is the plugin to run models Deep Learning models in Icy.\n\n"
-    			+ "Please select a Deep Learning model and start analysing your images.\n\n";
+    	String welcome = "Welcome to DeepIcy!" + "<br>"
+    			+ "This is the plugin to run Deep Learning models in Icy." + "<br>"
+    			+ "Please select a Deep Learning model and start analysing your images." + "<br>" + "<br>";
+    	List<String> installedCudas = GPUUtils.getInstalledCUDA();
+    	String availableCUDA = "";
     	this.defaultLocalModelDescription = welcome;
     	this.defaultBioimageioModelDescription = welcome;
     	
