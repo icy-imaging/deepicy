@@ -406,21 +406,52 @@ public class GPUUtils {
 				libnvvp = true;
 		}
 		
-		if (bin && libnvvp) {
-			// If all the needed variables are set, return the CUDA version
-			// In all possible cases return first the CUDA version found followed by ";"
-			cuda.add(cudaVersion);
-		} else if (!bin && libnvvp) {
-			// If bin is missing return 'bin'
+		if (!bin || !libnvvp) {
+			String msg = "Incorrectly installed " + cudaVersion + ". Please check "
+					+ "that cuDNN has been installed. The following files should be installed "
+					+ "and added to the environment variables";
+			
+		}
+		
+		if (!bin && libnvvp) {
+			// If bin is missing throw exception
 			cuda.add(cudaVersion + ";" + cudaPath + File.separator + "bin");
 		} else if (bin && !libnvvp) {
-			// If libnvvp is missing return 'libnvvp'
+			// If libnvvp is missing throw exception
 			cuda.add(cudaVersion + ";" + cudaPath + File.separator + "libnvvp");
 		} else {
-			// If bin and libnvvp is missing return 'libnvvp' and 'bin' 
+			// If bin and libnvvp is missing throw exception
 			// separated by ';'
 			cuda.add(cudaVersion + ";" + cudaPath + File.separator + "libnvvp" + ";" + cudaPath + File.separator + "bin");
 		}
+		cuda.add(cudaVersion);
 		return cuda;
+	}
+	
+	/**
+	 * Method that checks that cuDNN is correctly installed. Only needed for Windows
+	 * @param cudaPath
+	 * 	path to the CUDA installation defined in the environment variable
+	 */
+	private void checkCuDNNInstalled(String cudaPath) {
+		boolean bin = false;
+		boolean libnvvp = false;
+		if (new File(cudaPath + File.separator + "bin").isDirectory())
+			bin = true;
+		if (new File(cudaPath + File.separator + "libnvvp").isDirectory())
+			bin = true;
+		
+		if (!(bin && libnvvp)) {
+			String msg = new File(cudaPath).getName() + " is missing the cuDNN "
+					+ "library to be able to run Deep Neural Networks in Windows. Please install it. "
+					+ "The following folders are missing:\n";
+					if (!bin)
+						msg += " -" + cudaPath + File.separator + "bin\n";
+					if (!libnvvp)
+						msg += " -" + cudaPath + File.separator + "libnvvp\n";
+					throw new IllegalArgumentException(msg);
+		}
+		
+			
 	}
 }
