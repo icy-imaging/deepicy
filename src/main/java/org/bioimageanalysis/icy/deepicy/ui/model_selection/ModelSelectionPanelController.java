@@ -515,7 +515,7 @@ public class ModelSelectionPanelController
      */
     private static String installedCUDAs() {
     	List<String> installedCudas = GPUUtils.getInstalledCUDA();
-    	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU.";
+    	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU." + "<br>";
     	if (installedCudas.size() > 0) {
     		availableCUDA = "Found the following CUDA installations:" + "<br>";
     		for (String vv : installedCudas)
@@ -535,7 +535,7 @@ public class ModelSelectionPanelController
     	String enginesInstalled = "Found the following Deep Learning engines installed in Icy:" + "<br>";
     	for (DeepLearningVersion vv : versions) {
     		enginesInstalled += " -" + vv.getEngine() + " " + vv.getPythonVersion()
-    				+ " " + vv.getOs() + " GPU: " + "NO" + "<br>";
+    				+ " " + vv.getOs() + " CPU: " + "YES" + " GPU: " + "NO" + "<br>";
     	}
     	return enginesInstalled;
     }
