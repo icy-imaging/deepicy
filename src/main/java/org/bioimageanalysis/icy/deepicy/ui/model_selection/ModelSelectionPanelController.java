@@ -490,6 +490,23 @@ public class ModelSelectionPanelController
     	String welcome = "Welcome to DeepIcy!" + "<br>"
     			+ "This is the plugin to run Deep Learning models in Icy." + "<br>"
     			+ "Please select a Deep Learning model and start analysing your images." + "<br>" + "<br>";
+    	String availableCUDA = installedCUDAs();
+    	String availableEngines = installedEngines();
+    	
+    	this.defaultLocalModelDescription = welcome + 
+    			"In this tab you will see the models installed in your local repository: " +  "<br>"
+    			+ new File("models").getAbsolutePath() + "<br>" + "<br>" + availableCUDA;
+    	this.defaultBioimageioModelDescription = welcome + 
+    			"In this tab you will see the models ready to download and run directly from the Bioimage.io "
+    			+ "repository." + "<br>" + "<br>" + availableCUDA;
+    	
+    }
+    
+    /**
+     * String that returns a String explaining which CUDAs are installed
+     * @return an informative String about the installed CUDAs
+     */
+    private static String installedCUDAs() {
     	List<String> installedCudas = GPUUtils.getInstalledCUDA();
     	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU.";
     	if (installedCudas.size() > 0) {
@@ -499,14 +516,24 @@ public class ModelSelectionPanelController
     		availableCUDA = "With the correct Deep Learning engine you might be able to run your models"
     				+ " in a GPU connected to your computer." + "<br>";
     	}
-    	
-    	this.defaultLocalModelDescription = welcome + 
-    			"In this tab you will see the models installed in your local repository: " +  "<br>"
-    			+ new File("models").getAbsolutePath() + "<br>" + "<br>" + availableCUDA;
-    	this.defaultBioimageioModelDescription = welcome + 
-    			"In this tab you will see the models ready to download and run from the Bioimage.io "
-    			+ "repository." + "<br>" + "<br>" + availableCUDA;
-    	
+    	return availableCUDA;
+    }
+    
+    /**
+     * String that returns a String explaining which Deep Learning engines are installed
+     * @return an informative String about the installed engines
+     */
+    private static String installedEngines() {
+    	List<String> installedCudas = GPUUtils.getInstalledCUDA();
+    	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU.";
+    	if (installedCudas.size() > 0) {
+    		availableCUDA = "Found the following CUDA installations:" + "<br>";
+    		for (String vv : installedCudas)
+    			availableCUDA += " -" + vv + "<br>";
+    		availableCUDA = "With the correct Deep Learning engine you might be able to run your models"
+    				+ " in a GPU connected to your computer." + "<br>";
+    	}
+    	return availableCUDA;
     }
 
 }
