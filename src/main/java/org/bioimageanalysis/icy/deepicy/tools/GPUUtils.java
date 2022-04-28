@@ -48,6 +48,8 @@ public class GPUUtils {
 		tfCompatibilities.put("2.7.0", Arrays.asList(new String[]{"11.2"}));
 		tfCompatibilities.put("2.7.1", Arrays.asList(new String[]{"11.2"}));
 		tfCompatibilities.put("2.8.0", Arrays.asList(new String[]{"11.2"}));
+		compatibilities.put("tensorflow", tfCompatibilities);
+		compatibilities.put("pytorch", ptCompatibilities);
 	}
 	
 	/*
@@ -484,5 +486,18 @@ public class GPUUtils {
 						msg += " -" + cudaPath + File.separator + "libnvvp\n";
 					throw new IllegalArgumentException(msg);
 		}
+	}
+	
+	/**
+	 * REturn the list of compatible CUDA versions to execute a Deep Learning frmamework
+	 * on a GPU knowing the DL engine and its version
+	 * @param engine
+	 * 	Deep Learning framework 
+	 * @param pythonVersion
+	 * 	version of the DL framework
+	 * @return a list with all the compatible CUDA versions
+	 */
+	public static List<String> getListOfCompatibleCUDA(String engine, String pythonVersion) {
+		return compatibilities.get(engine).get(pythonVersion);
 	}
 }
