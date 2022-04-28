@@ -21,6 +21,7 @@ public class GPUUtils {
 	
 	private static Map<String, Map<String, List<String>>> compatibilities;
 	static {
+		compatibilities = new HashMap <String, Map<String, List<String>>>();
 		Map<String, List<String>> ptCompatibilities = new HashMap <String, List<String>>();
 		Map<String, List<String>> tfCompatibilities = new HashMap <String, List<String>>();
 		ptCompatibilities.put("1.4.0", Arrays.asList(new String[]{"9.2", "10.1"}));
