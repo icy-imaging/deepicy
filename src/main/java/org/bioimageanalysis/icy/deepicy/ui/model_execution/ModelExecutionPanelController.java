@@ -236,7 +236,7 @@ public class ModelExecutionPanelController
      */
     private void initModel() throws Exception
     {
-        notifyProgress(0.05, "Loading model...");
+        notifyProgress(0.05, "Loading model...\n");
         Chronometer initChronometer = new Chronometer("Model loading");
         try
         {
@@ -250,7 +250,8 @@ public class ModelExecutionPanelController
                 }
                 else
                 {
-                    notifyProgress(0.1, "Model alerady loaded.\n");
+                	//TODO
+                    notifyProgress(0.1, "Model already loaded on the **" + "" + "**.\n");
                 }
             }
             else
@@ -261,7 +262,8 @@ public class ModelExecutionPanelController
             if (loadModel)
             {
                 loadDeepLearningModel();
-                notifyProgress(0.1, "Model loaded.\n");
+                // TODO
+                notifyProgress(0.1, "Model loaded on the **" + "" + "**.\n");
             }
         } finally {
             chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));

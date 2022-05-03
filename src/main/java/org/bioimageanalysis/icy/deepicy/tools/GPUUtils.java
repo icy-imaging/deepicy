@@ -5,11 +5,14 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import deepimagej.tools.SystemUsage;
 /**
  * Class containing the tools needed to know if there is a GPU and CUDA available or not
  * 
@@ -54,27 +57,34 @@ public class GPUUtils {
 		compatibilities.put("pytorch", ptCompatibilities);
 	}
 	
+	private GPUUtils() {
+		
+	}
+	
+	public static boolean isUsingGPU() {
+		if (isDJLUsingGPU())
+			return true;
+		ArrayList<String> initialSmi = runNvidiaSmi();
+		ArrayList<String> finalSmi = runNvidiaSmi();
+		isUsingGPUSMI(initialSmi, finalSmi);
+		return false;
+	}
+	
 	/*
 	 * Compare nvidia-smi outputs before and after loading the model
 	 * to check if the model has been loaded into the GPU
 	 */
-	public static String isUsingGPU(ArrayList<String> firstSmi, ArrayList<String> secondSmi) {
-		String result = "noImageJProcess";
+	public static boolean isUsingGPUSMI(ArrayList<String> firstSmi, ArrayList<String> secondSmi) {
 		if (firstSmi == null || secondSmi == null)
-			return result;
+			return false;
 		Object[] firstSmiArr = firstSmi.toArray();
 		// If they are not the same, look for information that is not on the first smi
 		// and where the process name contains "java"
 		for (String info : secondSmi) {
-			// TODO check if what happens when Imagej is called from Pyton, do we need to look for a python tag?
-			if (Arrays.toString(firstSmiArr).contains(info) && info.toUpperCase().contains("IMAGEJ")) {
-				// Use '¡RepeatedImageJGPU!' as marker for this option
-				result += info + "¡RepeatedImageJGPU!";
-			} else {
-				return info;
-			}
+			if (!Arrays.toString(firstSmiArr).contains(info)) 
+				return true;
 		}
-		return result;
+		return false;
 	}
 	
 	/*
@@ -207,6 +217,22 @@ public class GPUUtils {
 		for (File ff : f.listFiles()) {
 			if (ff.getName().equals("nvidia-smi.exe"))
 				return true;
+		}
+		return false;
+	}
+	
+	/**
+	 * Whether the Deep JAva Library is using the GPU or not
+	 * @return true if DJL is using GPU or not
+	 */
+	public static boolean isDJLUsingGPU() {
+		try {
+			Class<?> libUtilsClass = Thread.currentThread().getContextClassLoader().loadClass("ai.djl.pytorch.jni.LibUtils");
+			Method method = libUtilsClass.getMethod("getLibName");
+			String result = (String) method.invoke(null);
+			if (result.contains("gpu"))
+				return true;
+		} catch (Exception ex) {
 		}
 		return false;
 	}
