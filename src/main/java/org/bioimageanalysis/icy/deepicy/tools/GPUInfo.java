@@ -153,7 +153,20 @@ public class GPUInfo {
 	 * @return true if Tensorflow is using GPU or not
 	 */
 	public boolean isTfUsingGPU() {
+		if (!checkTfCUDACompatibility())
+			return false;		
 		return isUsingGPUSMI(preLoadingSmi, runNvidiaSmi());
+	}
+	
+	/**
+	 * Check if any of the installed CUDAs is compatible with the engine and version
+	 * of the wanted Deep Learning framework to be able to run on GPU
+	 * @return true if the combination of DL framework and CUDA version allows running on GPU
+	 */
+	public boolean checkTfCUDACompatibility() {
+		List<String> compatibleCUDAs = getListOfCompatibleCUDA(engine, version);
+		long matches = installedCUDAs.stream().filter(i -> compatibleCUDAs.contains(i)).count();
+		return (matches > 0);
 	}
 	
 	/*
