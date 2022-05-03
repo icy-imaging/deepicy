@@ -2,9 +2,12 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
 
+import ai.djl.ndarray.NDArray;
+import ai.djl.ndarray.NDManager;
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
+import icy.sequence.SequenceUtil;
 import icy.type.DataType;
 
 /**
@@ -376,4 +379,51 @@ public final class SequenceUtils
             return pos;
         }
     }
+
+	/**
+	 * Converts a Sequence into the wanted type. 
+	 * @param seq
+	 * 	the sequence to be converted
+	 * @param type
+	 * 	the target data type of the array as a String
+	 * @return the NDArray of the wanted data type
+	 */
+	public static void convertToType(Sequence seq, String type) throws IllegalArgumentException {
+		if (type.toLowerCase().equals("float64")) {
+			SequenceUtil.convertToType(seq, DataType.DOUBLE, false);
+    	} else if (type.toLowerCase().equals("int8")) {
+			SequenceUtil.convertToType(seq, DataType.BYTE, false);
+    	} else if (type.toLowerCase().equals("float32")) {
+			SequenceUtil.convertToType(seq, DataType.FLOAT, false);
+    	} else if (type.toLowerCase().equals("int32")) {
+			SequenceUtil.convertToType(seq, DataType.INT, false);
+    	} else if (type.toLowerCase().equals("int64")) {
+			SequenceUtil.convertToType(seq, DataType.LONG, false);
+    	} else {
+    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
+    				+ DataType.DOUBLE.name() + ", " + DataType.BYTE.name() + ", "
+					+ DataType.FLOAT.name() + ", " + DataType.INT.name() + ", "
+					+ DataType.LONG.name() + ".");
+    	}
+	}
+
+	/**
+	 * Converts a Sequence into the wanted type. 
+	 * @param seq
+	 * 	the sequence to be converted
+	 * @param type
+	 * 	the target data type of the array
+	 * @return the NDArray of the wanted data type
+	 */
+	public static void convertToType(Sequence seq, DataType type) throws IllegalArgumentException {
+		if (type == DataType.DOUBLE || type == DataType.BYTE || type == DataType.FLOAT
+				|| type == DataType.INT || type == DataType.LONG) {
+			SequenceUtil.convertToType(seq, type, false);
+    	} else {
+    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
+    				+ DataType.DOUBLE.name() + ", " + DataType.BYTE.name() + ", "
+					+ DataType.FLOAT.name() + ", " + DataType.INT.name() + ", "
+					+ DataType.LONG.name() + ".");
+    	}
+	}
 }

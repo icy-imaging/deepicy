@@ -525,13 +525,13 @@ public final class NDArrayUtils
 		if (type.toLowerCase().equals("int64")) {
 			return convertToType(ndarray, DataType.INT64);
     	} else if (type.toLowerCase().equals("float32")) {
-			return convertToType(ndarray, DataType.INT64);
+			return convertToType(ndarray, DataType.FLOAT32);
     	} else if (type.toLowerCase().equals("32")) {
-			return convertToType(ndarray, DataType.INT64);
+			return convertToType(ndarray, DataType.INT32);
     	} else if (type.toLowerCase().equals("int8")) {
-			return convertToType(ndarray, DataType.INT64);
+			return convertToType(ndarray, DataType.INT8);
     	} else if (type.toLowerCase().equals("float64")) {
-			return convertToType(ndarray, DataType.INT64);
+			return convertToType(ndarray, DataType.FLOAT64);
     	} else {
     		throw new IllegalArgumentException("Overwriting not supported for the NDArray Data Type ("
     				+ type + "). Only supported types are: "
