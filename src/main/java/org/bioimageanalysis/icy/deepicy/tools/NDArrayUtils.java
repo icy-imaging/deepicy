@@ -521,6 +521,35 @@ public final class NDArrayUtils
 	 * 	the target data type of the array
 	 * @return the NDArray of the wanted data type
 	 */
+	public static NDArray convertToType(NDArray ndarray, String type) throws IllegalArgumentException {
+		if (type.toLowerCase().equals("int64")) {
+			return convertToType(ndarray, DataType.INT64);
+    	} else if (type.toLowerCase().equals("float32")) {
+			return convertToType(ndarray, DataType.INT64);
+    	} else if (type.toLowerCase().equals("32")) {
+			return convertToType(ndarray, DataType.INT64);
+    	} else if (type.toLowerCase().equals("int8")) {
+			return convertToType(ndarray, DataType.INT64);
+    	} else if (type.toLowerCase().equals("float64")) {
+			return convertToType(ndarray, DataType.INT64);
+    	} else {
+    		throw new IllegalArgumentException("Overwriting not supported for the NDArray Data Type ("
+    				+ type + "). Only supported types are: "
+    				+ DataType.INT64.asNumpy() + ", " + DataType.FLOAT32.asNumpy() + ", "
+					+ DataType.INT32.asNumpy() + ", " + DataType.INT8.asNumpy() + ", "
+					+ DataType.FLOAT64.asNumpy() + ".");
+    	}
+	}
+
+	/**
+	 * Converts an NDArray into the wanted type. This method creates a new NDArray and closes
+	 * the previous one
+	 * @param ndarray
+	 * 	the NDArray to be converted
+	 * @param type
+	 * 	the target data type of the array
+	 * @return the NDArray of the wanted data type
+	 */
 	public static NDArray convertToType(NDArray ndarray, DataType type) throws IllegalArgumentException {
 		Number[] arr = ndarray.toArray();
 		NDManager mm  = ndarray.getManager();

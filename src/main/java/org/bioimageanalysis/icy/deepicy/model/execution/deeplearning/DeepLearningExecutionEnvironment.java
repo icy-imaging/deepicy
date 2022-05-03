@@ -947,11 +947,11 @@ public class DeepLearningExecutionEnvironment
     			Object input = inputValuesMap.get(name);
     			String type = t.getDataType();
     			if (type != null && input instanceof Sequence)
-    				NDArrayUtils.convertToType((NDArray) input, null);
+    				NDArrayUtils.convertToType((NDArray) input, type);
     			else if (type != null && input instanceof NDArray)
-    				NDArrayUtils.convertToType((NDArray) input, null);
+    				NDArrayUtils.convertToType((NDArray) input, type);
     			else if (type != null && input instanceof Tensor)
-    				NDArrayUtils.convertToType( ((Tensor) input).getDataAsNDArray(), null);    		
+    				NDArrayUtils.convertToType( ((Tensor) input).getDataAsNDArray(), type);    		
     					});
     }
 
