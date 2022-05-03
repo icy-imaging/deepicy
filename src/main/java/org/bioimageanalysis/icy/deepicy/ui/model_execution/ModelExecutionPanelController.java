@@ -353,9 +353,7 @@ public class ModelExecutionPanelController
      */
     private void prepareModelExecution()
     {
-        Chronometer prepostChronometer = new Chronometer("Creating the execution environment");
         modelExecution = new DeepLearningExecutionEnvironment(dlModel, modelDescriptor);
-        chronometers.add(CollectionUtils.createEntry("Execution environment created", prepostChronometer.getNanos()));
     }
 
     /** TODO remove
@@ -468,7 +466,7 @@ public class ModelExecutionPanelController
     {
         if (!modelExecutionResult.getAvailableObjectOutputs().isEmpty() && !Icy.getMainInterface().isHeadLess())
         {
-            notifyProgress(0.99, "Post-processing protocol has some output available... displaying it.");
+            notifyProgress(0.99, "Displaying outputs");
             Set<String> outputs = modelExecutionResult.getAvailableObjectOutputs();
             for (String outputName : outputs)
             {
