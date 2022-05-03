@@ -380,7 +380,7 @@ public final class SequenceUtils
         }
     }
 
-	/**
+	/** 
 	 * Converts a Sequence into the wanted type. 
 	 * @param seq
 	 * 	the sequence to be converted
@@ -388,22 +388,22 @@ public final class SequenceUtils
 	 * 	the target data type of the array as a String
 	 * @return the NDArray of the wanted data type
 	 */
-	public static void convertToType(Sequence seq, String type) throws IllegalArgumentException {
+	public static Sequence convertToType(Sequence seq, String type) throws IllegalArgumentException {
 		if (type.toLowerCase().equals("float64")) {
-			SequenceUtil.convertToType(seq, DataType.DOUBLE, false);
+			return SequenceUtil.convertToType(seq, DataType.DOUBLE, false);
     	} else if (type.toLowerCase().equals("int8")) {
-			SequenceUtil.convertToType(seq, DataType.BYTE, false);
+    		return SequenceUtil.convertToType(seq, DataType.BYTE, false);
     	} else if (type.toLowerCase().equals("float32")) {
-			SequenceUtil.convertToType(seq, DataType.FLOAT, false);
+    		return SequenceUtil.convertToType(seq, DataType.FLOAT, false);
     	} else if (type.toLowerCase().equals("int32")) {
-			SequenceUtil.convertToType(seq, DataType.INT, false);
+    		return SequenceUtil.convertToType(seq, DataType.INT, false);
     	} else if (type.toLowerCase().equals("int64")) {
-			SequenceUtil.convertToType(seq, DataType.LONG, false);
+    		return SequenceUtil.convertToType(seq, DataType.LONG, false);
     	} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
-    				+ DataType.DOUBLE.name() + ", " + DataType.BYTE.name() + ", "
-					+ DataType.FLOAT.name() + ", " + DataType.INT.name() + ", "
-					+ DataType.LONG.name() + ".");
+    				+ ai.djl.ndarray.types.DataType.INT64.asNumpy() + ", " + ai.djl.ndarray.types.DataType.FLOAT32.asNumpy() + ", "
+					+ ai.djl.ndarray.types.DataType.INT32.asNumpy() + ", " + ai.djl.ndarray.types.DataType.INT8.asNumpy() + ", "
+					+ ai.djl.ndarray.types.DataType.FLOAT64.asNumpy() + ".");
     	}
 	}
 

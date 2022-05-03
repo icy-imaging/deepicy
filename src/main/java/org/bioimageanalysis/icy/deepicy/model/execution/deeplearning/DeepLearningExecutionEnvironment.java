@@ -937,7 +937,8 @@ public class DeepLearningExecutionEnvironment
         return scale;
     }
     
-    /**
+    /** TODO inplace conversion or create a new sequence?
+     * TODO memory management
      * Convert the inputs of the model to the type defined in its rdf.yaml file
      */
     private void convertToType() {
@@ -947,7 +948,7 @@ public class DeepLearningExecutionEnvironment
     			Object input = inputValuesMap.get(name);
     			String type = t.getDataType();
     			if (type != null && input instanceof Sequence)
-    				SequenceUtils.convertToType((Sequence) input, type);
+    				inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
     			else if (type != null && input instanceof NDArray)
     				NDArrayUtils.convertToType((NDArray) input, type);
     			else if (type != null && input instanceof Tensor)
