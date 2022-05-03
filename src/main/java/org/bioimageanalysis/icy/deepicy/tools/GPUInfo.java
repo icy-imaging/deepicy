@@ -12,6 +12,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+
 /**
  * Class containing the tools needed to know if there is a GPU and CUDA available or not
  * 
@@ -56,21 +58,23 @@ public class GPUInfo {
 		compatibilities.put("pytorch", ptCompatibilities);
 	}
 	
-	private static String 
-	
 	/**
 	 * REsult of executing nvidia-smi (the terminal command to get info from the GPU)
 	 * before loading a model on the GPU
 	 */
 	private ArrayList<String> preLoadingSmi;
 	/**
-	 * Whether the DJL classes are using the GPU or not
+	 * Whether Tensorflow 1 has been already tried to load on the GPU
 	 */
-	private boolean djlGPU = false;
+	private boolean triedTf1 = false;
 	/**
 	 * Whether Tensorflow 1 is using the GPU or not
 	 */
 	private boolean tf1GPU = false;
+	/**
+	 * Whether Tensorflow 2 has been already tried to load on the GPU
+	 */
+	private boolean triedTf2 = false;
 	/**
 	 * Whether Tensorflow 2 is using the GPU or not
 	 */
@@ -115,12 +119,41 @@ public class GPUInfo {
 	 * @return whether the model has been loaded on the GPU or not
 	 */
 	public boolean isUsingGPU() {
-		if (isDJLUsingGPU())
-			return true;
-		ArrayList<String> initialSmi = runNvidiaSmi();
-		ArrayList<String> finalSmi = runNvidiaSmi();
-		isUsingGPUSMI(initialSmi, finalSmi);
+		if (ModelWeight.getTorchscriptID().toLowerCase().equals(engine.toLowerCase()))
+			return isDJLUsingGPU();
+		else if (ModelWeight.getTensorflowID().toLowerCase().equals(engine.toLowerCase()) && version.startsWith("1") && triedTf1)
+			return tf1GPU;
+		else if (ModelWeight.getTensorflowID().toLowerCase().equals(engine.toLowerCase()) && version.startsWith("1"))
+			return isTfUsingGPU();
+		else if (ModelWeight.getTensorflowID().toLowerCase().equals(engine.toLowerCase()) && version.startsWith("2") && triedTf2)
+			return tf2GPU;
+		else if (ModelWeight.getTensorflowID().toLowerCase().equals(engine.toLowerCase()) && version.startsWith("2"))
+			return isTfUsingGPU();
 		return false;
+	}
+	
+	/**
+	 * Whether the Deep JAva Library is using the GPU or not
+	 * @return true if DJL is using GPU or not
+	 */
+	public static boolean isDJLUsingGPU() {
+		try {
+			Class<?> libUtilsClass = Thread.currentThread().getContextClassLoader().loadClass("ai.djl.pytorch.jni.LibUtils");
+			Method method = libUtilsClass.getMethod("getLibName");
+			String result = (String) method.invoke(null);
+			if (result.contains("gpu"))
+				return true;
+		} catch (Exception ex) {
+		}
+		return false;
+	}
+	
+	/**
+	 * Whether Tensorflow is using the GPU or not
+	 * @return true if Tensorflow is using GPU or not
+	 */
+	public boolean isTfUsingGPU() {
+		return isUsingGPUSMI(preLoadingSmi, runNvidiaSmi());
 	}
 	
 	/*
@@ -270,22 +303,6 @@ public class GPUInfo {
 		for (File ff : f.listFiles()) {
 			if (ff.getName().equals("nvidia-smi.exe"))
 				return true;
-		}
-		return false;
-	}
-	
-	/**
-	 * Whether the Deep JAva Library is using the GPU or not
-	 * @return true if DJL is using GPU or not
-	 */
-	public static boolean isDJLUsingGPU() {
-		try {
-			Class<?> libUtilsClass = Thread.currentThread().getContextClassLoader().loadClass("ai.djl.pytorch.jni.LibUtils");
-			Method method = libUtilsClass.getMethod("getLibName");
-			String result = (String) method.invoke(null);
-			if (result.contains("gpu"))
-				return true;
-		} catch (Exception ex) {
 		}
 		return false;
 	}
