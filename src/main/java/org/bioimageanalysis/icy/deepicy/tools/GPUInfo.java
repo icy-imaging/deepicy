@@ -56,6 +56,8 @@ public class GPUInfo {
 		compatibilities.put("pytorch", ptCompatibilities);
 	}
 	
+	private static String 
+	
 	/**
 	 * REsult of executing nvidia-smi (the terminal command to get info from the GPU)
 	 * before loading a model on the GPU

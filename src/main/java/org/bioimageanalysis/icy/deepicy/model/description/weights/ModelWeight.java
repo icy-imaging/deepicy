@@ -432,4 +432,52 @@ public class ModelWeight
 	public static String getNotSupportedEngineTag() {
 		return notSupported;
 	}
+
+	/**
+	 * 
+	 * @return the identifier key used for the Keras Deep Learning framework
+	 */
+	public static String getKerasID() {
+		return kerasIdentifier;
+	}
+
+	/**
+	 * 
+	 * @return the identifier key used for the Onnx Deep Learning framework
+	 */
+	public static String getOnnxID() {
+		return onnxIdentifier;
+	}
+
+	/**
+	 * 
+	 * @return the identifier key used for the Pytorch Deep Learning framework
+	 */
+	public static String getPytorchID() {
+		return torchIdentifier;
+	}
+
+	/**
+	 * 
+	 * @return the identifier key used for the Tensorflow JS Deep Learning framework
+	 */
+	public static String getTensorflowJsID() {
+		return tfJsIdentifier;
+	}
+
+	/**
+	 * 
+	 * @return the identifier key used for the Tensorflow Deep Learning framework
+	 */
+	public static String getTensorflowID() {
+		return tfIdentifier;
+	}
+
+	/**
+	 * 
+	 * @return the identifier key used for the torchscript Deep Learning framework
+	 */
+	public static String getTorchscriptID() {
+		return torchscriptIdentifier;
+	}
 }
