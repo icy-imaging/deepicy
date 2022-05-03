@@ -25,10 +25,12 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.BioEngineWeights;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.BioEngineExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
+import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
@@ -119,6 +121,10 @@ public class ModelExecutionPanelController
      * Class that retrieves the results of the execution
      */
     private DeepLearningExecutionResult modelExecutionResult;
+    /**
+     * Class that contains the information relative to the GPU usage
+     */
+    private GPUInfo gpuInfo;
 
     /**
      * Start the controller of the execution panel, which is basically
@@ -126,6 +132,7 @@ public class ModelExecutionPanelController
      */
     private ModelExecutionPanelController()
     {
+    	gpuInfo = GPUInfo.build();
         modelExecutionFinishListeners = new ArrayList<>();
     }
 
@@ -150,6 +157,8 @@ public class ModelExecutionPanelController
     {
         this.modelBasePath = modelBasePath;
         this.modelDescriptor = modelDescriptor;
+        WeightFormatInterface selectedWeights = modelDescriptor.getWeights().getSelectedWeights();
+        gpuInfo.manageGPU(selectedWeights.getWeightsFormat(), selectedWeights.getTrainingVersion());
     }
 
     /**
@@ -250,8 +259,8 @@ public class ModelExecutionPanelController
                 }
                 else
                 {
-                	//TODO
-                    notifyProgress(0.1, "Model already loaded on the **" + "" + "**.\n");
+                	String gpuOrCpu = gpuInfo.isUsingGPU() ? "GPU" : "CPU";
+                    notifyProgress(0.1, "Model already loaded on the **" + gpuOrCpu + "**.\n");
                 }
             }
             else
@@ -262,8 +271,8 @@ public class ModelExecutionPanelController
             if (loadModel)
             {
                 loadDeepLearningModel();
-                // TODO
-                notifyProgress(0.1, "Model loaded on the **" + "" + "**.\n");
+            	String gpuOrCpu = gpuInfo.isUsingGPU() ? "GPU" : "CPU";
+                notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**.\n");
             }
         } finally {
             chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
