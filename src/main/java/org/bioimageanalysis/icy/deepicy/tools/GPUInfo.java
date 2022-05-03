@@ -60,7 +60,7 @@ public class GPUInfo {
 	 * REsult of executing nvidia-smi (the terminal command to get info from the GPU)
 	 * before loading a model on the GPU
 	 */
-	private ArrayList<String> firstSmi;
+	private ArrayList<String> preLoadingSmi;
 	/**
 	 * Whether the DJL classes are using the GPU or not
 	 */
@@ -77,6 +77,8 @@ public class GPUInfo {
 	 * All the installed CUDA versions in the computer
 	 */
 	private List<String> installedCUDAs;
+	private String engine;
+	private String version;
 	
 	/**
 	 * Constructor to handle the CUDA/GPU usage
@@ -85,10 +87,31 @@ public class GPUInfo {
 		installedCUDAs = getInstalledCUDA();
 	}
 	
+	/**
+	 * Build the connection to the GPUInfo
+	 * @return the GPUInfo object
+	 */
 	public static GPUInfo build() {
 		return new GPUInfo();
 	}
 	
+	/**
+	 * Set the Deep LEarning framework and version that are going to be evaluated
+	 * @param engine
+	 * 	DL framework
+	 * @param version
+	 * 	version of the DL framework
+	 */
+	public void manageGPU(String dlEngine, String dlVersion) {
+		engine = dlEngine;
+		version = dlVersion;	
+		preLoadingSmi= runNvidiaSmi();
+	}
+	
+	/**
+	 * Returns whether the model has been loaded on the GPU or not
+	 * @return whether the model has been loaded on the GPU or not
+	 */
 	public boolean isUsingGPU() {
 		if (isDJLUsingGPU())
 			return true;
