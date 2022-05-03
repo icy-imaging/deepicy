@@ -12,7 +12,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import deepimagej.tools.SystemUsage;
 /**
  * Class containing the tools needed to know if there is a GPU and CUDA available or not
  * 
@@ -20,7 +19,7 @@ import deepimagej.tools.SystemUsage;
  *
  */
 
-public class GPUUtils {
+public class GPUInfo {
 	
 	private static Map<String, Map<String, List<String>>> compatibilities;
 	static {
@@ -57,11 +56,40 @@ public class GPUUtils {
 		compatibilities.put("pytorch", ptCompatibilities);
 	}
 	
-	private GPUUtils() {
-		
+	/**
+	 * REsult of executing nvidia-smi (the terminal command to get info from the GPU)
+	 * before loading a model on the GPU
+	 */
+	private ArrayList<String> firstSmi;
+	/**
+	 * Whether the DJL classes are using the GPU or not
+	 */
+	private boolean djlGPU = false;
+	/**
+	 * Whether Tensorflow 1 is using the GPU or not
+	 */
+	private boolean tf1GPU = false;
+	/**
+	 * Whether Tensorflow 2 is using the GPU or not
+	 */
+	private boolean tf2GPU = false;
+	/**
+	 * All the installed CUDA versions in the computer
+	 */
+	private List<String> installedCUDAs;
+	
+	/**
+	 * Constructor to handle the CUDA/GPU usage
+	 */
+	private GPUInfo() {
+		installedCUDAs = getInstalledCUDA();
 	}
 	
-	public static boolean isUsingGPU() {
+	public static GPUInfo build() {
+		return new GPUInfo();
+	}
+	
+	public boolean isUsingGPU() {
 		if (isDJLUsingGPU())
 			return true;
 		ArrayList<String> initialSmi = runNvidiaSmi();

@@ -23,7 +23,7 @@ import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
-import org.bioimageanalysis.icy.deepicy.tools.GPUUtils;
+import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.DeepLearningVersion;
@@ -514,7 +514,7 @@ public class ModelSelectionPanelController
      * @return an informative String about the installed CUDAs
      */
     private static String installedCUDAs() {
-    	List<String> installedCudas = GPUUtils.getInstalledCUDA();
+    	List<String> installedCudas = GPUInfo.getInstalledCUDA();
     	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU." + "<br>";
     	if (installedCudas.size() > 0) {
     		availableCUDA = "Found the following CUDA installations:" + "<br>";
@@ -537,7 +537,7 @@ public class ModelSelectionPanelController
     		enginesInstalled += " -" + vv.getEngine() + " " + vv.getPythonVersion()
     				+ " " + vv.getOsShort() + " CPU: " + "YES";
     		if (vv.getMode().toLowerCase().equals("gpu")) {
-    			List<String> cudas = GPUUtils.getListOfCompatibleCUDA(vv.getEngine(), vv.getPythonVersion());
+    			List<String> cudas = GPUInfo.getListOfCompatibleCUDA(vv.getEngine(), vv.getPythonVersion());
     			if (cudas.size() == 0)
     				cudas.add("UNKNOWN");
     			enginesInstalled += " GPU: " + "YES (CUDA " + cudas.toString() + ")" + "<br>";
