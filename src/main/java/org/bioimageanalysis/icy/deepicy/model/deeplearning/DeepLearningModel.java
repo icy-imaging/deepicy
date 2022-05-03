@@ -366,4 +366,13 @@ public class DeepLearningModel implements AutoCloseable
     public void unloadEngine() {
     	
     }
+
+    /**
+     * 
+     * @return true if the DL engine where the model is going to be loaded can run on
+     * the GPU or not
+     */
+	public boolean isGPU() {
+		return this.engineInfo.isGPU();
+	}
 }

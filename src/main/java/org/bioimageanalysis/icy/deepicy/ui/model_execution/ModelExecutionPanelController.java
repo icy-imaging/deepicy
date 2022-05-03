@@ -218,9 +218,9 @@ public class ModelExecutionPanelController
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
                 panel.resetProgress();
                 SwingUtilities.invokeLater(() -> {
+                    panel.resetProgress();
                     panel.getBtnStop().setEnabled(false);
                     panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
-                    panel.resetProgress();
                     panel.getBtnEditParameters().setEnabled(true);
                     panel.getBtnClose().setEnabled(true);
                 });
@@ -259,8 +259,8 @@ public class ModelExecutionPanelController
                 }
                 else
                 {
-                	String gpuOrCpu = gpuInfo.isUsingGPU() ? "GPU" : "CPU";
-                    notifyProgress(0.1, "Model already loaded on the **" + gpuOrCpu + "**.\n");
+                	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
+                    notifyProgress(0.1, "Model already loaded on the **" + gpuOrCpu + "**\n");
                 }
             }
             else
@@ -271,8 +271,8 @@ public class ModelExecutionPanelController
             if (loadModel)
             {
                 loadDeepLearningModel();
-            	String gpuOrCpu = gpuInfo.isUsingGPU() ? "GPU" : "CPU";
-                notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**.\n");
+            	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
+                notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**\n");
             }
         } finally {
             chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
