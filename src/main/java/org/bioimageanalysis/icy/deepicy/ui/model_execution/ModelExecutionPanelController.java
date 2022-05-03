@@ -184,6 +184,7 @@ public class ModelExecutionPanelController
             Chronometer generalChrono = new Chronometer("Complete Execution");
             try
             {
+                notifyProgress(0, "Running inference with: " + modelDescriptor.getName() + "\n");
             	if (modelDescriptor.getWeights().getSelectedWeights() instanceof BioEngineWeights) {
             		prepareBioEngineExecution();
             		setBioengineInputAndPreprocessing(); // Sets model input on execution environment
@@ -207,6 +208,7 @@ public class ModelExecutionPanelController
             finally
             {
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
+                panel.resetProgress();
                 SwingUtilities.invokeLater(() -> {
                     panel.getBtnStop().setEnabled(false);
                     panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
@@ -214,6 +216,15 @@ public class ModelExecutionPanelController
                     panel.getBtnEditParameters().setEnabled(true);
                     panel.getBtnClose().setEnabled(true);
                 });
+                /**
+                 * SwingUtilities.invokeLater(() -> {
+                    panel.getBtnStop().setEnabled(false);
+                    panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
+                    panel.resetProgress();
+                    panel.getBtnEditParameters().setEnabled(true);
+                    panel.getBtnClose().setEnabled(true);
+                });
+                 */
             }
             return null;
         });
@@ -226,7 +237,7 @@ public class ModelExecutionPanelController
      */
     private void initModel() throws Exception
     {
-        notifyProgress(Double.NaN, "Loading model...");
+        notifyProgress(0.05, "Loading model...");
         Chronometer initChronometer = new Chronometer("Model loading");
         try
         {
@@ -240,7 +251,7 @@ public class ModelExecutionPanelController
                 }
                 else
                 {
-                    notifyProgress(0, "Model alerady loaded.\n");
+                    notifyProgress(0.1, "Model alerady loaded.\n");
                 }
             }
             else
@@ -251,7 +262,7 @@ public class ModelExecutionPanelController
             if (loadModel)
             {
                 loadDeepLearningModel();
-                notifyProgress(0, "Model loaded.\n");
+                notifyProgress(0.1, "Model loaded.\n");
             }
         } finally {
             chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
@@ -266,7 +277,7 @@ public class ModelExecutionPanelController
     {
     	if (modelDescriptor.isModelInLocalRepo())
     		return;
-        notifyProgress(Double.NaN, "Downloading model...\n");
+        notifyProgress(0, "Downloading model...\n");
         Chronometer initChronometer = new Chronometer("Model downloading");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
@@ -284,6 +295,7 @@ public class ModelExecutionPanelController
         	if (modelToDownload != null)
         		modelToDownload.removeProgressListener(progressListener);
             chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
+            notifyProgress(0.05, "Model downloaded...\n");
         }
     }
 
@@ -400,7 +412,7 @@ public class ModelExecutionPanelController
      */
     private void runModel() throws Exception
     {
-        notifyProgress(Double.NaN, "Execution started.\n");
+        notifyProgress(0.1, "Execution started.\n");
         Chronometer executionChrono = new Chronometer("Model execution");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
@@ -426,7 +438,7 @@ public class ModelExecutionPanelController
      */
     private void runBioEngine() throws Exception
     {
-        notifyProgress(Double.NaN, "Execution started.\n");
+        notifyProgress(0.1, "Execution started.\n");
         Chronometer executionChrono = new Chronometer("Model execution");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
@@ -443,6 +455,9 @@ public class ModelExecutionPanelController
         	bioengineModelExecution.removeProgressListener(progressListener);
             chronometers
                     .add(CollectionUtils.createEntry("Model execution (pre+predict+post)", executionChrono.getNanos()));
+            threadPool = null;
+            panel.resetProgress();
+            panel.getBtnClose().setEnabled(true);
         }
     }
 
@@ -453,7 +468,7 @@ public class ModelExecutionPanelController
     {
         if (!modelExecutionResult.getAvailableObjectOutputs().isEmpty() && !Icy.getMainInterface().isHeadLess())
         {
-            notifyProgress(0.99, "Post-processing protocol has some output available... showing it.");
+            notifyProgress(0.99, "Post-processing protocol has some output available... displaying it.");
             Set<String> outputs = modelExecutionResult.getAvailableObjectOutputs();
             for (String outputName : outputs)
             {

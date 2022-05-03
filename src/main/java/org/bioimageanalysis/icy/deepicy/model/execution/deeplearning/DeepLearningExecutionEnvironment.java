@@ -210,24 +210,24 @@ public class DeepLearningExecutionEnvironment
     public DeepLearningExecutionResult call() throws Exception
     {
         List<Map.Entry<String, Long>> chronometers = new ArrayList<>();
-        notifyProgress(0.01, "Setting the TensorManager...\n");
+        notifyProgress(0.15, "Setting the TensorManager...\n");
         setTensorManager();
-        notifyProgress(0.01, "Executing pre-processing...\n");
+        notifyProgress(0.15, "Executing pre-processing...\n");
         Chronometer timer = new Chronometer("pre-processing");
-        chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
         executePreProcessing();
-        notifyProgress(0.1, "Pre-processing done.\n");
+        chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
+        notifyProgress(0.15, "Pre-processing done.\n");
 
         timer = new Chronometer("Prediction");
 
-        notifyProgress(0.01, "Computing patches...");
+        notifyProgress(0.15, "Computing patches...");
         computePatchGrid();
 
         processPatches(targetModel);
         resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
         resultSequences.entrySet().stream().forEach(e -> e.getValue().updateChannelsBounds());
 
-        notifyProgress(0.9, "Executing post-processing...\n");
+        notifyProgress(0.95, "Executing post-processing...\n");
         timer = new Chronometer("post-processing");
         executePostProcessing();
         
@@ -238,7 +238,7 @@ public class DeepLearningExecutionEnvironment
         		.forEach(i -> result.setResultObject(i, NDArrayToSequence.build(resultTensors.get(i))));
 
         chronometers.add(CollectionUtils.createEntry("Post-processing", timer.getNanos()));
-        notifyProgress(0.99, "Post-processing done.\n");
+        notifyProgress(1, "Post-processing done.\n");
         // Close the manager and all the resources
         manager.close();
         result.setChronometers(chronometers);
@@ -266,7 +266,7 @@ public class DeepLearningExecutionEnvironment
     {
     	int[] patch = PatchSpec.getGridSize(gridSpecs);
         long patchCount = Arrays.stream(patch).asLongStream().reduce(1, (a, b) -> a * b);
-        notifyProgress(-1, "Total patch count to be processed = " + patchCount + "\n");
+        notifyProgress(0.15, "Total patch count to be processed = " + patchCount + "\n");
         long patchProcessed = 0;
 
         checkAllInputTensorsPresent();
@@ -288,7 +288,7 @@ public class DeepLearningExecutionEnvironment
                         {
                             patchIndex[0] = patchX;
                             long patchTimeStart = System.currentTimeMillis();
-                            notifyProgress(patchProcessed / (double) patchCount,
+                            notifyProgress((patchProcessed / (double) patchCount) * 0.8 + 0.15,
                                     "Processing patch " + (patchProcessed + 1) + "/" + patchCount + "...");
 
                             try
@@ -308,7 +308,7 @@ public class DeepLearningExecutionEnvironment
                             }
                             long patchTimeEnd = System.currentTimeMillis();
                             patchProcessed++;
-                            notifyProgress(patchProcessed / (double) patchCount,
+                            notifyProgress((patchProcessed / (double) patchCount) * 0.8 + 0.15,
                                     " Done in "
                                             + (patchTimeEnd - patchTimeStart) + " msecs\n");
                         }

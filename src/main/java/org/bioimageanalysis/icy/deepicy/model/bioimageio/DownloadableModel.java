@@ -307,7 +307,7 @@ public class DownloadableModel {
 		downloadFileFromInternet(zipURL, new File(modelZipFile));
 		modelFolder = modelZipFile.substring(0, modelZipFile.lastIndexOf("."));
 		// Unzip the model
-		notifyProgress(0.1, "Unziping model...\n");
+		notifyProgress(0.08, "Unziping model...\n");
         if (!ZipUtil.extract(modelZipFile, modelFolder))
             throw new IOException("Could not unzip model zip file: " + modelZipFile);
 	}
