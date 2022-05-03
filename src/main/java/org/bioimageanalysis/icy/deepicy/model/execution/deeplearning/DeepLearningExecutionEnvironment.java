@@ -936,6 +936,24 @@ public class DeepLearningExecutionEnvironment
 														seqAxesOrder);
         return scale;
     }
+    
+    /**
+     * Convert the inputs of the model to the type defined in its rdf.yaml file
+     */
+    private void convertToType() {
+    	modelDescriptor.getInputTensors().stream()
+    		.forEach(t ->{
+    			String name = t.getName();
+    			Object input = inputValuesMap.get(name);
+    			String type = t.getDataType();
+    			if (type != null && input instanceof Sequence)
+    				NDArrayUtils.convertToType((NDArray) input, null);
+    			else if (type != null && input instanceof NDArray)
+    				NDArrayUtils.convertToType((NDArray) input, null);
+    			else if (type != null && input instanceof Tensor)
+    				NDArrayUtils.convertToType( ((Tensor) input).getDataAsNDArray(), null);    		
+    					});
+    }
 
     /** TODO add log
      * Executes the pre-processing trasnformations on the corresponding tensors.
@@ -945,6 +963,8 @@ public class DeepLearningExecutionEnvironment
      */
     private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException
     {
+    	// First check that the inputs are in the correstponding type
+        convertToType();
     	Map<String, Object> processedInputs = new HashMap<String, Object>();
     	Map<String, Object> results = new HashMap<String, Object>();
     	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
