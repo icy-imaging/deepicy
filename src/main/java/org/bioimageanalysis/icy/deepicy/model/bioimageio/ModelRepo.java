@@ -37,10 +37,15 @@ import com.google.gson.JsonParser;
  *
  */
 public class ModelRepo {
+	/** TODO provisional collecions repo
+	 * URL to the file containing all the model zoo models
+	 */
+	public static String location = "https://raw.githubusercontent.com/bioimage-io/collection-bioimage-io/12a904b8bd41ed6bc5cffb829002c1fe66e8ae6f/rdf.yaml";
+
 	/**
 	 * URL to the file containing all the model zoo models
 	 */
-	public static String location = "https://raw.githubusercontent.com/bioimage-io/collection-bioimage-io/gh-pages/collection.json";
+	//public static String location = "https://raw.githubusercontent.com/bioimage-io/collection-bioimage-io/gh-pages/collection.json";
 
 	public HashMap<String, ModelDescriptor> models = new HashMap<String, ModelDescriptor>();
 	/**
