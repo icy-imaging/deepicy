@@ -226,6 +226,7 @@ public class KerasWeights implements WeightFormatInterface {
 	 * Method to set whether the engine used for this weights supports GPU or not
 	 * @return
 	 */
+	@Override
 	public void supportGPU(boolean support) {
 		gpu = support;
 	}
@@ -234,6 +235,7 @@ public class KerasWeights implements WeightFormatInterface {
 	 * Method to know whether the engine used for this weights supports GPU or not
 	 * @return
 	 */
+	@Override
 	public boolean isSupportGPU() {
 		return gpu;
 	}

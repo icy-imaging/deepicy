@@ -195,4 +195,23 @@ public class BioEngineWeights implements WeightFormatInterface{
 			return source;
 		return new File(source).getName();
 	}
+	
+	boolean gpu = false;
+	/**
+	 * Method to set whether the engine used for this weights supports GPU or not
+	 * @return
+	 */
+	@Override
+	public void supportGPU(boolean support) {
+		gpu = support;
+	}
+	
+	/**
+	 * Method to know whether the engine used for this weights supports GPU or not
+	 * @return
+	 */
+	@Override
+	public boolean isSupportGPU() {
+		return gpu;
+	}
 }
