@@ -336,7 +336,7 @@ public class ModelSelectionPanelController
      */
     private void onDownloadEngineButton(ActionEvent e) {
     	
-    	// Launch download Deep Learning engine plugom when the button is clicked
+    	// Launch download Deep Learning engine plugin when the button is clicked
     	PluginDescriptor engineDownloadPlugin = PluginLoader.getPlugin(DeepLearningVersionSelector.class.getName());
     	PluginLauncher.start(engineDownloadPlugin);
     	// Update the list of engines available
