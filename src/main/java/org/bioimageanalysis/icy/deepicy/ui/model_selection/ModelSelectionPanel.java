@@ -38,7 +38,7 @@ public class ModelSelectionPanel extends JPanel
 
     private JPanel panelModelButtons;
     private JButton btnImport;
-    private JButton btnDownload;
+    private JButton btnBioimageio;
     private JButton btnDwnldEngines;
 
     private DescriptionTextArea descriptionTextArea;
@@ -163,10 +163,10 @@ public class ModelSelectionPanel extends JPanel
         panelModelButtons.setLayout(gbl_panelModelButtons);
 
         addModelImportButton();
-        addModelDownloadButton();
+        addModelBioimageioButton();
         // Set the buttons disabled until the models are found
         // either in the local or Bioimage.io repo
-        setDownloadButtonEnabled(false);
+        setBioimageioButtonEnabled(false);
         setImportButtonEnabled(false);
 
     }
@@ -187,14 +187,14 @@ public class ModelSelectionPanel extends JPanel
     /**
      * Adds the bioimage.io button.
      */
-    private void addModelDownloadButton()
+    private void addModelBioimageioButton()
     {
-        btnDownload = new JButton("Bioimage.io", new IcyIcon(ResourceUtil.ICON_BROWSER));
+        btnBioimageio = new JButton("Bioimage.io", new IcyIcon(ResourceUtil.ICON_BROWSER));
         GridBagConstraints gbc_btnDownload = new GridBagConstraints();
         gbc_btnDownload.insets = new Insets(0, 0, 0, 5);
         gbc_btnDownload.gridx = 2;
         gbc_btnDownload.gridy = 0;
-        panelModelButtons.add(btnDownload, gbc_btnDownload);
+        panelModelButtons.add(btnBioimageio, gbc_btnDownload);
     }
 
     /**
@@ -398,9 +398,9 @@ public class ModelSelectionPanel extends JPanel
      * @param listener
      *        The listener.
      */
-    public void addDownloadButtonListener(ActionListener listener)
+    public void addBioimageioButtonListener(ActionListener listener)
     {
-        btnDownload.addActionListener(listener);
+        btnBioimageio.addActionListener(listener);
     }
     
     /**
@@ -418,9 +418,9 @@ public class ModelSelectionPanel extends JPanel
      * @param listener
      *        The listener.
      */
-    public void removeDownloadButtonListener(ActionListener listener)
+    public void removeBioimageioButtonListener(ActionListener listener)
     {
-        btnDownload.removeActionListener(listener);
+        btnBioimageio.removeActionListener(listener);
     }
     
     /**
@@ -435,8 +435,8 @@ public class ModelSelectionPanel extends JPanel
      * Enables or not the button that downloads models from the Bioimage.io
      * @param enabled
      */
-    public void setDownloadButtonEnabled(boolean enabled) {
-    	btnDownload.setEnabled(enabled);
+    public void setBioimageioButtonEnabled(boolean enabled) {
+    	btnBioimageio.setEnabled(enabled);
     }
     
     /**
@@ -451,8 +451,8 @@ public class ModelSelectionPanel extends JPanel
      * Maintains the button that downloads models from the Bioimage.io selected
      * @param enabled
      */
-    public void setDownloadButtonSelected(boolean selected) {
-    	btnDownload.setSelected(selected);
+    public void setBioimageioButtonSelected(boolean selected) {
+    	btnBioimageio.setSelected(selected);
     }
 
     /**
@@ -467,8 +467,8 @@ public class ModelSelectionPanel extends JPanel
      * REturns whether the Download button is selected or not
      * @return if the Download button
      */
-    public boolean isDownloadButtonSelected() {
-    	return btnDownload.isSelected();
+    public boolean isBioimageioButtonSelected() {
+    	return btnBioimageio.isSelected();
     }
     
     /**
@@ -483,8 +483,8 @@ public class ModelSelectionPanel extends JPanel
      * Returns the label naming the button that downloads models from the Bioimage.io
      * @return the name of the button
      */
-    public String getDownloadButtonLabel() {
-    	return btnDownload.getText();
+    public String getBioimageioButtonLabel() {
+    	return btnBioimageio.getText();
     }
 
     /**
@@ -562,7 +562,7 @@ public class ModelSelectionPanel extends JPanel
         this.comboEngine.setEnabled(enabled);
         this.comboModel.setEnabled(enabled);
         this.btnImport.setEnabled(enabled);
-        this.btnDownload.setEnabled(enabled);
+        this.btnBioimageio.setEnabled(enabled);
         this.descriptionTextArea.setEnabled(enabled);
         this.btnCancel.setEnabled(enabled);
         this.btnNext.setEnabled(enabled);

@@ -74,7 +74,7 @@ public class ModelSelectionPanelController
             controller.panel = this.panel;
             panel.addModelChangeListener(controller::onModelSelectionChange);
             panel.addImportButtonListener(controller::onImportBioimageioButton);
-            panel.addDownloadButtonListener(controller::onImportBioimageioButton);
+            panel.addBioimageioButtonListener(controller::onImportBioimageioButton);
             panel.addDownloadEngineButtonActionListener(controller::onDownloadEngineButton);
             return controller;
         }
@@ -190,7 +190,7 @@ public class ModelSelectionPanelController
     	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Looking for models in the Bioimage.io model Zoo");
     	availableBioimageioModels = modelRepo.listAllModels();
         // Activate the download button once the models are loaded
-        panel.setDownloadButtonEnabled(true);
+        panel.setBioimageioButtonEnabled(true);
         
     }
     
@@ -251,7 +251,7 @@ public class ModelSelectionPanelController
     public Map.Entry<Path, ModelDescriptor> getSelectedModel()
     {
     	// Substract one because the first index is an informative String
-		if (panel.isDownloadButtonSelected()) {
+		if (panel.isBioimageioButtonSelected()) {
     		Map.Entry<Path, ModelDescriptor> model = availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
     		model.getValue().setDownloaded(false);
     		return model;
@@ -312,7 +312,7 @@ public class ModelSelectionPanelController
     {
     	JButton btn = (JButton) e.getSource();
         panel.setImportButtonSelected(btn.getText().contentEquals(panel.getImportButtonLabel()));
-        panel.setDownloadButtonSelected(btn.getText().contentEquals(panel.getDownloadButtonLabel()));
+        panel.setBioimageioButtonSelected(btn.getText().contentEquals(panel.getBioimageioButtonLabel()));
     	
     	if (btn.getText().contentEquals(panel.getImportButtonLabel())) {
     		List<String> modelNames = getLocalModelsList();
@@ -323,7 +323,7 @@ public class ModelSelectionPanelController
             panel.setSelectedModel(modelNames.get(0));
             panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultLocalModelDescription);
-    	} else if (btn.getText().contentEquals(panel.getDownloadButtonLabel())) {
+    	} else if (btn.getText().contentEquals(panel.getBioimageioButtonLabel())) {
     		List<String> modelNames = getBioimageioModelsList();
     		// Add a selection String at the beginning of the array, please note that 
     		// all elements are now shifted
@@ -381,7 +381,7 @@ public class ModelSelectionPanelController
                 setEnginesList(selectedModel);
                 panel.setModelDescription(selectedModel.getValue().buildInfo());
             }
-            else if (selectedIndex != 0 && panel.isDownloadButtonSelected()) 
+            else if (selectedIndex != 0 && panel.isBioimageioButtonSelected()) 
             {
                 Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
                 setEnginesList(selectedModel);
@@ -402,7 +402,7 @@ public class ModelSelectionPanelController
         {
             panel.setModelDescription(defaultLocalModelDescription);
         }
-        else if (e.getStateChange() == ItemEvent.DESELECTED && panel.isDownloadButtonSelected())
+        else if (e.getStateChange() == ItemEvent.DESELECTED && panel.isBioimageioButtonSelected())
         {
             panel.setModelDescription(defaultLocalModelDescription);
         }
