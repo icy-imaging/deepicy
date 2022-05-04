@@ -267,8 +267,9 @@ public class ModelSelectionPanelController
      * @return the name of the engine selected without the tag saying whether the
      * engine is pre-downloaded or not
      * @throws IllegalArgumentException if the selected engine is not valid or no engine was selected
+     * @throws IOException 
      */
-    public String getSelectedEngine() throws IllegalArgumentException{
+    public String getSelectedEngine() throws IllegalArgumentException, IOException{
     	String selection = panel.getSelectedEngineName();
     	// TODO cannot be null
     	if (selection.equals(selectEngineDefault)) {
@@ -277,11 +278,12 @@ public class ModelSelectionPanelController
     	}
     	String engineV;
     	int modelIndex = panel.getSelectedModelIndex() - 1;
+    	Entry<Path, ModelDescriptor> selectedModel;
     	if (panel.isImportButtonSelected()) {
-            Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
+            selectedModel = availableLocalModels.get(modelIndex);
             engineV = selectedModel.getValue().getWeights().getDownloadedEnginesMap().get(selection);
     	} else {
-            Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
+            selectedModel = availableBioimageioModels.get(modelIndex);
             engineV = selectedModel.getValue().getWeights().getDownloadedEnginesMap().get(selection);
     	}
     	String tag = selection.substring(engineV.length());
@@ -291,6 +293,12 @@ public class ModelSelectionPanelController
     	else if (tag.equals(ModelWeight.getNotSupportedEngineTag()))
     		throw new IllegalArgumentException("The selected engine is not supported by DeepIcy yet."
     				+ " Please select another engine.");
+    	
+    	if (tag.equals(ModelWeight.getGPUSuffix()))
+    		selectedModel.getValue().getWeights().getWeightsByIdentifier(engineV).supportGPU(true);
+    	else 
+    		selectedModel.getValue().getWeights().getWeightsByIdentifier(engineV).supportGPU(false);
+    		
     	return engineV;
     }
 
