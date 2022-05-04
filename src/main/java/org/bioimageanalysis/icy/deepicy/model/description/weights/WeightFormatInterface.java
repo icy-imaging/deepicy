@@ -94,4 +94,16 @@ public interface WeightFormatInterface {
 	 * @return the SHA256 of the architecture
 	 */
 	public String getArchitectureSha256();
+	
+	/**
+	 * Method to set whether the engine used for this weights supports GPU or not
+	 * @return
+	 */
+	public void supportGPU(boolean support);
+	
+	/**
+	 * Method to know whether the engine used for this weights supports GPU or not
+	 * @return
+	 */
+	public boolean isSupportGPU();
 }

@@ -220,4 +220,21 @@ public class KerasWeights implements WeightFormatInterface {
 			return source;
 		return new File(source).getName();
 	}
+	
+	boolean gpu = false;
+	/**
+	 * Method to set whether the engine used for this weights supports GPU or not
+	 * @return
+	 */
+	public void supportGPU(boolean support) {
+		gpu = support;
+	}
+	
+	/**
+	 * Method to know whether the engine used for this weights supports GPU or not
+	 * @return
+	 */
+	public boolean isSupportGPU() {
+		return gpu;
+	}
 }

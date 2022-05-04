@@ -168,8 +168,10 @@ public class ModelWeight
     		List<DeepLearningVersion> copiesOfVersion = AvailableDeepLearningVersions.getDownloadedCompatibleEnginesForEngine(engine)
     		.stream().filter(v -> v.getPythonVersion().equals(executionVersion)).collect(Collectors.toList());
     		for (DeepLearningVersion vv : copiesOfVersion) {
-    			if (vv.getGPU() && suffixes.keySet().contains(entry.getKey() + gpuSuffix))
+    			if (vv.getGPU() && !nSuffixes.keySet().contains(entry.getKey() + gpuSuffix))
     				nSuffixes.put(entry.getKey() + gpuSuffix, entry.getValue());
+    			else if (vv.getCPU() && !nSuffixes.keySet().contains(entry.getKey()))
+        				nSuffixes.put(entry.getKey(), entry.getValue());
     		}
     	}
     	return nSuffixes;
@@ -464,6 +466,14 @@ public class ModelWeight
 	 */
 	public static String getNotSupportedEngineTag() {
 		return notSupported;
+	}
+	
+	/**
+	 * REturn the tag used to identify Deep Learning engines that support GPU
+	 * @return 
+	 */
+	public static String getGPUSuffix() {
+		return gpuSuffix;
 	}
 
 	/**
