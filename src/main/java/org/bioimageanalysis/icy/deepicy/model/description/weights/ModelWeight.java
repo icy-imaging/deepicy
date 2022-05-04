@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -140,6 +141,27 @@ public class ModelWeight
     			.collect(Collectors.toMap(i -> i + findLocalEngine(i, weightsDic.get(i).getTrainingVersion()), 
     					i -> i));
     	return suffixes;
+    }
+    
+    /**
+     * Method to include the possibility of running in either GPU or CPU
+     * if any of them is available
+     * @param suffixes
+     * 	map without the cpu or gpu possibility
+     * @return map with the cpu and gpu possibility
+     */
+    private static Map<String, String> addCpuOrGpu(Map<String, String> suffixes){
+    	Map<String, String> nSuffixes = new HashMap<String, String>();
+    	for (Entry<String, String> entry : suffixes.entrySet()) {
+    		if (entry.getKey().toLowerCase().endsWith(missingVersion) 
+			|| entry.getKey().toLowerCase().endsWith(notSupported)
+			|| entry.getKey().toLowerCase().equals(bioengineIdentifier)) {
+    			nSuffixes.put(entry.getKey(), entry.getValue());
+    			continue;
+    		}
+    		
+    	}
+    	return nSuffixes;
     }
     
     /**
