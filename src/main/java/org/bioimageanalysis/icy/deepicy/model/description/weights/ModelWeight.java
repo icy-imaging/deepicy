@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.VersionManagement;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
+import org.bioimageanalysis.icy.deeplearning.versionmanager.version.DeepLearningVersion;
 
 /**
  * The model weights information for the current model.
@@ -44,6 +45,7 @@ public class ModelWeight
     private static String tfJsIdentifier = "tensorflow_js";
     private static String torchscriptIdentifier = "torchscript";
     private static String bioengineIdentifier = "bioengine";
+    private static String gpuSuffix = " (supports gpu)";
     /**
      * List of all the not supported Deep Learning frameworks by DeepIcy
      */
@@ -140,7 +142,7 @@ public class ModelWeight
     	Map<String, String> suffixes = weightsDic.keySet().stream()
     			.collect(Collectors.toMap(i -> i + findLocalEngine(i, weightsDic.get(i).getTrainingVersion()), 
     					i -> i));
-    	return suffixes;
+    	return addCpuOrGpu(suffixes);
     }
     
     /**
@@ -150,7 +152,7 @@ public class ModelWeight
      * 	map without the cpu or gpu possibility
      * @return map with the cpu and gpu possibility
      */
-    private static Map<String, String> addCpuOrGpu(Map<String, String> suffixes){
+    private Map<String, String> addCpuOrGpu(Map<String, String> suffixes){
     	Map<String, String> nSuffixes = new HashMap<String, String>();
     	for (Entry<String, String> entry : suffixes.entrySet()) {
     		if (entry.getKey().toLowerCase().endsWith(missingVersion) 
@@ -159,7 +161,16 @@ public class ModelWeight
     			nSuffixes.put(entry.getKey(), entry.getValue());
     			continue;
     		}
-    		
+    		String engine = weightsDic.get(entry.getKey()).getWeightsFormat();
+    		String trainingVersion = weightsDic.get(entry.getKey()).getTrainingVersion();
+        	List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(engine);
+    		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
+    		List<DeepLearningVersion> copiesOfVersion = AvailableDeepLearningVersions.getDownloadedCompatibleEnginesForEngine(engine)
+    		.stream().filter(v -> v.getPythonVersion().equals(executionVersion)).collect(Collectors.toList());
+    		for (DeepLearningVersion vv : copiesOfVersion) {
+    			if (vv.getGPU() && suffixes.keySet().contains(entry.getKey() + gpuSuffix))
+    				nSuffixes.put(entry.getKey() + gpuSuffix, entry.getValue());
+    		}
     	}
     	return nSuffixes;
     }
