@@ -753,13 +753,15 @@ public class DeepLearningExecutionEnvironment
     			}
             }
 		} else if (inputTensorSpec != null && shape.isFixedSize()) {
-			outSeqSize = getTotalSequenceExplicitSize(inputTensorSpec, inputSeqSize, outSeqSize);
+			outSeqSize = getTotalSequenceExplicitSize(inputTensorSpec, inputSeqSize, outSeqSize, outputTensorSpec.getAxesOrder());
 		} else if (shape.isFixedSize()) {
-			outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize);
+			outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize, outputTensorSpec.getAxesOrder());
 		} else {
 			// TODO this should never happen with a correct yaml
-			outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize);
+			outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize, outputTensorSpec.getAxesOrder());
 		}
+        
+        outSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(outSeqSize, outputTensorSpec.getAxesOrder(), "xyczb");
 
         Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, outSeqSize);
         seq.setName(outputTensorSpec.getName());
@@ -799,12 +801,12 @@ public class DeepLearningExecutionEnvironment
     			}
             }
 		} else if (inputTensorSpec != null && shape.isFixedSize()) {
-			outNDArraySize = getTotalSequenceExplicitSize(inputTensorSpec, inpNDArraySize, outNDArraySize);
+			outNDArraySize = getTotalSequenceExplicitSize(inputTensorSpec, inpNDArraySize, outNDArraySize, outputTensorSpec.getAxesOrder());
 		} else if (shape.isFixedSize()) {
-			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize);
+			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize, outputTensorSpec.getAxesOrder());
 		} else {
 			// TODO this should never happen with a correct yaml
-			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize);
+			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize, outputTensorSpec.getAxesOrder());
 		}
 
         NDArray seq = NDArrayUtils.createZerosNDArraySameManager(outNDArray, outNDArraySize);
@@ -854,10 +856,12 @@ public class DeepLearningExecutionEnvironment
      * 	total size of the input image
      * @param outSeqSize
      * 	total size of the output patch
+     * @param axesOrder
+     * 	axes order where the final dimensions will be expressed in
      * @return the final size of the output image corresponding to the wanted tensor
      */
     private int[] getTotalSequenceExplicitSize(int[] inputSeqSize,
-    											int[] outSeqSize) {
+    											int[] outSeqSize, String axesOrder) {
     	String selectedRef = null;
     	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
     		if (tt.getType().toLowerCase().equals("image") && tt.getTiling()) {
@@ -868,13 +872,16 @@ public class DeepLearningExecutionEnvironment
     	TensorSpec tensor = this.modelDescriptor.findInputTensor(selectedRef);
     	if (inputValuesMap.get(tensor.getName()) instanceof Sequence) {
     		inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) inputValuesMap.get(tensor.getName()));
+    		inputSeqSize= PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, "xyczb", axesOrder);
     	} else if (inputValuesMap.get(tensor.getName()) instanceof NDArray) {
     		inputSeqSize = NDArrayUtils.getNDArraySizeArray((NDArray) inputValuesMap.get(tensor.getName()));
-    	}else if (inputValuesMap.get(tensor.getName()) instanceof Tensor) {
+    		inputSeqSize= PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, tensor.getAxesOrder(), axesOrder);
+    	} else if (inputValuesMap.get(tensor.getName()) instanceof Tensor) {
     		Tensor tt = (Tensor) inputValuesMap.get(tensor.getName());
     		inputSeqSize = NDArrayUtils.getNDArraySizeArray(tt.getDataAsNDArray());
+    		inputSeqSize= PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, tensor.getAxesOrder(), axesOrder);
     	}
-    	return getTotalSequenceExplicitSize(tensor, inputSeqSize, outSeqSize);
+    	return getTotalSequenceExplicitSize(tensor, inputSeqSize, outSeqSize, axesOrder);
     }
     
     /**
