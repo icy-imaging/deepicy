@@ -866,7 +866,14 @@ public class DeepLearningExecutionEnvironment
     		}
     	}
     	TensorSpec tensor = this.modelDescriptor.findInputTensor(selectedRef);
-    	inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) this.inputValuesMap.get(tensor.getName()));
+    	if (inputValuesMap.get(tensor.getName()) instanceof Sequence) {
+    		inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) inputValuesMap.get(tensor.getName()));
+    	} else if (inputValuesMap.get(tensor.getName()) instanceof NDArray) {
+    		inputSeqSize = NDArrayUtils.getNDArraySizeArray((NDArray) inputValuesMap.get(tensor.getName()));
+    	}else if (inputValuesMap.get(tensor.getName()) instanceof Tensor) {
+    		Tensor tt = (Tensor) inputValuesMap.get(tensor.getName());
+    		inputSeqSize = NDArrayUtils.getNDArraySizeArray(tt.getDataAsNDArray());
+    	}
     	return getTotalSequenceExplicitSize(tensor, inputSeqSize, outSeqSize);
     }
     
