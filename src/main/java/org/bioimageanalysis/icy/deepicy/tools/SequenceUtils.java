@@ -388,11 +388,14 @@ public final class SequenceUtils
 	 * 	the target data type of the array as a String
 	 * @return the NDArray of the wanted data type
 	 */
+    // TODO be careful with type conversion
 	public static Sequence convertToType(Sequence seq, String type) throws IllegalArgumentException {
 		if (type.toLowerCase().equals("float64")) {
 			return SequenceUtil.convertToType(seq, DataType.DOUBLE, false);
     	} else if (type.toLowerCase().equals("int8")) {
     		return SequenceUtil.convertToType(seq, DataType.BYTE, false);
+    	} else if (type.toLowerCase().equals("uint8")) {
+    		return SequenceUtil.convertToType(seq, DataType.UINT, false);
     	} else if (type.toLowerCase().equals("float32")) {
     		return SequenceUtil.convertToType(seq, DataType.FLOAT, false);
     	} else if (type.toLowerCase().equals("int32")) {
@@ -401,9 +404,9 @@ public final class SequenceUtils
     		return SequenceUtil.convertToType(seq, DataType.LONG, false);
     	} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
-    				+ ai.djl.ndarray.types.DataType.INT64.asNumpy() + ", " + ai.djl.ndarray.types.DataType.FLOAT32.asNumpy() + ", "
-					+ ai.djl.ndarray.types.DataType.INT32.asNumpy() + ", " + ai.djl.ndarray.types.DataType.INT8.asNumpy() + ", "
-					+ ai.djl.ndarray.types.DataType.FLOAT64.asNumpy() + ".");
+    				+ DataType.DOUBLE.toString() + ", " + DataType.BYTE.toString() + ", "
+					+ DataType.UINT.toString() + ", " + DataType.FLOAT.toString() + ", "
+					+ DataType.INT.toString() + ", " + DataType.LONG.toString() + ".");
     	}
 	}
 

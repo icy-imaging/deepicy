@@ -942,6 +942,19 @@ public class DeepLearningExecutionEnvironment
      * Convert the inputs of the model to the type defined in its rdf.yaml file
      */
     private void convertToType() {
+    	try {
+    		List<TensorSpec> inputT = modelDescriptor.getInputTensors();
+    		for (TensorSpec t : inputT) {
+    			String name = t.getName();
+    			Object input = inputValuesMap.get(name);
+    			String type = t.getDataType();
+    			if (type != null && input instanceof Sequence)
+    				inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
+    			else if (type != null && input instanceof NDArray)
+    				NDArrayUtils.convertToType((NDArray) input, type);
+    			else if (type != null && input instanceof Tensor)
+    				NDArrayUtils.convertToType( ((Tensor) input).getDataAsNDArray(), type); 
+    		}
     	modelDescriptor.getInputTensors().stream()
     		.forEach(t ->{
     			String name = t.getName();
@@ -954,6 +967,9 @@ public class DeepLearningExecutionEnvironment
     			else if (type != null && input instanceof Tensor)
     				NDArrayUtils.convertToType( ((Tensor) input).getDataAsNDArray(), type);    		
     					});
+    	} catch (Exception ex) {
+    		ex.printStackTrace();
+    	}
     }
 
     /** TODO add log
