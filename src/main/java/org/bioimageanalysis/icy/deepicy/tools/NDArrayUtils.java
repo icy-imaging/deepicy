@@ -413,15 +413,15 @@ public final class NDArrayUtils
      */
     public static NDArray overwriteNDArray(Number[] arr, NDArray ndArray) throws IllegalArgumentException {
     	if (ndArray.getDataType() == DataType.INT64) {
-    		ndArray.set(castArrToLong(arr));
+    		ndArray.set(castArrToLong(arr, ndArray.getDataType()));
     	} else if (ndArray.getDataType() == DataType.FLOAT32) {
-    		ndArray.set(castArrToFloat(arr));
+    		ndArray.set(castArrToFloat(arr, ndArray.getDataType()));
     	} else if (ndArray.getDataType() == DataType.INT32) {
-    		ndArray.set(castArrToInt(arr));
+    		ndArray.set(castArrToInt(arr, ndArray.getDataType()));
     	} else if (ndArray.getDataType() == DataType.INT8) {
-    		ndArray.set(castArrToByte(arr));
+    		ndArray.set(castArrToByte(arr, ndArray.getDataType()));
     	} else if (ndArray.getDataType() == DataType.FLOAT64) {
-    		ndArray.set(castArrToDouble(arr));
+    		ndArray.set(castArrToDouble(arr, ndArray.getDataType()));
     	} else {
     		throw new IllegalArgumentException("Overwriting not supported for the NDArray Data Type ("
     				+ ndArray.getDataType().asNumpy() + "). Only supported types are: "
@@ -438,10 +438,25 @@ public final class NDArrayUtils
      * 	the number array
      * @return the float array
      */
-    private static float[] castArrToFloat(Number[] arr) {
+    private static float[] castArrToFloat(Number[] arr, DataType type) {
     	float[] floatArr = new float[arr.length];
-    	for (int i = 0; i < arr.length; i ++)
-    		floatArr[i] = (float) arr[i];
+		if (type == DataType.INT64) {
+    	} else if (type == DataType.FLOAT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		floatArr[i] = (float) arr[i];
+    	} else if (type == DataType.INT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		floatArr[i] = (float) arr[i];
+    	} else if (type == DataType.INT8) {
+        	for (int i = 0; i < arr.length; i ++)
+        		floatArr[i] = (float) arr[i];
+    	} else if (type == DataType.FLOAT64) {
+        	for (int i = 0; i < arr.length; i ++)
+        		floatArr[i] = (float) arr[i];
+        } else {
+        	for (int i = 0; i < arr.length; i ++)
+        		floatArr[i] = (float) arr[i];
+        }
     	return floatArr;
     }
     
@@ -451,10 +466,25 @@ public final class NDArrayUtils
      * 	the number array
      * @return the int array
      */
-    private static int[] castArrToInt(Number[] arr) {
+    private static int[] castArrToInt(Number[] arr, DataType type) {
     	int[] intArr = new int[arr.length];
-    	for (int i = 0; i < arr.length; i ++)
-    		intArr[i] = (int) arr[i];
+		if (type == DataType.INT64) {
+    	} else if (type == DataType.FLOAT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		intArr[i] = (int) arr[i];
+    	} else if (type == DataType.INT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		intArr[i] = (int) arr[i];
+    	} else if (type == DataType.INT8) {
+        	for (int i = 0; i < arr.length; i ++)
+        		intArr[i] = (int) arr[i];
+    	} else if (type == DataType.FLOAT64) {
+        	for (int i = 0; i < arr.length; i ++)
+        		intArr[i] = (int) arr[i];
+        } else {
+        	for (int i = 0; i < arr.length; i ++)
+        		intArr[i] = (int) arr[i];
+        }
     	return intArr;
     }
     
@@ -464,10 +494,25 @@ public final class NDArrayUtils
      * 	the number array
      * @return the double array
      */
-    private static double[] castArrToDouble(Number[] arr) {
+    private static double[] castArrToDouble(Number[] arr, DataType type) {
     	double[] doubleArr = new double[arr.length];
-    	for (int i = 0; i < arr.length; i ++)
-    		doubleArr[i] = (double) arr[i];
+		if (type == DataType.INT64) {
+    	} else if (type == DataType.FLOAT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		doubleArr[i] = (double) arr[i];
+    	} else if (type == DataType.INT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		doubleArr[i] = (double) arr[i];
+    	} else if (type == DataType.INT8) {
+        	for (int i = 0; i < arr.length; i ++)
+        		doubleArr[i] = (double) arr[i];
+    	} else if (type == DataType.FLOAT64) {
+        	for (int i = 0; i < arr.length; i ++)
+        		doubleArr[i] = (double) arr[i];
+        } else {
+        	for (int i = 0; i < arr.length; i ++)
+        		doubleArr[i] = (double) arr[i];
+        }
     	return doubleArr;
     }
     
@@ -477,10 +522,25 @@ public final class NDArrayUtils
      * 	the number array
      * @return the byte array
      */
-    private static byte[] castArrToByte(Number[] arr) {
+    private static byte[] castArrToByte(Number[] arr, DataType type) {
     	byte[] byteArr = new byte[arr.length];
-    	for (int i = 0; i < arr.length; i ++)
-    		byteArr[i] = (byte) arr[i];
+		if (type == DataType.INT64) {
+    	} else if (type == DataType.FLOAT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		byteArr[i] = (byte) arr[i];
+    	} else if (type == DataType.INT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		byteArr[i] = (byte) arr[i];
+    	} else if (type == DataType.INT8) {
+        	for (int i = 0; i < arr.length; i ++)
+        		byteArr[i] = (byte) arr[i];
+    	} else if (type == DataType.FLOAT64) {
+        	for (int i = 0; i < arr.length; i ++)
+        		byteArr[i] = (byte) arr[i];
+        } else {
+        	for (int i = 0; i < arr.length; i ++)
+        		byteArr[i] = (byte) arr[i];
+        }
     	return byteArr;
     }
     
@@ -490,10 +550,25 @@ public final class NDArrayUtils
      * 	the number array
      * @return the long array
      */
-    private static long[] castArrToLong(Number[] arr) {
+    private static long[] castArrToLong(Number[] arr, DataType type) {
     	long[] longArr = new long[arr.length];
-    	for (int i = 0; i < arr.length; i ++)
-    		longArr[i] = (short) arr[i];
+		if (type == DataType.INT64) {
+    	} else if (type == DataType.FLOAT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		longArr[i] = (long) arr[i];
+    	} else if (type == DataType.INT32) {
+        	for (int i = 0; i < arr.length; i ++)
+        		longArr[i] = (long) arr[i];
+    	} else if (type == DataType.INT8) {
+        	for (int i = 0; i < arr.length; i ++)
+        		longArr[i] = (long) arr[i];
+    	} else if (type == DataType.FLOAT64) {
+        	for (int i = 0; i < arr.length; i ++)
+        		longArr[i] = (long) arr[i];
+        } else {
+        	for (int i = 0; i < arr.length; i ++)
+        		longArr[i] = (long) arr[i];
+        }
     	return longArr;
     }
 
@@ -555,15 +630,15 @@ public final class NDArrayUtils
 		NDManager mm  = ndarray.getManager();
 		NDArray newNDArray;
 		if (type == DataType.INT64) {
-    		newNDArray = mm.create(castArrToLong(arr), ndarray.getShape());
+    		newNDArray = mm.create(castArrToLong(arr, ndarray.getDataType()), ndarray.getShape());
     	} else if (type == DataType.FLOAT32) {
-    		newNDArray = mm.create(castArrToFloat(arr), ndarray.getShape());
+    		newNDArray = mm.create(castArrToFloat(arr, ndarray.getDataType()), ndarray.getShape());
     	} else if (type == DataType.INT32) {
-    		newNDArray = mm.create(castArrToInt(arr), ndarray.getShape());
+    		newNDArray = mm.create(castArrToInt(arr, ndarray.getDataType()), ndarray.getShape());
     	} else if (type == DataType.INT8) {
-    		newNDArray = mm.create(castArrToByte(arr), ndarray.getShape());
+    		newNDArray = mm.create(castArrToByte(arr, ndarray.getDataType()), ndarray.getShape());
     	} else if (type == DataType.FLOAT64) {
-    		newNDArray = mm.create(castArrToDouble(arr), ndarray.getShape());
+    		newNDArray = mm.create(castArrToDouble(arr, ndarray.getDataType()), ndarray.getShape());
     	} else {
     		throw new IllegalArgumentException("Overwriting not supported for the NDArray Data Type ("
     				+ type + "). Only supported types are: "
