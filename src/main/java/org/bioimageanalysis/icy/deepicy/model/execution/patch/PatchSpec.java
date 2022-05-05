@@ -93,7 +93,7 @@ public class PatchSpec
      * 	name of the tensor of interest
      * @return the patch specs of the tensor if interest
      */
-    public static PatchSpec getPathSpecFromListByName(List<PatchSpec> specs, String name) {
+    public static PatchSpec getPatchSpecFromListByName(List<PatchSpec> specs, String name) {
     	return specs.stream().filter(pp -> pp.getTensorName().equals(name)).findAny().orElse(null);
     }
     

@@ -441,7 +441,7 @@ public class BioEngineExecutionEnvironment
      */
     private Sequence cutPatch(TensorSpec tensor, Sequence inputSequence, int[] patchIndex)
     {
-    	PatchSpec grid = PatchSpec.getPathSpecFromListByName(gridSpecs, tensor.getName());
+    	PatchSpec grid = PatchSpec.getPatchSpecFromListByName(gridSpecs, tensor.getName());
         int[] patchSize = grid.getPatchInputSize();
         int[][] padSize = grid.getPatchPaddingSize();
         int[] roiSize = IntStream.range(0, patchSize.length)
@@ -613,7 +613,7 @@ public class BioEngineExecutionEnvironment
      */
     private int[] getTotalSequenceExplicitSize(TensorSpec inputTensorSpec, int[] inputSeqSize,
     											int[] outSeqSize) {
-    	PatchSpec patch = PatchSpec.getPathSpecFromListByName(gridSpecs, inputTensorSpec.getName());
+    	PatchSpec patch = PatchSpec.getPatchSpecFromListByName(gridSpecs, inputTensorSpec.getName());
 		for (int i = 0; i < outSeqSize.length; i ++) {
 			outSeqSize[i] = 
 				(int) Math.ceil((inputSeqSize[i] * outSeqSize[i]) / (double) patch.getPatchInputSize()[i]);

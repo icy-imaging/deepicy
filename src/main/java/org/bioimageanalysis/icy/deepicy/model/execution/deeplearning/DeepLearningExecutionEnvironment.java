@@ -628,7 +628,7 @@ public class DeepLearningExecutionEnvironment
      */
     private Sequence cutPatch(TensorSpec tensor, Sequence inputSequence, int[] patchIndex)
     {
-    	PatchSpec grid = PatchSpec.getPathSpecFromListByName(gridSpecs, tensor.getName());
+    	PatchSpec grid = PatchSpec.getPatchSpecFromListByName(gridSpecs, tensor.getName());
         int[] patchSize = grid.getPatchInputSize();
         int[][] padSize = grid.getPatchPaddingSize();
         int[] roiSize = IntStream.range(0, patchSize.length)
@@ -656,7 +656,7 @@ public class DeepLearningExecutionEnvironment
      */
     private NDArray cutPatch(TensorSpec tensor, NDArray inputNDArray, int[] patchIndex)
     {
-    	PatchSpec grid = PatchSpec.getPathSpecFromListByName(gridSpecs, tensor.getName());
+    	PatchSpec grid = PatchSpec.getPatchSpecFromListByName(gridSpecs, tensor.getName());
         // Convert the patch axes order (which are always "xyczb") into the tensor axes order
         String patchAxesOrder = "xyczb";
         int[] patchSize = grid.getPatchInputSize();
@@ -892,7 +892,7 @@ public class DeepLearningExecutionEnvironment
      */
     private int[] getTotalSequenceExplicitSize(TensorSpec inputTensorSpec, int[] inputSeqSize,
     											int[] outSeqSize) {
-    	PatchSpec patch = PatchSpec.getPathSpecFromListByName(gridSpecs, inputTensorSpec.getName());
+    	PatchSpec patch = PatchSpec.getPatchSpecFromListByName(gridSpecs, inputTensorSpec.getName());
 		for (int i = 0; i < outSeqSize.length; i ++) {
 			outSeqSize[i] = 
 				(int) Math.ceil((inputSeqSize[i] * outSeqSize[i]) / (double) patch.getPatchInputSize()[i]);
