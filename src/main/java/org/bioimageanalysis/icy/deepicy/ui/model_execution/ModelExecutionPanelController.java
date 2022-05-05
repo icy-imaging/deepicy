@@ -216,8 +216,7 @@ public class ModelExecutionPanelController
             finally
             {
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-                panel.resetProgress();
-                SwingUtilities.invokeLater(() -> {
+               SwingUtilities.invokeLater(() -> {
                     panel.resetProgress();
                     panel.getBtnStop().setEnabled(false);
                     panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
