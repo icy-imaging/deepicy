@@ -247,6 +247,7 @@ public class ModelExecutionPanelController
     {
         notifyProgress(0.05, "Loading model...\n");
         Chronometer initChronometer = new Chronometer("Model loading");
+        boolean success = false;
         try
         {
             boolean loadModel = false;
@@ -274,9 +275,10 @@ public class ModelExecutionPanelController
             	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
                 notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**\n");
             }
+        	success = true;
         } finally {
             chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
-            if (!isModelAlreadyLoaded())
+            if (!success)
             	notifyProgress(1, "Error loading the model");
         }
     }
