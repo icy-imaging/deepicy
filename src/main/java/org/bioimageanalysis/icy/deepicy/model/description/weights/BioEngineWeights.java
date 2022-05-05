@@ -205,10 +205,6 @@ public class BioEngineWeights implements WeightFormatInterface{
 	 */
 	@Override
 	public void supportGPU(boolean support) {
-		if (!support) {
-			throw new IllegalArgumentException("The BioEngine is always executed on a server,"
-					+ " thus the GPU is always supported.");
-		}
 		gpu = support;
 	}
 	
