@@ -888,14 +888,18 @@ public class DeepLearningExecutionEnvironment
      * 	total size of the input image
      * @param outSeqSize
      * 	total size of the output patch
+     * @param axesOrder
+     * 	axes order where all teh callculations should be done
      * @return the final size of the output image corresponding to the wanted tensor
      */
     private int[] getTotalSequenceExplicitSize(TensorSpec inputTensorSpec, int[] inputSeqSize,
-    											int[] outSeqSize) {
+    											int[] outSeqSize, String axesOrder) {
     	PatchSpec patch = PatchSpec.getPatchSpecFromListByName(gridSpecs, inputTensorSpec.getName());
+    	int[]inputPatch = PatchGridCalculator
+    			.arrayToWantedAxesOrderAddOnes(patch.getPatchInputSize(), "xyczb", axesOrder);
 		for (int i = 0; i < outSeqSize.length; i ++) {
 			outSeqSize[i] = 
-				(int) Math.ceil((inputSeqSize[i] * outSeqSize[i]) / (double) patch.getPatchInputSize()[i]);
+				(int) Math.ceil((inputSeqSize[i] * outSeqSize[i]) / (double) inputPatch[i]);
 		}
     	return outSeqSize;
     }
