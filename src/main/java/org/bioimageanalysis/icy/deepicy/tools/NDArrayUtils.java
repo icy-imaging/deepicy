@@ -446,10 +446,10 @@ public final class NDArrayUtils
         		floatArr[i] = (float) arr[i];
     	} else if (type == DataType.INT32) {
         	for (int i = 0; i < arr.length; i ++)
-        		floatArr[i] = (float) arr[i];
+        		floatArr[i] = (int) arr[i];
     	} else if (type == DataType.INT8) {
         	for (int i = 0; i < arr.length; i ++)
-        		floatArr[i] = (float) arr[i];
+        		floatArr[i] = (int) arr[i];
     	} else if (type == DataType.FLOAT64) {
         	for (int i = 0; i < arr.length; i ++)
         		floatArr[i] = (float) arr[i];
