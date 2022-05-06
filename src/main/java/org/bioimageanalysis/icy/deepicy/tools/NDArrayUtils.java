@@ -423,11 +423,10 @@ public final class NDArrayUtils
     	} else if (ndArray.getDataType() == DataType.FLOAT64) {
     		ndArray.set(castArrToDouble(arr, ndArray.getDataType()));
     	} else {
-    		throw new IllegalArgumentException("Overwriting not supported for the NDArray Data Type ("
-    				+ ndArray.getDataType().asNumpy() + "). Only supported types are: "
-    				+ DataType.INT64.asNumpy() + ", " + DataType.FLOAT32.asNumpy() + ", "
-					+ DataType.INT32.asNumpy() + ", " + DataType.INT8.asNumpy() + ", "
-					+ DataType.FLOAT64.asNumpy() + ".");
+    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
+    				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
+					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
+					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
     	}
     	return ndArray;
     }
@@ -608,11 +607,10 @@ public final class NDArrayUtils
     	} else if (type.toLowerCase().equals("float64")) {
 			return convertToType(ndarray, DataType.FLOAT64);
     	} else {
-    		throw new IllegalArgumentException("Overwriting not supported for the NDArray Data Type ("
-    				+ type + "). Only supported types are: "
-    				+ DataType.INT64.asNumpy() + ", " + DataType.FLOAT32.asNumpy() + ", "
-					+ DataType.INT32.asNumpy() + ", " + DataType.INT8.asNumpy() + ", "
-					+ DataType.FLOAT64.asNumpy() + ".");
+    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
+    				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
+					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
+					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
     	}
 	}
 
@@ -640,11 +638,10 @@ public final class NDArrayUtils
     	} else if (type == DataType.FLOAT64) {
     		newNDArray = mm.create(castArrToDouble(arr, ndarray.getDataType()), ndarray.getShape());
     	} else {
-    		throw new IllegalArgumentException("Overwriting not supported for the NDArray Data Type ("
-    				+ type + "). Only supported types are: "
-    				+ DataType.INT64.asNumpy() + ", " + DataType.FLOAT32.asNumpy() + ", "
-					+ DataType.INT32.asNumpy() + ", " + DataType.INT8.asNumpy() + ", "
-					+ DataType.FLOAT64.asNumpy() + ".");
+    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
+    				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
+					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
+					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
     	}
 		ndarray.close();
 		return newNDArray;
