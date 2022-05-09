@@ -20,12 +20,10 @@ import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
-import org.bioimageanalysis.icy.deepicy.tools.NDArrayUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
-import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceUtil;
 import icy.type.DataType;
@@ -556,10 +554,6 @@ public class BioEngineExecutionEnvironment
 			if (inputObject instanceof Sequence) {
 				inputSeqSize  = SequenceUtils.getSequenceSizeArray((Sequence) inputObject);
 				inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, "xyczb", tSpecs.getAxesOrder());
-			} else if (inputObject instanceof NDArray) {
-				inputSeqSize  = NDArrayUtils.getNDArraySizeArray((NDArray) inputObject);
-			} else if (inputObject instanceof Tensor) {
-				inputSeqSize  = NDArrayUtils.getNDArraySizeArray(((Tensor) inputObject).getDataAsNDArray());
 			} else {
     			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
     					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "
