@@ -8,10 +8,7 @@ import java.util.Map.Entry;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.bioimageanalysis.icy.deeplearning.tensor.TensorManager;
 
-import ai.djl.ndarray.NDArray;
-import ai.djl.ndarray.NDManager;
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
 
@@ -31,11 +28,6 @@ public class Processing {
 	 * It has to contain the tensor of interest.
 	 */
 	private Map<String, Object> inputsMap;
-	/**
-	 * Manager needed to handle NDArrays that are the backend of Icy Tensors and 
-	 * are used in the Java pre-processing
-	 */
-	private TensorManager manager;
 	/**
 	 * List containing the names of the processings that need to be applied
 	 * to the tensor image
@@ -70,18 +62,11 @@ public class Processing {
 	 * 	the tensor specifications
 	 * @param seq
 	 * 	the image corresponding to a tensor where processing is going to be executed
-	 * @param manager
-	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
-	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
-	 * 	of Icy Tensors
 	 */
-	private Processing(TensorSpec tensorSpec, Sequence seq, TensorManager manager) {
+	private Processing(TensorSpec tensorSpec, Sequence seq) {
 		this.tensorSpec = tensorSpec;
 		this.inputsMap = new HashMap<String, Object>();
 		inputsMap.put(tensorSpec.getName(), seq);
-		setManager();
-		if (manager == null)
-			manager = TensorManager.build(true);
 	}
 	/**
 	 * The object that is going to execute processing on the given image
@@ -95,25 +80,6 @@ public class Processing {
 	private Processing(TensorSpec tensorSpec, Map<String, Object> map) {
 		this.tensorSpec = tensorSpec;
 		this.inputsMap = map;
-		setManager();
-		if (manager == null)
-			manager = TensorManager.build(true);
-	}
-	
-	/**
-	 * Create the object that is going to execute processing on the given image
-	 * @param tensorSpec
-	 * 	the tensor specifications
-	 * @param seq
-	 * 	the image corresponding to a tensor where processing is going to be executed
-	 * @param manager
-	 * 	TensorManager that wraps the NDManager that is needed to handle the NDArrays. 
-	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
-	 * 	of Icy Tensors
-	 * @return the object for processing
-	 */
-	public static Processing build(TensorSpec tensorSpec, Sequence seq, TensorManager manager) {
-		return new Processing(tensorSpec, seq, manager);
 	}
 	
 	/**
@@ -125,7 +91,7 @@ public class Processing {
 	 * @return the object for processing
 	 */
 	public static Processing build(TensorSpec tensorSpec, Sequence seq) {
-		return new Processing(tensorSpec, seq, null);
+		return new Processing(tensorSpec, seq);
 	}
 	
 	/**
@@ -186,7 +152,7 @@ public class Processing {
 	 * @throws ClassNotFoundException if the Java processing class is not found in the loaded classes
 	 */
 	public void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException {
-		JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs, manager);
+		JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
 		inputsMap = preproc.execute(tensorSpec, inputsMap);
 	}
 	
@@ -201,22 +167,5 @@ public class Processing {
 		if (transformationName.startsWith(icyTransformationName + "::"))
 			return protocolsKey;
 		return javaKey;
-	}
-	
-	/**
-	 * MEthod that retrieves the TensorManager from the inputs to the processing
-	 */
-	private void setManager() {
-		for (Entry<String, Object> kk : inputsMap.entrySet()) {
-			if (kk.getValue() instanceof NDArray) {
-				NDManager mngr = ((NDArray) kk.getValue()).getManager();
-				manager = TensorManager.build(mngr);
-				return;
-			} else if (kk.getValue() instanceof Tensor) {
-				NDManager mngr = ((Tensor) kk.getValue()).getDataAsNDArray().getManager();
-				manager = TensorManager.build(mngr);
-				return;
-			}
-		}
 	}
 }
