@@ -2,19 +2,16 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.NDArrayToSequence;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ShapeUtils;
-
-import ai.djl.ndarray.NDArray;
-import ai.djl.ndarray.NDManager;
-import ai.djl.ndarray.types.DataType;
-import ai.djl.ndarray.types.Shape;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
+import org.nd4j.linalg.api.buffer.DataType;
+import org.nd4j.linalg.api.ndarray.INDArray;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jShapeUtils;
 
 /**
- * Class that makes the same thing that {@link SequenceUtils} but for {@link NDArray} so arrays can be used
+ * Class that makes the same thing that {@link SequenceUtils} but for {@link INDArray} so arrays can be used
  * in the execution.
  * This class handles mirroring and tiling for NDArrays
- * Utility class for {@link NDArray} objects.
+ * Utility class for {@link INDArray} objects.
  * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
@@ -30,16 +27,16 @@ public final class nd4jUtils
      * method assumes the target NDArray is already initialized with all the needed space.
      * 
      * @param sourceNDArray
-     *        Source data NDArray.
+     *        Source data INDArray.
      * @param targetNDArray
-     *        Target NDArray.
+     *        Target INDArray.
      * @param newSourceOffset
      *        Position in source sequence to start the copy from. Must be of length 5.
      * @param paddingBottomRight
      *        the size of the padding at the bottom or right sides for the special case
      *        of the last patch at which some extra memory can be saved
      */
-    public static void copyNDArrayData(NDArray sourceNDArray, NDArray targetNDArray, int[] sourceOffset,
+    public static void copyNDArrayData(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight)
     {
         int[] sourceSize = getNDArraySizeArray(sourceNDArray);
@@ -98,11 +95,10 @@ public final class nd4jUtils
      *        Target NDArray
      * @return int array with the shape of the NDArray
      */
-    public static int[] getNDArraySizeArray(NDArray s)
+    public static int[] getNDArraySizeArray(INDArray s)
     {
-    	Shape shape = s.getShape();
-    	int nDims = shape.dimension();
-    	long[] longShape = shape.getShape();
+    	long[] longShape = s.shape();
+    	int nDims = (int) s.length();
     	int[] intShape = new int[longShape.length];
     	for (int i = 0; i < nDims; i ++)
     		intShape[i] = (int) longShape[i];
@@ -403,25 +399,25 @@ public final class nd4jUtils
     }
     
     /**
-     * Method to overwrite an NDarray with the data contained in a Number array
+     * Method to overwrite an INDArray with the data contained in a Number array
      * @param arr
      * 	the data to be written in the NDArray
      * @param ndArray
-     * 	the NDArray to be overwritten
-     * @return the overwritten NDArray
-     * @throws IllegalArgumentExceptionif the data type of the NDArray is not supported
+     * 	the INDArray to be overwritten
+     * @return the overwritten INDArray
+     * @throws IllegalArgumentExceptionif the data type of the INDArray is not supported
      */
-    public static NDArray overwriteNDArray(Number[] arr, NDArray ndArray) throws IllegalArgumentException {
-    	if (ndArray.getDataType() == DataType.INT64) {
-    		ndArray.set(castArrToLong(arr, ndArray.getDataType()));
-    	} else if (ndArray.getDataType() == DataType.FLOAT32) {
-    		ndArray.set(castArrToFloat(arr, ndArray.getDataType()));
-    	} else if (ndArray.getDataType() == DataType.INT32) {
-    		ndArray.set(castArrToInt(arr, ndArray.getDataType()));
-    	} else if (ndArray.getDataType() == DataType.INT8) {
-    		ndArray.set(castArrToByte(arr, ndArray.getDataType()));
-    	} else if (ndArray.getDataType() == DataType.FLOAT64) {
-    		ndArray.set(castArrToDouble(arr, ndArray.getDataType()));
+    public static INDArray overwriteNDArray(Number[] arr, INDArray ndArray) throws IllegalArgumentException {
+    	if (ndArray.data().dataType() == DataType.INT64) {
+    		ndArray.setData(castArrToLong(arr, ndArray.dataType()));
+    	} else if (ndArray.dataType() == DataType.FLOAT) {
+    		ndArray.data().setData(castArrToFloat(arr, ndArray.dataType()));
+    	} else if (ndArray.dataType() == DataType.INT32) {
+    		ndArray.data().setData(castArrToInt(arr, ndArray.dataType()));
+    	} else if (ndArray.dataType() == DataType.INT8) {
+    		ndArray.data().setData(castArrToByte(arr, ndArray.dataType()));
+    	} else if (ndArray.dataType() == DataType.DOUBLE) {
+    		ndArray.data().setData(castArrToDouble(arr, ndArray.dataType()));
     	} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
     				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
@@ -440,7 +436,7 @@ public final class nd4jUtils
     private static float[] castArrToFloat(Number[] arr, DataType type) {
     	float[] floatArr = new float[arr.length];
 		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT32) {
+    	} else if (type == DataType.FLOAT) {
         	for (int i = 0; i < arr.length; i ++)
         		floatArr[i] = (float) arr[i];
     	} else if (type == DataType.INT32) {
@@ -449,7 +445,7 @@ public final class nd4jUtils
     	} else if (type == DataType.INT8) {
         	for (int i = 0; i < arr.length; i ++)
         		floatArr[i] = (int) arr[i];
-    	} else if (type == DataType.FLOAT64) {
+    	} else if (type == DataType.DOUBLE) {
         	for (int i = 0; i < arr.length; i ++)
         		floatArr[i] = (float) arr[i];
         } else {
@@ -468,7 +464,7 @@ public final class nd4jUtils
     private static int[] castArrToInt(Number[] arr, DataType type) {
     	int[] intArr = new int[arr.length];
 		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT32) {
+    	} else if (type == DataType.FLOAT) {
         	for (int i = 0; i < arr.length; i ++)
         		intArr[i] = (int) arr[i];
     	} else if (type == DataType.INT32) {
@@ -477,7 +473,7 @@ public final class nd4jUtils
     	} else if (type == DataType.INT8) {
         	for (int i = 0; i < arr.length; i ++)
         		intArr[i] = (int) arr[i];
-    	} else if (type == DataType.FLOAT64) {
+    	} else if (type == DataType.DOUBLE) {
         	for (int i = 0; i < arr.length; i ++)
         		intArr[i] = (int) arr[i];
         } else {
@@ -496,7 +492,7 @@ public final class nd4jUtils
     private static double[] castArrToDouble(Number[] arr, DataType type) {
     	double[] doubleArr = new double[arr.length];
 		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT32) {
+    	} else if (type == DataType.FLOAT) {
         	for (int i = 0; i < arr.length; i ++)
         		doubleArr[i] = (double) arr[i];
     	} else if (type == DataType.INT32) {
@@ -505,7 +501,7 @@ public final class nd4jUtils
     	} else if (type == DataType.INT8) {
         	for (int i = 0; i < arr.length; i ++)
         		doubleArr[i] = (double) arr[i];
-    	} else if (type == DataType.FLOAT64) {
+    	} else if (type == DataType.DOUBLE) {
         	for (int i = 0; i < arr.length; i ++)
         		doubleArr[i] = (double) arr[i];
         } else {
@@ -524,7 +520,7 @@ public final class nd4jUtils
     private static byte[] castArrToByte(Number[] arr, DataType type) {
     	byte[] byteArr = new byte[arr.length];
 		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT32) {
+    	} else if (type == DataType.FLOAT) {
         	for (int i = 0; i < arr.length; i ++)
         		byteArr[i] = (byte) arr[i];
     	} else if (type == DataType.INT32) {
@@ -533,7 +529,7 @@ public final class nd4jUtils
     	} else if (type == DataType.INT8) {
         	for (int i = 0; i < arr.length; i ++)
         		byteArr[i] = (byte) arr[i];
-    	} else if (type == DataType.FLOAT64) {
+    	} else if (type == DataType.DOUBLE) {
         	for (int i = 0; i < arr.length; i ++)
         		byteArr[i] = (byte) arr[i];
         } else {
@@ -552,7 +548,7 @@ public final class nd4jUtils
     private static long[] castArrToLong(Number[] arr, DataType type) {
     	long[] longArr = new long[arr.length];
 		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT32) {
+    	} else if (type == DataType.FLOAT) {
         	for (int i = 0; i < arr.length; i ++)
         		longArr[i] = (long) arr[i];
     	} else if (type == DataType.INT32) {
@@ -561,7 +557,7 @@ public final class nd4jUtils
     	} else if (type == DataType.INT8) {
         	for (int i = 0; i < arr.length; i ++)
         		longArr[i] = (long) arr[i];
-    	} else if (type == DataType.FLOAT64) {
+    	} else if (type == DataType.DOUBLE) {
         	for (int i = 0; i < arr.length; i ++)
         		longArr[i] = (long) arr[i];
         } else {
