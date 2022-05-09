@@ -439,7 +439,7 @@ public final class nd4jUtils
         int[] paddingBack = IntStream.range(0, patchStart.length)
 							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
 											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
-        byte[] targetArr = patchNDArr.data().asBytes();
+        Object[] targetArr = (Object[]) patchNDArr.data().array();
         mirrorNDArray5D(targetArr, to5DFillWith1(patchSize),
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
         patchNDArr = overwriteNDArray(targetArr, patchNDArr);
@@ -478,7 +478,7 @@ public final class nd4jUtils
      * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
      * 
      */
-    private static void mirrorAlongFrontPaddingOfD(Number[] targetArr, int[] patchSize, 
+    private static void mirrorAlongFrontPaddingOfDFloat(float[] targetArr, int[] patchSize, 
     				int[] paddingFront, int[] paddingBack, int d) {
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
@@ -525,7 +525,391 @@ public final class nd4jUtils
      * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
      * 
      */
-    private static void mirrorAlongBackPaddingOfD(Number[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    private static void mirrorAlongBackPaddingOfDFloat(float[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    	
+    	int[] paddingBackStart = IntStream.range(0, patchSize.length)
+    			.map(i -> patchSize[i] - paddingBack[i]).toArray();
+    	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = paddingBackStart[d]; d0 < paddingBackStart[d] + paddingBack[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], paddingBackStart[d]);
+    		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the front padding (the pixels at the beginning of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
+    private static void mirrorAlongFrontPaddingOfDInt(int[] targetArr, int[] patchSize, 
+    				int[] paddingFront, int[] paddingBack, int d) {
+    	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = 0; d0 < paddingFront[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], patchSize[d] - paddingBack[d]);
+    		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the back padding (the pixels at the end of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
+    private static void mirrorAlongBackPaddingOfDInt(int[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    	
+    	int[] paddingBackStart = IntStream.range(0, patchSize.length)
+    			.map(i -> patchSize[i] - paddingBack[i]).toArray();
+    	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = paddingBackStart[d]; d0 < paddingBackStart[d] + paddingBack[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], paddingBackStart[d]);
+    		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the front padding (the pixels at the beginning of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
+    private static void mirrorAlongFrontPaddingOfDDouble(double[] targetArr, int[] patchSize, 
+    				int[] paddingFront, int[] paddingBack, int d) {
+    	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = 0; d0 < paddingFront[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], patchSize[d] - paddingBack[d]);
+    		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the back padding (the pixels at the end of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
+    private static void mirrorAlongBackPaddingOfDDouble(double[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    	
+    	int[] paddingBackStart = IntStream.range(0, patchSize.length)
+    			.map(i -> patchSize[i] - paddingBack[i]).toArray();
+    	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = paddingBackStart[d]; d0 < paddingBackStart[d] + paddingBack[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], paddingBackStart[d]);
+    		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the front padding (the pixels at the beginning of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
+    private static void mirrorAlongFrontPaddingOfDLong(long[] targetArr, int[] patchSize, 
+    				int[] paddingFront, int[] paddingBack, int d) {
+    	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = 0; d0 < paddingFront[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], patchSize[d] - paddingBack[d]);
+    		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the back padding (the pixels at the end of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
+    private static void mirrorAlongBackPaddingOfDLong(long[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    	
+    	int[] paddingBackStart = IntStream.range(0, patchSize.length)
+    			.map(i -> patchSize[i] - paddingBack[i]).toArray();
+    	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = paddingBackStart[d]; d0 < paddingBackStart[d] + paddingBack[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], paddingBackStart[d]);
+    		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the front padding (the pixels at the beginning of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
+    private static void mirrorAlongFrontPaddingOfDByte(byte[] targetArr, int[] patchSize, 
+    				int[] paddingFront, int[] paddingBack, int d) {
+    	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
+
+    	int[] dims = new int[5];
+    	int[] dimM = new int[5];
+    	
+    	for (int d0 = 0; d0 < paddingFront[d];  d0 ++) {
+    		dims[d] = d0;
+    		dimM[d] = mirrorPosition(d0, paddingFront[d], patchSize[d] - paddingBack[d]);
+    		
+    		for (int d1 = 0; d1 < patchSize[arrayNoDim[0]];  d1 ++) {
+        		dims[arrayNoDim[0]] = d1;
+        		dimM[arrayNoDim[0]] = d1;
+    			for (int d2 = 0; d2 < patchSize[arrayNoDim[1]];  d2 ++) {
+    	    		dims[arrayNoDim[1]] = d2;
+    	    		dimM[arrayNoDim[1]] = d2;
+    				for (int d3 = 0; d3 < patchSize[arrayNoDim[2]];  d3 ++) {
+    		    		dims[arrayNoDim[2]] = d3;
+    		    		dimM[arrayNoDim[2]] = d3;
+    					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
+    			    		dims[arrayNoDim[3]] = d4;
+    			    		dimM[arrayNoDim[3]] = d4;
+
+    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
+    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
+    		                targetArr[targetPos] = targetArr[sourcePos];
+    		    		}
+    	    		}
+        		}
+    		}
+    	}
+    }
+
+    /**
+     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back
+     * This method is in charge of mirroring the back padding (the pixels at the end of the NDArray).
+     * @param targetArr
+     * 	the NDArray to be mirrored as a flat JAva Number array
+     * @param patchSize
+     * 	total size of the patch (NDArray), including the part to be mirrored and the other one
+     * @param paddingFront
+     * 	pixels per dimension to be mirrored at the start of the NDArray (from x=0, y=0....)
+     * @param paddingBack
+     * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
+     * 
+     */
+    private static void mirrorAlongBackPaddingOfDByte(byte[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
     	
     	int[] paddingBackStart = IntStream.range(0, patchSize.length)
     			.map(i -> patchSize[i] - paddingBack[i]).toArray();
@@ -646,146 +1030,6 @@ public final class nd4jUtils
     	}
     	return ndArray;
     }
-    
-    /**
-     * Cast Number Array into a float array
-     * @param arr
-     * 	the number array
-     * @return the float array
-     */
-    private static float[] castArrToFloat(Number[] arr, DataType type) {
-    	float[] floatArr = new float[arr.length];
-		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT) {
-        	for (int i = 0; i < arr.length; i ++)
-        		floatArr[i] = (float) arr[i];
-    	} else if (type == DataType.INT32) {
-        	for (int i = 0; i < arr.length; i ++)
-        		floatArr[i] = (int) arr[i];
-    	} else if (type == DataType.INT8) {
-        	for (int i = 0; i < arr.length; i ++)
-        		floatArr[i] = (int) arr[i];
-    	} else if (type == DataType.DOUBLE) {
-        	for (int i = 0; i < arr.length; i ++)
-        		floatArr[i] = (float) arr[i];
-        } else {
-        	for (int i = 0; i < arr.length; i ++)
-        		floatArr[i] = (float) arr[i];
-        }
-    	return floatArr;
-    }
-    
-    /**
-     * Cast Number Array into a int array
-     * @param arr
-     * 	the number array
-     * @return the int array
-     */
-    private static int[] castArrToInt(Number[] arr, DataType type) {
-    	int[] intArr = new int[arr.length];
-		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT) {
-        	for (int i = 0; i < arr.length; i ++)
-        		intArr[i] = (int) arr[i];
-    	} else if (type == DataType.INT32) {
-        	for (int i = 0; i < arr.length; i ++)
-        		intArr[i] = (int) arr[i];
-    	} else if (type == DataType.INT8) {
-        	for (int i = 0; i < arr.length; i ++)
-        		intArr[i] = (int) arr[i];
-    	} else if (type == DataType.DOUBLE) {
-        	for (int i = 0; i < arr.length; i ++)
-        		intArr[i] = (int) arr[i];
-        } else {
-        	for (int i = 0; i < arr.length; i ++)
-        		intArr[i] = (int) arr[i];
-        }
-    	return intArr;
-    }
-    
-    /**
-     * Cast Number Array into a double array
-     * @param arr
-     * 	the number array
-     * @return the double array
-     */
-    private static double[] castArrToDouble(Number[] arr, DataType type) {
-    	double[] doubleArr = new double[arr.length];
-		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT) {
-        	for (int i = 0; i < arr.length; i ++)
-        		doubleArr[i] = (double) arr[i];
-    	} else if (type == DataType.INT32) {
-        	for (int i = 0; i < arr.length; i ++)
-        		doubleArr[i] = (double) arr[i];
-    	} else if (type == DataType.INT8) {
-        	for (int i = 0; i < arr.length; i ++)
-        		doubleArr[i] = (double) arr[i];
-    	} else if (type == DataType.DOUBLE) {
-        	for (int i = 0; i < arr.length; i ++)
-        		doubleArr[i] = (double) arr[i];
-        } else {
-        	for (int i = 0; i < arr.length; i ++)
-        		doubleArr[i] = (double) arr[i];
-        }
-    	return doubleArr;
-    }
-    
-    /**
-     * Cast Number Array into a byte array
-     * @param arr
-     * 	the number array
-     * @return the byte array
-     */
-    private static byte[] castArrToByte(Number[] arr, DataType type) {
-    	byte[] byteArr = new byte[arr.length];
-		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT) {
-        	for (int i = 0; i < arr.length; i ++)
-        		byteArr[i] = (byte) arr[i];
-    	} else if (type == DataType.INT32) {
-        	for (int i = 0; i < arr.length; i ++)
-        		byteArr[i] = (byte) arr[i];
-    	} else if (type == DataType.INT8) {
-        	for (int i = 0; i < arr.length; i ++)
-        		byteArr[i] = (byte) arr[i];
-    	} else if (type == DataType.DOUBLE) {
-        	for (int i = 0; i < arr.length; i ++)
-        		byteArr[i] = (byte) arr[i];
-        } else {
-        	for (int i = 0; i < arr.length; i ++)
-        		byteArr[i] = (byte) arr[i];
-        }
-    	return byteArr;
-    }
-    
-    /**
-     * Cast Number Array into a long array
-     * @param arr
-     * 	the number array
-     * @return the long array
-     */
-    private static long[] castArrToLong(Number[] arr, DataType type) {
-    	long[] longArr = new long[arr.length];
-		if (type == DataType.INT64) {
-    	} else if (type == DataType.FLOAT) {
-        	for (int i = 0; i < arr.length; i ++)
-        		longArr[i] = (long) arr[i];
-    	} else if (type == DataType.INT32) {
-        	for (int i = 0; i < arr.length; i ++)
-        		longArr[i] = (long) arr[i];
-    	} else if (type == DataType.INT8) {
-        	for (int i = 0; i < arr.length; i ++)
-        		longArr[i] = (long) arr[i];
-    	} else if (type == DataType.DOUBLE) {
-        	for (int i = 0; i < arr.length; i ++)
-        		longArr[i] = (long) arr[i];
-        } else {
-        	for (int i = 0; i < arr.length; i ++)
-        		longArr[i] = (long) arr[i];
-        }
-    	return longArr;
-    }
 
     /**
      * MEthod that creates an NDArray patch of a given size.
@@ -851,6 +1095,7 @@ public final class nd4jUtils
 					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
 					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
     	}
+		ndarray.data().destroy();
 		ndarray.close();
 		return newNDArray;
 	}
