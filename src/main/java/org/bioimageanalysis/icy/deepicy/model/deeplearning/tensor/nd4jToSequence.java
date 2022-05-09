@@ -1,13 +1,11 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
-import java.nio.DoubleBuffer;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
 import java.util.Arrays;
 
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.nd4j.linalg.api.buffer.DataType;
+import org.nd4j.linalg.api.ndarray.INDArray;
 
-import ai.djl.ndarray.NDArray;
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
@@ -38,21 +36,21 @@ public class nd4jToSequence {
     }
 
     /**
-     * Build an Icy sequence using the information from an {@link NDArray} arranged with some
+     * Build an Icy sequence using the information from an {@link INDArray} arranged with some
      * particular axes order specified with axesOrder
      * 
      * @param data
-     * 	NDArray containing the data to be transferred to the sequence
+     * 	INDArray containing the data to be transferred to the sequence
      * @param axesOrder
      * 	order of the axes in the tensor in int array form
      * @return an Icy sequence with the information of the tensor
      * @throws IllegalArgumentException
      */
-    public static Sequence build(NDArray data, int[] axesOrder) throws IllegalArgumentException
+    public static Sequence build(INDArray data, int[] axesOrder) throws IllegalArgumentException
     {
-    	ai.djl.ndarray.types.DataType dtype= data.getDataType();
+    	 DataType dtype = data.dataType();
 		// TODO adapt to several batch sizes
-    	long[] dataShape = data.getShape().getShape();
+    	long[] dataShape = data.shape();
 		// Check if the axes order is valid
 		checkTensorDimOrder(dataShape, axesOrder);
 		// Add missing dimensions to the tensor axes order. The missing dimensions
@@ -64,21 +62,18 @@ public class nd4jToSequence {
         int[] seqSize = getSequenceSize(axesOrder, dataShape);
         // Create an Icy sequence of the same type of the tensor
         // TODO fix these datatypes
-        if (dtype == ai.djl.ndarray.types.DataType.INT32 || dtype == ai.djl.ndarray.types.DataType.INT8
-        		|| dtype == ai.djl.ndarray.types.DataType.UINT8)
+        if (dtype == DataType.INT32 || dtype == DataType.INT8
+        		|| dtype == DataType.UINT8)
         {
-            return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, 
-            		IntBuffer.wrap(data.toIntArray()));
+            return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, data.data().asInt());
         }
-        else if (dtype == ai.djl.ndarray.types.DataType.FLOAT32)
+        else if (dtype == DataType.FLOAT)
         {
-            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, 
-            		FloatBuffer.wrap(data.toFloatArray()));
+            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, data.data().asFloat());
         }
-        else if (dtype == ai.djl.ndarray.types.DataType.FLOAT32)
+        else if (dtype == DataType.DOUBLE)
         {
-            return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, 
-            		DoubleBuffer.wrap(data.toDoubleArray()));
+            return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, data.data().asDouble());
         } else {
             throw new IllegalArgumentException("Unsupported tensor type: " + dtype);
         }
@@ -99,7 +94,7 @@ public class nd4jToSequence {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, FloatBuffer tensor) {
+	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, float[] flatImageArray) {
 
         // Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
@@ -116,7 +111,6 @@ public class nd4jToSequence {
         tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
         tensorShape[seqDimOrder[4]] = seqSize[4];
-        float[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
 		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
@@ -155,7 +149,7 @@ public class nd4jToSequence {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, DoubleBuffer tensor) {
+	private static Sequence buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, double[] flatImageArray) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
@@ -172,7 +166,6 @@ public class nd4jToSequence {
         tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
         tensorShape[seqDimOrder[4]] = seqSize[4];
-        double[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
 		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
@@ -211,7 +204,7 @@ public class nd4jToSequence {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, IntBuffer tensor) {
+	private static Sequence buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, int[] flatImageArray) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
@@ -228,7 +221,6 @@ public class nd4jToSequence {
         tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
         tensorShape[seqDimOrder[4]] = seqSize[4];
-        int[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
 		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
