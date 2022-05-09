@@ -17,10 +17,10 @@ import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jShapeUtils
  */
 
 // TODO improve efficiency and code repetition regarding the data types
-public final class nd4jUtils
+public final class Nd4jUtils
 {
 
-    private nd4jUtils()
+    private Nd4jUtils()
     {
     }
 
