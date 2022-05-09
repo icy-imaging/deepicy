@@ -2,7 +2,6 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
 import org.nd4j.linalg.api.buffer.DataType;
 import org.nd4j.linalg.api.ndarray.INDArray;
 import org.nd4j.linalg.factory.Nd4j;
@@ -16,6 +15,8 @@ import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jShapeUtils
  * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
+
+// TODO improve efficiency and code repetition regarding the data types
 public final class nd4jUtils
 {
 
@@ -439,16 +440,14 @@ public final class nd4jUtils
         int[] paddingBack = IntStream.range(0, patchStart.length)
 							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
 											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
-        Object[] targetArr = (Object[]) patchNDArr.data().array();
-        mirrorNDArray5D(targetArr, to5DFillWith1(patchSize),
+        mirrorNDArray5D(patchNDArr, to5DFillWith1(patchSize),
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
-        patchNDArr = overwriteNDArray(targetArr, patchNDArr);
     }
 
     /**
-     * Mirror a {@link NDArray} with 5 dimensions given some padding at the front and some padding at the back.
-     * @param targetArr
-     * 	the NDArray to be mirrored as a flat JAva Number array
+     * Mirror a {@link INDArray} with 5 dimensions given some padding at the front and some padding at the back.
+     * @param patchNDArr
+     * 	the NDArray to be mirrored 
      * @param patchSize
      * 	total size of the patch (NDArray), including the part to be mirrored and the other one
      * @param paddingFront
@@ -457,11 +456,48 @@ public final class nd4jUtils
      * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
      * 
      */
-    private static void mirrorNDArray5D(Number[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack)
+    private static void mirrorNDArray5D(INDArray patchNDArr, int[] patchSize, int[] paddingFront, int[] paddingBack)
     {
-    	for (int d = 0; d < patchSize.length; d ++) {
-        	mirrorAlongFrontPaddingOfD(targetArr, patchSize, paddingFront, paddingBack, d);
-        	mirrorAlongBackPaddingOfD(targetArr, patchSize, paddingFront, paddingBack, d);
+    	if (patchNDArr.dataType() == DataType.FLOAT) {
+    		float[] targetArr = patchNDArr.data().asFloat();
+	    	for (int d = 0; d < patchSize.length; d ++) {
+	        	mirrorAlongFrontPaddingOfDFloat(targetArr, patchSize, paddingFront, paddingBack, d);
+	        	mirrorAlongBackPaddingOfDFloat(targetArr, patchSize, paddingFront, paddingBack, d);
+	    	}
+	    	patchNDArr.data().setData(targetArr);
+    	} else if (patchNDArr.dataType() == DataType.DOUBLE) {
+    		double[] targetArr = patchNDArr.data().asDouble();
+	    	for (int d = 0; d < patchSize.length; d ++) {
+	        	mirrorAlongFrontPaddingOfDDouble(targetArr, patchSize, paddingFront, paddingBack, d);
+	        	mirrorAlongBackPaddingOfDDouble(targetArr, patchSize, paddingFront, paddingBack, d);
+	    	}
+	    	patchNDArr.data().setData(targetArr);
+    	} else if (patchNDArr.dataType() == DataType.INT32) {
+    		int[] targetArr = patchNDArr.data().asInt();
+	    	for (int d = 0; d < patchSize.length; d ++) {
+	        	mirrorAlongFrontPaddingOfDInt(targetArr, patchSize, paddingFront, paddingBack, d);
+	        	mirrorAlongBackPaddingOfDInt(targetArr, patchSize, paddingFront, paddingBack, d);
+	    	}
+	    	patchNDArr.data().setData(targetArr);
+    	} else if (patchNDArr.dataType() == DataType.INT64) {
+    		long[] targetArr = patchNDArr.data().asLong();
+	    	for (int d = 0; d < patchSize.length; d ++) {
+	        	mirrorAlongFrontPaddingOfDLong(targetArr, patchSize, paddingFront, paddingBack, d);
+	        	mirrorAlongBackPaddingOfDLong(targetArr, patchSize, paddingFront, paddingBack, d);
+	    	}
+	    	patchNDArr.data().setData(targetArr);
+    	} else if (patchNDArr.dataType() == DataType.INT8) {
+    		byte[] targetArr = patchNDArr.data().asBytes();
+	    	for (int d = 0; d < patchSize.length; d ++) {
+	        	mirrorAlongFrontPaddingOfDByte(targetArr, patchSize, paddingFront, paddingBack, d);
+	        	mirrorAlongBackPaddingOfDByte(targetArr, patchSize, paddingFront, paddingBack, d);
+	    	}
+	    	patchNDArr.data().setData(targetArr);
+    	} else {
+    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
+    				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
+					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
+					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
     	}
     }
 
