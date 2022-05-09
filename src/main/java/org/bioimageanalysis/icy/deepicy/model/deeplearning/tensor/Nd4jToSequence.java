@@ -15,11 +15,11 @@ import icy.sequence.SequenceCursor;
  * @author Carlos Javier Garcia Lopez de Haro
  *
  */
-public class nd4jToSequence {
+public class Nd4jToSequence {
     /**
      * Utility class.
      */
-    private nd4jToSequence()
+    private Nd4jToSequence()
     {
     }
 

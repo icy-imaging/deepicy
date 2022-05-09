@@ -4,6 +4,7 @@ import java.util.HashMap;
 
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
+import org.nd4j.linalg.factory.Nd4j;
 
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
@@ -120,7 +121,8 @@ public class SequenceToNd4j {
 				}
 			}
 		}
-		NDArray tensor = manager.create(matImage, ShapeUtils.fromSequence(sequence, tensorDimOrder));
+		INDArray tensor = Nd4j.create(matImage, 
+				Nd4jShapeUtils.fromSequence(sequence, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.INT8);
 		return tensor;
     }
 
@@ -173,7 +175,8 @@ public class SequenceToNd4j {
 				}
 			}
 		}
-		NDArray tensor = manager.create(matImage, ShapeUtils.fromSequence(sequence, tensorDimOrder));
+		INDArray tensor = Nd4j.create(matImage, 
+				Nd4jShapeUtils.fromSequence(sequence, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.INT32);
 		return tensor;
     }
 
@@ -225,7 +228,8 @@ public class SequenceToNd4j {
 				}
 			}
 		}
-		NDArray tensor = manager.create(matImage, ShapeUtils.fromSequence(sequence, tensorDimOrder));
+		INDArray tensor = Nd4j.create(matImage, 
+				Nd4jShapeUtils.fromSequence(sequence, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.FLOAT);
 		return tensor;
     }
 
@@ -277,7 +281,8 @@ public class SequenceToNd4j {
 				}
 			}
 		}
-		NDArray tensor = manager.create(matImage, ShapeUtils.fromSequence(sequence, tensorDimOrder));
+		INDArray tensor = Nd4j.create(matImage, 
+				Nd4jShapeUtils.fromSequence(sequence, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.DOUBLE);
 		return tensor;
     }
 
