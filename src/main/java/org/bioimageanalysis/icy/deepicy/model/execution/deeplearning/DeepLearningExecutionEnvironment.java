@@ -12,8 +12,8 @@ import java.util.Objects;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.NDArrayToSequence;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNd4j;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -21,16 +21,14 @@ import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.Processing;
-import org.bioimageanalysis.icy.deepicy.tools.NDArrayUtils;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
+import org.bioimageanalysis.icy.deepicy.tools.Nd4jUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.bioimageanalysis.icy.deeplearning.tensor.TensorManager;
+import org.nd4j.linalg.api.ndarray.INDArray;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
-import ai.djl.ndarray.NDArray;
-import ai.djl.ndarray.NDManager;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
 import icy.type.DataType;
@@ -57,11 +55,6 @@ public class DeepLearningExecutionEnvironment
      * Map containing the input tensor associated to the corresponding Icy object
      */
     private Map<String, Object> inputValuesMap;
-    /**
-     * MAnager needed to create Icy Tensors and to run a model. Has to be closed when
-     * the execution of the model is done
-     */
-    private TensorManager manager;
     /**
      * Map containing the pre-processing transformations associated to each tensor
      */
@@ -155,30 +148,6 @@ public class DeepLearningExecutionEnvironment
     {
         return Collections.unmodifiableMap(inputValuesMap);
     }
-    
-    /**
-     * Method that sets the TensorManager of the class to handle the tensors.
-     * The manager is obtained or created from the inputs, if there is any {@link Tensor} or
-     * {@link NDArray} input. Or if there are not {@link Tensor} or {@link NDArray} 
-     * inputs, the manager is created
-     */
-    private void setTensorManager() {
-    	for (String kk : inputValuesMap.keySet()) {
-    		if (inputValuesMap.get(kk) instanceof Tensor) {
-    			NDManager ndManager = ((Tensor) inputValuesMap.get(kk)).getDataAsNDArray().getManager();
-    			this.manager = TensorManager.build(ndManager);
-    			return;
-    		}
-    	}
-    	for (String kk : inputValuesMap.keySet()) {
-    		if (inputValuesMap.get(kk) instanceof NDArray) {
-    			NDManager ndManager = ((NDArray) inputValuesMap.get(kk)).getManager();
-    			this.manager = TensorManager.build(ndManager);
-    			return;
-    		}
-    	}
-    	this.manager = TensorManager.build(true);
-    }
 
     /**
      * Adds a listener called when an execution progress is announced.
@@ -211,7 +180,6 @@ public class DeepLearningExecutionEnvironment
     {
         List<Map.Entry<String, Long>> chronometers = new ArrayList<>();
         notifyProgress(0.15, "Setting the TensorManager...\n");
-        setTensorManager();
         notifyProgress(0.15, "Executing pre-processing...\n");
         Chronometer timer = new Chronometer("pre-processing");
         executePreProcessing();
@@ -235,12 +203,11 @@ public class DeepLearningExecutionEnvironment
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
         resultTensors.keySet().stream()
         		.filter(i -> resultTensors.get(i).isImage())
-        		.forEach(i -> result.setResultObject(i, NDArrayToSequence.build(resultTensors.get(i))));
+        		.forEach(i -> result.setResultObject(i, Nd4jToSequence.build(resultTensors.get(i))));
 
         chronometers.add(CollectionUtils.createEntry("Post-processing", timer.getNanos()));
         notifyProgress(1, "Post-processing done.\n");
         // Close the manager and all the resources
-        manager.close();
         result.setChronometers(chronometers);
         return result;
 
@@ -372,7 +339,7 @@ public class DeepLearningExecutionEnvironment
             }
             for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors()) {
             	outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), 
-            			outputTensorSpec.getAxesOrder(), manager));
+            			outputTensorSpec.getAxesOrder()));
             }
             // Run model
             outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
@@ -468,8 +435,8 @@ public class DeepLearningExecutionEnvironment
         // Initialize result sequence if not initialized.
         if (finalTensor == null)
         {
-        	NDArray finalNDArray = createResultObject(tensorSpec, tensor.getDataAsNDArray());
-        	finalTensor = manager.createTensor(modelDescriptor.getName() + "_" + name, tensor.getAxesOrderString(), finalNDArray);
+        	INDArray finalNDArray = createResultObject(tensorSpec, tensor.getDataAsNDArray());
+        	finalTensor = Tensor.build(modelDescriptor.getName() + "_" + name, tensor.getAxesOrderString(), finalNDArray);
         	resultTensors.put(name, finalTensor);
         }
         // Get the total halo, which is the same for every input. As long as it is not
@@ -482,7 +449,7 @@ public class DeepLearningExecutionEnvironment
         paddingAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[1], tensorSpec.getAxesOrder(), "xyczb");
         // GEt the size of interest of the output patch. 
         // The area not affected by halo or offset
-        int[] patchSize = NDArrayUtils.getNDArraySizeArray(tensor.getDataAsNDArray());
+        int[] patchSize = Nd4jUtils.getNDArraySizeArray(tensor.getDataAsNDArray());
         // Convert the tensor offset and scale into image offset and scale
         float[] offset = 
         		PatchGridCalculator.arrayToWantedAxesOrderAddZeros(createImageOffset(tensorSpec, true), 
@@ -511,7 +478,7 @@ public class DeepLearningExecutionEnvironment
         // Fill the final sequence with the area of interest of the patch.
         // Regard that with respect to the padding, we are using only the
         // first row, which contains the upper and left padding
-        NDArrayUtils.fillNDArrayAt(finalTensor.getDataAsNDArray(), tensor.getDataAsNDArray(), resultOffset,
+        Nd4jUtils.fillNDArrayAt(finalTensor.getDataAsNDArray(), tensor.getDataAsNDArray(), resultOffset,
         		paddingAxesOrder[0], areaOfInterestSize);
     }
     
@@ -530,7 +497,7 @@ public class DeepLearningExecutionEnvironment
     private void addSeqPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex) {
     	// Result image is tiled, merge patch with the result image.
     	String name = tensor.getName();
-    	Sequence patch = NDArrayToSequence.build(tensor);
+    	Sequence patch = Nd4jToSequence.build(tensor);
         Sequence finalSeq = resultSequences.get(name);
         // Initialize result sequence if not initialized.
         if (finalSeq == null)
@@ -577,7 +544,7 @@ public class DeepLearningExecutionEnvironment
      * @return the map with the needed patches
      * @throws NullPointerException if any of the inputs specified in the rdf.yaml is missing
      * @throws IllegalArgumentException i any of the inputs specified in the rdf.yaml was created
-     * 	using the wrong Java type. The allowed types are {@link Sequence}, {@link NDArray} and
+     * 	using the wrong Java type. The allowed types are {@link Sequence}, {@link INDArray} and
      * 	{@link Tensor}
      */
     private HashMap<String, Tensor> getPatchTensors(int[] patchIndex) throws NullPointerException,
@@ -587,15 +554,15 @@ public class DeepLearningExecutionEnvironment
     		if (inputValuesMap.get(kk.getName()) == null)
     			throw new NullPointerException("Input tensor '" + kk.getName() + "' is missing.");
 
-    		NDArray ndarray = null;
+    		INDArray ndarray = null;
     		Tensor tt;
     		if (this.inputValuesMap.get(kk.getName()) instanceof Sequence) {
                 Sequence sequenceInputPatch = 
                 		cutPatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
-                ndarray = SequenceToNDArray.build(sequenceInputPatch, kk.getAxesOrder(), manager);
-    		} else if (this.inputValuesMap.get(kk.getName()) instanceof NDArray) {
+                ndarray = SequenceToNd4j.build(sequenceInputPatch, kk.getAxesOrder());
+    		} else if (this.inputValuesMap.get(kk.getName()) instanceof INDArray) {
     			ndarray = 
-    					cutPatch(kk, (NDArray) inputValuesMap.get(kk.getName()), patchIndex);
+    					cutPatch(kk, (INDArray) inputValuesMap.get(kk.getName()), patchIndex);
     		} else if (this.inputValuesMap.get(kk.getName()) instanceof Tensor) {
     			ndarray = 
     					cutPatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getDataAsNDArray(), patchIndex);
@@ -609,8 +576,8 @@ public class DeepLearningExecutionEnvironment
             // Check that the axes order is accepted by DeepIcy
             checkAxesOrder(kk.getAxesOrder());
             // Convert to 32 bits before creating the tensor
-            ndarray = NDArrayUtils.convertToType(ndarray, ai.djl.ndarray.types.DataType.FLOAT32);
-            tt = manager.createTensor(kk.getName(), kk.getAxesOrder(), ndarray);
+            ndarray = Nd4jUtils.convertToType(ndarray, DataType.FLOAT.toString());
+            tt = Tensor.build(kk.getName(), kk.getAxesOrder(), ndarray);
             inputPatchesMap.put(kk.getName(), tt);
     	}
     	return inputPatchesMap;
@@ -645,7 +612,7 @@ public class DeepLearningExecutionEnvironment
     }
 
     /**
-     * Extract the specified patch from the image as an NDArray
+     * Extract the specified patch from the image as an INDArray
      * @param tensor
      * 	tensor corresponding to the patch
      * @param inputNDArray
@@ -654,7 +621,7 @@ public class DeepLearningExecutionEnvironment
      * 	index representing which patch goes now in each axis
      * @return the patch of interest
      */
-    private NDArray cutPatch(TensorSpec tensor, NDArray inputNDArray, int[] patchIndex)
+    private INDArray cutPatch(TensorSpec tensor, INDArray inputNDArray, int[] patchIndex)
     {
     	PatchSpec grid = PatchSpec.getPatchSpecFromListByName(gridSpecs, tensor.getName());
         // Convert the patch axes order (which are always "xyczb") into the tensor axes order
@@ -677,9 +644,9 @@ public class DeepLearningExecutionEnvironment
                 .map(i -> roiSizeAxesOrder[i] * patchIndexTensorAxes[i]
                         - padSizeAxesTensorAxes[0][i]).toArray();
         
-        NDArray patchSequence = NDArrayUtils.createZerosNDArraySameManager(inputNDArray, patchSizeTensorAxes);
-        NDArrayUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
-        NDArrayUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
+        INDArray patchSequence = Nd4jUtils.createZerosNDArraySameManager(inputNDArray, patchSizeTensorAxes);
+        Nd4jUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
+        Nd4jUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
         return patchSequence;
     }
 
@@ -777,10 +744,10 @@ public class DeepLearningExecutionEnvironment
      * 	the output sequence produced after processing a patch
      * @return an empty sequence with the dimensions required by the rdf.yaml (specs)
      */
-    private NDArray createResultObject(TensorSpec outputTensorSpec, NDArray outNDArray)
+    private INDArray createResultObject(TensorSpec outputTensorSpec, INDArray outNDArray)
     {
     	TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
-        int[] outNDArraySize = NDArrayUtils.getNDArraySizeArray(outNDArray);
+        int[] outNDArraySize = Nd4jUtils.getNDArraySizeArray(outNDArray);
         int[] inpNDArraySize = findReferenceImageInputSize(inputTensorSpec);
         // Sequence axes order is the same both for input and output sequences
         String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
@@ -809,8 +776,7 @@ public class DeepLearningExecutionEnvironment
 			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize, outputTensorSpec.getAxesOrder());
 		}
 
-        NDArray seq = NDArrayUtils.createZerosNDArraySameManager(outNDArray, outNDArraySize);
-        seq.setName(outputTensorSpec.getName());
+        INDArray seq = Nd4jUtils.createZerosNDArraySameManager(outNDArray, outNDArraySize);
         return seq;
     }
     
@@ -830,10 +796,10 @@ public class DeepLearningExecutionEnvironment
 			if (inputObject instanceof Sequence) {
 				inputSeqSize  = SequenceUtils.getSequenceSizeArray((Sequence) inputObject);
 				inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, "xyczb", tSpecs.getAxesOrder());
-			} else if (inputObject instanceof NDArray) {
-				inputSeqSize  = NDArrayUtils.getNDArraySizeArray((NDArray) inputObject);
+			} else if (inputObject instanceof INDArray) {
+				inputSeqSize  = Nd4jUtils.getNDArraySizeArray((INDArray) inputObject);
 			} else if (inputObject instanceof Tensor) {
-				inputSeqSize  = NDArrayUtils.getNDArraySizeArray(((Tensor) inputObject).getDataAsNDArray());
+				inputSeqSize  = Nd4jUtils.getNDArraySizeArray(((Tensor) inputObject).getDataAsNDArray());
 			} else {
     			throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
     					+ " be passed to the model as Icy Sequences, Icy Tensors or Deep "
@@ -873,12 +839,12 @@ public class DeepLearningExecutionEnvironment
     	if (inputValuesMap.get(tensor.getName()) instanceof Sequence) {
     		inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) inputValuesMap.get(tensor.getName()));
     		inputSeqSize= PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, "xyczb", axesOrder);
-    	} else if (inputValuesMap.get(tensor.getName()) instanceof NDArray) {
-    		inputSeqSize = NDArrayUtils.getNDArraySizeArray((NDArray) inputValuesMap.get(tensor.getName()));
+    	} else if (inputValuesMap.get(tensor.getName()) instanceof INDArray) {
+    		inputSeqSize = Nd4jUtils.getNDArraySizeArray((INDArray) inputValuesMap.get(tensor.getName()));
     		inputSeqSize= PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, tensor.getAxesOrder(), axesOrder);
     	} else if (inputValuesMap.get(tensor.getName()) instanceof Tensor) {
     		Tensor tt = (Tensor) inputValuesMap.get(tensor.getName());
-    		inputSeqSize = NDArrayUtils.getNDArraySizeArray(tt.getDataAsNDArray());
+    		inputSeqSize = Nd4jUtils.getNDArraySizeArray(tt.getDataAsNDArray());
     		inputSeqSize= PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, tensor.getAxesOrder(), axesOrder);
     	}
     	return getTotalSequenceExplicitSize(tensor, inputSeqSize, outSeqSize, axesOrder);
@@ -968,10 +934,10 @@ public class DeepLearningExecutionEnvironment
     			String type = t.getDataType();
     			if (type != null && input instanceof Sequence)
     				inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
-    			else if (type != null && input instanceof NDArray)
-    				NDArrayUtils.convertToType((NDArray) input, type);
+    			else if (type != null && input instanceof INDArray)
+    				Nd4jUtils.convertToType((INDArray) input, type);
     			else if (type != null && input instanceof Tensor)
-    				NDArrayUtils.convertToType( ((Tensor) input).getDataAsNDArray(), type); 
+    				Nd4jUtils.convertToType( ((Tensor) input).getDataAsNDArray(), type); 
     		}
     	modelDescriptor.getInputTensors().stream()
     		.forEach(t ->{
@@ -980,10 +946,10 @@ public class DeepLearningExecutionEnvironment
     			String type = t.getDataType();
     			if (type != null && input instanceof Sequence)
     				inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
-    			else if (type != null && input instanceof NDArray)
-    				NDArrayUtils.convertToType((NDArray) input, type);
+    			else if (type != null && input instanceof INDArray)
+    				Nd4jUtils.convertToType((INDArray) input, type);
     			else if (type != null && input instanceof Tensor)
-    				NDArrayUtils.convertToType( ((Tensor) input).getDataAsNDArray(), type);    		
+    				Nd4jUtils.convertToType( ((Tensor) input).getDataAsNDArray(), type);    		
     					});
     	} catch (Exception ex) {
     		ex.printStackTrace();
