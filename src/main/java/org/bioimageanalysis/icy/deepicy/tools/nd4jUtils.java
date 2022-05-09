@@ -40,6 +40,31 @@ public final class nd4jUtils
     public static void copyNDArrayData(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight)
     {
+    	if (sourceNDArray.dataType() == DataType.INT64) {
+    		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
+            paddingBottomRight);
+    	} else if (sourceNDArray.dataType() == DataType.FLOAT) {
+    		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
+    	            paddingBottomRight);
+    	} else if (sourceNDArray.dataType() == DataType.INT32) {
+    		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
+    	            paddingBottomRight);
+    	} else if (sourceNDArray.dataType() == DataType.INT8) {
+    		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
+    	            paddingBottomRight);
+    	} else if (sourceNDArray.dataType() == DataType.DOUBLE) {
+    		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
+    	            paddingBottomRight);
+    	} else {
+    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
+    				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
+					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
+					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
+    	}
+    }
+    
+    public static void copyNDArrayDataLong(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+            int[] paddingBottomRight) {
         int[] sourceSize = getNDArraySizeArray(sourceNDArray);
         int[] size = getNDArraySizeArray(targetNDArray);
         // Recalculate the source offset for the case it is the last patch,
@@ -56,8 +81,8 @@ public final class nd4jUtils
                         Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
                 .toArray();
 
-        Number[] arr = sourceNDArray.toArray();
-        Number[] targetArr = targetNDArray.toArray();
+        long[] arr = sourceNDArray.data().asLong();
+        long[] targetArr = targetNDArray.data().asLong();
         int[] internalSourceOffset5D = to5DFillWith0(internalSourceOffset);
         int[] newSourceOffset5D = to5DFillWith0(newSourceOffset);
         int[] internalSize5D = to5DFillWith1(internalSize);
@@ -85,7 +110,207 @@ public final class nd4jUtils
                 }
             }
         }
-        targetNDArray = overwriteNDArray(targetArr, targetNDArray);
+        targetNDArray.data().setData(arr);
+    }
+    
+    public static void copyNDArrayDataFloat(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+            int[] paddingBottomRight) {
+        int[] sourceSize = getNDArraySizeArray(sourceNDArray);
+        int[] size = getNDArraySizeArray(targetNDArray);
+        // Recalculate the source offset for the case it is the last patch,
+        // so no extra memory is used during memory and only the halo has to be
+        // mirrored
+        int[] newSourceOffset = IntStream.range(0, sourceOffset.length)
+        		.map(i -> Math.min(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
+        		.toArray();
+        int[] internalSourceOffset = IntStream.range(0, sourceSize.length)
+                .map(i -> Math.min(sourceSize[i], Math.max(0, newSourceOffset[i])))
+                .toArray();
+        int[] internalSize = IntStream.range(0, sourceSize.length)
+                .map(i -> Math.max(0,
+                        Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
+                .toArray();
+
+        float[] arr = sourceNDArray.data().asFloat();
+        float[] targetArr = targetNDArray.data().asFloat();
+        int[] internalSourceOffset5D = to5DFillWith0(internalSourceOffset);
+        int[] newSourceOffset5D = to5DFillWith0(newSourceOffset);
+        int[] internalSize5D = to5DFillWith1(internalSize);
+        int[] size5D = to5DFillWith1(size);
+        int[] sourceSize5D = to5DFillWith1(sourceSize);
+        for (int d0 = internalSourceOffset5D[0]; d0 < internalSourceOffset5D[0] + internalSize5D[0]; d0++)
+        {
+            for (int d1 = internalSourceOffset5D[1]; d1 < internalSourceOffset5D[1] + internalSize5D[1]; d1++)
+            {
+                for (int d2 = internalSourceOffset5D[2]; d2 < internalSourceOffset5D[2] + internalSize5D[2]; d2++)
+                {
+                    for (int d3 = internalSourceOffset5D[3]; d3 < internalSourceOffset5D[3] + internalSize5D[3]; d3++)
+                    {
+                        for (int d4 = internalSourceOffset5D[4]; d4 < internalSourceOffset5D[4] + internalSize5D[4]; d4++)
+                        {
+                        	int d0T = d0 - newSourceOffset5D[0]; int d1T = d1 - newSourceOffset5D[1];
+                        	int d2T = d2 - newSourceOffset5D[2]; int d3T = d3 - newSourceOffset5D[3];
+                        	int d4T = d4 - newSourceOffset5D[4];
+
+                        	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
+                        	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, size5D);
+                        	targetArr[flatTargetPos] = arr[flatSourcePos];
+                        }
+                    }
+                }
+            }
+        }
+        targetNDArray.data().setData(arr);
+    }
+    
+    public static void copyNDArrayDataDouble(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+            int[] paddingBottomRight) {
+        int[] sourceSize = getNDArraySizeArray(sourceNDArray);
+        int[] size = getNDArraySizeArray(targetNDArray);
+        // Recalculate the source offset for the case it is the last patch,
+        // so no extra memory is used during memory and only the halo has to be
+        // mirrored
+        int[] newSourceOffset = IntStream.range(0, sourceOffset.length)
+        		.map(i -> Math.min(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
+        		.toArray();
+        int[] internalSourceOffset = IntStream.range(0, sourceSize.length)
+                .map(i -> Math.min(sourceSize[i], Math.max(0, newSourceOffset[i])))
+                .toArray();
+        int[] internalSize = IntStream.range(0, sourceSize.length)
+                .map(i -> Math.max(0,
+                        Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
+                .toArray();
+
+        double[] arr = sourceNDArray.data().asDouble();
+        double[] targetArr = targetNDArray.data().asDouble();
+        int[] internalSourceOffset5D = to5DFillWith0(internalSourceOffset);
+        int[] newSourceOffset5D = to5DFillWith0(newSourceOffset);
+        int[] internalSize5D = to5DFillWith1(internalSize);
+        int[] size5D = to5DFillWith1(size);
+        int[] sourceSize5D = to5DFillWith1(sourceSize);
+        for (int d0 = internalSourceOffset5D[0]; d0 < internalSourceOffset5D[0] + internalSize5D[0]; d0++)
+        {
+            for (int d1 = internalSourceOffset5D[1]; d1 < internalSourceOffset5D[1] + internalSize5D[1]; d1++)
+            {
+                for (int d2 = internalSourceOffset5D[2]; d2 < internalSourceOffset5D[2] + internalSize5D[2]; d2++)
+                {
+                    for (int d3 = internalSourceOffset5D[3]; d3 < internalSourceOffset5D[3] + internalSize5D[3]; d3++)
+                    {
+                        for (int d4 = internalSourceOffset5D[4]; d4 < internalSourceOffset5D[4] + internalSize5D[4]; d4++)
+                        {
+                        	int d0T = d0 - newSourceOffset5D[0]; int d1T = d1 - newSourceOffset5D[1];
+                        	int d2T = d2 - newSourceOffset5D[2]; int d3T = d3 - newSourceOffset5D[3];
+                        	int d4T = d4 - newSourceOffset5D[4];
+
+                        	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
+                        	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, size5D);
+                        	targetArr[flatTargetPos] = arr[flatSourcePos];
+                        }
+                    }
+                }
+            }
+        }
+        targetNDArray.data().setData(arr);
+    }
+    
+    public static void copyNDArrayDataByte(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+            int[] paddingBottomRight) {
+        int[] sourceSize = getNDArraySizeArray(sourceNDArray);
+        int[] size = getNDArraySizeArray(targetNDArray);
+        // Recalculate the source offset for the case it is the last patch,
+        // so no extra memory is used during memory and only the halo has to be
+        // mirrored
+        int[] newSourceOffset = IntStream.range(0, sourceOffset.length)
+        		.map(i -> Math.min(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
+        		.toArray();
+        int[] internalSourceOffset = IntStream.range(0, sourceSize.length)
+                .map(i -> Math.min(sourceSize[i], Math.max(0, newSourceOffset[i])))
+                .toArray();
+        int[] internalSize = IntStream.range(0, sourceSize.length)
+                .map(i -> Math.max(0,
+                        Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
+                .toArray();
+
+        byte[] arr = sourceNDArray.data().asBytes();
+        byte[] targetArr = targetNDArray.data().asBytes();
+        int[] internalSourceOffset5D = to5DFillWith0(internalSourceOffset);
+        int[] newSourceOffset5D = to5DFillWith0(newSourceOffset);
+        int[] internalSize5D = to5DFillWith1(internalSize);
+        int[] size5D = to5DFillWith1(size);
+        int[] sourceSize5D = to5DFillWith1(sourceSize);
+        for (int d0 = internalSourceOffset5D[0]; d0 < internalSourceOffset5D[0] + internalSize5D[0]; d0++)
+        {
+            for (int d1 = internalSourceOffset5D[1]; d1 < internalSourceOffset5D[1] + internalSize5D[1]; d1++)
+            {
+                for (int d2 = internalSourceOffset5D[2]; d2 < internalSourceOffset5D[2] + internalSize5D[2]; d2++)
+                {
+                    for (int d3 = internalSourceOffset5D[3]; d3 < internalSourceOffset5D[3] + internalSize5D[3]; d3++)
+                    {
+                        for (int d4 = internalSourceOffset5D[4]; d4 < internalSourceOffset5D[4] + internalSize5D[4]; d4++)
+                        {
+                        	int d0T = d0 - newSourceOffset5D[0]; int d1T = d1 - newSourceOffset5D[1];
+                        	int d2T = d2 - newSourceOffset5D[2]; int d3T = d3 - newSourceOffset5D[3];
+                        	int d4T = d4 - newSourceOffset5D[4];
+
+                        	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
+                        	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, size5D);
+                        	targetArr[flatTargetPos] = arr[flatSourcePos];
+                        }
+                    }
+                }
+            }
+        }
+        targetNDArray.data().setData(arr);
+    }
+    
+    public static void copyNDArrayDataInt(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+            int[] paddingBottomRight) {
+        int[] sourceSize = getNDArraySizeArray(sourceNDArray);
+        int[] size = getNDArraySizeArray(targetNDArray);
+        // Recalculate the source offset for the case it is the last patch,
+        // so no extra memory is used during memory and only the halo has to be
+        // mirrored
+        int[] newSourceOffset = IntStream.range(0, sourceOffset.length)
+        		.map(i -> Math.min(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
+        		.toArray();
+        int[] internalSourceOffset = IntStream.range(0, sourceSize.length)
+                .map(i -> Math.min(sourceSize[i], Math.max(0, newSourceOffset[i])))
+                .toArray();
+        int[] internalSize = IntStream.range(0, sourceSize.length)
+                .map(i -> Math.max(0,
+                        Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
+                .toArray();
+
+        int[] arr = sourceNDArray.data().asInt();
+        int[] targetArr = targetNDArray.data().asInt();
+        int[] internalSourceOffset5D = to5DFillWith0(internalSourceOffset);
+        int[] newSourceOffset5D = to5DFillWith0(newSourceOffset);
+        int[] internalSize5D = to5DFillWith1(internalSize);
+        int[] size5D = to5DFillWith1(size);
+        int[] sourceSize5D = to5DFillWith1(sourceSize);
+        for (int d0 = internalSourceOffset5D[0]; d0 < internalSourceOffset5D[0] + internalSize5D[0]; d0++)
+        {
+            for (int d1 = internalSourceOffset5D[1]; d1 < internalSourceOffset5D[1] + internalSize5D[1]; d1++)
+            {
+                for (int d2 = internalSourceOffset5D[2]; d2 < internalSourceOffset5D[2] + internalSize5D[2]; d2++)
+                {
+                    for (int d3 = internalSourceOffset5D[3]; d3 < internalSourceOffset5D[3] + internalSize5D[3]; d3++)
+                    {
+                        for (int d4 = internalSourceOffset5D[4]; d4 < internalSourceOffset5D[4] + internalSize5D[4]; d4++)
+                        {
+                        	int d0T = d0 - newSourceOffset5D[0]; int d1T = d1 - newSourceOffset5D[1];
+                        	int d2T = d2 - newSourceOffset5D[2]; int d3T = d3 - newSourceOffset5D[3];
+                        	int d4T = d4 - newSourceOffset5D[4];
+
+                        	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
+                        	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, size5D);
+                        	targetArr[flatTargetPos] = arr[flatSourcePos];
+                        }
+                    }
+                }
+            }
+        }
+        targetNDArray.data().setData(arr);
     }
 
     /**
@@ -123,7 +348,7 @@ public final class nd4jUtils
      *        This size only corresponds to the area of interest, the pixels
      *        corresponding to padding are left out
      */
-    public static void fillNDArrayAt(NDArray resultNDArray, NDArray patchNDArray, int[] resultOffset,
+    public static void fillNDArrayAt(INDArray resultNDArray, INDArray patchNDArray, int[] resultOffset,
             int[] paddingFront, int[] areaOfInterestSize)
     {
     	int[] sourceSize = getNDArraySizeArray(patchNDArray);
@@ -142,8 +367,8 @@ public final class nd4jUtils
         		.toArray();
         int d4T, d3T, d2T, d1T, d0T;
         int d4, d3, d2, d1, d0;
-        Number[] arr = patchNDArray.toArray();
-        Number[] targetArr = resultNDArray.toArray();
+        byte[] arr = patchNDArray.data().asBytes();
+        byte[] targetArr = resultNDArray.data().asBytes();
         for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
         {
             d0T = newPaddingFront[0] + d0 - paddingFront5D[0];
@@ -186,20 +411,20 @@ public final class nd4jUtils
     }
 
     /**
-     * Takes the {@code NDArray} and adds a mirror on the areas out of the patch (specified by patchStart and patchSize). Boundaries are checked with both
+     * Takes the {@code INDArray} and adds a mirror on the areas out of the patch (specified by patchStart and patchSize). Boundaries are checked with both
      * the input and the patch sequences. The result is added to the {@code patchSequence}.</br>
      * 
      * @param inputNDArr
-     *        The NDArray the patch was taken from.
+     *        The INDArray the patch was taken from.
      * @param patchNDArr
-     *        The patch extracted from the input NDArray.
+     *        The patch extracted from the input INDArray.
      * @param newPatchStart
-     *        The patch position in the input NDArray. First array start of the 
+     *        The patch position in the input INDArray. First array start of the 
      *        front padding and second array, start of the back.
      * @param patchSize
      *        The patch size without any padding (the output patch size).
      */
-    public static void addMirrorToPatchNDArray(NDArray inputNDArr, NDArray patchNDArr,
+    public static void addMirrorToPatchNDArray(INDArray inputNDArr, INDArray patchNDArr,
             int[] newPatchStart, int[][] padding) {
     	int[] patchSize = getNDArraySizeArray(patchNDArr);
     	int[] imSize = getNDArraySizeArray(inputNDArr);
@@ -214,7 +439,7 @@ public final class nd4jUtils
         int[] paddingBack = IntStream.range(0, patchStart.length)
 							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
 											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
-        Number[] targetArr = patchNDArr.toArray();
+        byte[] targetArr = patchNDArr.data().asBytes();
         mirrorNDArray5D(targetArr, to5DFillWith1(patchSize),
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
         patchNDArr = overwriteNDArray(targetArr, patchNDArr);
@@ -408,17 +633,11 @@ public final class nd4jUtils
      * @return the overwritten INDArray
      * @throws IllegalArgumentExceptionif the data type of the INDArray is not supported
      */
-    public static INDArray overwriteNDArray(Number[] arr, INDArray ndArray) throws IllegalArgumentException {
-    	if (ndArray.data().dataType() == DataType.INT64) {
-    		ndArray.setData(castArrToLong(arr, ndArray.dataType()));
-    	} else if (ndArray.dataType() == DataType.FLOAT) {
-    		ndArray.data().setData(castArrToFloat(arr, ndArray.dataType()));
-    	} else if (ndArray.dataType() == DataType.INT32) {
-    		ndArray.data().setData(castArrToInt(arr, ndArray.dataType()));
-    	} else if (ndArray.dataType() == DataType.INT8) {
-    		ndArray.data().setData(castArrToByte(arr, ndArray.dataType()));
-    	} else if (ndArray.dataType() == DataType.DOUBLE) {
-    		ndArray.data().setData(castArrToDouble(arr, ndArray.dataType()));
+    public static INDArray overwriteNDArray(byte[] arr, INDArray ndArray) throws IllegalArgumentException {
+    	if (ndArray.dataType() == DataType.INT64 || ndArray.dataType() == DataType.FLOAT
+    			|| ndArray.dataType() == DataType.INT32 || ndArray.dataType() == DataType.INT8
+    			|| ndArray.dataType() == DataType.DOUBLE) {
+    		ndArray.data().setData(arr);
     	} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
     				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
