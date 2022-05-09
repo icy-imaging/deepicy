@@ -6,12 +6,11 @@ import java.lang.reflect.Parameter;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNd4j;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.bioimageanalysis.icy.deeplearning.tensor.TensorManager;
+import org.nd4j.linalg.api.ndarray.INDArray;
 
-import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
 
 /**
@@ -24,11 +23,6 @@ import icy.sequence.Sequence;
  *
  */
 public class JavaProcessing {
-	/**
-	 * Manager needed to handle NDArrays that are the backend of Icy Tensors and 
-	 * are used in the Java pre-processing
-	 */
-	private TensorManager manager;
 	/**
 	 * Transformation as specified in the rdf.yaml
 	 */
@@ -58,10 +52,10 @@ public class JavaProcessing {
 	 */
 	private TensorSpec tensorSpec;
 	/**
-	 * NDArray containing all the information of the input tensor to which this
+	 * INDArray containing all the information of the input tensor to which this
 	 * pre-processing transformation corresponds
 	 */
-	private NDArray tensor;
+	private INDArray tensor;
 	/**
 	 * Package where the BioImage.io transformations are.
 	 */
@@ -78,16 +72,11 @@ public class JavaProcessing {
 	 * 	file that contains the Icy protocols to run pre-processing
 	 * @param args
 	 * 	args of the pre-processing specified in the rdf.yaml
-	 * @param manager
-	 * 	manager containing the NDMananger needed to handle NDArrays
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found in the classpath
 	 */
-	private JavaProcessing(String javaMethod, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
+	private JavaProcessing(String javaMethod, Map<String, Object> args) throws ClassNotFoundException {
 		this.rdfSpec = javaMethod;
 		this.args = args;
-		if (manager == null)
-			manager = TensorManager.build(true);
-		this.manager = manager;
 		checkMethodExists();
 	}
 	
@@ -97,13 +86,11 @@ public class JavaProcessing {
 	 * 	name of the Java method for pre-processing
 	 * @param args
 	 * 	arguments of the Java method
-	 * @param manager
-	 * 	manager containing the NDMananger needed to handle NDArrays
-	 * @return result of runnning Java pre-processing on the tensor
+	* @return result of runnning Java pre-processing on the tensor
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found
 	 */
-	public static JavaProcessing definePreprocessing(String methodName, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
-		return new JavaProcessing(methodName, args, manager);
+	public static JavaProcessing definePreprocessing(String methodName, Map<String, Object> args) throws ClassNotFoundException {
+		return new JavaProcessing(methodName, args);
 	}
 	
 	/**
@@ -164,13 +151,12 @@ public class JavaProcessing {
 					tensorName + "', but no object referring to it has been found.");
 		}
 		
-		if (inputTensor instanceof NDArray) {
-			this.tensor = (NDArray) inputTensor;
+		if (inputTensor instanceof INDArray) {
+			this.tensor = (INDArray) inputTensor;
 		} else if (inputTensor instanceof Sequence) {
 			// Axes order of an Icy Sequence
 			String tensorAxesOrder = tensorSpec.getAxesOrder();
-			int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
-			this.tensor = SequenceToNDArray.build((Sequence) inputTensor, tensorAxesOrderInt, manager);
+			this.tensor = SequenceToNd4j.build((Sequence) inputTensor, tensorAxesOrder);
 		} else if (inputTensor instanceof Tensor) {
 			this.tensor = ((Tensor) inputTensor).getDataAsNDArray();
 		}
@@ -336,8 +322,8 @@ public class JavaProcessing {
 				resultsMap = (Map<String, Object>) returnObject;
 			} else if (returnObject instanceof Sequence) {
 				resultsMap.put(this.tensorName, returnObject);
-			} else if (returnObject instanceof NDArray) {
-				resultsMap.put(tensorName, (NDArray) returnObject);
+			} else if (returnObject instanceof INDArray) {
+				resultsMap.put(tensorName, (INDArray) returnObject);
 			} else if (returnObject instanceof Tensor) {
 				resultsMap.put(tensorName, (Tensor) returnObject);
 			} else {
@@ -365,7 +351,7 @@ public class JavaProcessing {
 	public Object createInstanceWitArgs() throws IllegalArgumentException, IllegalAccessException, InvocationTargetException, InstantiationException, NoSuchMethodException, SecurityException {
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(NDArray.class).newInstance(tensor);
+		Object transformationObject = transformationClass.getDeclaredConstructor(INDArray.class).newInstance(tensor);
 		for (String arg : this.args.keySet()) {
 			setArg(transformationObject, arg);
 		}
