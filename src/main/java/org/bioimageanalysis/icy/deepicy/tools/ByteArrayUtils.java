@@ -111,4 +111,28 @@ public class ByteArrayUtils {
 		}
 		return dd;
 	}
+	
+	/**
+	 * Converts byte array into a signed float 64 bit array stored in 
+	 * a buffer.
+	 * @param arr
+	 * 	the byte array
+	 * @return a long arr containing the wanted data
+	 */
+	public static long[] convertIntoSignedInt64(byte[] arr) {
+		long[] dd = new long[arr.length / 8];
+		for ( int i = 0; i < arr.length / 8; i ++) {
+			byte[] doubleArr = new byte[8];
+			doubleArr[0] = arr[i * 8];
+			doubleArr[1] = arr[i * 8 + 1];
+			doubleArr[2] = arr[i * 8 + 2];
+			doubleArr[3] = arr[i * 8 + 3];
+			doubleArr[4] = arr[i * 8 + 4];
+			doubleArr[5] = arr[i * 8 + 5];
+			doubleArr[6] = arr[i * 8 + 6];
+			doubleArr[7] = arr[i * 8 + 7];
+			dd[i] = ByteBuffer.wrap(doubleArr).order(ByteOrder.LITTLE_ENDIAN).getLong();
+		}
+		return dd;
+	}
 }

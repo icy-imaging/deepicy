@@ -1054,10 +1054,16 @@ public final class Nd4jUtils
      * @throws IllegalArgumentExceptionif the data type of the INDArray is not supported
      */
     public static INDArray overwriteNDArray(byte[] arr, INDArray ndArray) throws IllegalArgumentException {
-    	if (ndArray.dataType() == DataType.INT64 || ndArray.dataType() == DataType.FLOAT
-    			|| ndArray.dataType() == DataType.INT32 || ndArray.dataType() == DataType.INT8
-    			|| ndArray.dataType() == DataType.DOUBLE) {
+    	if (ndArray.dataType() == DataType.INT64) {
+    		ndArray.data().setData(ByteArrayUtils.convertIntoSignedInt64(arr));
+    	} else if (ndArray.dataType() == DataType.FLOAT) {
+    		ndArray.data().setData(ByteArrayUtils.convertIntoSignedFloat32(arr));
+    	} else if (ndArray.dataType() == DataType.INT32) {
+    		ndArray.data().setData(ByteArrayUtils.convertIntoSignedInt32(arr));
+    	} else if (ndArray.dataType() == DataType.INT8) {
     		ndArray.data().setData(arr);
+    	} else if (ndArray.dataType() == DataType.DOUBLE) {
+    		ndArray.data().setData(ByteArrayUtils.convertIntoSignedFloat64(arr));
     	} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
     				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
