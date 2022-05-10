@@ -2,13 +2,14 @@ package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
+
+import org.bioimageanalysis.icy.deepicy.tools.ByteArrayUtils;
 
 
 /**
@@ -148,7 +149,7 @@ public class BioEngineOutputArray {
 	 * @return a integer 16 buffer containing the wanted data
 	 */
 	public static ShortBuffer convertIntoSignedShort16(byte[] arr) {
-		return ByteBuffer.wrap(arr).asShortBuffer();
+		return ShortBuffer.wrap(ByteArrayUtils.convertIntoSignedShort16(arr));
 	}
 	
 	/**
@@ -159,16 +160,7 @@ public class BioEngineOutputArray {
 	 * @return a int buffer containing the wanted data
 	 */
 	public static IntBuffer convertIntoSignedInt32(byte[] arr) {
-		int[] int32 = new int[arr.length / 4];
-		for ( int i = 0; i < arr.length / 4; i ++) {
-			byte[] intArr = new byte[4];
-			intArr[0] = arr[i * 4];
-			intArr[1] = arr[i * 4 + 1];
-			intArr[2] = arr[i * 4 + 2];
-			intArr[3] = arr[i * 4 + 3];
-			int32[i] = ByteBuffer.wrap(intArr).order(ByteOrder.LITTLE_ENDIAN).getInt();
-		}
-		return IntBuffer.wrap(int32);
+		return IntBuffer.wrap(ByteArrayUtils.convertIntoSignedInt32(arr));
 	}
 	
 	/**
@@ -182,17 +174,7 @@ public class BioEngineOutputArray {
 	 * @return an int buffer containing the wanted data
 	 */
 	public static IntBuffer convertIntoUnignedIn16(byte[] arr) {
-		int[] uint16 = new int[arr.length / 2];
-		for ( int i = 0; i < arr.length / 2; i ++) {
-			byte[] shortArr = new byte[2];
-			shortArr[0] = arr[i * 2];
-			shortArr[1] = arr[i * 2 + 1];
-			uint16[i] = (int)(
-			        (int)(shortArr[1] & 0xff) << 8  |
-			        (int)(shortArr[0] & 0xff)
-			         );
-		}
-		return IntBuffer.wrap(uint16);
+		return IntBuffer.wrap(ByteArrayUtils.convertIntoUnignedIn16(arr));
 	}
 	
 	/**
@@ -206,8 +188,8 @@ public class BioEngineOutputArray {
 	 * 	the byte array
 	 * @return an int buffer containing the wanted data
 	 */
-	public static IntBuffer convertIntoSignedInt8(byte[] arr) {
-		return ByteBuffer.wrap(arr).asIntBuffer();
+	public static ByteBuffer convertIntoSignedInt8(byte[] arr) {
+		return ByteBuffer.wrap(arr);
 	}
 	
 	/**
@@ -236,16 +218,7 @@ public class BioEngineOutputArray {
 	 * @return a float buffer containing the wanted data
 	 */
 	public static FloatBuffer convertIntoSignedFloat32(byte[] arr) {
-		float[] float32 = new float[arr.length / 4];
-		for ( int i = 0; i < arr.length / 4; i ++) {
-			byte[] floatArr = new byte[4];
-			floatArr[0] = arr[i * 4];
-			floatArr[1] = arr[i * 4 + 1];
-			floatArr[2] = arr[i * 4 + 2];
-			floatArr[3] = arr[i * 4 + 3];
-			float32[i] = ByteBuffer.wrap(floatArr).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-		}
-		return FloatBuffer.wrap(float32);
+		return FloatBuffer.wrap(ByteArrayUtils.convertIntoSignedFloat32(arr));
 	}
 	
 	/**
@@ -256,20 +229,7 @@ public class BioEngineOutputArray {
 	 * @return a double buffer containing the wanted data
 	 */
 	public static DoubleBuffer convertIntoSignedFloat64(byte[] arr) {
-		double[] dd = new double[arr.length / 8];
-		for ( int i = 0; i < arr.length / 8; i ++) {
-			byte[] doubleArr = new byte[8];
-			doubleArr[0] = arr[i * 8];
-			doubleArr[1] = arr[i * 8 + 1];
-			doubleArr[2] = arr[i * 8 + 2];
-			doubleArr[3] = arr[i * 8 + 3];
-			doubleArr[4] = arr[i * 8 + 4];
-			doubleArr[5] = arr[i * 8 + 5];
-			doubleArr[6] = arr[i * 8 + 6];
-			doubleArr[7] = arr[i * 8 + 7];
-			dd[i] = ByteBuffer.wrap(doubleArr).order(ByteOrder.LITTLE_ENDIAN).getDouble();
-		}
-		return DoubleBuffer.wrap(dd);
+		return DoubleBuffer.wrap(ByteArrayUtils.convertIntoSignedFloat64(arr));
 	}
 	
 	/**
