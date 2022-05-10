@@ -366,8 +366,40 @@ public final class Nd4jUtils
         int[] newPaddingFront = IntStream.range(0, resultOffset5D.length)
         		.map(i -> Math.min(resultOffset5D[i], finalSize5D[i] - areaOfInterestSize5D[i]))
         		.toArray();
+        if (patchNDArray.dataType() == DataType.INT8) {
+        	fillByte(patchNDArray, resultNDArray, paddingFront5D, newPaddingFront,
+        			areaOfInterestSize5D, sourceSize5D, finalSize5D);
+        } else if (patchNDArray.dataType() == DataType.FLOAT) {
+        	fillFloat32(patchNDArray, resultNDArray, paddingFront5D, newPaddingFront,
+        			areaOfInterestSize5D, sourceSize5D, finalSize5D);
+        } else if (patchNDArray.dataType() == DataType.INT64) {
+        	fillInt64(patchNDArray, resultNDArray, paddingFront5D, newPaddingFront,
+        			areaOfInterestSize5D, sourceSize5D, finalSize5D);
+        } else if (patchNDArray.dataType() == DataType.DOUBLE) {
+        	fillFloat64(patchNDArray, resultNDArray, paddingFront5D, newPaddingFront,
+        			areaOfInterestSize5D, sourceSize5D, finalSize5D);
+        } else {
+        	new IllegalArgumentException("");
+        }
     }
     
+    /**
+     * Fill nd4j array with data from another array with the data type byte
+     * @param patchNDArray
+     * 	where the data is taken
+     * @param resultNDArray
+     * 	the object to be overwritten
+     * @param paddingFront5D
+     * 	data to know when to start copying
+     * @param newPaddingFront
+     * 	data to know when to start copying
+     * @param areaOfInterestSize5D
+     * 	the size to be copied
+     * @param sourceSize5D
+     * 	size of the source
+     * @param finalSize5D
+     * 	size of the target
+     */
     private static void fillByte(INDArray patchNDArray, INDArray resultNDArray, int[] paddingFront5D,
     		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
         int d4T, d3T, d2T, d1T, d0T;
@@ -413,15 +445,32 @@ public final class Nd4jUtils
                 }
             }
         }
-        resultNDArray = overwriteNDArray(targetArr, resultNDArray);
+        resultNDArray.data().setData(targetArr);
     }
     
+    /**
+     * Fill nd4j array with data from another array with the data type float32
+     * @param patchNDArray
+     * 	where the data is taken
+     * @param resultNDArray
+     * 	the object to be overwritten
+     * @param paddingFront5D
+     * 	data to know when to start copying
+     * @param newPaddingFront
+     * 	data to know when to start copying
+     * @param areaOfInterestSize5D
+     * 	the size to be copied
+     * @param sourceSize5D
+     * 	size of the source
+     * @param finalSize5D
+     * 	size of the target
+     */
     private static void fillFloat32(INDArray patchNDArray, INDArray resultNDArray, int[] paddingFront5D,
     		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
         int d4T, d3T, d2T, d1T, d0T;
         int d4, d3, d2, d1, d0;
-        byte[] arr = patchNDArray.data().asBytes();
-        byte[] targetArr = resultNDArray.data().asBytes();
+        float[] arr = patchNDArray.data().asFloat();
+        float[] targetArr = resultNDArray.data().asFloat();
         
         for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
         {
@@ -461,16 +510,33 @@ public final class Nd4jUtils
                 }
             }
         }
-        resultNDArray = overwriteNDArray(targetArr, resultNDArray);
+        resultNDArray.data().setData(targetArr);
     	
     }
     
+    /**
+     * Fill nd4j array with data from another array with the data type float 64
+     * @param patchNDArray
+     * 	where the data is taken
+     * @param resultNDArray
+     * 	the object to be overwritten
+     * @param paddingFront5D
+     * 	data to know when to start copying
+     * @param newPaddingFront
+     * 	data to know when to start copying
+     * @param areaOfInterestSize5D
+     * 	the size to be copied
+     * @param sourceSize5D
+     * 	size of the source
+     * @param finalSize5D
+     * 	size of the target
+     */
     private static void fillFloat64(INDArray patchNDArray, INDArray resultNDArray, int[] paddingFront5D,
     		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
         int d4T, d3T, d2T, d1T, d0T;
         int d4, d3, d2, d1, d0;
-        byte[] arr = patchNDArray.data().asBytes();
-        byte[] targetArr = resultNDArray.data().asBytes();
+        double[] arr = patchNDArray.data().asDouble();
+        double[] targetArr = resultNDArray.data().asDouble();
         
         for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
         {
@@ -510,16 +576,33 @@ public final class Nd4jUtils
                 }
             }
         }
-        resultNDArray = overwriteNDArray(targetArr, resultNDArray);
+        resultNDArray.data().setData(targetArr);
     	
     }
     
+    /**
+     * Fill nd4j array with data from another array with the data type int64
+     * @param patchNDArray
+     * 	where the data is taken
+     * @param resultNDArray
+     * 	the object to be overwritten
+     * @param paddingFront5D
+     * 	data to know when to start copying
+     * @param newPaddingFront
+     * 	data to know when to start copying
+     * @param areaOfInterestSize5D
+     * 	the size to be copied
+     * @param sourceSize5D
+     * 	size of the source
+     * @param finalSize5D
+     * 	size of the target
+     */
     private static void fillInt64(INDArray patchNDArray, INDArray resultNDArray, int[] paddingFront5D,
     		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
         int d4T, d3T, d2T, d1T, d0T;
         int d4, d3, d2, d1, d0;
-        byte[] arr = patchNDArray.data().asBytes();
-        byte[] targetArr = resultNDArray.data().asBytes();
+        long[] arr = patchNDArray.data().asLong();
+        long[] targetArr = resultNDArray.data().asLong();
         
         for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
         {
@@ -559,7 +642,7 @@ public final class Nd4jUtils
                 }
             }
         }
-        resultNDArray = overwriteNDArray(targetArr, resultNDArray);
+        resultNDArray.data().setData(targetArr);
     	
     }
 
