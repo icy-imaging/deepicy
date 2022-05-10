@@ -644,7 +644,7 @@ public class DeepLearningExecutionEnvironment
                 .map(i -> roiSizeAxesOrder[i] * patchIndexTensorAxes[i]
                         - padSizeAxesTensorAxes[0][i]).toArray();
         
-        INDArray patchSequence = Nd4jUtils.createZerosNDArraySameManager(inputNDArray, patchSizeTensorAxes);
+        INDArray patchSequence = Nd4jUtils.createZerosNDArraySameDType(inputNDArray, patchSizeTensorAxes);
         Nd4jUtils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
         Nd4jUtils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
         return patchSequence;
@@ -776,7 +776,7 @@ public class DeepLearningExecutionEnvironment
 			outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize, outputTensorSpec.getAxesOrder());
 		}
 
-        INDArray seq = Nd4jUtils.createZerosNDArraySameManager(outNDArray, outNDArraySize);
+        INDArray seq = Nd4jUtils.createZerosNDArraySameDType(outNDArray, outNDArraySize);
         return seq;
     }
     

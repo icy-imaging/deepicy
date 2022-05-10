@@ -366,10 +366,15 @@ public final class Nd4jUtils
         int[] newPaddingFront = IntStream.range(0, resultOffset5D.length)
         		.map(i -> Math.min(resultOffset5D[i], finalSize5D[i] - areaOfInterestSize5D[i]))
         		.toArray();
+    }
+    
+    private static void fillByte(INDArray patchNDArray, INDArray resultNDArray, int[] paddingFront5D,
+    		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
         int d4T, d3T, d2T, d1T, d0T;
         int d4, d3, d2, d1, d0;
         byte[] arr = patchNDArray.data().asBytes();
         byte[] targetArr = resultNDArray.data().asBytes();
+        
         for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
         {
             d0T = newPaddingFront[0] + d0 - paddingFront5D[0];
@@ -409,6 +414,153 @@ public final class Nd4jUtils
             }
         }
         resultNDArray = overwriteNDArray(targetArr, resultNDArray);
+    }
+    
+    private static void fillFloat32(INDArray patchNDArray, INDArray resultNDArray, int[] paddingFront5D,
+    		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
+        int d4T, d3T, d2T, d1T, d0T;
+        int d4, d3, d2, d1, d0;
+        byte[] arr = patchNDArray.data().asBytes();
+        byte[] targetArr = resultNDArray.data().asBytes();
+        
+        for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
+        {
+            d0T = newPaddingFront[0] + d0 - paddingFront5D[0];
+            if (d0T >= 0 && d0T < finalSize5D[4])
+            {
+                for (d1 = paddingFront5D[1]; d1 < paddingFront5D[1] + areaOfInterestSize5D[1]; d1++)
+                {
+                    d1T = newPaddingFront[1] + d1 - paddingFront5D[1];
+                    if (d1T >= 0 && d1T < finalSize5D[1])
+                    {
+                        for (d2 = paddingFront5D[2]; d2 < paddingFront5D[2] + areaOfInterestSize5D[2]; d2++)
+                        {
+                            d2T = newPaddingFront[2] + d2 - paddingFront5D[2];
+                            if (d2T >= 0 && d2T < finalSize5D[2])
+                            {
+                                for (d3 = paddingFront5D[3]; d3 < paddingFront5D[3] + areaOfInterestSize5D[3]; d3++)
+                                {
+                                    d3T = newPaddingFront[3] + d3 - paddingFront5D[3];
+                                    if (d3T >= 0 && d3T < finalSize5D[3])
+                                    {
+                                        for (d4 = paddingFront5D[4]; d4 < paddingFront5D[4] + areaOfInterestSize5D[4]; d4++)
+                                        {
+                                            d4T = newPaddingFront[4] + d4 - paddingFront5D[4];
+                                            if (d4T >= 0 && d4T < finalSize5D[4])
+                                            {
+                                            	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
+                                            	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, finalSize5D);
+                                            	targetArr[flatTargetPos] = arr[flatSourcePos];
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        resultNDArray = overwriteNDArray(targetArr, resultNDArray);
+    	
+    }
+    
+    private static void fillFloat64(INDArray patchNDArray, INDArray resultNDArray, int[] paddingFront5D,
+    		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
+        int d4T, d3T, d2T, d1T, d0T;
+        int d4, d3, d2, d1, d0;
+        byte[] arr = patchNDArray.data().asBytes();
+        byte[] targetArr = resultNDArray.data().asBytes();
+        
+        for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
+        {
+            d0T = newPaddingFront[0] + d0 - paddingFront5D[0];
+            if (d0T >= 0 && d0T < finalSize5D[4])
+            {
+                for (d1 = paddingFront5D[1]; d1 < paddingFront5D[1] + areaOfInterestSize5D[1]; d1++)
+                {
+                    d1T = newPaddingFront[1] + d1 - paddingFront5D[1];
+                    if (d1T >= 0 && d1T < finalSize5D[1])
+                    {
+                        for (d2 = paddingFront5D[2]; d2 < paddingFront5D[2] + areaOfInterestSize5D[2]; d2++)
+                        {
+                            d2T = newPaddingFront[2] + d2 - paddingFront5D[2];
+                            if (d2T >= 0 && d2T < finalSize5D[2])
+                            {
+                                for (d3 = paddingFront5D[3]; d3 < paddingFront5D[3] + areaOfInterestSize5D[3]; d3++)
+                                {
+                                    d3T = newPaddingFront[3] + d3 - paddingFront5D[3];
+                                    if (d3T >= 0 && d3T < finalSize5D[3])
+                                    {
+                                        for (d4 = paddingFront5D[4]; d4 < paddingFront5D[4] + areaOfInterestSize5D[4]; d4++)
+                                        {
+                                            d4T = newPaddingFront[4] + d4 - paddingFront5D[4];
+                                            if (d4T >= 0 && d4T < finalSize5D[4])
+                                            {
+                                            	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
+                                            	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, finalSize5D);
+                                            	targetArr[flatTargetPos] = arr[flatSourcePos];
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        resultNDArray = overwriteNDArray(targetArr, resultNDArray);
+    	
+    }
+    
+    private static void fillInt64(INDArray patchNDArray, INDArray resultNDArray, int[] paddingFront5D,
+    		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
+        int d4T, d3T, d2T, d1T, d0T;
+        int d4, d3, d2, d1, d0;
+        byte[] arr = patchNDArray.data().asBytes();
+        byte[] targetArr = resultNDArray.data().asBytes();
+        
+        for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
+        {
+            d0T = newPaddingFront[0] + d0 - paddingFront5D[0];
+            if (d0T >= 0 && d0T < finalSize5D[4])
+            {
+                for (d1 = paddingFront5D[1]; d1 < paddingFront5D[1] + areaOfInterestSize5D[1]; d1++)
+                {
+                    d1T = newPaddingFront[1] + d1 - paddingFront5D[1];
+                    if (d1T >= 0 && d1T < finalSize5D[1])
+                    {
+                        for (d2 = paddingFront5D[2]; d2 < paddingFront5D[2] + areaOfInterestSize5D[2]; d2++)
+                        {
+                            d2T = newPaddingFront[2] + d2 - paddingFront5D[2];
+                            if (d2T >= 0 && d2T < finalSize5D[2])
+                            {
+                                for (d3 = paddingFront5D[3]; d3 < paddingFront5D[3] + areaOfInterestSize5D[3]; d3++)
+                                {
+                                    d3T = newPaddingFront[3] + d3 - paddingFront5D[3];
+                                    if (d3T >= 0 && d3T < finalSize5D[3])
+                                    {
+                                        for (d4 = paddingFront5D[4]; d4 < paddingFront5D[4] + areaOfInterestSize5D[4]; d4++)
+                                        {
+                                            d4T = newPaddingFront[4] + d4 - paddingFront5D[4];
+                                            if (d4T >= 0 && d4T < finalSize5D[4])
+                                            {
+                                            	int flatSourcePos = getFlatPosOfNDArray(d0, d1, d2, d3, d4, sourceSize5D);
+                                            	int flatTargetPos = getFlatPosOfNDArray(d0T, d1T, d2T, d3T, d4T, finalSize5D);
+                                            	targetArr[flatTargetPos] = arr[flatSourcePos];
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        resultNDArray = overwriteNDArray(targetArr, resultNDArray);
+    	
     }
 
     /**
@@ -1074,7 +1226,7 @@ public final class Nd4jUtils
     }
 
     /**
-     * MEthod that creates an NDArray patch of a given size.
+     * MEthod that creates an NDArray patch of a given size and data type.
      * @param ndarray
      * 	original INDArray from where the tiles will be extracted. It is needed
      * 	because the NDAmanager associated to every INDArray has to be the same
@@ -1082,7 +1234,7 @@ public final class Nd4jUtils
      * 	size of the tile
      * @return anNDArray filled with zeros with the wanted shape
      */
-	public static INDArray createZerosNDArraySameManager(INDArray ndarray, int[] patchSize) {
+	public static INDArray createZerosNDArraySameDType(INDArray ndarray, int[] patchSize) {
 		INDArray out = Nd4j.zeros(ndarray.dataType(), Nd4jShapeUtils.fromArray(patchSize));
 		return out;
 	}
