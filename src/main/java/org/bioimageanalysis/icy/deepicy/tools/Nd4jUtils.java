@@ -1119,20 +1119,38 @@ public final class Nd4jUtils
 	 * @return the NDArray of the wanted data type
 	 */
 	public static INDArray convertToType(INDArray ndarray, DataType type) throws IllegalArgumentException {
-		byte[] arr = ndarray.data().asBytes();
 		INDArray newNDArray;
-
-		if (type == DataType.INT64 || type == DataType.FLOAT || type == DataType.INT32
-				|| type == DataType.INT8 || type == DataType.DOUBLE) {
-		newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
+		if (type == DataType.INT64) {
+			long[] arr = ndarray.data().asLong();
+			ndarray.data().destroy();
+			ndarray.close();
+			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
+		} else if (type == DataType.FLOAT) {
+			float[] arr = ndarray.data().asFloat();
+			ndarray.data().destroy();
+			ndarray.close();
+			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
+		} else if (type == DataType.INT32) {
+			int[] arr = ndarray.data().asInt();
+			ndarray.data().destroy();
+			ndarray.close();
+			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
+		} else if (type == DataType.INT8) {
+			byte[] arr = ndarray.data().asBytes();
+			ndarray.data().destroy();
+			ndarray.close();
+			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
+		} else if (type == DataType.DOUBLE) {
+			double[] arr = ndarray.data().asDouble();
+			ndarray.data().destroy();
+			ndarray.close();
+			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
 		} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
     				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
 					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
 					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
     	}
-		ndarray.data().destroy();
-		ndarray.close();
 		return newNDArray;
 	}
 	
