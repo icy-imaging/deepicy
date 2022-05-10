@@ -1093,13 +1093,13 @@ public final class Nd4jUtils
 	public static INDArray convertToType(INDArray ndarray, String type) throws IllegalArgumentException {
 		if (type.toLowerCase().equals("int64")) {
 			return convertToType(ndarray, DataType.INT64);
-    	} else if (type.toLowerCase().equals("float32")) {
+    	} else if (type.toLowerCase().equals("float32") || type.toLowerCase().equals("float")) {
 			return convertToType(ndarray, DataType.FLOAT);
-    	} else if (type.toLowerCase().equals("32")) {
+    	} else if (type.toLowerCase().equals("int32") || type.toLowerCase().equals("int")) {
 			return convertToType(ndarray, DataType.INT32);
-    	} else if (type.toLowerCase().equals("int8")) {
+    	} else if (type.toLowerCase().equals("int8") || type.toLowerCase().equals("byte")) {
 			return convertToType(ndarray, DataType.INT8);
-    	} else if (type.toLowerCase().equals("float64")) {
+    	} else if (type.toLowerCase().equals("float64") || type.toLowerCase().equals("double")) {
 			return convertToType(ndarray, DataType.DOUBLE);
     	} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
