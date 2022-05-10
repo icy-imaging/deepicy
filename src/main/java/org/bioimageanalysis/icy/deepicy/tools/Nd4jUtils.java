@@ -325,7 +325,7 @@ public final class Nd4jUtils
     public static int[] getNDArraySizeArray(INDArray s)
     {
     	long[] longShape = s.shape();
-    	int nDims = (int) s.length();
+    	int nDims = longShape.length;
     	int[] intShape = new int[longShape.length];
     	for (int i = 0; i < nDims; i ++)
     		intShape[i] = (int) longShape[i];
