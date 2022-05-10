@@ -355,9 +355,9 @@ public class ModelExecutionPanelController
     	String modelSource = weights.getSelectedWeights().getSource();
     	boolean check1 = dlModel.getName().equals(descriptor.getName());
     	boolean check2 = dlModel.getBasePath().equals(basePath.toString());
-    	boolean check3 = dlModel.getModelSource().equals(modelSource);
+    	boolean check3 = new File(dlModel.getModelSource()).getName().equals(new File(modelSource).getName());
     	boolean check4 = dlModel.getDescriptor().toString().contentEquals(descriptor.toString());
-    	
+    	check3 = false;
         return check1 & check2 && check3 && check4;
     }
 
