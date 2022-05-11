@@ -320,8 +320,6 @@ public class DeepLearningExecutionEnvironment
         
         // Crop the needed patches from input images
         HashMap<String, Tensor> patchInputs = getPatchTensors(patchIndex);
-        Sequence seq = Nd4jToSequence.build(patchInputs.get("input"));
-        Icy.getMainInterface().addSequence(seq);
         // Prepare tensors and run it
     	List<Tensor> inputTensors = new ArrayList<Tensor>();
         List<Tensor> outputTensors = new ArrayList<Tensor>();
