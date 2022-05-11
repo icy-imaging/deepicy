@@ -267,7 +267,7 @@ public final class SequenceBuilder
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	public static Sequence buildFromTensorByte(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, ByteBuffer tensor) {
+	private static Sequence buildFromTensorByte(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, ByteBuffer tensor) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
@@ -380,7 +380,7 @@ public final class SequenceBuilder
      * @param tensorDimOrder; axes order of the tensor
      * @return new axes order with dimensions at the end
      */
-    public static int[] completeImageDimensions(int[] tensorDimOrder) {
+    private static int[] completeImageDimensions(int[] tensorDimOrder) {
     	int nTotalImageDims = 5;
     	int nTensorDims = tensorDimOrder.length;
     	int missingDims = nTotalImageDims - nTensorDims;
