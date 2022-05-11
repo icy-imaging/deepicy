@@ -29,6 +29,7 @@ import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
+import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
 import icy.type.DataType;
@@ -316,10 +317,11 @@ public class DeepLearningExecutionEnvironment
             throw new InterruptedException(
                     "Interrupted before processing patch " + Arrays.toString(patchIndex) + " (xyczt)");
         }
-
+        
         // Crop the needed patches from input images
         HashMap<String, Tensor> patchInputs = getPatchTensors(patchIndex);
-        
+        Sequence seq = Nd4jToSequence.build(patchInputs.get("input"));
+        Icy.getMainInterface().addSequence(seq);
         // Prepare tensors and run it
     	List<Tensor> inputTensors = new ArrayList<Tensor>();
         List<Tensor> outputTensors = new ArrayList<Tensor>();

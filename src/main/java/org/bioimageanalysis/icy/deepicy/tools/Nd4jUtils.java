@@ -42,19 +42,19 @@ public final class Nd4jUtils
             int[] paddingBottomRight)
     {
     	if (sourceNDArray.dataType() == DataType.INT64) {
-    		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
+    		copyNDArrayDataLong(sourceNDArray, targetNDArray, sourceOffset,
             paddingBottomRight);
     	} else if (sourceNDArray.dataType() == DataType.FLOAT) {
-    		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
+    		copyNDArrayDataFloat(sourceNDArray, targetNDArray, sourceOffset,
     	            paddingBottomRight);
     	} else if (sourceNDArray.dataType() == DataType.INT32) {
     		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
     	            paddingBottomRight);
     	} else if (sourceNDArray.dataType() == DataType.INT8) {
-    		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
+    		copyNDArrayDataByte(sourceNDArray, targetNDArray, sourceOffset,
     	            paddingBottomRight);
     	} else if (sourceNDArray.dataType() == DataType.DOUBLE) {
-    		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
+    		copyNDArrayDataDouble(sourceNDArray, targetNDArray, sourceOffset,
     	            paddingBottomRight);
     	} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
@@ -64,7 +64,7 @@ public final class Nd4jUtils
     	}
     }
     
-    public static void copyNDArrayDataLong(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+    private static void copyNDArrayDataLong(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight) {
         int[] sourceSize = getNDArraySizeArray(sourceNDArray);
         int[] size = getNDArraySizeArray(targetNDArray);
@@ -114,7 +114,7 @@ public final class Nd4jUtils
         targetNDArray.data().setData(arr);
     }
     
-    public static void copyNDArrayDataFloat(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+    private static void copyNDArrayDataFloat(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight) {
         int[] sourceSize = getNDArraySizeArray(sourceNDArray);
         int[] size = getNDArraySizeArray(targetNDArray);
@@ -164,7 +164,7 @@ public final class Nd4jUtils
         targetNDArray.data().setData(arr);
     }
     
-    public static void copyNDArrayDataDouble(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+    private static void copyNDArrayDataDouble(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight) {
         int[] sourceSize = getNDArraySizeArray(sourceNDArray);
         int[] size = getNDArraySizeArray(targetNDArray);
@@ -214,7 +214,7 @@ public final class Nd4jUtils
         targetNDArray.data().setData(arr);
     }
     
-    public static void copyNDArrayDataByte(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+    private static void copyNDArrayDataByte(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight) {
         int[] sourceSize = getNDArraySizeArray(sourceNDArray);
         int[] size = getNDArraySizeArray(targetNDArray);
@@ -264,7 +264,7 @@ public final class Nd4jUtils
         targetNDArray.data().setData(arr);
     }
     
-    public static void copyNDArrayDataInt(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
+    private static void copyNDArrayDataInt(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight) {
         int[] sourceSize = getNDArraySizeArray(sourceNDArray);
         int[] size = getNDArraySizeArray(targetNDArray);
