@@ -18,6 +18,7 @@ import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
@@ -270,6 +271,9 @@ public class BioEngineExecutionEnvironment
 	    	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
 	    } else if (modelDescriptor.getName().equals("stardist")) {
 	    	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
+	    } else if ( modelDescriptor.getWeights().getEnginesList().contains(ModelWeight.getKerasID()) ) {
+	    	inputs = BioEngineInput.buildBioimageioInput(modelDescriptor.getModelID());
+	    	inputs.setWeights(ModelWeight.getKerasID());
 	    } else {
 	    	inputs = BioEngineInput.buildBioimageioInput(modelDescriptor.getModelID());
 	    }
