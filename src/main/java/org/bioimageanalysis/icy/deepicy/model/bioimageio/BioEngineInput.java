@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPOutputStream;
 
+import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
@@ -98,6 +99,16 @@ public class BioEngineInput {
 	 * Key for the Bioimage.io model_id as in the rdf.yaml
 	 */
 	private static String modelIDKey = "model_id";
+	/**
+	 * Optional key to run a Bioimage.io model to specify in which weights
+	 * the model is going to run
+	 */
+	private static String modelWeightsKey = "weight_format";
+	/**
+	 * OPtional weights selected. If no weights are proposed the default weights
+	 * are selected
+	 */
+	private String modelWeights;
 	/**
 	 * Whether the inputs have been closed or not
 	 */
@@ -210,6 +221,25 @@ public class BioEngineInput {
 	public void addArrayInput(Buffer buff, int[] axesOrder) throws Exception {
     	throwExceptionIfClosed();
 		inputs.add(BioEngineInputTensor.build(buff, axesOrder));
+	}
+	
+	/**
+	 * MEthod to set the weight format selected in the bioengine run
+	 * @param ww
+	 * 	seleced weight format, has to be one of the allowed weight formats
+	 */
+	public void setWeights(String ww) {
+		modelWeights = ww.toLowerCase();
+		if (!modelWeights.equals(ModelWeight.getKerasID()) || !modelWeights.equals(ModelWeight.getOnnxID())
+				|| !modelWeights.equals(ModelWeight.getPytorchID()) || !modelWeights.equals(ModelWeight.getTensorflowID())
+				|| !modelWeights.equals(ModelWeight.getTensorflowJsID())
+				|| !modelWeights.equals(ModelWeight.getTorchscriptID())) {
+			throw new IllegalArgumentException("The selected weight format (" + ww + ") "
+					+ "does not correspond with any of the weight formats available: "
+					+ ModelWeight.getKerasID() + ", " + ModelWeight.getTorchscriptID() + ", " + ModelWeight.getPytorchID()
+					 + ", " + ModelWeight.getTensorflowID() + ", " + ModelWeight.getTensorflowJsID()
+					 + ", " + ModelWeight.getOnnxID());
+		}
 	}
 	
 	public static Buffer sequence2buffer(Sequence seq, int[] shape) {
