@@ -111,7 +111,7 @@ public final class Nd4jUtils
                 }
             }
         }
-        targetNDArray.data().setData(arr);
+        targetNDArray.data().setData(targetArr);
     }
     
     private static void copyNDArrayDataFloat(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
@@ -161,7 +161,7 @@ public final class Nd4jUtils
                 }
             }
         }
-        targetNDArray.data().setData(arr);
+        targetNDArray.data().setData(targetArr);
     }
     
     private static void copyNDArrayDataDouble(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
@@ -211,7 +211,7 @@ public final class Nd4jUtils
                 }
             }
         }
-        targetNDArray.data().setData(arr);
+        targetNDArray.data().setData(targetArr);
     }
     
     private static void copyNDArrayDataByte(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
@@ -261,7 +261,7 @@ public final class Nd4jUtils
                 }
             }
         }
-        targetNDArray.data().setData(arr);
+        targetNDArray.data().setData(targetArr);
     }
     
     private static void copyNDArrayDataInt(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
@@ -311,7 +311,7 @@ public final class Nd4jUtils
                 }
             }
         }
-        targetNDArray.data().setData(arr);
+        targetNDArray.data().setData(targetArr);
     }
 
     /**
