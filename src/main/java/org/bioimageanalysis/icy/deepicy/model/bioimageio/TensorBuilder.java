@@ -111,12 +111,6 @@ public final class TensorBuilder
 		}
 
 		ByteBuffer outBuff = ByteBuffer.wrap(matImage);
-		int[] completeDimOrder = SequenceBuilder.completeImageDimensions(tensorDimOrder);
-		// Get the order of the tensor with respect to the axes of an ImageJ sequence
-        int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
-		Sequence seq = SequenceBuilder.
-			buildFromTensorByte(icy.type.DataType.BYTE, new int[] {512,512,1,1,1}, seqDimOrder, outBuff);
-		Icy.getMainInterface().addSequence(seq);
 		return outBuff;
     }
 
@@ -171,12 +165,6 @@ public final class TensorBuilder
 		}
 
 		ByteBuffer outBuff = ByteBuffer.wrap(matImage);
-		int[] completeDimOrder = SequenceBuilder.completeImageDimensions(tensorDimOrder);
-		// Get the order of the tensor with respect to the axes of an ImageJ sequence
-        int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
-		Sequence seq = SequenceBuilder.
-			buildFromTensorByte(icy.type.DataType.BYTE, new int[] {512,512,1,1,1}, seqDimOrder, outBuff);
-		Icy.getMainInterface().addSequence(seq);
 		return outBuff;
     }
 
