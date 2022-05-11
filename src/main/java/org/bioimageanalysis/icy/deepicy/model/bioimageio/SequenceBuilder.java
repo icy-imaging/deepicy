@@ -297,7 +297,7 @@ public final class SequenceBuilder
 						auxInd[3] = i3;
 						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
 							auxInd[4] = i4;
-							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (int) flatImageArray[pos ++]);
+							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (byte) flatImageArray[pos ++]);
 						}
 					}
 				}
