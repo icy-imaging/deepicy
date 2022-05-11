@@ -75,7 +75,7 @@ public final class TensorBuilder
      */
     public static ByteBuffer buildByte(Sequence sequence, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.BYTE && sequence.getDataType_() != DataType.UBYTE)
+        if (sequence.getDataType_() != DataType.BYTE)
             throw new IllegalArgumentException("Image is not of byte type: " + sequence.getDataType_());
 
         // TODO allow different batch sizes
