@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
+import java.nio.ByteBuffer;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
@@ -62,10 +63,13 @@ public final class SequenceBuilder
         // GEt the size of the tensor for every dimension existing in an Icy sequence
         int[] seqSize = getSequenceSize(tensorDimOrder, dataShape);
         // Create an Icy sequence of the same type of the tensor
-        if (data.getDType().equals("int32") || data.getDType().equals("uint16") 
-        		|| data.getDType().equals("uint8") || data.getDType().equals("int8"))
+        if (data.getDType().equals("int32") || data.getDType().equals("uint16") )
         {
             return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, (IntBuffer) data.getArray());
+        } else if (data.getDType().equals("uint8") || data.getDType().equals("int8")
+        		|| data.getDType().equals("bool"))
+        {
+            return buildFromTensorByte(icy.type.DataType.BYTE, seqSize, seqDimOrder, (ByteBuffer) data.getArray());
         }
         else if (data.getDType().equals("float32"))
         {
@@ -225,6 +229,62 @@ public final class SequenceBuilder
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
         tensorShape[seqDimOrder[4]] = seqSize[4];
         int[] flatImageArray = tensor.array();
+		int pos = 0;
+		int[] auxInd = {0, 0, 0, 0, 0};
+		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
+			auxInd[0] = i0;
+			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
+				auxInd[1] = i1;
+				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
+					auxInd[2] = i2;
+					for (int i3 = 0; i3 < tensorShape[3]; i3 ++) {
+						auxInd[3] = i3;
+						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
+							auxInd[4] = i4;
+							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (int) flatImageArray[pos ++]);
+						}
+					}
+				}
+			}
+		}
+		cursor.commitChanges();
+		sequence.endUpdate();
+		return sequence;
+	}
+
+	/**
+     * This method copies the information from a tensor (NDArray) to a int Icy Sequence. 
+     * NOTE: For the moment only works for batch size = 1
+	 * @param dtype
+	 * 	data type of the icy image to be created
+	 * @param tensorSize
+	 * 	size of the tensor for every dimension existing in
+	 * a sequence
+	 * @param seqDimOrder
+	 * 	oder of the tensor dimensions (axes) with respect to the
+	 * 	sequence order
+	 * @param tensor
+	 * 	tensor from where the info will be taken
+	 * @return image (Icy sequence) with all the data
+	 */
+	private static Sequence buildFromTensorByte(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, ByteBuffer tensor) {
+		// Create result sequence
+        Sequence sequence = createSequence(seqSize, dtype);
+        sequence.beginUpdate();
+        // Fill the sequence with the NDArray data using cursors
+		SequenceCursor cursor = new SequenceCursor(sequence);
+        // Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [xyztc] but in this plugin
+        // to keep the convention with ImageJ and Fiji, we will always act as
+        // they were [xyczt]. That is why in the following command, after
+        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
+        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
+        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
+        byte[] flatImageArray = tensor.array();
 		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
 		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
