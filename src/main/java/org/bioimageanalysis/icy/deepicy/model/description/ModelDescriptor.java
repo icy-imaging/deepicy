@@ -567,7 +567,7 @@ public class ModelDescriptor
     	// Add the location of the model in the local machine if it exists
     	info += "&nbsp -Location: " + "" + "<br>";
     	// Display the frameworks available for this model
-    	info += "&nbsp -Engine: " + this.weights.getEnginesList().toString() + "<br>";
+    	info += "&nbsp -Engine: " + this.weights.getEnginesListWithVersions().toString() + "<br>";
     	info += "<br>";
     	return info;
     }

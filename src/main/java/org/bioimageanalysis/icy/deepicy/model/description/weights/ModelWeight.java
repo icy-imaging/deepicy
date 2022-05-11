@@ -125,10 +125,21 @@ public class ModelWeight
     
     /**
      * Return a list containing all the frameworks (engines) where the model has weights
-     * @return list of supported Deep Learning frameworks
+     * @return list of supported Deep Learning frameworks with the corresponding version
      */
-    public List<String> getEnginesList(){
+    public List<String> getEnginesListWithVersions(){
     	return this.weightsDic.keySet().stream().collect(Collectors.toList());
+    }
+    
+    /**
+     * Get list with the supported Deep Learning frameworks. Does not the same framework
+     * several times if it is repeated.
+     * @return
+     */
+    public List<String> getSupportedDLFrameworks() {
+    	return weightsDic.entrySet().stream().
+    			map(i -> i.getValue().getWeightsFormat()).
+    			distinct().collect(Collectors.toList());
     }
     
     /**

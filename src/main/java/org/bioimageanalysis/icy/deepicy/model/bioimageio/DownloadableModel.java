@@ -153,7 +153,7 @@ public class DownloadableModel {
 	private void addWeights() {
 		ModelWeight weights = descriptor.getWeights();
 		int c = 0;
-		for (String ww : weights.getEnginesList()) {
+		for (String ww : weights.getEnginesListWithVersions()) {
 			try {
 				WeightFormatInterface w = weights.getWeightsByIdentifier(ww);
 				if (w.getSource() != null && checkURL(w.getSource())) {

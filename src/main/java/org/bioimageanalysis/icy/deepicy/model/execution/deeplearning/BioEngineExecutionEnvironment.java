@@ -271,7 +271,7 @@ public class BioEngineExecutionEnvironment
 	    	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
 	    } else if (modelDescriptor.getName().equals("stardist")) {
 	    	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
-	    } else if ( modelDescriptor.getWeights().getEnginesList().contains(ModelWeight.getKerasID()) ) {
+	    } else if ( modelDescriptor.getWeights().getEnginesListWithVersions().contains(ModelWeight.getKerasID()) ) {
 	    	inputs = BioEngineInput.buildBioimageioInput(modelDescriptor.getModelID());
 	    	inputs.setWeights(ModelWeight.getKerasID());
 	    } else {
