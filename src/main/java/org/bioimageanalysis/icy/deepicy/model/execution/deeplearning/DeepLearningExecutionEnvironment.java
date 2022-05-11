@@ -269,7 +269,7 @@ public class DeepLearningExecutionEnvironment
                             }
                             catch (Exception e)
                             {
-                                throw new RuntimeException(
+                                throw new RuntimeException(e.getMessage() + "\n" + 
                                         "Error processing patch #" + patchProcessed + "(" + (patchX ++)
                                                 + "," + (patchY ++) + "," + (patchC ++) + "," + (patchZ ++) + "," + (patchT ++) + ")",
                                         e);

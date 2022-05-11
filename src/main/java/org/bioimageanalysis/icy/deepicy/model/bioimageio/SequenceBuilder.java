@@ -63,11 +63,11 @@ public final class SequenceBuilder
         // GEt the size of the tensor for every dimension existing in an Icy sequence
         int[] seqSize = getSequenceSize(tensorDimOrder, dataShape);
         // Create an Icy sequence of the same type of the tensor
-        if (data.getDType().equals("int32") || data.getDType().equals("uint16") )
+        if (data.getDType().equals("int32") || data.getDType().equals("uint16")
+        		|| data.getDType().equals("bool"))
         {
             return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, (IntBuffer) data.getArray());
-        } else if (data.getDType().equals("uint8") || data.getDType().equals("int8")
-        		|| data.getDType().equals("bool"))
+        } else if (data.getDType().equals("uint8") || data.getDType().equals("int8"))
         {
             return buildFromTensorByte(icy.type.DataType.BYTE, seqSize, seqDimOrder, (ByteBuffer) data.getArray());
         }
@@ -267,7 +267,7 @@ public final class SequenceBuilder
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorByte(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, ByteBuffer tensor) {
+	public static Sequence buildFromTensorByte(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, ByteBuffer tensor) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
@@ -380,7 +380,7 @@ public final class SequenceBuilder
      * @param tensorDimOrder; axes order of the tensor
      * @return new axes order with dimensions at the end
      */
-    private static int[] completeImageDimensions(int[] tensorDimOrder) {
+    public static int[] completeImageDimensions(int[] tensorDimOrder) {
     	int nTotalImageDims = 5;
     	int nTensorDims = tensorDimOrder.length;
     	int missingDims = nTotalImageDims - nTensorDims;

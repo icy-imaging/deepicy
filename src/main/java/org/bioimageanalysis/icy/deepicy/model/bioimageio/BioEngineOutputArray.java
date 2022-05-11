@@ -174,10 +174,16 @@ public class BioEngineOutputArray {
 	 * a buffer.
 	 * @param arr
 	 * 	the byte array
-	 * @return a byte buffer containing the wanted boolean data
+	 * @return a int buffer containing the wanted boolean data
 	 */
-	public static ByteBuffer convertIntoBoolean(byte[] arr) {
-		return ByteBuffer.wrap(arr);
+	public static IntBuffer convertIntoBoolean(byte[] arr) {
+		int[] boolArr = new int[arr.length];
+		int a = 0;
+		for (int i = 0; i < arr.length; i ++) {
+			boolArr[i] = (int) arr[i];
+			a += boolArr[i];
+		}
+		return IntBuffer.wrap(boolArr);
 	}
 	
 	/**

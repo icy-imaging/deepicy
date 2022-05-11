@@ -134,7 +134,7 @@ public final class TensorBuilder
      */
     public static ByteBuffer buildUByte(Sequence sequence, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.BYTE && sequence.getDataType_() != DataType.UBYTE)
+        if (sequence.getDataType_() != DataType.UBYTE)
             throw new IllegalArgumentException("Image is not of byte type: " + sequence.getDataType_());
 
         // TODO allow different batch sizes
@@ -162,8 +162,8 @@ public final class TensorBuilder
 						auxCounter[3] = t3;
 						for (int t4 = 0; t4 < tensorDims[4]; t4 ++) {	
 							auxCounter[4] = t4;
-							matImage[pos] = (byte) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
-							matImage[pos ++] = (byte) 178;
+							double val = cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+							matImage[pos ++] = (byte) (val - 128);
 						}
 					}	
 				}
