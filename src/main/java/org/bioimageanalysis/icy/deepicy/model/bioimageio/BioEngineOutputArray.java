@@ -75,6 +75,10 @@ public class BioEngineOutputArray {
 	 */
 	private static String int8Key = "int8";
 	/**
+	 * Key for the boolean data type
+	 */
+	private static String boolKey = "bool";
+	/**
 	 * Buffer containing the data of the output array of the BioEngine
 	 */
 	private Buffer dataBuffer;
@@ -126,6 +130,8 @@ public class BioEngineOutputArray {
 			this.dataBuffer = convertIntoSignedInt8(byteArray);
 		} else if (this.dtype.equals(uint8Key)) {
 			this.dataBuffer = convertIntoUnignedInt8(byteArray);
+		} else if (this.dtype.equals(boolKey)) {
+			this.dataBuffer = convertIntoBoolean(byteArray);
 		} else {
 			throw new IllegalArgumentException("Output array '" + this.name +"' could not be retrieved.\n"
 					+ "Its corresponding data type '" + this.dtype + "' is not supported yet.");
@@ -161,6 +167,17 @@ public class BioEngineOutputArray {
 	 */
 	public static IntBuffer convertIntoSignedInt32(byte[] arr) {
 		return IntBuffer.wrap(ByteArrayUtils.convertIntoSignedInt32(arr));
+	}
+	
+	/**
+	 * Converts byte array into a boolean array stored in 
+	 * a buffer.
+	 * @param arr
+	 * 	the byte array
+	 * @return a byte buffer containing the wanted boolean data
+	 */
+	public static ByteBuffer convertIntoBoolean(byte[] arr) {
+		return ByteBuffer.wrap(arr);
 	}
 	
 	/**
