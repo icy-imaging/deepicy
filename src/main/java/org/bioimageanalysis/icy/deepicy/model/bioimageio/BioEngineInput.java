@@ -185,7 +185,8 @@ public class BioEngineInput {
 			Map<String, Object> auxMap = new HashMap<String, Object>();
 			auxMap.put(inputsKey, inputs);
 			auxMap.put(modelIDKey, bioimageioModelId);
-			auxMap.put(modelWeightsKey, modelWeights);
+			if (modelWeights != null)
+				auxMap.put(modelWeightsKey, modelWeights);
 			ArrayList<Object> auxList = new ArrayList<Object>();
 			auxList.add(auxMap);
 			kwargs.put(inputsKey, auxList);
@@ -231,10 +232,10 @@ public class BioEngineInput {
 	 */
 	public void setWeights(String ww) {
 		modelWeights = ww.toLowerCase();
-		if (!modelWeights.equals(ModelWeight.getKerasID()) || !modelWeights.equals(ModelWeight.getOnnxID())
-				|| !modelWeights.equals(ModelWeight.getPytorchID()) || !modelWeights.equals(ModelWeight.getTensorflowID())
-				|| !modelWeights.equals(ModelWeight.getTensorflowJsID())
-				|| !modelWeights.equals(ModelWeight.getTorchscriptID())) {
+		if (!modelWeights.equals(ModelWeight.getKerasID()) && !modelWeights.equals(ModelWeight.getOnnxID())
+				&& !modelWeights.equals(ModelWeight.getPytorchID()) && !modelWeights.equals(ModelWeight.getTensorflowID())
+				&& !modelWeights.equals(ModelWeight.getTensorflowJsID())
+				&& !modelWeights.equals(ModelWeight.getTorchscriptID())) {
 			throw new IllegalArgumentException("The selected weight format (" + ww + ") "
 					+ "does not correspond with any of the weight formats available: "
 					+ ModelWeight.getKerasID() + ", " + ModelWeight.getTorchscriptID() + ", " + ModelWeight.getPytorchID()
