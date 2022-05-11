@@ -185,6 +185,7 @@ public class BioEngineInput {
 			Map<String, Object> auxMap = new HashMap<String, Object>();
 			auxMap.put(inputsKey, inputs);
 			auxMap.put(modelIDKey, bioimageioModelId);
+			auxMap.put(modelWeightsKey, modelWeights);
 			ArrayList<Object> auxList = new ArrayList<Object>();
 			auxList.add(auxMap);
 			kwargs.put(inputsKey, auxList);
