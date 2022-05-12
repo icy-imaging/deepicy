@@ -15,6 +15,8 @@ import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
 import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
 
+import icy.util.ZipUtil;
+
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 
 /**
@@ -152,7 +154,7 @@ public class DeepLearningModel implements AutoCloseable
      */
     private void setModelSource() {
         ModelWeight weights = descriptor.getWeights();
-        String modelSource = weights.getSelectedWeights().getSource();
+        String modelSource = weights.getSelectedWeights().getSourceFileName();
         this.modelSource = new File(basePath, modelSource).getAbsolutePath();
     }
     
@@ -278,8 +280,22 @@ public class DeepLearningModel implements AutoCloseable
      * 
      * @throws LoadModelException if there is an error with the native
      * 	libraries of the framework while loading the model
+     * @throws IOException if the weights cannot be unzipped for tf models
      */
-    public void load() throws LoadModelException {
+    public void load() throws LoadModelException, IOException {
+    	if (engine.equals(EngineInfo.getTfKey()) 
+    			&& !(new File(basePath, "saved_model.pb").exists()) 
+    			&& !(new File(basePath, "saved_model.pbtx").exists())
+    			&& new File(modelSource).exists()) {
+            if (!ZipUtil.extract(modelSource, basePath))
+                throw new IOException("Could not unzip weights zip file: " + modelSource);
+            if (!(new File(basePath, "saved_model.pb").exists()) 
+    			&& !(new File(basePath, "saved_model.pbtx").exists())
+    			|| !(new File(basePath, "variables").exists())) {
+                throw new IOException("The zipped Tensorflow weights :" + modelSource
+                		+ " do not contain the needed files to run a Tensorflow model.");
+    			}
+    	}
     	this.model.loadModel();
     }
     
