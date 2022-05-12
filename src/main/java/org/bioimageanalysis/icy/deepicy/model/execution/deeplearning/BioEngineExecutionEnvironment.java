@@ -281,7 +281,7 @@ public class BioEngineExecutionEnvironment
             for (String inputName : inputValuesMap.keySet()) {
                 if (patchInputs.keySet().contains(inputName)) {
                 	String axesOrder = modelDescriptor.findInputTensor(inputName).getAxesOrder();
-                	inputs.addArrayInput((Sequence) inputValuesMap.get(inputName), axesOrder);
+                	inputs.addArrayInput((Sequence) patchInputs.get(inputName), axesOrder);
                 } else {
                 	throw new IllegalArgumentException("The input tensor '" + inputName
                 			+ "' created duing the pre-processing should be of the type "
