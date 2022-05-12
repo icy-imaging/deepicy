@@ -283,7 +283,7 @@ public class DeepLearningModel implements AutoCloseable
      * @throws IOException if the weights cannot be unzipped for tf models
      */
     public void load() throws LoadModelException, IOException {
-    	if (engine.equals(EngineInfo.getTfKey()) 
+    	if (engine.equals(EngineInfo.getBioimageioTfKey()) 
     			&& !(new File(basePath, "saved_model.pb").exists()) 
     			&& !(new File(basePath, "saved_model.pbtx").exists())
     			&& new File(modelSource).exists()) {
