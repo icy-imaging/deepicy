@@ -311,6 +311,7 @@ public class DeepIcyPanelController
      */
     public void setModelParameterSelectionPanel()
     {
+    	modelExecutionPanelController.emptyInputsMap();
         setCurrentPanel(modelParameterSelectionPanel);
     }
 

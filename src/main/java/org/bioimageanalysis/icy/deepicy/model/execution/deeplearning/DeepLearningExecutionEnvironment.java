@@ -212,25 +212,6 @@ public class DeepLearningExecutionEnvironment
         // Close the manager and all the resources
         result.setChronometers(chronometers);
         return result;
-
-    }
-    
-    /**
-     * Method to empty inputs map
-     */
-    public void emptyInputsMap() {
-    	this.inputValuesMap.entrySet().forEach(i -> {
-    		if (i.getValue() instanceof Tensor) {
-    			((Tensor) i.getValue()).close();
-    			i = null;
-    		} else if (i.getValue() instanceof INDArray) {
-    			((INDArray) i.getValue()).data().destroy();
-    			((INDArray) i.getValue()).close();
-    			i = null;
-    		} else if (i.getValue() instanceof Sequence) {
-    			i = null;
-    		}
-    	});
     }
     
     /**

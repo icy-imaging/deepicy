@@ -32,6 +32,9 @@ import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearnin
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.nd4j.linalg.api.ndarray.INDArray;
+
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
@@ -492,6 +495,24 @@ public class ModelExecutionPanelController
                 }
             }
         }
+    }
+    
+    /**
+     * Method to empty inputs map
+     */
+    public void emptyInputsMap() {
+    		modelExecution.getInputMap().entrySet().forEach(i -> {
+    		if (i.getValue() instanceof Tensor) {
+    			((Tensor) i.getValue()).close();
+    			i = null;
+    		} else if (i.getValue() instanceof INDArray) {
+    			((INDArray) i.getValue()).data().destroy();
+    			((INDArray) i.getValue()).close();
+    			i = null;
+    		} else if (i.getValue() instanceof Sequence) {
+    			i = null;
+    		}
+    	});
     }
 
     /**
