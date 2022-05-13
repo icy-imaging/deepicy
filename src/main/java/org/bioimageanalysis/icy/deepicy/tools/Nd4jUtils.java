@@ -1367,26 +1367,31 @@ public final class Nd4jUtils
 		INDArray newNDArray;
 		if (type == DataType.INT64) {
 			long[] arr = ndarray.data().asLong();
+			ndarray.data().setData(new long[] {0});
 			ndarray.data().destroy();
 			ndarray.close();
 			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
 		} else if (type == DataType.FLOAT) {
 			float[] arr = ndarray.data().asFloat();
+			ndarray.data().setData(new float[] {0});
 			ndarray.data().destroy();
 			ndarray.close();
 			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
 		} else if (type == DataType.INT32) {
 			int[] arr = ndarray.data().asInt();
+			ndarray.data().setData(new int[] {0});
 			ndarray.data().destroy();
 			ndarray.close();
 			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
 		} else if (type == DataType.INT8) {
 			byte[] arr = ndarray.data().asBytes();
+			ndarray.data().setData(new byte[] {0});
 			ndarray.data().destroy();
 			ndarray.close();
 			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
 		} else if (type == DataType.DOUBLE) {
 			double[] arr = ndarray.data().asDouble();
+			ndarray.data().setData(new double[] {0});
 			ndarray.data().destroy();
 			ndarray.close();
 			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
