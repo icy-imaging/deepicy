@@ -166,6 +166,7 @@ public class DeepIcyPanelController
      */
     private void onModelParameterSelectionBack(ActionEvent event)
     {
+        modelExecutionPanelController.cleanReferences();
         setModelSelectionPanel();
     }
 

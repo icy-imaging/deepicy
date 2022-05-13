@@ -327,7 +327,10 @@ public class ModelExecutionPanelController
      */
     private void unloadDeepLearningModel()
     {
-        dlModel = null;
+    	if (dlModel != null) {
+	        dlModel.close();
+	        dlModel = null;
+    	}
     }
 
     /**
