@@ -343,7 +343,7 @@ public class DeepLearningExecutionEnvironment
             }
             // Run model
             outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
-
+            
         } catch (RunModelException ex) {
         	ex.printStackTrace();
         } catch (Exception e) {

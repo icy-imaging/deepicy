@@ -5,7 +5,12 @@ import java.util.stream.IntStream;
 import org.nd4j.linalg.api.buffer.DataType;
 import org.nd4j.linalg.api.ndarray.INDArray;
 import org.nd4j.linalg.factory.Nd4j;
+
+import icy.main.Icy;
+import icy.sequence.Sequence;
+
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jShapeUtils;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
 
 /**
  * Class that makes the same thing that {@link SequenceUtils} but for {@link INDArray} so arrays can be used
@@ -475,7 +480,7 @@ public final class Nd4jUtils
         for (d0 = paddingFront5D[0]; d0 < paddingFront5D[0] + areaOfInterestSize5D[0]; d0++)
         {
             d0T = newPaddingFront[0] + d0 - paddingFront5D[0];
-            if (d0T >= 0 && d0T < finalSize5D[4])
+            if (d0T >= 0 && d0T < finalSize5D[0])
             {
                 for (d1 = paddingFront5D[1]; d1 < paddingFront5D[1] + areaOfInterestSize5D[1]; d1++)
                 {
@@ -511,7 +516,6 @@ public final class Nd4jUtils
             }
         }
         resultNDArray.data().setData(targetArr);
-    	
     }
     
     /**
