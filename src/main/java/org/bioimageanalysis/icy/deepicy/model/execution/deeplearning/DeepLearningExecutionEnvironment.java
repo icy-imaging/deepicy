@@ -29,7 +29,6 @@ import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 
-import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
 import icy.type.DataType;
@@ -203,8 +202,10 @@ public class DeepLearningExecutionEnvironment
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
         resultTensors.keySet().stream()
-        		.filter(i -> resultTensors.get(i).isImage())
-        		.forEach(i -> result.setResultObject(i, Nd4jToSequence.build(resultTensors.get(i))));
+		.filter(i -> resultTensors.get(i).isImage())
+		.forEach(i -> result.setResultObject(i, Nd4jToSequence.build(resultTensors.get(i))));
+        resultTensors.entrySet().stream()
+			.forEach(i -> i.getValue().close());
 
         chronometers.add(CollectionUtils.createEntry("Post-processing", timer.getNanos()));
         notifyProgress(1, "Post-processing done.\n");
@@ -212,6 +213,24 @@ public class DeepLearningExecutionEnvironment
         result.setChronometers(chronometers);
         return result;
 
+    }
+    
+    /**
+     * Method to empty inputs map
+     */
+    public void emptyInputsMap() {
+    	this.inputValuesMap.entrySet().forEach(i -> {
+    		if (i.getValue() instanceof Tensor) {
+    			((Tensor) i.getValue()).close();
+    			i = null;
+    		} else if (i.getValue() instanceof INDArray) {
+    			((INDArray) i.getValue()).data().destroy();
+    			((INDArray) i.getValue()).close();
+    			i = null;
+    		} else if (i.getValue() instanceof Sequence) {
+    			i = null;
+    		}
+    	});
     }
     
     /**
