@@ -568,6 +568,8 @@ public class ModelDescriptor
     	info += "&nbsp -Location: " + "" + "<br>";
     	// Display the frameworks available for this model
     	info += "&nbsp -Engine: " + this.weights.getEnginesListWithVersions().toString() + "<br>";
+    	// Display the model id
+    	info += "&nbsp -ID: " + this.modelID + "<br>";
     	info += "<br>";
     	return info;
     }
