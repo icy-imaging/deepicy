@@ -231,6 +231,7 @@ public class DeepIcyPanelController
      */
     private void onModelExecutionBack(ActionEvent e)
     {
+    	modelExecutionPanelController.emptyInputsMap();
         setModelParameterSelectionPanel();
     }
 
@@ -295,6 +296,7 @@ public class DeepIcyPanelController
      */
     private void onModelEditRequested(ActionEvent e)
     {
+    	modelExecutionPanelController.emptyInputsMap();
         setModelParameterSelectionPanel();
     }
 
@@ -311,7 +313,6 @@ public class DeepIcyPanelController
      */
     public void setModelParameterSelectionPanel()
     {
-    	modelExecutionPanelController.emptyInputsMap();
         setCurrentPanel(modelParameterSelectionPanel);
     }
 
