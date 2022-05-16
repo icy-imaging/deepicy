@@ -501,18 +501,35 @@ public class ModelExecutionPanelController
      * Method to empty inputs map
      */
     public void emptyInputsMap() {
+    	if (modelExecution != null) {
     		modelExecution.getInputMap().entrySet().forEach(i -> {
-    		if (i.getValue() instanceof Tensor) {
-    			((Tensor) i.getValue()).close();
-    			i = null;
-    		} else if (i.getValue() instanceof INDArray) {
-    			((INDArray) i.getValue()).data().destroy();
-    			((INDArray) i.getValue()).close();
-    			i = null;
-    		} else if (i.getValue() instanceof Sequence) {
-    			i = null;
-    		}
-    	});
+	    		if (i.getValue() instanceof Tensor) {
+	    			((Tensor) i.getValue()).close();
+	    			i = null;
+	    		} else if (i.getValue() instanceof INDArray) {
+	    			((INDArray) i.getValue()).data().destroy();
+	    			((INDArray) i.getValue()).close();
+	    			i = null;
+	    		} else if (i.getValue() instanceof Sequence) {
+	    			i = null;
+	    		}
+	    	});
+    	}
+    	if (bioengineModelExecution != null) {
+    		bioengineModelExecution.getInputMap().entrySet().forEach(i -> {
+	    		if (i.getValue() instanceof Tensor) {
+	    			((Tensor) i.getValue()).close();
+	    			i = null;
+	    		} else if (i.getValue() instanceof INDArray) {
+	    			((INDArray) i.getValue()).data().destroy();
+	    			((INDArray) i.getValue()).close();
+	    			i = null;
+	    		} else if (i.getValue() instanceof Sequence) {
+	    			i = null;
+	    		}
+	    	});
+    	}
+    	
     }
 
     /**
