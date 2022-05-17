@@ -368,9 +368,10 @@ public class DeepLearningModel implements AutoCloseable
 
     /**
      * Closes this model. This means closing the loaded {@link SavedModelBundle}.
+     * @throws IOException if there is any error closing the model
      */
     @Override
-    public void close()
+    public void close() throws IOException
     {
     	model.closeModel();
     	model = null;

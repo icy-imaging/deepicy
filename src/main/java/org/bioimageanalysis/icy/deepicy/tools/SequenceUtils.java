@@ -11,7 +11,7 @@ import icy.type.DataType;
 /**
  * Utility class for {@link Sequence} objects.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos GArcia Lopez de Haro
  */
 public final class SequenceUtils
 {
