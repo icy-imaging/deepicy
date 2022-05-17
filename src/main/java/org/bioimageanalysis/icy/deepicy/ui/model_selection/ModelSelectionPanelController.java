@@ -202,6 +202,8 @@ public class ModelSelectionPanelController
     public void getLocalModels() {
     	// Get the date to be able to log with the time
     	Path modelsDirectory = new File(MODELS_PATH).getAbsoluteFile().toPath();
+    	if (!modelsDirectory.toFile().isDirectory())
+    		modelsDirectory.toFile().mkdirs();
         System.out.println(Log.getCurrentTime() + " -- LOCAL: Looking for models in " + modelsDirectory.toString());
         List<Path> modelDirectories;
         try
