@@ -243,7 +243,7 @@ public class ModelExecutionPanelController
     /** 
      * MEthod that calls the needed actions to load a model if necessary or to revocer it
      * from memory if it is already loaded
-     * @throws Exception if any error happens when loading the model
+     * @throws Exception if any error happens when loading or unloading the model
      */
     private void initModel() throws Exception
     {
@@ -327,9 +327,8 @@ public class ModelExecutionPanelController
 
     /**
      * Unload Deep Learning model
-     * @throws IOException error unloading deep learning model
      */
-    private void unloadDeepLearningModel() throws IOException
+    private void unloadDeepLearningModel()
     {
     	if (dlModel != null) {
 	        dlModel.close();
@@ -580,9 +579,8 @@ public class ModelExecutionPanelController
 
     /**
      * Remove the references for the previous model
-     * @throws IOException if there is nay error downloading the model
      */
-    public void cleanReferences() throws IOException
+    public void cleanReferences()
     {
         if (threadPool != null)
         {
