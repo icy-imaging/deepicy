@@ -8,7 +8,7 @@
 	</parent>
 	<artifactId>deep-icy</artifactId>
 	<version>1.0.0-SNAPSHOT</version>
-	<name>Deep Learning plugin for Icy using TensorFlow 1</name>
+	<name>DPLugin to run Deep Learning models in Icy</name>
 	<description>This project holds the code allowing Icy to load and process pre-trained deep learning models.
 	</description>
 	<build>
