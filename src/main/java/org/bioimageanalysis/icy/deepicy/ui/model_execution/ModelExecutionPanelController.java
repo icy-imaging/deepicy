@@ -327,8 +327,9 @@ public class ModelExecutionPanelController
 
     /**
      * Unload Deep Learning model
+     * @throws IOException error unloading deep learning model
      */
-    private void unloadDeepLearningModel()
+    private void unloadDeepLearningModel() throws IOException
     {
     	if (dlModel != null) {
 	        dlModel.close();
@@ -577,7 +578,11 @@ public class ModelExecutionPanelController
         SwingUtilities.invokeLater(() -> panel.notifyError(message));
     }
 
-    public void cleanReferences()
+    /**
+     * Remove the references for the previous model
+     * @throws IOException if there is nay error downloading the model
+     */
+    public void cleanReferences() throws IOException
     {
         if (threadPool != null)
         {
