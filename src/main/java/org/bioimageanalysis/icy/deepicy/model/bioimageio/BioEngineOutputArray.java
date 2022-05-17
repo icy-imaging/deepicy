@@ -356,7 +356,8 @@ public class BioEngineOutputArray {
 	public static byte[] getByteArray(Object listArr) throws Exception {
 		byte[] arr = null;
 		if (listArr != null && listArr instanceof ArrayList<?>) {
-			ArrayList<?> ll = (ArrayList<?>) listArr;
+			@SuppressWarnings("unchecked")
+			ArrayList<Byte> ll = (ArrayList<Byte>) listArr;
 			arr = new byte[ll.size()];
 			for (byte c = 0; c < ll.size(); c ++)
 				arr[c] = (byte) ll.get(c);			

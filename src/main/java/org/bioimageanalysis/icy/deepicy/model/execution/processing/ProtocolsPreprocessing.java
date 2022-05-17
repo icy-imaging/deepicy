@@ -6,7 +6,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.ModelExecutionResult;
 import org.w3c.dom.Document;
 
 import icy.sequence.Sequence;
@@ -101,8 +100,9 @@ public class ProtocolsPreprocessing {
 	
 
 
-    private void executeStandardPostProcessing(ModelExecutionResult result)
-    {
+    private void executeStandardPostProcessing(WorkFlow postProcessingProtocol)
+    {/*
+    	
         if (postProcessingProtocol != null)
         {
             List<BlockDescriptor> postBlockDescriptors = postProcessingProtocol.getBlockDescriptors(true);
@@ -142,11 +142,13 @@ public class ProtocolsPreprocessing {
                 result.setResultObject(outputName, value);
             });
         }
+        */
     }
 
     @SuppressWarnings("unchecked")
     private void executeCustomPreProcessing()
     {
+    	/*
         if (preProcessingProtocol != null)
         {
             List<BlockDescriptor> preBlockDescriptors = preProcessingProtocol.getBlockDescriptors(true);
@@ -180,5 +182,6 @@ public class ProtocolsPreprocessing {
             });
             System.out.println("Input variables: " + inputNames);
         }
+        */
     }
 }
