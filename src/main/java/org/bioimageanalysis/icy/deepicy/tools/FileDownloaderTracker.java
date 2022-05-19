@@ -92,6 +92,10 @@ public class FileDownloaderTracker implements Runnable{
 		if (modelSizeGb > 1000) {
 			double modelSizeMb = Math.round(100 * modelSizeGb / 1024.0) / 100; 
 			notifyProgress(0.05, name + " size: " + modelSizeMb + " GB\n");
+		} else if (modelSizeGb <= 0){
+			double modelSizeKb = fileSize / 1024.0;
+			modelSizeKb = Math.round(modelSizeKb * 100) / 100;
+			notifyProgress(0.05, name + " size: " + modelSizeKb + " KB\n");
 		} else {
 			modelSizeGb = Math.round(modelSizeGb * 100) / 100;
 			notifyProgress(0.05, name + " size: " + modelSizeGb + " MB\n");
