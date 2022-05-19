@@ -24,6 +24,7 @@ import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.nd4j.linalg.cpu.nativecpu.NDArray;
 
 import icy.sequence.Sequence;
 import icy.sequence.SequenceUtil;
@@ -397,16 +398,20 @@ public class BioEngineExecutionEnvironment
     
     /**
      * Create a HashMap containing the Icy TEnsor patches of each of the input tensors specified in the rdf.yaml
+     * 
      * @param patchIndex
-     * 	index representing which patch goes now in each axis
+     *        index representing which patch goes now in each axis
      * @return the map with the needed patches
-     * @throws NullPointerException if any of the inputs specified in the rdf.yaml is missing
-     * @throws IllegalArgumentException i any of the inputs specified in the rdf.yaml was created
-     * 	using the wrong Java type. The allowed types are {@link Sequence}, {@link NDArray} and
-     * 	{@link Tensor}
+     * @throws NullPointerException
+     *         if any of the inputs specified in the rdf.yaml is missing
+     * @throws IllegalArgumentException
+     *         i any of the inputs specified in the rdf.yaml was created
+     *         using the wrong Java type. The allowed types are {@link Sequence}, {@link NDArray} and
+     *         {@link Tensor}
+     * @throws InterruptedException
      */
     private HashMap<String, Sequence> getPatchTensors(int[] patchIndex) throws NullPointerException,
-    																		IllegalArgumentException{
+    																		IllegalArgumentException, InterruptedException{
     	HashMap<String, Sequence> inputPatchesMap = new HashMap<String, Sequence>();
     	for (TensorSpec kk : this.modelDescriptor.getInputTensors()) {
     		if (inputValuesMap.get(kk.getName()) == null)

@@ -385,9 +385,10 @@ public final class SequenceUtils
 	 * @param type
 	 * 	the target data type of the array as a String
 	 * @return the NDArray of the wanted data type
+	 * @throws InterruptedException 
 	 */
     // TODO be careful with type conversion
-	public static Sequence convertToType(Sequence seq, String type) throws IllegalArgumentException {
+	public static Sequence convertToType(Sequence seq, String type) throws IllegalArgumentException, InterruptedException {
 		if (type.toLowerCase().equals("float64")) {
 			return SequenceUtil.convertToType(seq, DataType.DOUBLE, false);
     	} else if (type.toLowerCase().equals("int8")) {
@@ -415,8 +416,9 @@ public final class SequenceUtils
 	 * @param type
 	 * 	the target data type of the array
 	 * @return the NDArray of the wanted data type
+	 * @throws InterruptedException 
 	 */
-	public static void convertToType(Sequence seq, DataType type) throws IllegalArgumentException {
+	public static void convertToType(Sequence seq, DataType type) throws IllegalArgumentException, InterruptedException {
 		if (type == DataType.DOUBLE || type == DataType.BYTE || type == DataType.FLOAT
 				|| type == DataType.INT || type == DataType.LONG) {
 			SequenceUtil.convertToType(seq, type, false);
