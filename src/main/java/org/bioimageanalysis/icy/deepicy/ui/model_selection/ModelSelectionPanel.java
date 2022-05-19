@@ -46,6 +46,8 @@ public class ModelSelectionPanel extends JPanel
     private JPanel panelProcessButtons;
     private JButton btnNext;
     private JButton btnCancel;
+    private JButton btnDownloadModel;
+    private JButton btnTestModel;
 
     /**
      * Creates the panel.
@@ -230,8 +232,36 @@ public class ModelSelectionPanel extends JPanel
         gbl_panelProcessButtons.rowWeights = new double[] {0.0, Double.MIN_VALUE};
         panelProcessButtons.setLayout(gbl_panelProcessButtons);
 
+        addProcessDownloadModelButton();
+        addProcessTestModelButton();
         addProcessCancelButton();
         addProcessNextButton();
+    }
+
+    /**
+     * Adds the cancel button on the button area.
+     */
+    private void addProcessDownloadModelButton()
+    {
+        btnDownloadModel = new JButton("Download model");
+        GridBagConstraints gbc_btnCancel = new GridBagConstraints();
+        gbc_btnCancel.insets = new Insets(0, 0, 0, 5);
+        gbc_btnCancel.gridx = 1;
+        gbc_btnCancel.gridy = 0;
+        panelProcessButtons.add(btnDownloadModel, gbc_btnCancel);
+    }
+
+    /**
+     * Adds the cancel button on the button area.
+     */
+    private void addProcessTestModelButton()
+    {
+        btnTestModel = new JButton("Test on sample");
+        GridBagConstraints gbc_btnCancel = new GridBagConstraints();
+        gbc_btnCancel.insets = new Insets(0, 0, 0, 5);
+        gbc_btnCancel.gridx = 2;
+        gbc_btnCancel.gridy = 0;
+        panelProcessButtons.add(btnTestModel, gbc_btnCancel);
     }
 
     /**
@@ -242,7 +272,7 @@ public class ModelSelectionPanel extends JPanel
         btnCancel = new JButton("Cancel");
         GridBagConstraints gbc_btnCancel = new GridBagConstraints();
         gbc_btnCancel.insets = new Insets(0, 0, 0, 5);
-        gbc_btnCancel.gridx = 1;
+        gbc_btnCancel.gridx = 3;
         gbc_btnCancel.gridy = 0;
         panelProcessButtons.add(btnCancel, gbc_btnCancel);
     }
@@ -254,7 +284,7 @@ public class ModelSelectionPanel extends JPanel
     {
         btnNext = new JButton("Next");
         GridBagConstraints gbc_btnNext = new GridBagConstraints();
-        gbc_btnNext.gridx = 2;
+        gbc_btnNext.gridx = 4;
         gbc_btnNext.gridy = 0;
         panelProcessButtons.add(btnNext, gbc_btnNext);
     }
