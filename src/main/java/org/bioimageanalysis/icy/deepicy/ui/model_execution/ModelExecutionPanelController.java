@@ -211,7 +211,7 @@ public class ModelExecutionPanelController
                 showResults();
                 notifyExecutionFinished();
             }
-            catch (Exception e)
+            catch (Throwable e)
             {
                 e.printStackTrace();
                 notifyError(e.getMessage());
@@ -278,7 +278,8 @@ public class ModelExecutionPanelController
                 notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**\n");
             }
         	success = true;
-        } finally {
+        }
+        finally {
             chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
             if (!success)
             	notifyProgress(1, "Error loading the model");
