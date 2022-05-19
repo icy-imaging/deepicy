@@ -173,7 +173,7 @@ public class DeepLearningModel implements AutoCloseable
      */
     private void setModel() throws Exception {
     	setEngineInfo();
-	    this.model = Model.createDeepLearningModel(basePath, modelSource, engineInfo);
+	    this.model = Model.createDeepLearningModel(basePath, modelSource, engineInfo, getClass().getClassLoader());
     }
 
     
