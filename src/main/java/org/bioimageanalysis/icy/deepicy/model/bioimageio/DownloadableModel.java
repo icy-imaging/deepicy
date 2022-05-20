@@ -421,6 +421,25 @@ public class DownloadableModel {
 		thread.setPriority(Thread.MIN_PRIORITY);
 		thread.start();
 	}
+	
+	/**
+	 * Get the final size of the downloadable model by getting the size of 
+	 * all the links that are going to be downloaded
+	 * @return the total size to be downloaded in bytes
+	 * @throws MalformedURLException 
+	 */
+	public long getModelSizeToDownload() throws MalformedURLException {
+		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
+		if (downloadZip) {
+			String link = getListOfLinks().get(0);
+			return getFileSize(new URL(link));
+		} else {
+			long fileSize = 0;
+			for (String link : getListOfLinks())
+				fileSize += getFileSize(new URL(link));
+			return fileSize;
+		}
+	}
 
 	/**
 	 * Get the size of the file stored in the given URL

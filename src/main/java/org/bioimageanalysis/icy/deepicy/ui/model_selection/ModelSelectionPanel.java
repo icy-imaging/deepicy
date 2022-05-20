@@ -14,6 +14,7 @@ import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
 
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
@@ -47,7 +48,9 @@ public class ModelSelectionPanel extends JPanel
     private JButton btnNext;
     private JButton btnCancel;
     private JButton btnDownloadModel;
+    private JButton btnStopDownloadModel;
     private JButton btnTestModel;
+    private JProgressBar progressBar;
 
     /**
      * Creates the panel.
@@ -65,6 +68,7 @@ public class ModelSelectionPanel extends JPanel
         addEngineSelector();
         addModelButtons();
         addModelDescription();
+        addProgressBar();
         addProcessButtons();
     }
 
@@ -74,7 +78,7 @@ public class ModelSelectionPanel extends JPanel
         gridBagLayout.columnWidths = new int[] {0, 0};
         gridBagLayout.rowHeights = new int[] {0, 0, 0, 0, 0, 0, 0};
         gridBagLayout.columnWeights = new double[] {1.0, Double.MIN_VALUE};
-        gridBagLayout.rowWeights = new double[] {0.0, 0.0, 0.0, 0.0, 1.0, 0.0, Double.MIN_VALUE};
+        gridBagLayout.rowWeights = new double[] {0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, Double.MIN_VALUE};
         setLayout(gridBagLayout);
     }
 
@@ -214,6 +218,42 @@ public class ModelSelectionPanel extends JPanel
     }
 
     /**
+     * Add a progress bar for model download
+     */
+    private void addProgressBar()
+    {
+        JPanel panelDownload = new JPanel();
+        GridBagConstraints gbc_panelModelButtons = new GridBagConstraints();
+        gbc_panelModelButtons.insets = new Insets(0, 0, 5, 0);
+        gbc_panelModelButtons.fill = GridBagConstraints.BOTH;
+        gbc_panelModelButtons.gridx = 0;
+        gbc_panelModelButtons.gridy = 5;
+        add(panelDownload, gbc_panelModelButtons);
+
+        GridBagLayout gbl_panelModelButtons = new GridBagLayout();
+        gbl_panelModelButtons.columnWidths = new int[] {100, 10};
+        gbl_panelModelButtons.columnWeights = new double[] {1.0, Double.MIN_VALUE};
+        panelDownload.setLayout(gbl_panelModelButtons);
+
+        progressBar = new JProgressBar(0,100);
+        progressBar.setEnabled(false);
+        progressBar.setIndeterminate(false);
+        GridBagConstraints gbc_progressBar = new GridBagConstraints();
+        gbc_progressBar.insets = new Insets(0, 0, 5, 0);
+        gbc_progressBar.fill = GridBagConstraints.HORIZONTAL;
+        gbc_progressBar.gridx = 0;
+        panelDownload.add(progressBar, gbc_progressBar);
+        
+        btnStopDownloadModel = new JButton("Stop");
+        btnStopDownloadModel.setEnabled(false);
+        GridBagConstraints gbc_stopDwnld = new GridBagConstraints();
+        gbc_stopDwnld.insets = new Insets(0, 5, 5, 5);
+        gbc_stopDwnld.fill = GridBagConstraints.HORIZONTAL;
+        gbc_progressBar.gridx = 1;
+        panelDownload.add(btnStopDownloadModel, gbc_stopDwnld);
+    }
+
+    /**
      * Adds the action buttons area at the bottom.
      */
     private void addProcessButtons()
@@ -222,7 +262,7 @@ public class ModelSelectionPanel extends JPanel
         GridBagConstraints gbc_panelProcessButtons = new GridBagConstraints();
         gbc_panelProcessButtons.fill = GridBagConstraints.BOTH;
         gbc_panelProcessButtons.gridx = 0;
-        gbc_panelProcessButtons.gridy = 5;
+        gbc_panelProcessButtons.gridy = 6;
         add(panelProcessButtons, gbc_panelProcessButtons);
 
         GridBagLayout gbl_panelProcessButtons = new GridBagLayout();
@@ -244,6 +284,7 @@ public class ModelSelectionPanel extends JPanel
     private void addProcessDownloadModelButton()
     {
         btnDownloadModel = new JButton("Download model");
+        btnDownloadModel.setEnabled(false);
         GridBagConstraints gbc_btnCancel = new GridBagConstraints();
         gbc_btnCancel.insets = new Insets(0, 0, 0, 5);
         gbc_btnCancel.gridx = 1;
@@ -257,6 +298,7 @@ public class ModelSelectionPanel extends JPanel
     private void addProcessTestModelButton()
     {
         btnTestModel = new JButton("Test on sample");
+        btnTestModel.setEnabled(false);
         GridBagConstraints gbc_btnCancel = new GridBagConstraints();
         gbc_btnCancel.insets = new Insets(0, 0, 0, 5);
         gbc_btnCancel.gridx = 2;
@@ -287,6 +329,38 @@ public class ModelSelectionPanel extends JPanel
         gbc_btnNext.gridx = 4;
         gbc_btnNext.gridy = 0;
         panelProcessButtons.add(btnNext, gbc_btnNext);
+    }
+    
+    /**
+     * Get the progress bar
+     * @return the progress bar
+     */
+    public JProgressBar getProgressBar() {
+    	return this.progressBar;
+    }
+    
+    /**
+     * Get the button used to download models from the BioImage.io
+     * @return the button to download models
+     */
+    public JButton getDownloadModelButton() {
+    	return this.btnDownloadModel;
+    }
+    
+    /**
+     * Get the button to test the model on a sample image
+     * @return the button to test models
+     */
+    public JButton getTestModelButton() {
+    	return this.btnTestModel;
+    }
+    
+    /**
+     * Get the button used to download models from the BioImage.io
+     * @return the button to download models
+     */
+    public JButton getStopDownloadModelButton() {
+    	return this.btnStopDownloadModel;
     }
 
     /**

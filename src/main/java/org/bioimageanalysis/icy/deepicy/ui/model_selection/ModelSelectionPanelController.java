@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import java.util.stream.IntStream;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
@@ -76,6 +78,8 @@ public class ModelSelectionPanelController
             panel.addImportButtonListener(controller::onImportBioimageioButton);
             panel.addBioimageioButtonListener(controller::onImportBioimageioButton);
             panel.addDownloadEngineButtonActionListener(controller::onDownloadEngineButton);
+            panel.getTestModelButton().addActionListener(controller::onTestModelButton);
+            panel.getDownloadModelButton().addActionListener(controller::onDownloadModelButton);
             return controller;
         }
     }
@@ -90,14 +94,6 @@ public class ModelSelectionPanelController
      * and compatible with DeepIcy
      */
     private List<Map.Entry<Path, ModelDescriptor>> availableBioimageioModels;
-    /**
-     * Sentence used to encourage the user to selet a model from the local repo
-     */
-    private static String selectLocalModel = "Select a model from your local repo";
-    /**
-     * Sentence used to encourage the user to selet a model from the Bioimage.io model Zoo
-     */
-    private static String selectBioimageioModel = "Select a model from the BioImage.io";
     /**
      * Auxiliary String in the combo box that encourages users to select a local model
      */
@@ -317,6 +313,8 @@ public class ModelSelectionPanelController
         panel.setBioimageioButtonSelected(btn.getText().contentEquals(panel.getBioimageioButtonLabel()));
     	
     	if (btn.getText().contentEquals(panel.getImportButtonLabel())) {
+        	panel.getDownloadModelButton().setEnabled(false);
+        	panel.getProgressBar().setEnabled(false);
     		List<String> modelNames = getLocalModelsList();
     		// Add a selection String at the beginning of the array, please note that 
     		// all elements are now shifted
@@ -326,6 +324,8 @@ public class ModelSelectionPanelController
             panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultLocalModelDescription);
     	} else if (btn.getText().contentEquals(panel.getBioimageioButtonLabel())) {
+        	panel.getDownloadModelButton().setEnabled(true);
+        	panel.getProgressBar().setEnabled(true);
     		List<String> modelNames = getBioimageioModelsList();
     		// Add a selection String at the beginning of the array, please note that 
     		// all elements are now shifted
@@ -335,6 +335,42 @@ public class ModelSelectionPanelController
             panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultBioimageioModelDescription);
     	}
+    }
+
+    /**
+     * Listener method called when the test model button is clicked
+     * 
+     * @param e
+     *        The action event.
+     */
+    private void onTestModelButton(ActionEvent e)
+    {
+    }
+
+    /**
+     * Listener method called when the download model button is clicked
+     * 
+     * @param e
+     *        The action event.
+     */
+    private void onDownloadModelButton(ActionEvent e)
+    {
+    	ModelDescriptor modelDescriptor = getSelectedModel().getValue();
+        DownloadableModel modelToDownload = null;
+        try
+        {
+        	modelToDownload = DownloadableModel.build(modelDescriptor);
+        	long sizeBytes = modelToDownload.getModelSizeToDownload();
+        	modelToDownload.addProgressListener(progressListener);
+        	modelToDownload.downloadModel();
+        	modelBasePath = new File(modelToDownload.getModelFolder()).toPath();
+        	modelDescriptor.setDownloaded(true);
+        } finally {
+        	if (modelToDownload != null)
+        		modelToDownload.removeProgressListener(progressListener);
+            chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
+            notifyProgress(0.05, "Model downloaded...\n");
+        }
     }
     
     /**
@@ -379,24 +415,31 @@ public class ModelSelectionPanelController
             String selectedString = (String) comboBox.getSelectedItem();
             if (selectedIndex != 0 && panel.isImportButtonSelected()) 
             {
+            	panel.getTestModelButton().setEnabled(true);
                 Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
                 setEnginesList(selectedModel);
                 panel.setModelDescription(selectedModel.getValue().buildInfo());
             }
             else if (selectedIndex != 0 && panel.isBioimageioButtonSelected()) 
             {
+            	panel.getTestModelButton().setEnabled(true);
+            	panel.getDownloadModelButton().setEnabled(true);
                 Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
                 setEnginesList(selectedModel);
                 panel.setModelDescription(selectedModel.getValue().buildInfo());
             }
-            else if (selectedString.contentEquals(selectLocalModel))
+            else if (selectedString.contentEquals(pleaseSelectLocalModel))
             {
-            	panel.setAvailableEngines(new ArrayList<String>());
+            	panel.getTestModelButton().setEnabled(false);
+            	panel.getDownloadModelButton().setEnabled(false);
+            	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
                 panel.setModelDescription(defaultLocalModelDescription);
             }
-            else if (selectedString.contentEquals(selectBioimageioModel))
+            else if (selectedString.contentEquals(pleaseSelectBioimageioModel))
             {
-            	panel.setAvailableEngines(new ArrayList<String>());
+            	panel.getTestModelButton().setEnabled(false);
+            	panel.getDownloadModelButton().setEnabled(false);
+            	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
                 panel.setModelDescription(defaultBioimageioModelDescription);
             }
         }
