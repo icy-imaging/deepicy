@@ -118,6 +118,10 @@ public class DeepIcyPanelController
      */
     private void onModelSelectionNext(ActionEvent event)
     {
+    	if (modelSelectionPanel.getSelectedModelIndex() == 0) {
+        	MessageDialog.showDialog("Please select a model first.", MessageDialog.ERROR_MESSAGE);
+        	return;
+    	}
         Entry<Path, ModelDescriptor> selectedModel = modelSelectionPanelController.getSelectedModel();
         modelBasePath = selectedModel.getKey();
         modelDescriptor = selectedModel.getValue();
