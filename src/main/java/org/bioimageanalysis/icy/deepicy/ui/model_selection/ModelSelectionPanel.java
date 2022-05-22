@@ -657,6 +657,19 @@ public class ModelSelectionPanel extends JPanel
         btnCancel.removeActionListener(listener);
     }
 
+    public void notifyProgress(double progress)
+    {
+        if (Double.isNaN(progress))
+        {
+            progressBar.setIndeterminate(true);
+        }
+        else if (progress >= 0d)
+        {
+            progressBar.setIndeterminate(false);
+            progressBar.setValue((int) Math.floor(progress * 100));
+        }
+    }
+
     @Override
     public void setEnabled(boolean enabled)
     {

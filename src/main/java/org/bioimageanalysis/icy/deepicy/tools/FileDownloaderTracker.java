@@ -1,10 +1,15 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
+import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressListener;
 
 /**
  * Class that tracks the download of a file from the Internet and prints the progress in the GUI
@@ -16,6 +21,10 @@ public class FileDownloaderTracker implements Runnable{
      * List of {@link MessageProgressListener} that notify the progress to the main GUI
      */
     private List<MessageProgressListener> progressListeners;
+    /**
+     * List of {@link ProgressListener} that notify the progress to the main GUI
+     */
+    private List<ProgressListener> progressBarListeners;
     /**
      * Path to the file whose download is going to be tracked
      */
@@ -32,12 +41,17 @@ public class FileDownloaderTracker implements Runnable{
      * Time at start of the download
      */
 	private long timer;
+	/**
+	 * Set where the progress bar should start. 
+	 */
+	private static double progressBarStart = 0;
 	
 	/**
 	 * Constructor of the class that tracks the download of a file
 	 */
 	private FileDownloaderTracker() {
         this.progressListeners = new ArrayList<>();
+        this.progressBarListeners = new ArrayList<>();
 	}
 	
 	/**
@@ -74,6 +88,16 @@ public class FileDownloaderTracker implements Runnable{
     }
     
     /**
+     * Set where the progress bar is going to start
+     * @param start
+     * 	from where does the progress bar start
+     * 	
+     */
+    public static void setProgressStart(double start) {
+    	progressBarStart = start;
+    }
+    
+    /**
      * Set the thread of the method that called this thread.
      * This is purely informative, to know when the caller
      * thread has been stopped
@@ -89,17 +113,23 @@ public class FileDownloaderTracker implements Runnable{
     private void printFileSize() {
 		String name = new File(filename).getName();
 		double modelSizeGb = fileSize / (1024.0 * 1024);
+		String msg;
 		if (modelSizeGb > 1000) {
 			double modelSizeMb = Math.round(100 * modelSizeGb / 1024.0) / 100; 
-			notifyProgress(0.05, name + " size: " + modelSizeMb + " GB\n");
+			msg = name + " size: " + modelSizeMb + " GB\n";
 		} else if (modelSizeGb <= 0){
 			double modelSizeKb = fileSize / 1024.0;
+			msg = name + " size: " + modelSizeKb + " KB\n";
 			modelSizeKb = Math.round(modelSizeKb * 100) / 100;
-			notifyProgress(0.05, name + " size: " + modelSizeKb + " KB\n");
 		} else {
 			modelSizeGb = Math.round(modelSizeGb * 100) / 100;
-			notifyProgress(0.05, name + " size: " + modelSizeGb + " MB\n");
+			msg = name + " size: " + modelSizeGb + " MB\n";
 		}
+		System.out.println(msg);
+		if (progressBarListeners.size() != 0) 
+			notifyProgress(progressBarStart);
+		else if (progressListeners.size() != 0) 
+			notifyProgress(progressBarStart, msg);
     }
 
 	@Override
@@ -110,20 +140,60 @@ public class FileDownloaderTracker implements Runnable{
 		printFileSize();
 		String name = new File(filename).getName();
 		while (!thread.isInterrupted() && currentFileSize < fileSize) {
-			currentFileSize = new File(filename).length();
+			currentFileSize = getFileOrDirSize();
 			if ((System.nanoTime() - auxTimer) > (3 * Math.pow(10, 9))) {
 				auxTimer = System.nanoTime();
 				// time in seconds with 3 decimals
 				double time = Math.round((System.nanoTime() - timer) / Math.pow(10, 6)) / Math.pow(10, 3);
-				String progress = Math.round(currentFileSize * 100 / fileSize) + "%"
+				double progress = Math.round(currentFileSize * 100 / fileSize);
+				String progressString = Math.round(currentFileSize / fileSize) + "%"
 						+ " (" + time + " s)\n";
-				notifyProgress(0.01, name + ": " + progress);
+				if (progressBarListeners.size() != 0) {
+					progressBarStart = progress;
+					notifyProgress(progressBarStart);
+				} else if (progressListeners.size() != 0) {
+					notifyProgress(progressBarStart, name + ": " + progressString);
+				}
 			}
 		}
 		if (thread.isInterrupted()) {
 			return;
 		}
-		notifyProgress(0.01, name + ": 100%\n");
+	}
+	
+	/**
+	 * Get the size of the wanted file, being either a file or directory 
+	 * @return the size in bytes
+	 */
+	public long getFileOrDirSize() {
+		File ff = new File(filename);
+		if (ff.isDirectory()) {
+		      try (Stream<Path> walk = Files.walk(ff.toPath())) {
+		          return walk.filter(Files::isRegularFile)
+		                  .mapToLong(FileDownloaderTracker::getSizeFromPath).sum();
+		      } catch (IOException e) {
+		          System.out.printf("IO errors %s", e);
+		          return 0;
+		      }
+		} else {
+			return ff.length();
+		}
+		
+	}
+	
+	/**
+	 * Get the size of a file specifying the path
+	 * @param p
+	 * 	path of a file
+	 * @return the size, if there is any error, returns 0
+	 */
+	private static long getSizeFromPath(Path p) {
+        try {
+            return Files.size(p);
+        } catch (IOException e) {
+            System.out.printf("Failed to get size of %s%n%s", p, e);
+            return 0L;
+        }
 	}
 
     /**
@@ -137,9 +207,26 @@ public class FileDownloaderTracker implements Runnable{
         progressListeners.add(listener);
     }
 
+    /**
+     * Adds a listener called when an execution progress is announced.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addProgressBarListener(ProgressListener listener)
+    {
+        progressBarListeners.add(listener);
+    }
+
     private void notifyProgress(double progress, String message)
     {
         progressListeners.forEach(l -> l.notifyProgress(progress, message));
+    }
+
+    private void notifyProgress(double progress)
+    {
+    	System.out.println(progress + "% downloaded");
+        progressBarListeners.forEach(l -> l.notifyProgress(progress / 100));
     }
 
 }

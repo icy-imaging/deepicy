@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.ForkJoinPool;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -26,6 +27,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
+import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressListener;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.DeepLearningVersion;
@@ -118,6 +120,7 @@ public class ModelSelectionPanelController
      * Object containing all the info about the models in the Bioimage.io
      */
     private ModelRepo modelRepo;
+    private ForkJoinPool threadPool;
 
     /**
      * Used by the builder.
@@ -324,8 +327,6 @@ public class ModelSelectionPanelController
             panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultLocalModelDescription);
     	} else if (btn.getText().contentEquals(panel.getBioimageioButtonLabel())) {
-        	panel.getDownloadModelButton().setEnabled(true);
-        	panel.getProgressBar().setEnabled(true);
     		List<String> modelNames = getBioimageioModelsList();
     		// Add a selection String at the beginning of the array, please note that 
     		// all elements are now shifted
@@ -355,22 +356,32 @@ public class ModelSelectionPanelController
      */
     private void onDownloadModelButton(ActionEvent e)
     {
-    	ModelDescriptor modelDescriptor = getSelectedModel().getValue();
-        DownloadableModel modelToDownload = null;
-        try
-        {
-        	modelToDownload = DownloadableModel.build(modelDescriptor);
-        	long sizeBytes = modelToDownload.getModelSizeToDownload();
-        	modelToDownload.addProgressListener(progressListener);
-        	modelToDownload.downloadModel();
-        	modelBasePath = new File(modelToDownload.getModelFolder()).toPath();
-        	modelDescriptor.setDownloaded(true);
-        } finally {
-        	if (modelToDownload != null)
-        		modelToDownload.removeProgressListener(progressListener);
-            chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
-            notifyProgress(0.05, "Model downloaded...\n");
-        }
+    	panel.getStopDownloadModelButton().setEnabled(true);
+        threadPool = new ForkJoinPool(Runtime.getRuntime().availableProcessors());
+        threadPool.submit(() -> {
+        	ModelDescriptor modelDescriptor = getSelectedModel().getValue();
+            DownloadableModel modelToDownload = null;
+            ProgressListener progressListener = (p) -> {
+                panel.notifyProgress(p);
+                return false;
+            };
+            try
+            {
+            	modelToDownload = DownloadableModel.build(modelDescriptor);
+            	modelToDownload.addProgressBarListener(progressListener);
+            	modelToDownload.downloadModelAsWhole();;
+            	modelDescriptor.setDownloaded(true);
+            } catch (IOException e1) {
+                MessageDialog.showDialog("Error downloading the model on the models directory.", MessageDialog.ERROR_MESSAGE);
+    			e1.printStackTrace();
+    		} catch (InterruptedException e1) {
+    		} finally {
+    			panel.getStopDownloadModelButton().setEnabled(false);
+            	if (modelToDownload != null)
+            		modelToDownload.removeProgressBarListener(progressListener);
+            }
+        	
+        });
     }
     
     /**
@@ -424,6 +435,9 @@ public class ModelSelectionPanelController
             {
             	panel.getTestModelButton().setEnabled(true);
             	panel.getDownloadModelButton().setEnabled(true);
+            	panel.getProgressBar().setEnabled(true);
+            	panel.getProgressBar().setValue(0);
+            	panel.getStopDownloadModelButton().setEnabled(false);
                 Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
                 setEnginesList(selectedModel);
                 panel.setModelDescription(selectedModel.getValue().buildInfo());
@@ -439,6 +453,7 @@ public class ModelSelectionPanelController
             {
             	panel.getTestModelButton().setEnabled(false);
             	panel.getDownloadModelButton().setEnabled(false);
+            	panel.getProgressBar().setEnabled(false);
             	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
                 panel.setModelDescription(defaultBioimageioModelDescription);
             }

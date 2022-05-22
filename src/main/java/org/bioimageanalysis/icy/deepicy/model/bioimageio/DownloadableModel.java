@@ -14,6 +14,7 @@ import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
@@ -21,6 +22,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatIn
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloaderTracker;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
+import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressListener;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import icy.util.ZipUtil;
@@ -87,6 +89,10 @@ public class DownloadableModel {
      * List of {@link MessageProgressListener} that notify the progress to the main GUI
      */
     private List<MessageProgressListener> progressListeners;
+    /**
+     * List of {@link ProgressListener} that update the progress bar
+     */
+    private List<ProgressListener> progressBarListeners;
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
@@ -96,6 +102,7 @@ public class DownloadableModel {
 	private DownloadableModel(ModelDescriptor descriptor) {
 		this.descriptor = descriptor;
         this.progressListeners = new ArrayList<>();
+        this.progressBarListeners = new ArrayList<>();
 		retriveDownloadModelLinks();
 	}
 
@@ -280,16 +287,31 @@ public class DownloadableModel {
 	}
 	
 	/**
-	 * Download the model from the BioImage.io
+	 * Download the model from the BioImage.io insicating the progress that is being made file
+	 * by file
 	 * @throws IOException if there is any error creating the folder or downloading the files
 	 * @throws InterruptedException if the thread was stopped by the user
 	 */
-	public void downloadModel() throws IOException, InterruptedException {
+	public void downloadModelAsFiles() throws IOException, InterruptedException {
 		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
 		if (downloadZip) {
 			downloadZipModel();
 		} else {
-			downloadModelFileByFile();
+			downloadModelFileByFile(false);
+		}
+	}
+	
+	/**
+	 * Download the model from the BioImage.io indicating the progress of the download as a whole
+	 * @throws IOException if there is any error creating the folder or downloading the files
+	 * @throws InterruptedException if the thread was stopped by the user
+	 */
+	public void downloadModelAsWhole() throws IOException, InterruptedException {
+		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
+		if (downloadZip) {
+			downloadZipModel();
+		} else {
+			downloadModelFileByFile(true);
 		}
 	}
 	
@@ -337,17 +359,23 @@ public class DownloadableModel {
 	/**
 	 * Download a model downloading one by one all the files that should be inside
 	 * the model folder into a created folder inside the models repo
+	 * @param asWhole
+	 * 	whether the model download is notifies file by file or as a whole
 	 * @throws IOException if there is any error creating the folder or downloading the files
 	 * @throws InterruptedException if the thread was stopped by the user
 	 */
-	private void downloadModelFileByFile() throws IOException, InterruptedException {
+	private void downloadModelFileByFile(boolean asWhole) throws IOException, InterruptedException {
 		modelFolder = MODELS_PATH + File.separator + addTimeStampToFileName(descriptor.getName());
 		File folder = new File(modelFolder);
 		boolean created = folder.mkdirs();
 		if (!created)
 			throw new IOException("Unable to create model folder ->" + modelFolder);
+		if (asWhole)
+			createUniqueTrackerForAllModelFiles();
 		for (String item : getListOfLinks()) {
 			String fileName = getFileNameFromURLString(item);
+			if (!asWhole)
+				createSingleFileDownloaderTracker(item);
 			downloadFileFromInternet(item, new File(modelFolder, fileName));
 		}
 		
@@ -380,7 +408,6 @@ public class DownloadableModel {
 			rbc = Channels.newChannel(website.openStream());
 			// Create the new model file as a zip
 			fos = new FileOutputStream(targetFile);
-			setFileDownloaderTracker(targetFile.getAbsolutePath(), getFileSize(website));
 			// Send the correct parameters to the progress screen
 			FileDownloader downloader = new FileDownloader(rbc, fos);
 			downloader.call();
@@ -405,6 +432,34 @@ public class DownloadableModel {
 	}
 	
 	/**
+	 * Create a tracker that monitors the download of all the files of a 
+	 * model
+	 * @throws MalformedURLException if any of the URLs for the files is incorrect
+	 */
+	private void createUniqueTrackerForAllModelFiles() throws MalformedURLException {
+		long totSize = 0;
+		for (String item : getListOfLinks()) {
+			URL website = new URL(item);
+			totSize += getFileSize(website);
+		}
+		setFileDownloaderTracker(modelFolder, totSize);
+	}
+	
+	/**
+	 * Create a tracker that monitors the download of the file defined by the input
+	 * parameter, that should always correspond to an URL
+	 * @param downloadURL
+	 * 	the url for the given file
+	 * @throws MalformedURLException if there is an error in the url of the file
+	 */
+	private void createSingleFileDownloaderTracker(String downloadURL) throws MalformedURLException {
+		Objects.requireNonNull(downloadURL);
+		String fileName = getFileNameFromURLString(downloadURL);
+		URL website = new URL(downloadURL);
+		setFileDownloaderTracker(new File(modelFolder, fileName).getAbsolutePath(), getFileSize(website));
+	}
+	
+	/**
 	 * Method that sets and launches a {@link FileDownloaderTracker} to
 	 * know the progress of a download
 	 * @param filename
@@ -417,6 +472,8 @@ public class DownloadableModel {
 		fdt.setCallerThread(Thread.currentThread());
 		for (MessageProgressListener listener : this.progressListeners)
 			fdt.addProgressListener(listener);
+		for (ProgressListener listener : this.progressBarListeners)
+			fdt.addProgressBarListener(listener);
 		Thread thread = new Thread(fdt);
 		thread.setPriority(Thread.MIN_PRIORITY);
 		thread.start();
@@ -482,6 +539,17 @@ public class DownloadableModel {
     }
 
     /**
+     * Adds a listener called when an execution progress is announced.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addProgressBarListener(ProgressListener listener)
+    {
+    	progressBarListeners.add(listener);
+    }
+
+    /**
      * Removes a listener called when an execution progress is announced.
      * 
      * @param listener
@@ -491,6 +559,18 @@ public class DownloadableModel {
     {
     	if (progressListeners != null && progressListeners.size() > 0)
     		progressListeners.remove(listener);
+    }
+
+    /**
+     * Removes a listener called when an execution progress is announced.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void removeProgressBarListener(ProgressListener listener)
+    {
+    	if (progressBarListeners != null && progressBarListeners.size() > 0)
+    		progressBarListeners.remove(listener);
     }
 
     private void notifyProgress(double progress, String message)
