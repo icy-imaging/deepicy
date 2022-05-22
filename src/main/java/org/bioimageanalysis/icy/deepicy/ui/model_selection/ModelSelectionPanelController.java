@@ -82,6 +82,7 @@ public class ModelSelectionPanelController
             panel.addDownloadEngineButtonActionListener(controller::onDownloadEngineButton);
             panel.getTestModelButton().addActionListener(controller::onTestModelButton);
             panel.getDownloadModelButton().addActionListener(controller::onDownloadModelButton);
+            panel.getStopDownloadModelButton().addActionListener(controller::onStopDownloadButton);
             return controller;
         }
     }
@@ -356,7 +357,7 @@ public class ModelSelectionPanelController
      */
     private void onDownloadModelButton(ActionEvent e)
     {
-    	panel.getStopDownloadModelButton().setEnabled(true);
+    	panel.prepareDownloadModelStart();
         threadPool = new ForkJoinPool(Runtime.getRuntime().availableProcessors());
         threadPool.submit(() -> {
         	ModelDescriptor modelDescriptor = getSelectedModel().getValue();
@@ -379,6 +380,7 @@ public class ModelSelectionPanelController
     			panel.getStopDownloadModelButton().setEnabled(false);
             	if (modelToDownload != null)
             		modelToDownload.removeProgressBarListener(progressListener);
+            	panel.prepareDownloadModelEnd();
             }
         	
         });
@@ -466,6 +468,14 @@ public class ModelSelectionPanelController
         {
             panel.setModelDescription(defaultLocalModelDescription);
         }
+    }
+    
+    /**
+     * Stop the download of a model when stop is clicked
+     * @param e
+     */
+    private void onStopDownloadButton(ActionEvent e) {
+    	this.threadPool.shutdownNow();
     }
     
     /**

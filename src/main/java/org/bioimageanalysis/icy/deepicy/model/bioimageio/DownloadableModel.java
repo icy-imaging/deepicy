@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import javax.swing.SwingUtilities;
+
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
@@ -477,6 +479,7 @@ public class DownloadableModel {
 		Thread thread = new Thread(fdt);
 		thread.setPriority(Thread.MIN_PRIORITY);
 		thread.start();
+		
 	}
 	
 	/**

@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import javax.swing.SwingUtilities;
+
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 
@@ -220,13 +222,23 @@ public class FileDownloaderTracker implements Runnable{
 
     private void notifyProgress(double progress, String message)
     {
-        progressListeners.forEach(l -> l.notifyProgress(progress, message));
+    	SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                progressListeners.forEach(l -> l.notifyProgress(progress, message));
+            }
+    	});
     }
 
     private void notifyProgress(double progress)
     {
     	System.out.println(progress + "% downloaded");
-        progressBarListeners.forEach(l -> l.notifyProgress(progress / 100));
+    	SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                progressBarListeners.forEach(l -> l.notifyProgress(progress / 100));
+            }
+    	});
     }
 
 }

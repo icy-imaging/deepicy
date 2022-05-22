@@ -669,6 +669,50 @@ public class ModelSelectionPanel extends JPanel
             progressBar.setValue((int) Math.floor(progress * 100));
         }
     }
+    
+    /**
+     * REturn the models combo box
+     * @return the models combobox
+     */
+    public ComboBoxSelector<String> getModelsComboBox() {
+    	return comboModel;
+    }
+    
+    /**
+     * REturn the models combo box
+     * @return the models combobox
+     */
+    public ComboBoxSelector<String> getEnginesComboBox() {
+    	return this.comboEngine;
+    }
+    
+    /**
+     * Block the GUI while the model is downloading
+     */
+    public void prepareDownloadModelStart() {
+    	this.btnStopDownloadModel.setEnabled(true);
+    	btnNext.setEnabled(false);
+    	this.btnTestModel.setEnabled(false);
+    	this.btnImport.setEnabled(false);
+    	this.btnBioimageio.setEnabled(false);
+    	this.comboEngine.getComboBox().setEnabled(false);
+    	this.comboModel.getComboBox().setEnabled(false);
+    	this.btnDownloadModel.setEnabled(false);
+    }
+    
+    /**
+     * Block the GUI while the model is downloading
+     */
+    public void prepareDownloadModelEnd() {
+    	this.btnStopDownloadModel.setEnabled(false);
+    	btnNext.setEnabled(true);
+    	this.btnTestModel.setEnabled(true);
+    	this.btnImport.setEnabled(true);
+    	this.btnBioimageio.setEnabled(true);
+    	this.comboEngine.getComboBox().setEnabled(true);
+    	this.comboModel.getComboBox().setEnabled(true);
+    	this.btnDownloadModel.setEnabled(true);
+    }
 
     @Override
     public void setEnabled(boolean enabled)
