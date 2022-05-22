@@ -22,7 +22,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatIn
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloaderTracker;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
-import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressListener;
+import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import icy.util.ZipUtil;
@@ -90,9 +90,9 @@ public class DownloadableModel {
      */
     private List<MessageProgressListener> progressListeners;
     /**
-     * List of {@link ProgressListener} that update the progress bar
+     * List of {@link ProgressBarListener} that update the progress bar
      */
-    private List<ProgressListener> progressBarListeners;
+    private List<ProgressBarListener> progressBarListeners;
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
@@ -472,7 +472,7 @@ public class DownloadableModel {
 		fdt.setCallerThread(Thread.currentThread());
 		for (MessageProgressListener listener : this.progressListeners)
 			fdt.addProgressListener(listener);
-		for (ProgressListener listener : this.progressBarListeners)
+		for (ProgressBarListener listener : this.progressBarListeners)
 			fdt.addProgressBarListener(listener);
 		Thread thread = new Thread(fdt);
 		thread.setPriority(Thread.MIN_PRIORITY);
@@ -544,7 +544,7 @@ public class DownloadableModel {
      * @param listener
      *        The listener.
      */
-    public void addProgressBarListener(ProgressListener listener)
+    public void addProgressBarListener(ProgressBarListener listener)
     {
     	progressBarListeners.add(listener);
     }
@@ -567,7 +567,7 @@ public class DownloadableModel {
      * @param listener
      *        The listener.
      */
-    public void removeProgressBarListener(ProgressListener listener)
+    public void removeProgressBarListener(ProgressBarListener listener)
     {
     	if (progressBarListeners != null && progressBarListeners.size() > 0)
     		progressBarListeners.remove(listener);

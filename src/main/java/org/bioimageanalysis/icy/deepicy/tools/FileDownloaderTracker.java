@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
-import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressListener;
+import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 
 /**
  * Class that tracks the download of a file from the Internet and prints the progress in the GUI
@@ -22,9 +22,9 @@ public class FileDownloaderTracker implements Runnable{
      */
     private List<MessageProgressListener> progressListeners;
     /**
-     * List of {@link ProgressListener} that notify the progress to the main GUI
+     * List of {@link ProgressBarListener} that notify the progress to the main GUI
      */
-    private List<ProgressListener> progressBarListeners;
+    private List<ProgressBarListener> progressBarListeners;
     /**
      * Path to the file whose download is going to be tracked
      */
@@ -213,7 +213,7 @@ public class FileDownloaderTracker implements Runnable{
      * @param listener
      *        The listener.
      */
-    public void addProgressBarListener(ProgressListener listener)
+    public void addProgressBarListener(ProgressBarListener listener)
     {
         progressBarListeners.add(listener);
     }

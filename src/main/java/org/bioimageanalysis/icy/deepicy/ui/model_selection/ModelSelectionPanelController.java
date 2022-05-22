@@ -27,7 +27,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
-import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressListener;
+import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
 import org.bioimageanalysis.icy.deeplearning.versionmanager.version.DeepLearningVersion;
@@ -361,7 +361,7 @@ public class ModelSelectionPanelController
         threadPool.submit(() -> {
         	ModelDescriptor modelDescriptor = getSelectedModel().getValue();
             DownloadableModel modelToDownload = null;
-            ProgressListener progressListener = (p) -> {
+            ProgressBarListener progressListener = (p) -> {
                 panel.notifyProgress(p);
                 return false;
             };
