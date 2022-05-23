@@ -49,9 +49,12 @@ public class SampleImage {
      * Create the Path to a sample input if it is defined in the yaml file as a local file
      */
     private void createSampleInputPath() {
+    	try {
     	path = Paths.get(string);
     	if (!path.toFile().exists())
     		path = null;
+    	} catch (Exception ex) {
+    	}
     }
     
     /**

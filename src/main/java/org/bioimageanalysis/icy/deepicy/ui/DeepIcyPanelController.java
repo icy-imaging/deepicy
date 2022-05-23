@@ -23,7 +23,11 @@ import org.bioimageanalysis.icy.deepicy.ui.model_results.ModelResultsPanelContro
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
 
+import icy.file.Loader;
+import icy.file.SequenceFileImporter;
 import icy.gui.dialog.MessageDialog;
+import icy.main.Icy;
+import icy.sequence.Sequence;
 
 /**
  * Controller associated to {@link DeepIcyPanel}s.
@@ -179,6 +183,11 @@ public class DeepIcyPanelController
         			+ "in the rdf.yaml model specs file or have been deleted.\n"
         			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
         	return;
+        } else {
+        	for (Path pp : samplesList) {
+            	Sequence seq = Loader.loadSequence(pp.toString(), 0, false);
+            	Icy.getMainInterface().addSequence(seq);
+        	}
         }
         // TODO improve, maybe separate into a new class
         prepareModelParameterSelectionPanel();

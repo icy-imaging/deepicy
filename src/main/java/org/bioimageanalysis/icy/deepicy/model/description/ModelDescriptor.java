@@ -958,7 +958,7 @@ public class ModelDescriptor
 					 + modelBasePath.toString() + "' does not exist in the computer.");
 		}
 		localModelPath = modelBasePath;
-		this.sample_outputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
+		this.sample_inputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
 		this.sample_outputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
 	}
 }
