@@ -83,7 +83,6 @@ public class ModelSelectionPanelController
             panel.addImportButtonListener(controller::onImportBioimageioButton);
             panel.addBioimageioButtonListener(controller::onImportBioimageioButton);
             panel.addDownloadEngineButtonActionListener(controller::onDownloadEngineButton);
-            panel.getTestModelButton().addActionListener(controller::onTestModelButton);
             panel.getDownloadModelButton().addActionListener(controller::onDownloadModelButton);
             panel.getStopDownloadModelButton().addActionListener(controller::onStopDownloadButton);
             return controller;
@@ -275,7 +274,6 @@ public class ModelSelectionPanelController
      */
     public String getSelectedEngine() throws IllegalArgumentException, IOException{
     	String selection = panel.getSelectedEngineName();
-    	// TODO cannot be null
     	if (selection.equals(selectEngineDefault)) {
     		throw new IllegalArgumentException("No Deep Learning engine was selected. Please,"
     				+ " select a valid one.");
@@ -339,16 +337,6 @@ public class ModelSelectionPanelController
             panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultBioimageioModelDescription);
     	}
-    }
-
-    /**
-     * Listener method called when the test model button is clicked
-     * 
-     * @param e
-     *        The action event.
-     */
-    private void onTestModelButton(ActionEvent e)
-    {
     }
 
     /**
@@ -537,6 +525,7 @@ public class ModelSelectionPanelController
                 }
         	});
 	    	panel.getDownloadModelButton().setEnabled(false);
+	    	panel.getTestModelButton().setEnabled(true);
     	} else {
         	SwingUtilities.invokeLater(new Runnable() {
                 @Override
@@ -545,6 +534,7 @@ public class ModelSelectionPanelController
                 }
         	});
 	    	panel.getDownloadModelButton().setEnabled(true);
+	    	panel.getTestModelButton().setEnabled(false);
     	}
     }
     
@@ -623,6 +613,17 @@ public class ModelSelectionPanelController
     public void addNextActionListener(ActionListener listener)
     {
         panel.addNextButtonListener(listener);
+    }
+
+    /**
+     * Adds a listener called when the next button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addTestButtonListener(ActionListener listener)
+    {
+        panel.getTestModelButton().addActionListener(listener);
     }
 
     /**

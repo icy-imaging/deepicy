@@ -102,6 +102,7 @@ public class DeepIcyPanelController
             modelSelectionPanelController = new ModelSelectionPanelController.Builder(modelSelectionPanel).build();
             // Set next button action listener
             modelSelectionPanelController.addNextActionListener(this::onModelSelectionNext);
+            modelSelectionPanelController.addTestButtonListener(this::onTestModel);
             // Read available models
             modelSelectionPanelController.refreshAvailableModels();
         }
@@ -137,6 +138,41 @@ public class DeepIcyPanelController
 		}
         modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
         setModelParameterSelectionPanel();
+    }
+
+    /**
+     * Listener method to set test the selected model on a sample image
+     * 
+     * @param event
+     *        Not used.
+     */
+    private void onTestModel(ActionEvent event)
+    {
+    	if (modelSelectionPanel.getSelectedModelIndex() == 0) {
+        	MessageDialog.showDialog("Please select a model first.", MessageDialog.ERROR_MESSAGE);
+        	return;
+    	}
+        Entry<Path, ModelDescriptor> selectedModel = modelSelectionPanelController.getSelectedModel();
+        modelBasePath = selectedModel.getKey();
+        modelDescriptor = selectedModel.getValue();
+        if (!modelDescriptor.isModelInLocalRepo()) {
+        	MessageDialog.showDialog("Please download the model first.", MessageDialog.ERROR_MESSAGE);
+        	return;
+        }
+        try {
+            String selectedWeights = modelSelectionPanelController.getSelectedEngine();
+			modelDescriptor.getWeights().setSelectedWeightsFormat(selectedWeights);
+		} catch (IOException e) {
+        	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
+        	return;
+		} catch (IllegalArgumentException e) {
+        	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
+        	return;
+		}
+        modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
+        // TODO improve, maybe separate into a new class
+        prepareModelParameterSelectionPanel();
+        getParamsAndRunModel();
     }
 
     private ModelParameterSelectionPanel modelParameterSelectionPanel;
@@ -183,6 +219,13 @@ public class DeepIcyPanelController
      */
     private void onModelParameterSelectionNext(ActionEvent e)
     {
+    	getParamsAndRunModel();
+    }
+    
+    /**
+     * Retrieve the parameters from the model selection panel controller and call the execution panel
+     */
+    private void getParamsAndRunModel() {
         if (modelParameterSelectionPanelController.validateParameters())
         {
             System.out.println(Log.getCurrentTime() + " :Valid parameters");
