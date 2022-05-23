@@ -7,6 +7,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -20,6 +22,7 @@ import java.util.stream.IntStream;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
@@ -252,10 +255,9 @@ public class ModelSelectionPanelController
      */
     public Map.Entry<Path, ModelDescriptor> getSelectedModel()
     {
-    	// Substract one because the first index is an informative String
+    	// Subtract one because the first index is an informative String
 		if (panel.isBioimageioButtonSelected()) {
     		Map.Entry<Path, ModelDescriptor> model = availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
-    		model.getValue().setDownloaded(false);
     		return model;
 		} else {
     		return availableLocalModels.get(panel.getSelectedModelIndex() - 1);
@@ -372,7 +374,7 @@ public class ModelSelectionPanelController
             	modelToDownload = DownloadableModel.build(modelDescriptor);
             	modelToDownload.addProgressBarListener(progressListener);
             	modelToDownload.downloadModelAsWhole();;
-            	modelDescriptor.setDownloaded(true);
+            	modifyEntryAfterDownload(Paths.get(modelToDownload.getModelFolder()));
             } catch (IOException e1) {
                 MessageDialog.showDialog("Error downloading the model on the models directory.", MessageDialog.ERROR_MESSAGE);
     			e1.printStackTrace();
@@ -388,6 +390,22 @@ public class ModelSelectionPanelController
             }
         	
         });
+    }
+    
+    /**
+     * Modify the entry of a model after the model is downloaded, pointing to the path where it
+     * was downloaded
+     * @param nPath
+     * 	Path to where the model has been downloaded
+     */
+    private void modifyEntryAfterDownload(Path nPath) {
+    	Map.Entry<Path, ModelDescriptor> model = availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
+    	ModelDescriptor descriptor = model.getValue();
+    	descriptor.setDownloaded(true);
+    	Map.Entry<Path, ModelDescriptor> entry =
+    		    new AbstractMap.SimpleEntry<Path, ModelDescriptor>(nPath, descriptor);
+    	availableBioimageioModels.remove(panel.getSelectedModelIndex() - 1);
+    	availableBioimageioModels.add(panel.getSelectedModelIndex() - 1, entry);
     }
     
     /**
@@ -506,10 +524,20 @@ public class ModelSelectionPanelController
      */
     private void markAsDownloaded(ModelDescriptor descriptor) {
     	if (descriptor.isModelInLocalRepo()) {
-	    	panel.getProgressBar().setValue(1);
+        	SwingUtilities.invokeLater(new Runnable() {
+                @Override
+                public void run() {
+        	    	panel.getProgressBar().setValue(1);
+                }
+        	});
 	    	panel.getDownloadModelButton().setEnabled(false);
     	} else {
-	    	panel.getProgressBar().setValue(0);
+        	SwingUtilities.invokeLater(new Runnable() {
+                @Override
+                public void run() {
+        	    	panel.getProgressBar().setValue(0);
+                }
+        	});
 	    	panel.getDownloadModelButton().setEnabled(true);
     	}
     }
