@@ -910,7 +910,7 @@ public class ModelDescriptor
 	 * 	whether the model is already downloaded or not
 	 */
 	public void setDownloaded(boolean dd) {
-		localOrBioImageIo = false;
+		localOrBioImageIo = dd;
 	}
 	
 	/**

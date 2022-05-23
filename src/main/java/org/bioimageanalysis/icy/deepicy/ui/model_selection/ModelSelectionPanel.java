@@ -235,7 +235,7 @@ public class ModelSelectionPanel extends JPanel
         gbl_panelModelButtons.columnWeights = new double[] {1.0, Double.MIN_VALUE};
         panelDownload.setLayout(gbl_panelModelButtons);
 
-        progressBar = new JProgressBar();
+        progressBar = new JProgressBar(0, 100);
         progressBar.setEnabled(false);
         progressBar.setIndeterminate(false);
         GridBagConstraints gbc_progressBar = new GridBagConstraints();
@@ -666,7 +666,7 @@ public class ModelSelectionPanel extends JPanel
         else if (progress >= 0d)
         {
             progressBar.setIndeterminate(false);
-            progressBar.setValue((int) Math.floor(progress * 100));
+            progressBar.setValue((int) Math.floor(progress));
         }
     }
     

@@ -384,8 +384,8 @@ public class ModelSelectionPanelController
             	if (modelToDownload != null)
             		modelToDownload.removeProgressBarListener(progressListener);
             	panel.prepareDownloadModelEnd();
-            	markAsDownloaded(modelDescriptor);
-            	if (modelDescriptor.isModelInLocalRepo())
+            	markAsDownloaded(getSelectedModel().getValue());
+            	if (getSelectedModel().getValue().isModelInLocalRepo())
             		getLocalModels();
             }
         	
@@ -470,7 +470,7 @@ public class ModelSelectionPanelController
             }
             else if (selectedString.contentEquals(pleaseSelectBioimageioModel))
             {
-                panel.setModelDescription(defaultBioimageioModelDescription);
+            	noModelSelected(defaultBioimageioModelDescription);
             }
         }
     }
@@ -510,6 +510,12 @@ public class ModelSelectionPanelController
      * 	the text to write in the default description
      */
     private void noModelSelected(String defaultText) {
+    	SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+    	    	panel.getProgressBar().setValue(0);
+            }
+    	});
     	panel.getTestModelButton().setEnabled(false);
     	panel.getDownloadModelButton().setEnabled(false);
     	panel.getProgressBar().setEnabled(false);
@@ -527,7 +533,7 @@ public class ModelSelectionPanelController
         	SwingUtilities.invokeLater(new Runnable() {
                 @Override
                 public void run() {
-        	    	panel.getProgressBar().setValue(1);
+        	    	panel.getProgressBar().setValue(100);
                 }
         	});
 	    	panel.getDownloadModelButton().setEnabled(false);
