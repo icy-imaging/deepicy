@@ -53,8 +53,8 @@ public class ModelDescriptor
     private String documentation;
     private String rdf_source;
     private List<String> covers;
-    private List<String> sample_inputs;
-    private List<String> sample_outputs;
+    private List<SampleImage> sample_inputs;
+    private List<SampleImage> sample_outputs;
     private List<String> test_inputs;
     private List<String> test_outputs;
     private List<TensorSpec> input_tensors;
@@ -225,10 +225,10 @@ public class ModelDescriptor
                         modelDescription.test_outputs = buildUrlElements((List<?>) fieldElement);
                         break;
                     case "sample_inputs":
-                        modelDescription.sample_inputs = buildUrlElements((List<?>) fieldElement);
+                        modelDescription.sample_inputs = buildSampleImages((List<?>) fieldElement);
                         break;
                     case "sample_outputs":
-                        modelDescription.sample_outputs = buildUrlElements((List<?>) fieldElement);
+                        modelDescription.sample_outputs = buildSampleImages((List<?>) fieldElement);
                         break;
                     case "type":
                         modelDescription.type = (String) fieldElement;
@@ -415,27 +415,27 @@ public class ModelDescriptor
     }
 
     /**
-     * REturns a List<SampleInputs> of the sample inputs that are packed in the model
+     * REturns a List<SampleInputs> of the sample images that are packed in the model
      * folder as tifs and that are specified in the rdf.yaml file
      * @param coverElements
      * 	data from the yaml
-     * @return the List<SampleInputs> with the sample inputs data
+     * @return the List<SampleInputs> with the sample images data
      */
-    private static List<SampleInputs> buildSampleInputs(Object coverElements)
+    private static List<SampleImage> buildSampleImages(Object coverElements)
     {
-        List<SampleInputs> covers = new ArrayList<>();
+        List<SampleImage> covers = new ArrayList<>();
     	if ((coverElements instanceof List<?>)) {
     		List<?> elems = (List<?>) coverElements;
 	        for (Object elem : elems)
 	        {
 	        	if (!(elem instanceof String))
 	        		continue;
-	            covers.add(SampleInputs.build((String) elem));
+	        	covers.add(SampleImage.build((String) elem));
 	        }
     	} else if ((coverElements instanceof String)) {
-            covers.add(SampleInputs.build((String) coverElements));
+            covers.add(SampleImage.build((String) coverElements));
     	}
-    	
+    	covers.stream().filter(i -> i != null);    	
         return covers;
     }
 
@@ -823,7 +823,7 @@ public class ModelDescriptor
     /**
 	 * @return the sample_inputs
 	 */
-	public List<String> getSample_inputs() {
+	public List<SampleImage> getSample_inputs() {
 		return sample_inputs;
 	}
 
@@ -861,7 +861,7 @@ public class ModelDescriptor
 	/**
 	 * @return the sample_outputs
 	 */
-	public List<String> getSample_outputs() {
+	public List<SampleImage> getSample_outputs() {
 		return sample_outputs;
 	}
 

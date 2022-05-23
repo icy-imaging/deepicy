@@ -10,28 +10,24 @@ import java.nio.file.Paths;
  * @author Carlos Garcia Lopez de Haro
  *
  */
-public class SampleInputs {
-	private String sampleInputsString;
-	private URL sampleInputsUrl;
-	private Path sampleInputPath;
+public class SampleImage {
+	private String string;
+	private URL url;
+	private Path path;
 	
     /**
-     * Creates a {@link SampleInputs} instance.
+     * Creates a {@link SampleImage} instance.
      * 
-     * @param label
-     * 	label of the badge, e.g. 'Open in Colab' 
-     * @param icon
-     * 	optional String e.g. 'https://colab.research.google.com/assets/colab-badge.svg'
-     * @param url
-     * 	e.g. 'https://colab.research.google.com/github/HenriquesLab/ZeroCostDL4Mic/blob/master/Colab_notebooks/U-net_2D_ZeroCostDL4Mic.ipynb' 
+     * @param sampleInputUrl
+     * 	String specified in the yaml file as a sample input or output
      * @return The creates instance.
      */
-    public static SampleInputs build(String sampleInputUrl)
+    public static SampleImage build(String sampleInputUrl)
     {
-    	SampleInputs sampleInput = new SampleInputs();
+    	SampleImage sampleInput = new SampleImage();
         if (sampleInputUrl == null)
         	return null;
-        sampleInput.sampleInputsString = sampleInputUrl;
+        sampleInput.string = sampleInputUrl;
         sampleInput.createSampleInputURL();
         sampleInput.createSampleInputPath();
         sampleInput.createSampleInputPath();
@@ -43,7 +39,7 @@ public class SampleInputs {
      */
     private void createSampleInputURL() {
 		try {
-			sampleInputsUrl = new URL(sampleInputsString);
+			url = new URL(string);
 		} catch (MalformedURLException e) {
 		}
     }
@@ -52,20 +48,44 @@ public class SampleInputs {
      * Create the Path to a sample input if it is defined in the yaml file as a local file
      */
     private void createSampleInputPath() {
-    	sampleInputPath = Paths.get(sampleInputsString);
-    	if (!sampleInputPath.toFile().exists())
-    		sampleInputPath = null;
+    	path = Paths.get(string);
+    	if (!path.toFile().exists())
+    		path = null;
+    }
+    
+    /**
+     * Return the String of the sample image
+     * @return
+     */
+    public String getString() {
+    	return string;
+    }
+    
+    /**
+     * Return the url of the sample image
+     * @return
+     */
+    public URL getUrl() {
+    	return url;
+    }
+    
+    /**
+     * Return the url of the sample url
+     * @return
+     */
+    public Path getPath() {
+    	return path;
     }
 
 	@Override
     public String toString()
     {
 		String str = "SampleInput {";
-		str += " string=" + sampleInputsString;
-		if (sampleInputsUrl != null)
-			str += " url=" + sampleInputsUrl.toString();
-		if (sampleInputPath != null)
-			str += " path=" + sampleInputPath.toString();
+		str += " string=" + string;
+		if (url != null)
+			str += " url=" + url.toString();
+		if (path != null)
+			str += " path=" + path.toString();
 		str += " }";
         return str;
     }

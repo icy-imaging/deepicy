@@ -16,9 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import javax.swing.SwingUtilities;
-
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
@@ -222,13 +221,13 @@ public class DownloadableModel {
 	 * Add the sample inputs to the dowloadable links
 	 */
 	private void addSampleInputs() {
-		List<String> sampleInps = descriptor.getSample_inputs();
+		List<SampleImage> sampleInps = descriptor.getSample_inputs();
 		if (sampleInps == null)
 			return;
 		int c = 0;
-		for (String ss : sampleInps) {
-			if (ss != null && checkURL(ss)) {
-				downloadableLinks.put(sampleInputsKey + "_" + c ++, ss);
+		for (SampleImage ss : sampleInps) {
+			if (ss != null && ss.getUrl() != null) {
+				downloadableLinks.put(sampleInputsKey + "_" + c ++, ss.getString());
 			}
 		}
 	}
@@ -237,13 +236,13 @@ public class DownloadableModel {
 	 * Add the sample outputs to the dowloadable links
 	 */
 	private void addSampleOutputs() {
-		List<String> sampleOuts = descriptor.getSample_outputs();
+		List<SampleImage> sampleOuts = descriptor.getSample_outputs();
 		if (sampleOuts == null)
 			return;
 		int c = 0;
-		for (String ss : sampleOuts) {
-			if (ss != null && checkURL(ss)) {
-				downloadableLinks.put(sampleOutputsKey + "_" + c ++, ss);
+		for (SampleImage ss : sampleOuts) {
+			if (ss != null && ss.getUrl() != null) {
+				downloadableLinks.put(sampleOutputsKey + "_" + c ++, ss.getString());
 			}
 		}
 	}
