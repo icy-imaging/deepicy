@@ -29,7 +29,7 @@ public class FileDownloader {
 	 * Copy bytes from the internet into local stream
 	 * @throws IOException
 	 */
-	public void call() throws IOException  {
+	public void call() throws IOException, InterruptedException  {
 		fos.getChannel().transferFrom(rbc, 0, Long.MAX_VALUE);
 	}
 

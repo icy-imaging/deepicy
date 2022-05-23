@@ -95,6 +95,10 @@ public class DownloadableModel {
      * List of {@link ProgressBarListener} that update the progress bar
      */
     private List<ProgressBarListener> progressBarListeners;
+    /**
+     * Where the progress bar is going to start. Between 0 and 1.
+     */
+    private double progressBarStart = 0;
 	
 	/**
 	 * Constructor that contains all the info and is able to download a BioImage.io model
@@ -106,6 +110,15 @@ public class DownloadableModel {
         this.progressListeners = new ArrayList<>();
         this.progressBarListeners = new ArrayList<>();
 		retriveDownloadModelLinks();
+	}
+	
+	/**
+	 * Set where the progress bar is going to start
+	 * @param progress
+	 * 	the value between 0 and 1 at which the progress bar starts
+	 */
+	public void setProgressBarStart(double progress) {
+		progressBarStart = progress;
 	}
 
 	/**
@@ -404,7 +417,6 @@ public class DownloadableModel {
 	public void downloadFileFromInternet(String downloadURL, File targetFile) throws InterruptedException {
 		FileOutputStream fos = null;
 		ReadableByteChannel rbc = null;
-		System.out.println(Log.getCurrentTime() + " -- Downloading " + targetFile.getName());
 		try {
 			URL website = new URL(downloadURL);
 			rbc = Channels.newChannel(website.openStream());
@@ -412,6 +424,7 @@ public class DownloadableModel {
 			fos = new FileOutputStream(targetFile);
 			// Send the correct parameters to the progress screen
 			FileDownloader downloader = new FileDownloader(rbc, fos);
+			System.out.println(Log.getCurrentTime() + " -- Downloading " + targetFile.getName());
 			downloader.call();
 		} catch (IOException e) {
 			e.printStackTrace();
@@ -471,6 +484,7 @@ public class DownloadableModel {
 	 */
 	private void setFileDownloaderTracker(String filename, long fileSize) {
 		fdt = FileDownloaderTracker.build(filename, fileSize);
+		fdt.setProgressStart(progressBarStart);
 		fdt.setCallerThread(Thread.currentThread());
 		for (MessageProgressListener listener : this.progressListeners)
 			fdt.addProgressListener(listener);

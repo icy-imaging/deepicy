@@ -46,7 +46,7 @@ public class FileDownloaderTracker implements Runnable{
 	/**
 	 * Set where the progress bar should start. 
 	 */
-	private static double progressBarStart = 0;
+	private double progressBarStart = 0;
 	
 	/**
 	 * Constructor of the class that tracks the download of a file
@@ -95,7 +95,7 @@ public class FileDownloaderTracker implements Runnable{
      * 	from where does the progress bar start
      * 	
      */
-    public static void setProgressStart(double start) {
+    public void setProgressStart(double start) {
     	progressBarStart = start;
     }
     
@@ -118,16 +118,16 @@ public class FileDownloaderTracker implements Runnable{
 		String msg;
 		if (modelSizeGb > 1000) {
 			double modelSizeMb = Math.round(100 * modelSizeGb / 1024.0) / 100; 
-			msg = name + " size: " + modelSizeMb + " GB\n";
+			msg = name + " size: " + modelSizeMb + " GB";
 		} else if (modelSizeGb <= 0){
 			double modelSizeKb = fileSize / 1024.0;
-			msg = name + " size: " + modelSizeKb + " KB\n";
+			msg = name + " size: " + modelSizeKb + " KB";
 			modelSizeKb = Math.round(modelSizeKb * 100) / 100;
 		} else {
 			modelSizeGb = Math.round(modelSizeGb * 100) / 100;
-			msg = name + " size: " + modelSizeGb + " MB\n";
+			msg = name + " size: " + modelSizeGb + " MB";
 		}
-		System.out.println(msg);
+		System.out.println("\n" + msg);
 		if (progressBarListeners.size() != 0) 
 			notifyProgress(progressBarStart);
 		else if (progressListeners.size() != 0) 
@@ -140,27 +140,39 @@ public class FileDownloaderTracker implements Runnable{
 		timer = System.nanoTime();
 		long auxTimer = System.nanoTime();
 		printFileSize();
-		String name = new File(filename).getName();
 		while (!thread.isInterrupted() && currentFileSize < fileSize) {
 			currentFileSize = getFileOrDirSize();
-			if ((System.nanoTime() - auxTimer) > (3 * Math.pow(10, 9))) {
+			if ((System.nanoTime() - auxTimer) > (10 * Math.pow(10, 9))) {
 				auxTimer = System.nanoTime();
-				// time in seconds with 3 decimals
-				double time = Math.round((System.nanoTime() - timer) / Math.pow(10, 6)) / Math.pow(10, 3);
-				double progress = Math.round(currentFileSize * 100 / fileSize);
-				String progressString = Math.round(currentFileSize / fileSize) + "%"
-						+ " (" + time + " s)\n";
-				if (progressBarListeners.size() != 0) {
-					progressBarStart = progress;
-					notifyProgress(progressBarStart);
-				} else if (progressListeners.size() != 0) {
-					notifyProgress(progressBarStart, name + ": " + progressString);
-				}
+				setProgress(currentFileSize);
 			}
 		}
+		setProgress(getFileOrDirSize());
 		if (thread.isInterrupted()) {
 			return;
 		}
+	}
+	
+	/**
+	 * Update the progress on the user interface looking at the size that has already
+	 * been downloaded
+	 * @param currentFileSize
+	 * 	the size of the file downloaded at the moment
+	 */
+	private void setProgress(long currentFileSize) {
+		double progress = Math.round(currentFileSize * 100 / fileSize);
+		if (progressBarListeners.size() != 0) {
+			progressBarStart = progress;
+			notifyProgress(progressBarStart);
+		} else if (progressListeners.size() != 0) {
+			String name = new File(filename).getName();
+			// time in seconds with 3 decimals
+			double time = Math.round((System.nanoTime() - timer) / Math.pow(10, 6)) / Math.pow(10, 3);
+			String progressString = Math.round(currentFileSize / fileSize) + "%"
+					+ " (" + time + " s)\n";
+			notifyProgress(progressBarStart, name + ": " + progressString);
+		}
+		
 	}
 	
 	/**

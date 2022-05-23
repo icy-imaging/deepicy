@@ -358,6 +358,7 @@ public class ModelSelectionPanelController
     private void onDownloadModelButton(ActionEvent e)
     {
     	panel.prepareDownloadModelStart();
+        panel.addCancelButtonListener(this::onStopDownloadButton);
         threadPool = new ForkJoinPool(Runtime.getRuntime().availableProcessors());
         threadPool.submit(() -> {
         	ModelDescriptor modelDescriptor = getSelectedModel().getValue();
@@ -377,10 +378,13 @@ public class ModelSelectionPanelController
     			e1.printStackTrace();
     		} catch (InterruptedException e1) {
     		} finally {
-    			panel.getStopDownloadModelButton().setEnabled(false);
+                panel.removeCancelButtonListener(this::onStopDownloadButton);
             	if (modelToDownload != null)
             		modelToDownload.removeProgressBarListener(progressListener);
             	panel.prepareDownloadModelEnd();
+            	markAsDownloaded(modelDescriptor);
+            	if (modelDescriptor.isModelInLocalRepo())
+            		getLocalModels();
             }
         	
         });
@@ -409,6 +413,14 @@ public class ModelSelectionPanelController
         	selectedModel = availableBioimageioModels.get(modelIndex);
         setEnginesList(selectedModel);
     }
+    
+    /**
+     * Stop the download of a model when stop is clicked
+     * @param e
+     */
+    private void onStopDownloadButton(ActionEvent e) {
+    	this.threadPool.shutdownNow();
+    }
 
     /**
      * Listener method called when a model is selected on the combo box.
@@ -428,54 +440,78 @@ public class ModelSelectionPanelController
             String selectedString = (String) comboBox.getSelectedItem();
             if (selectedIndex != 0 && panel.isImportButtonSelected()) 
             {
-            	panel.getTestModelButton().setEnabled(true);
-                Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
-                setEnginesList(selectedModel);
-                panel.setModelDescription(selectedModel.getValue().buildInfo());
+            	prepareGuiLocalModelSelected(modelIndex);
             }
             else if (selectedIndex != 0 && panel.isBioimageioButtonSelected()) 
             {
-            	panel.getTestModelButton().setEnabled(true);
-            	panel.getDownloadModelButton().setEnabled(true);
-            	panel.getProgressBar().setEnabled(true);
-            	panel.getProgressBar().setValue(0);
-            	panel.getStopDownloadModelButton().setEnabled(false);
-                Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
-                setEnginesList(selectedModel);
-                panel.setModelDescription(selectedModel.getValue().buildInfo());
+            	prepareGuiBioImageIoModelSelected(modelIndex);
             }
             else if (selectedString.contentEquals(pleaseSelectLocalModel))
             {
-            	panel.getTestModelButton().setEnabled(false);
-            	panel.getDownloadModelButton().setEnabled(false);
-            	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
-                panel.setModelDescription(defaultLocalModelDescription);
+            	noModelSelected(defaultLocalModelDescription);
             }
             else if (selectedString.contentEquals(pleaseSelectBioimageioModel))
             {
-            	panel.getTestModelButton().setEnabled(false);
-            	panel.getDownloadModelButton().setEnabled(false);
-            	panel.getProgressBar().setEnabled(false);
-            	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
                 panel.setModelDescription(defaultBioimageioModelDescription);
             }
-        }
-        else if (e.getStateChange() == ItemEvent.DESELECTED && panel.isImportButtonSelected())
-        {
-            panel.setModelDescription(defaultLocalModelDescription);
-        }
-        else if (e.getStateChange() == ItemEvent.DESELECTED && panel.isBioimageioButtonSelected())
-        {
-            panel.setModelDescription(defaultLocalModelDescription);
         }
     }
     
     /**
-     * Stop the download of a model when stop is clicked
-     * @param e
+     * Perform the needed changes on the GUI when a local model is selected
+     * @param modelIndex
+     * 	the index of the model selected
      */
-    private void onStopDownloadButton(ActionEvent e) {
-    	this.threadPool.shutdownNow();
+    private void prepareGuiLocalModelSelected(int modelIndex) {
+    	panel.getTestModelButton().setEnabled(true);
+        Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
+        setEnginesList(selectedModel);
+        panel.setModelDescription(selectedModel.getValue().buildInfo());
+    }
+    
+    /**
+     * Perform the needed changes on the GUI when a BioImage.io model is selected
+     * @param modelIndex
+     * 	the index of the model selected
+     */
+    private void prepareGuiBioImageIoModelSelected(int modelIndex) {
+    	panel.getTestModelButton().setEnabled(true);
+    	panel.getDownloadModelButton().setEnabled(true);
+    	panel.getProgressBar().setEnabled(true);
+    	panel.getProgressBar().setValue(0);
+    	panel.getStopDownloadModelButton().setEnabled(false);
+        Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
+        setEnginesList(selectedModel);
+        markAsDownloaded(selectedModel.getValue());
+        panel.setModelDescription(selectedModel.getValue().buildInfo());
+    }
+    
+    /**
+     * Perform the needed changes on the GUI when no model is selected
+     * @param defaultText
+     * 	the text to write in the default description
+     */
+    private void noModelSelected(String defaultText) {
+    	panel.getTestModelButton().setEnabled(false);
+    	panel.getDownloadModelButton().setEnabled(false);
+    	panel.getProgressBar().setEnabled(false);
+    	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
+        panel.setModelDescription(defaultText);
+    }
+    
+    /**
+     * If a model from the BioImage.io has already been downloaded, do not let download again
+     * @param descriptor
+     * 	info of the model
+     */
+    private void markAsDownloaded(ModelDescriptor descriptor) {
+    	if (descriptor.isModelInLocalRepo()) {
+	    	panel.getProgressBar().setValue(1);
+	    	panel.getDownloadModelButton().setEnabled(false);
+    	} else {
+	    	panel.getProgressBar().setValue(0);
+	    	panel.getDownloadModelButton().setEnabled(true);
+    	}
     }
     
     /**
