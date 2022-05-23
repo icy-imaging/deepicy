@@ -71,6 +71,7 @@ public class ModelDescriptor
     private static String fromLocalKey = "fromLocalRepo";
     private static List<String> sampleBioengineModels = Arrays.asList(new String[] {"cell_pose", "inception", "stardist"});
     private String modelID;
+    private Path localModelPath;
 
     private ModelDescriptor()
     {
@@ -944,5 +945,20 @@ public class ModelDescriptor
 	 */
 	public boolean isModelInLocalRepo() {
 		return isModelLocal;
+	}
+	
+	/**
+	 * Add the path where the local model is stored to the model descriptor
+	 * @param modelBasePath
+	 * 	the path to the model in the local machine
+	 */
+	public void addModelPath(Path modelBasePath) {
+		if (!modelBasePath.toFile().exists()) {
+			throw new IllegalArgumentException("The path '" 
+					 + modelBasePath.toString() + "' does not exist in the computer.");
+		}
+		localModelPath = modelBasePath;
+		this.sample_outputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
+		this.sample_outputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
 	}
 }

@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.description;
 
+import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Path;
@@ -51,6 +52,20 @@ public class SampleImage {
     	path = Paths.get(string);
     	if (!path.toFile().exists())
     		path = null;
+    }
+    
+    /**
+     * Add the local model path to the sample images to know where these images are
+     * @param p
+     * 	the path to the local model folder
+     */
+    public void addLocalModelPath(Path p) {
+    	if (!p.toFile().exists())
+    		return;
+    	String name = new File(string).getName();
+    	Path nPath = p.resolve(name);
+    	if (nPath.toFile().exists())
+    		path = nPath;
     }
     
     /**

@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.stream.Collectors;
 import java.util.Objects;
 
 import javax.swing.JPanel;
@@ -170,9 +171,28 @@ public class DeepIcyPanelController
         	return;
 		}
         modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
+        List<Path> samplesList = getTestSamplePaths();
+        if (samplesList.size() == 0) {
+        	MessageDialog.showDialog("The model folder does not contain the sample input needed to"
+        			+ " test the model.\n"
+        			+ "Either those sample inputs do not come with the model (and are not defined\n"
+        			+ "in the rdf.yaml model specs file or have been deleted.\n"
+        			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
+        	return;
+        }
         // TODO improve, maybe separate into a new class
         prepareModelParameterSelectionPanel();
         getParamsAndRunModel();
+    }
+    
+    /**
+     * return a list with the paths to the sample inputs
+     * @return
+     */
+    private List<Path> getTestSamplePaths(){
+    	modelDescriptor.addModelPath(modelBasePath);
+    	return modelDescriptor.getSample_inputs().stream()
+    			.filter(i -> i.getPath() != null).map(i -> i.getPath()).collect(Collectors.toList());
     }
 
     private ModelParameterSelectionPanel modelParameterSelectionPanel;
