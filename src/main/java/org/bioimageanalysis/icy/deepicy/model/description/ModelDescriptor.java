@@ -414,6 +414,31 @@ public class ModelDescriptor
         return covers;
     }
 
+    /**
+     * REturns a List<SampleInputs> of the sample inputs that are packed in the model
+     * folder as tifs and that are specified in the rdf.yaml file
+     * @param coverElements
+     * 	data from the yaml
+     * @return the List<SampleInputs> with the sample inputs data
+     */
+    private static List<SampleInputs> buildSampleInputs(Object coverElements)
+    {
+        List<SampleInputs> covers = new ArrayList<>();
+    	if ((coverElements instanceof List<?>)) {
+    		List<?> elems = (List<?>) coverElements;
+	        for (Object elem : elems)
+	        {
+	        	if (!(elem instanceof String))
+	        		continue;
+	            covers.add(SampleInputs.build((String) elem));
+	        }
+    	} else if ((coverElements instanceof String)) {
+            covers.add(SampleInputs.build((String) coverElements));
+    	}
+    	
+        return covers;
+    }
+
     private static List<Badge> buildBadgeElements(List<?> coverElements) throws Exception
     {
     	if (!(coverElements instanceof List<?>))
