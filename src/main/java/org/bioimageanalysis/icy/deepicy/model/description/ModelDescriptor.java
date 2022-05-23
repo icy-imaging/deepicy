@@ -67,7 +67,7 @@ public class ModelDescriptor
     private String version;
     private List<String> links;
     private Map<String, String> parent;
-    private boolean localOrBioImageIo;
+    private boolean isModelLocal;
     private static String fromLocalKey = "fromLocalRepo";
     private static List<String> sampleBioengineModels = Arrays.asList(new String[] {"cell_pose", "inception", "stardist"});
     private String modelID;
@@ -264,7 +264,7 @@ public class ModelDescriptor
                         modelDescription.weights = buildWeights((Map<String, Object>) yamlElements.get(field));
                         break;
                     case "fromLocalRepo":
-                        modelDescription.localOrBioImageIo = (boolean) fieldElement;
+                        modelDescription.isModelLocal = (boolean) fieldElement;
                         break;
                     default:
                         break;
@@ -910,7 +910,7 @@ public class ModelDescriptor
 	 * 	whether the model is already downloaded or not
 	 */
 	public void setDownloaded(boolean dd) {
-		localOrBioImageIo = dd;
+		isModelLocal = dd;
 	}
 	
 	/**
@@ -918,6 +918,6 @@ public class ModelDescriptor
 	 * @return true if the model is already installed or false otherwise
 	 */
 	public boolean isModelInLocalRepo() {
-		return localOrBioImageIo;
+		return isModelLocal;
 	}
 }
