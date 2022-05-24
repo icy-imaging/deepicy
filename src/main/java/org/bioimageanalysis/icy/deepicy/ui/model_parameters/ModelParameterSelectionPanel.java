@@ -21,6 +21,8 @@ import org.bioimageanalysis.icy.deepicy.ui.common.selector.FileSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
 
+import icy.sequence.Sequence;
+
 /**
  * The model parameter selection panel.
  * 
@@ -200,6 +202,19 @@ public class ModelParameterSelectionPanel extends JPanel
         selector.getConstraintsLabel().setText(tensor.getDisplayableStepMinConstraints());
         this.inpSelectorList.addSelector(selector);
         selector.getSequenceChooser().setActiveSequenceSelected();
+    }
+    
+    /**
+     * Add sequences manually to sequence selector
+     * @param seq
+     * 	the sequence to add
+     */
+    public void addSequenceToSelectors(Sequence seq) {
+    	this.inpSelectorList.getSelectors().stream()
+    		.forEach(i -> {
+    			((SequenceSelector) i).getSequenceChooser().addItem(seq);
+    			((SequenceSelector) i).getSequenceChooser().setSelectedSequence(seq);
+    		});    	
     }
 
     /**

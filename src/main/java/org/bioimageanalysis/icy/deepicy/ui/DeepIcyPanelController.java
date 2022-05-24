@@ -9,10 +9,13 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.Objects;
+import java.util.concurrent.Executors;
 
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
@@ -150,6 +153,7 @@ public class DeepIcyPanelController
      * 
      * @param event
      *        Not used.
+     * @throws  
      */
     private void onTestModel(ActionEvent event)
     {
@@ -176,6 +180,7 @@ public class DeepIcyPanelController
 		}
         modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
         List<Path> samplesList = getTestSamplePaths();
+        Sequence seq = null;
         if (samplesList.size() == 0) {
         	MessageDialog.showDialog("The model folder does not contain the sample input needed to"
         			+ " test the model.\n"
@@ -185,13 +190,38 @@ public class DeepIcyPanelController
         	return;
         } else {
         	for (Path pp : samplesList) {
-            	Sequence seq = Loader.loadSequence(pp.toString(), 0, false);
+            	seq = Loader.loadSequence(pp.toString(), 0, false);
             	Icy.getMainInterface().addSequence(seq);
         	}
         }
-        // TODO improve, maybe separate into a new class
-        prepareModelParameterSelectionPanel();
+        if (seq == null || !createTestingModelParameterSelectionPanel(seq))
+        	return;
+        	
         getParamsAndRunModel();
+    }
+    
+    /**
+     * Prepare the model selection parameter panel for the image provided as an input.
+     * Used for to test the sample input of the model
+     * @param seq
+     * 	sequence for which panel will be prepared
+     * @return true if the panel was correctly prepared or false otherwise
+     */
+    public boolean createTestingModelParameterSelectionPanel(Sequence seq) {
+    	try {
+            prepareModelParameterSelectionPanel();
+            modelParameterSelectionPanel.addSequenceToSelectors(seq);
+	    	for (TensorSpec tt : modelDescriptor.getInputTensors()) {
+	        	modelParameterSelectionPanelController.setOptimalPatch(seq, tt.getName());
+	        	modelParameterSelectionPanelController.setProcessing(tt, true);
+	    	}
+	    	for (TensorSpec tt : modelDescriptor.getOutputTensors()) {
+	        	modelParameterSelectionPanelController.setProcessing(tt, false);
+	    	}
+    	} catch (Exception ex) {
+    		return false;
+    	}
+    	return true;
     }
     
     /**

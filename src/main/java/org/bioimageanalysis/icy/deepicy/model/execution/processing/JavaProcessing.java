@@ -55,7 +55,7 @@ public class JavaProcessing {
 	 * INDArray containing all the information of the input tensor to which this
 	 * pre-processing transformation corresponds
 	 */
-	private INDArray tensor;
+	private Tensor tensor;
 	/**
 	 * Package where the BioImage.io transformations are.
 	 */
@@ -152,13 +152,13 @@ public class JavaProcessing {
 		}
 		
 		if (inputTensor instanceof INDArray) {
-			this.tensor = (INDArray) inputTensor;
+			this.tensor = Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), (INDArray) inputTensor);
 		} else if (inputTensor instanceof Sequence) {
-			// Axes order of an Icy Sequence
 			String tensorAxesOrder = tensorSpec.getAxesOrder();
-			this.tensor = SequenceToNd4j.build((Sequence) inputTensor, tensorAxesOrder);
+			INDArray data = SequenceToNd4j.build((Sequence) inputTensor, tensorAxesOrder);
+			this.tensor = Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), data);
 		} else if (inputTensor instanceof Tensor) {
-			this.tensor = ((Tensor) inputTensor).getDataAsNDArray();
+			this.tensor = ((Tensor) inputTensor);
 		}
 	}
 	
@@ -278,6 +278,7 @@ public class JavaProcessing {
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
+			System.out.println(mm.getName());
 			if (mm.getName().equals(this.javaMethodName)) {
 				transformationMethod = mm;
 				break;
@@ -351,7 +352,7 @@ public class JavaProcessing {
 	public Object createInstanceWitArgs() throws IllegalArgumentException, IllegalAccessException, InvocationTargetException, InstantiationException, NoSuchMethodException, SecurityException {
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(INDArray.class).newInstance(tensor);
+		Object transformationObject = transformationClass.getDeclaredConstructor(Tensor.class).newInstance(tensor);
 		for (String arg : this.args.keySet()) {
 			setArg(transformationObject, arg);
 		}

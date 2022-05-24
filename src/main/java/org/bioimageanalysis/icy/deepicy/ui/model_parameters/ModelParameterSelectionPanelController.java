@@ -200,7 +200,7 @@ public class ModelParameterSelectionPanelController
      *  true if the tensor is an input tensor or false if it is an output
      * @throws Exception if the tensor does not exist neither in the input panel not in the output
      */
-    private void setProcessing(TensorSpec tensor, boolean isInput) throws Exception {
+    public void setProcessing(TensorSpec tensor, boolean isInput) throws Exception {
     	List<TransformSpec> transformations = isInput ? tensor.getPreprocessing() : tensor.getPostprocessing();
     	List<String> processingTransformations = new ArrayList<String>();
     	// TODO include DeepImageJ pre-processings
@@ -449,7 +449,7 @@ public class ModelParameterSelectionPanelController
      * @param tensorName
      * 	the name of the tensor that the sequence represents
      */
-    private void setOptimalPatch(Sequence seq, String tensorName) {
+    public void setOptimalPatch(Sequence seq, String tensorName) {
         if (seq == null)
         	return;
         TensorSpec tensorSpecs = modelDescriptor.findInputTensor(tensorName);
