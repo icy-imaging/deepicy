@@ -278,7 +278,6 @@ public class JavaProcessing {
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
-			System.out.println(mm.getName());
 			if (mm.getName().equals(this.javaMethodName)) {
 				transformationMethod = mm;
 				break;
