@@ -153,11 +153,10 @@ public class FileDownloaderTracker implements Runnable{
 		long prevFileSize = 0;
 		while (!thread.isInterrupted() && currentFileSize < fileSize) {
 			currentFileSize = getFileOrDirSize();
-			if ((System.nanoTime() - auxTimer) > (10 * Math.pow(10, 9))) {
+			if ((System.nanoTime() - auxTimer) > 10 * Math.pow(10, 9)) {
 				auxTimer = System.nanoTime();
 				setProgress(currentFileSize);
-				if (!checkThereIsDownload(currentFileSize, prevFileSize))
-					return;
+				checkThereIsDownload(currentFileSize, prevFileSize);
 			}
 			prevFileSize = getFileOrDirSize(); 
 		}
@@ -187,9 +186,12 @@ public class FileDownloaderTracker implements Runnable{
 			nTimesNoChange = 0;
 		}
 		if (nTimesNoChange > 2) {
-			MessageDialog.showDialog("Download has stopped without compleition.\n"
+			MessageDialog.showDialog("Download seems to have stopped before compleition.\n"
 					  + "It might be due to an unstable internet connection\n"
-					  + "or to some faulty links on the rdf.yaml.", MessageDialog.ERROR_MESSAGE);
+					  + "or to some faulty links on the rdf.yaml.\n"
+					  + "To get more into about the status of the download,\n"
+					  + "go to the output window to see more details.\n"
+					  + "If you want to stop the download at any moment, clic on 'Stop'.", MessageDialog.ERROR_MESSAGE);
 			return false;
 		} else {
 			return true;
