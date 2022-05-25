@@ -53,6 +53,10 @@ public class FileDownloaderTracker implements Runnable{
 	 * Number od times the download size has been checked and it has not changed
 	 */
 	private int nTimesNoChange = 0;
+	/**
+	 * Size of the model foler or file at which the download has been stuck
+	 */
+	private long stuckDownloadSize = 0;
 	
 	/**
 	 * Constructor of the class that tracks the download of a file
@@ -155,7 +159,7 @@ public class FileDownloaderTracker implements Runnable{
 				if (!checkThereIsDownload(currentFileSize, prevFileSize))
 					return;
 			}
-			prevFileSize = currentFileSize; 
+			prevFileSize = getFileOrDirSize(); 
 		}
 		setProgress(getFileOrDirSize());
 		if (thread.isInterrupted()) {
@@ -174,10 +178,14 @@ public class FileDownloaderTracker implements Runnable{
 	 * @return true if there is something being downloaded or false otherwise
 	 */
 	private boolean checkThereIsDownload(long currentFileSize, long prevFileSize) {
-		if (currentFileSize == prevFileSize)
+		if (currentFileSize == prevFileSize && stuckDownloadSize == currentFileSize) {
 			nTimesNoChange ++;
-		else
+		} else if (currentFileSize == prevFileSize && stuckDownloadSize != currentFileSize) {
+			stuckDownloadSize = currentFileSize;
+			nTimesNoChange = 1;
+		} else {
 			nTimesNoChange = 0;
+		}
 		if (nTimesNoChange > 2) {
 			MessageDialog.showDialog("Download has stopped without compleition.\n"
 					  + "It might be due to an unstable internet connection\n"
