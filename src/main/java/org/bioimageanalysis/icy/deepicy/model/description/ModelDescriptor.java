@@ -69,7 +69,7 @@ public class ModelDescriptor
     private Map<String, String> parent;
     private boolean isModelLocal;
     private static String fromLocalKey = "fromLocalRepo";
-    private static List<String> sampleBioengineModels = Arrays.asList(new String[] {"cell_pose", "inception", "stardist"});
+    private static List<String> sampleBioengineModels = Arrays.asList(new String[] {"cell_pose"});//, "inception", "stardist"});
     private String modelID;
     private Path localModelPath;
 
