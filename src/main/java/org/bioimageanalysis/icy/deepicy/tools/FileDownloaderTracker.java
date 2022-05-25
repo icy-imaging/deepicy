@@ -13,6 +13,8 @@ import javax.swing.SwingUtilities;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 
+import icy.gui.dialog.MessageDialog;
+
 /**
  * Class that tracks the download of a file from the Internet and prints the progress in the GUI
  * @author Carlos Garcia Lopez de Haro
@@ -47,6 +49,10 @@ public class FileDownloaderTracker implements Runnable{
 	 * Set where the progress bar should start. 
 	 */
 	private double progressBarStart = 0;
+	/**
+	 * Number od times the download size has been checked and it has not changed
+	 */
+	private int nTimesNoChange = 0;
 	
 	/**
 	 * Constructor of the class that tracks the download of a file
@@ -140,8 +146,12 @@ public class FileDownloaderTracker implements Runnable{
 		timer = System.nanoTime();
 		long auxTimer = System.nanoTime();
 		printFileSize();
+		long prevFileSize = 0;
 		while (!thread.isInterrupted() && currentFileSize < fileSize) {
 			currentFileSize = getFileOrDirSize();
+			if (!checkThereIsDownload(currentFileSize, prevFileSize))
+				return;
+			prevFileSize = currentFileSize; 
 			if ((System.nanoTime() - auxTimer) > (10 * Math.pow(10, 9))) {
 				auxTimer = System.nanoTime();
 				setProgress(currentFileSize);
@@ -154,13 +164,38 @@ public class FileDownloaderTracker implements Runnable{
 	}
 	
 	/**
+	 * Checks if the download size has changed after 20 seconds. If not assume the download
+	 * has stopped due to some errors and throws an exception
+	 * 
+	 * @param currentFileSize
+	 * 	size of the model at the moment
+	 * @param prevFileSize
+	 * 	size of the model the previous time it was checked
+	 * @return true if there is something being downloaded or false otherwise
+	 */
+	private boolean checkThereIsDownload(long currentFileSize, long prevFileSize) {
+		if (currentFileSize == prevFileSize)
+			nTimesNoChange ++;
+		else
+			nTimesNoChange = 0;
+		if (nTimesNoChange > 2) {
+			MessageDialog.showDialog("Download has stopped without compleition.\n"
+					  + "It might be due to an unstable internet connection\n"
+					  + "or to some faulty links on the rd.yaml.", MessageDialog.ERROR_MESSAGE);
+			return false;
+		} else {
+			return true;
+		}
+	}
+	
+	/**
 	 * Update the progress on the user interface looking at the size that has already
 	 * been downloaded
 	 * @param currentFileSize
 	 * 	the size of the file downloaded at the moment
 	 */
 	private void setProgress(long currentFileSize) {
-		double progress = Math.round(currentFileSize * 100 / fileSize);
+		double progress = Math.round(currentFileSize / fileSize);
 		if (progressBarListeners.size() != 0) {
 			progressBarStart = progress;
 			notifyProgress(progressBarStart);
@@ -248,7 +283,7 @@ public class FileDownloaderTracker implements Runnable{
     	SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
-                progressBarListeners.forEach(l -> l.notifyProgress(progress / 100));
+                progressBarListeners.forEach(l -> l.notifyProgress(progress * 100));
             }
     	});
     }

@@ -378,6 +378,7 @@ public class ModelSelectionPanelController
             }
         	
         });
+        threadPool.shutdownNow();
     }
     
     /**
