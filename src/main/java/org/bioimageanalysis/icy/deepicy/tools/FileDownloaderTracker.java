@@ -57,6 +57,10 @@ public class FileDownloaderTracker implements Runnable{
 	 * Size of the model foler or file at which the download has been stuck
 	 */
 	private long stuckDownloadSize = 0;
+	/**
+	 * The thread where the actual download is being done
+	 */
+	private Thread parentThread;
 	
 	/**
 	 * Constructor of the class that tracks the download of a file
@@ -79,6 +83,15 @@ public class FileDownloaderTracker implements Runnable{
 		fd.setFilename(filename);
 		fd.setFileSize(filesize);
 		return fd;
+	}
+	
+	/**
+	 * Set the parent thread so the the download can be stopped when it is blocked
+	 * @param parentThread
+	 * 	the thread of the download
+	 */
+	public void setParentThread(Thread parentThread) {
+		this.parentThread = parentThread;
 	}
     
     /**
@@ -156,7 +169,8 @@ public class FileDownloaderTracker implements Runnable{
 			if ((System.nanoTime() - auxTimer) > 10 * Math.pow(10, 9)) {
 				auxTimer = System.nanoTime();
 				setProgress(currentFileSize);
-				checkThereIsDownload(currentFileSize, prevFileSize);
+				if (!checkThereIsDownload(currentFileSize, prevFileSize))
+					return;
 			}
 			prevFileSize = getFileOrDirSize(); 
 		}
@@ -168,7 +182,8 @@ public class FileDownloaderTracker implements Runnable{
 	
 	/**
 	 * Checks if the download size has changed after 20 seconds. If not assume the download
-	 * has stopped due to some errors and throws an exception
+	 * has stopped due to some errors and throws an exception.
+	 * This method also stops the download if it has been stopped for more than 2 minutes
 	 * 
 	 * @param currentFileSize
 	 * 	size of the model at the moment
@@ -185,13 +200,19 @@ public class FileDownloaderTracker implements Runnable{
 		} else {
 			nTimesNoChange = 0;
 		}
-		if (nTimesNoChange > 2) {
+		if (currentFileSize == prevFileSize && nTimesNoChange > 0 && nTimesNoChange % 2 == 0) {
 			MessageDialog.showDialog("Download seems to have stopped before compleition.\n"
 					  + "It might be due to an unstable internet connection\n"
 					  + "or to some faulty links on the rdf.yaml.\n"
 					  + "To get more into about the status of the download,\n"
 					  + "go to the output window to see more details.\n"
-					  + "If you want to stop the download at any moment, clic on 'Stop'.", MessageDialog.ERROR_MESSAGE);
+					  + "If you want to stop the download at any moment, clic on 'Stop'.\n"
+					  + "You can try downloading the same model in the BioImage.io website.", MessageDialog.ERROR_MESSAGE);
+			return true;
+		} else if (nTimesNoChange > 7 && parentThread != null) {
+			MessageDialog.showDialog("Download stopped.\n"
+					+ "Try downloading the same model in the BioImage.io website.", MessageDialog.ERROR_MESSAGE);
+			parentThread.interrupt();
 			return false;
 		} else {
 			return true;
@@ -205,7 +226,7 @@ public class FileDownloaderTracker implements Runnable{
 	 * 	the size of the file downloaded at the moment
 	 */
 	private void setProgress(long currentFileSize) {
-		double progress = Math.round(currentFileSize * 100 / fileSize);
+		double progress = ((double) Math.round(currentFileSize * 1000 / fileSize)) / 10;
 		if (progressBarListeners.size() != 0) {
 			progressBarStart = progress;
 			notifyProgress(progressBarStart);

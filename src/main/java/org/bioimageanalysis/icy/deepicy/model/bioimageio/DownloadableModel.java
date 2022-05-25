@@ -487,6 +487,8 @@ public class DownloadableModel {
 	 */
 	private void setFileDownloaderTracker(String filename, long fileSize) {
 		fdt = FileDownloaderTracker.build(filename, fileSize);
+		// Set the current thread so the tracker is able to stop the ownload if it is tacking too much time
+		fdt.setParentThread(Thread.currentThread());
 		fdt.setProgressStart(progressBarStart);
 		fdt.setCallerThread(Thread.currentThread());
 		for (MessageProgressListener listener : this.progressListeners)
