@@ -227,7 +227,7 @@ public class JavaProcessing {
 		} catch (ClassNotFoundException e) {
 			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' not found"
 					+ " in the BioImage.io Java Core Transformations or in the Java Classpath: "
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/model-runner-java/tree/nd4j/src/main/java/org/bioimageanalysis/icy/deeplearning/transformations");
 		} catch (InstantiationException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
@@ -274,7 +274,7 @@ public class JavaProcessing {
 	 * @throws ClassNotFoundException if the class referenced for the transformation does not exist
 	 */
 	private Map<String, Object> runJavaTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, ClassNotFoundException {
-		this.transformationClass = ClassLoader.getSystemClassLoader().loadClass(this.javaClassName);
+		this.transformationClass = getClass().getClassLoader().loadClass(this.javaClassName);
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
