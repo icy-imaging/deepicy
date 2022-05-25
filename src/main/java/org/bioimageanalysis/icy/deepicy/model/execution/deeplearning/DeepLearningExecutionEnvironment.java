@@ -350,6 +350,8 @@ public class DeepLearningExecutionEnvironment
             {
                 outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
             }
+            // Check that all the tensors are float32
+            inputTensors.stream().forEach(tt -> tt.convertToDataType(org.nd4j.linalg.api.buffer.DataType.FLOAT));
             // Run model
             outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
 

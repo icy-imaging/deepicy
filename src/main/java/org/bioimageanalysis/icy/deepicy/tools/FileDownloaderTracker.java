@@ -149,13 +149,13 @@ public class FileDownloaderTracker implements Runnable{
 		long prevFileSize = 0;
 		while (!thread.isInterrupted() && currentFileSize < fileSize) {
 			currentFileSize = getFileOrDirSize();
-			if (!checkThereIsDownload(currentFileSize, prevFileSize))
-				return;
-			prevFileSize = currentFileSize; 
 			if ((System.nanoTime() - auxTimer) > (10 * Math.pow(10, 9))) {
 				auxTimer = System.nanoTime();
 				setProgress(currentFileSize);
+				if (!checkThereIsDownload(currentFileSize, prevFileSize))
+					return;
 			}
+			prevFileSize = currentFileSize; 
 		}
 		setProgress(getFileOrDirSize());
 		if (thread.isInterrupted()) {
@@ -181,7 +181,7 @@ public class FileDownloaderTracker implements Runnable{
 		if (nTimesNoChange > 2) {
 			MessageDialog.showDialog("Download has stopped without compleition.\n"
 					  + "It might be due to an unstable internet connection\n"
-					  + "or to some faulty links on the rd.yaml.", MessageDialog.ERROR_MESSAGE);
+					  + "or to some faulty links on the rdf.yaml.", MessageDialog.ERROR_MESSAGE);
 			return false;
 		} else {
 			return true;
@@ -195,7 +195,7 @@ public class FileDownloaderTracker implements Runnable{
 	 * 	the size of the file downloaded at the moment
 	 */
 	private void setProgress(long currentFileSize) {
-		double progress = Math.round(currentFileSize / fileSize);
+		double progress = Math.round(currentFileSize * 100 / fileSize);
 		if (progressBarListeners.size() != 0) {
 			progressBarStart = progress;
 			notifyProgress(progressBarStart);
@@ -283,7 +283,7 @@ public class FileDownloaderTracker implements Runnable{
     	SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
-                progressBarListeners.forEach(l -> l.notifyProgress(progress * 100));
+                progressBarListeners.forEach(l -> l.notifyProgress(progress));
             }
     	});
     }

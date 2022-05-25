@@ -26,6 +26,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
+import icy.gui.dialog.MessageDialog;
 import icy.util.ZipUtil;
 
 /**
@@ -426,6 +427,9 @@ public class DownloadableModel {
 			System.out.println(Log.getCurrentTime() + " -- Downloading " + targetFile.getName());
 			downloader.call();
 		} catch (IOException e) {
+			MessageDialog.showDialog("The link for the file: " + targetFile.getName() 
+									+ " is broken.\nDeepIcy will continue with the "
+									+ "download but the model might be downloaded incorrectly.", MessageDialog.ERROR_MESSAGE);
 			e.printStackTrace();
 		} finally {
 			fdt = null;

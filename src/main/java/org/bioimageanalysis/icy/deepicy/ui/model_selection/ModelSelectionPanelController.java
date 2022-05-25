@@ -376,9 +376,8 @@ public class ModelSelectionPanelController
             	if (getSelectedModel().getValue().isModelInLocalRepo())
             		getLocalModels();
             }
-        	
+            threadPool.shutdownNow();
         });
-        threadPool.shutdownNow();
     }
     
     /**
