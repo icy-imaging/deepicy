@@ -230,7 +230,7 @@ public class DeepLearningExecutionEnvironment
     		if (value instanceof Sequence) {
         		int[] seqSize = SequenceUtils.getSequenceSizeArray((Sequence) value);
         		tt.validateTensorSize(seqSize, "xyczb");
-        	} else if (value instanceof Tensor && ((Tensor) value).isImage())) {
+        	} else if (value instanceof Tensor && ((Tensor) value).isImage()) {
         		tt.validateTensorSize(((Tensor) value).getShape(), ((Tensor) value).getAxesOrderString());
         	} else if (value instanceof INDArray) {
         		int[] shape = Nd4jUtils.getNDArraySizeArray(((INDArray) value));
