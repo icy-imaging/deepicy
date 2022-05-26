@@ -164,7 +164,7 @@ public class FileDownloaderTracker implements Runnable{
 		long auxTimer = System.nanoTime();
 		printFileSize();
 		long prevFileSize = 0;
-		while (!thread.isInterrupted() && currentFileSize < fileSize) {
+		while (!thread.isInterrupted() && currentFileSize < fileSize && parentThread.isAlive()) {
 			currentFileSize = getFileOrDirSize();
 			if ((System.nanoTime() - auxTimer) > 10 * Math.pow(10, 9)) {
 				auxTimer = System.nanoTime();
@@ -200,7 +200,7 @@ public class FileDownloaderTracker implements Runnable{
 		} else {
 			nTimesNoChange = 0;
 		}
-		if (currentFileSize == prevFileSize && nTimesNoChange > 0 && nTimesNoChange % 2 == 0) {
+		if (currentFileSize == prevFileSize && nTimesNoChange == 2) {
 			MessageDialog.showDialog("Download seems to have stopped before compleition.\n"
 					  + "It might be due to an unstable internet connection\n"
 					  + "or to some faulty links on the rdf.yaml.\n"
@@ -255,8 +255,10 @@ public class FileDownloaderTracker implements Runnable{
 		          System.out.printf("IO errors %s", e);
 		          return 0;
 		      }
-		} else {
+		} else if (ff.isFile()) {
 			return ff.length();
+		} else {
+			return 0;
 		}
 		
 	}

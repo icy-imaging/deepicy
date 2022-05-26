@@ -377,6 +377,7 @@ public class ModelSelectionPanelController
             		getLocalModels();
             }
             threadPool.shutdownNow();
+            threadPool = null;
         });
     }
     
@@ -425,7 +426,8 @@ public class ModelSelectionPanelController
      * @param e
      */
     private void onStopDownloadButton(ActionEvent e) {
-    	this.threadPool.shutdownNow();
+    	if (threadPool != null)
+    		threadPool.shutdownNow();
     }
 
     /**

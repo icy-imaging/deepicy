@@ -195,12 +195,13 @@ public class DeepLearningExecutionEnvironment
         computePatchGrid();
 
         processPatches(targetModel);
-        resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
-        resultSequences.entrySet().stream().forEach(e -> e.getValue().updateChannelsBounds());
 
         notifyProgress(0.95, "Executing post-processing...\n");
         timer = new Chronometer("post-processing");
         executePostProcessing();
+        
+        resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
+        resultSequences.entrySet().stream().forEach(e -> e.getValue().updateChannelsBounds());
 
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
@@ -1060,7 +1061,7 @@ public class DeepLearningExecutionEnvironment
         for (TensorSpec tt : this.modelDescriptor.getOutputTensors())
         {
             Processing preproc = Processing.build(tt, results);
-            results = preproc.executeProcessing(tt.getPreprocessing());
+            results = preproc.executeProcessing(tt.getPostprocessing());
             // Add the results obtained in the pre-processing to the processed inputs map
             for (String kk : results.keySet())
             {

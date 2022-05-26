@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import org.apache.commons.io.FileUtils;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
@@ -341,9 +342,10 @@ public class DownloadableModel {
 		String zipFileName = getFileNameFromURLString(zipURL);
 		String modelZipFile = MODELS_PATH + File.separator + addTimeStampToFileName(zipFileName);
 		// Download the model
+		setFileDownloaderTracker(modelZipFile, getFileSize(new URL(zipURL)));
 		downloadFileFromInternet(zipURL, new File(modelZipFile));
-		modelFolder = modelZipFile.substring(0, modelZipFile.lastIndexOf("."));
 		// Unzip the model
+		modelFolder = modelZipFile.substring(0, modelZipFile.lastIndexOf("."));
 		notifyProgress(0.08, "Unziping model...\n");
         if (!ZipUtil.extract(modelZipFile, modelFolder))
             throw new IOException("Could not unzip model zip file: " + modelZipFile);
@@ -417,15 +419,17 @@ public class DownloadableModel {
 	public void downloadFileFromInternet(String downloadURL, File targetFile) throws InterruptedException {
 		FileOutputStream fos = null;
 		ReadableByteChannel rbc = null;
+		// TODO if apache works fine, get rid of the other download class
 		try {
 			URL website = new URL(downloadURL);
-			rbc = Channels.newChannel(website.openStream());
+			//rbc = Channels.newChannel(website.openStream());
 			// Create the new model file as a zip
-			fos = new FileOutputStream(targetFile);
+			//fos = new FileOutputStream(targetFile);
 			// Send the correct parameters to the progress screen
-			FileDownloader downloader = new FileDownloader(rbc, fos);
+			//FileDownloader downloader = new FileDownloader(rbc, fos);
 			System.out.println(Log.getCurrentTime() + " -- Downloading " + targetFile.getName());
-			downloader.call();
+			FileUtils.copyURLToFile(website, targetFile);
+			//downloader.call();
 		} catch (IOException e) {
 			MessageDialog.showDialog("The link for the file: " + targetFile.getName() 
 									+ " is broken.\nDeepIcy will continue with the "
@@ -472,6 +476,7 @@ public class DownloadableModel {
 	 */
 	private void createSingleFileDownloaderTracker(String downloadURL) throws MalformedURLException {
 		Objects.requireNonNull(downloadURL);
+		Objects.requireNonNull(modelFolder);
 		String fileName = getFileNameFromURLString(downloadURL);
 		URL website = new URL(downloadURL);
 		setFileDownloaderTracker(new File(modelFolder, fileName).getAbsolutePath(), getFileSize(website));
