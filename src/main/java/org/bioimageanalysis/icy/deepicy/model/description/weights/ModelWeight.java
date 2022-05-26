@@ -201,7 +201,7 @@ public class ModelWeight
     	for (Entry<String, String> entry : suffixes.entrySet()) {
     		if (entry.getKey().toLowerCase().endsWith(missingVersion) 
 			|| entry.getKey().toLowerCase().endsWith(notSupported)
-			|| entry.getKey().toLowerCase().equals(bioengineIdentifier)) {
+			|| entry.getKey().toLowerCase().startsWith(bioengineIdentifier)) {
     			nSuffixes.put(entry.getKey(), entry.getValue());
     			continue;
     		}
@@ -234,7 +234,7 @@ public class ModelWeight
      */
     private String findLocalEngine(String version, String trainingVersion) {
     	String engine = weightsDic.get(version).getWeightsFormat();
-    	if (engine.equals(bioengineIdentifier)) {
+    	if (engine.startsWith(bioengineIdentifier)) {
     		return "";
     	} else if (!supported.contains(engine)) {
     		return notSupported;
@@ -341,7 +341,12 @@ public class ModelWeight
      * @return the complete weights name
      */
     private String bioEngineName(String server) {
-    	String name = bioengineIdentifier + "(" + server + ")";
+    	if (server.startsWith("https://"))
+    		server = server.substring("https://".length());
+    	else if (server.startsWith("http://"))
+    		server = server.substring("http://".length());
+    	
+    	String name = bioengineIdentifier + " (" + server + ")";
 		return name;
 	}
 

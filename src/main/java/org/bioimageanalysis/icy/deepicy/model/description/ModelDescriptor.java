@@ -291,16 +291,19 @@ public class ModelDescriptor
 		// TODO decide what to do with servers. Probably need permissions / Implement authentication
     	if (getName().equals("cellpose-python")) {
 			weights.addBioEngine("https://ai.imjoy.io");
+			weights.addBioEngine("https://hypha.imjoy.io");
 			return;
 	    } else if (getName().equals("bestfitting-inceptionv3-single-cell")) {
 			weights.addBioEngine("https://ai.imjoy.io");
+			weights.addBioEngine("https://hypha.imjoy.io");
 			return;
 	    } else if (getName().equals("stardist")) {
 			weights.addBioEngine("https://ai.imjoy.io");
+			weights.addBioEngine("https://hypha.imjoy.io");
 			return;
 	    }
     	List<String> modelIDs = ModelRepo.getModelIDs();
-    	if (modelID == null)
+    	if (modelID == null ||!this.weights.isBioEngineCompatible())
     		return;
     	for (String id : modelIDs) {
     		String auxID = id + "/";
