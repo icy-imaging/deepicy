@@ -350,13 +350,17 @@ public class ModelParameterSelectionPanelController
      * @throws Exception if no patch is introduced or if it is incorrect
      */
     private void validateIntroducedPatchWithTensor(SequenceSelector selector, TensorSpec tensor) throws Exception {
-    	Sequence sequence = selector.getSequenceChooser().getSelectedSequence();
+    	// TODO remove
+        // Sequence sequence = selector.getSequenceChooser().getSelectedSequence();
     	String patch = selector.getAxesSizeTextBox().getText();
         if (patch == null || patch.trim().equals(""))
         	throw new Exception("Please introduce a valid numeric axes size.");
         int[] patchArr = tensor.getPatchArrFromStr(patch);
+        if (patchArr.length != tensor.getAxesOrder().length())
+        	throw new Exception("Please introduce one value per dimension specified.");
         // Check if the patch is fine, if it is the method sets it for the tensor
-        tensor.validate(patchArr, sequence);
+        // TODO remove tensor.validate(patchArr, sequence);
+        tensor.validate(patchArr);
     }
 
     /**

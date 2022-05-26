@@ -188,9 +188,10 @@ public class DeepLearningExecutionEnvironment
         executePreProcessing();
         chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
         notifyProgress(0.15, "Pre-processing done.\n");
-
+        
+        checkInputSizes();
+        
         timer = new Chronometer("Prediction");
-
         notifyProgress(0.15, "Computing patches...");
         computePatchGrid();
 
@@ -214,6 +215,28 @@ public class DeepLearningExecutionEnvironment
         // Close the manager and all the resources
         result.setChronometers(chronometers);
         return result;
+    }
+    
+    /**
+     * Method that checks that the tensor input sizes after pre-processing and
+     * before inference are compatible with the patch selected and the rdf.yaml specs
+     * @throws Exception if there is any incompatibility
+     */
+    private void checkInputSizes() throws Exception {
+    	for (TensorSpec tt : modelDescriptor.getInputTensors()) {
+    		Object value = inputValuesMap.get(tt.getName());
+    		if (value == null)
+    			throw new Exception("Missing input after pre-processing: " + tt.getName());
+    		if (value instanceof Sequence) {
+        		int[] seqSize = SequenceUtils.getSequenceSizeArray((Sequence) value);
+        		tt.validateTensorSize(seqSize, "xyczb");
+        	} else if (value instanceof Tensor) {
+        		tt.validateTensorSize(((Tensor) value).getShape(), ((Tensor) value).getAxesOrderString());
+        	} else if (value instanceof INDArray) {
+        		int[] shape = Nd4jUtils.getNDArraySizeArray(((INDArray) value));
+        		tt.validateTensorSize(shape, tt.getAxesOrder());
+        	}
+    	}
     }
 
     /**

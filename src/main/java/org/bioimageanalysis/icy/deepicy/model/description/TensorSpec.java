@@ -317,6 +317,43 @@ public class TensorSpec {
     }
     
     /**
+     * Validates if a given patch array fulfills the conditions specified in the yaml file.
+     * If it is valid, it sets the value as the {@link #processingPatch}
+     * @param patch
+     * 	the patch array to validate
+     * @throws Exception 
+     */
+    public void validate(int[] patch) throws Exception {
+    	// VAlidate that the minimum size and step constraints are fulfilled
+    	validateStepMin(patch);
+    	this.processingPatch = patch;
+    }
+    
+    /**
+     * Validates the selected patch array fulfills the conditions specified in the yaml file
+     * with respect to the tensor size before introducing it into the model
+     * If it is valid, it sets the value as the {@link #processingPatch}
+     * @param seqSize
+     * 	size of the tensor before inference (after pre-processing)
+     * @param axesOrder
+     * 	axes order of the tensor
+     * @throws Exception 
+     */
+    public void validateTensorSize(int[] seqSize, String axesOrder) throws Exception {
+    	// Convert the Icy sequence array dims into the tensor axes order
+    	seqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(seqSize, axesOrder, axes);
+    	// If tiling is not allowed, the patch array needs to be equal to the
+    	// optimal patch
+    	if (!tiling) {
+    		validateNoTiling(processingPatch, seqSize);
+    	}
+    	// VAlidate that the minimum size and step constraints are fulfilled
+    	validateStepMin(processingPatch);
+    	// Finally validate that the sequence size complies with the patch size selected
+    	validatePatchVsImage(processingPatch, seqSize);
+    }
+    
+    /**
      * VAlidate that the patch selected, is compatible with the image size.
      * The patch cannot be 3 times bigger than the image size because mirroring
      * would not work, cannot be smaller than total halo * 2, and patching cannot
