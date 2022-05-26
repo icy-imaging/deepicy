@@ -47,6 +47,10 @@ public class ModelWeight
     private static String bioengineIdentifier = "bioengine";
     private static String gpuSuffix = " (supports gpu)";
     /**
+     * The key for the weights that are going to be used in the BioEngine
+     */
+    private String bioEngineWeightsKey;
+    /**
      * List of all the not supported Deep Learning frameworks by DeepIcy
      */
     private static ArrayList<String> supported = new ArrayList<String>(Arrays.asList(torchscriptIdentifier, tfIdentifier));
@@ -104,7 +108,36 @@ public class ModelWeight
      */
     public void addBioEngine(String server) throws MalformedURLException {
     	BioEngineWeights weightsObject = new BioEngineWeights(server);
-    	weightsDic.put(bioEngineName(), weightsObject);
+    	weightsDic.put(bioEngineName(server), weightsObject);
+    }
+    
+    /**
+     * Check if the weights are compatible with the BioEngine. The BioEngine
+     * canot run Tf 1 weights
+     * @return true if the weights are BioEngine compatible, false otherwise
+     */
+    public boolean isBioEngineCompatible() {
+    	for (Entry<String, WeightFormatInterface> entry : weightsDic.entrySet()) {
+    		if (entry.getValue().getWeightsFormat().equals(kerasIdentifier)) {
+    			bioEngineWeightsKey = kerasIdentifier;
+    			return true;
+    		} else if (entry.getValue().getWeightsFormat().equals(onnxIdentifier)) {
+    			bioEngineWeightsKey = onnxIdentifier;
+    			return true;
+    		} else if (entry.getValue().getWeightsFormat().equals(torchIdentifier)) {
+    			bioEngineWeightsKey = torchIdentifier;
+    			return true;
+    		}
+    	}
+    	return false;
+    }
+    
+    /**
+     * Return the key for the Bioengine weights that are going to be used
+     * @return the key for the bioengine weights
+     */
+    public String getBioEngineWeightsKey() {
+    	return this.bioEngineWeightsKey;
     }
 
 	/**
@@ -307,8 +340,8 @@ public class ModelWeight
      * 
      * @return the complete weights name
      */
-    private String bioEngineName() {
-    	String name = bioengineIdentifier;
+    private String bioEngineName(String server) {
+    	String name = bioengineIdentifier + "(" + server + ")";
 		return name;
 	}
 

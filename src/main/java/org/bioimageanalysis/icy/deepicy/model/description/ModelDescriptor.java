@@ -306,6 +306,8 @@ public class ModelDescriptor
     		String auxID = id + "/";
     		if (id.equals(modelID) || modelID.startsWith(auxID)) {
     			weights.addBioEngine("https://ai.imjoy.io");
+    			//weights.addBioEngine("https://hypha.pasteur.cloud/");
+    			weights.addBioEngine("https://hypha.imjoy.io");
     			return;
     		}
     	}
