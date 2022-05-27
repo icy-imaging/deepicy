@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.bioimageanalysis.icy.deepicy.model.execution.tf1.TensorFlowModelExecution;
 import org.w3c.dom.Document;
 
 import icy.sequence.Sequence;
@@ -37,6 +38,7 @@ public class ProtocolsPreprocessing {
 	 * Sequence containing the information of the tensor pre-processed
 	 */
 	private Sequence seq;
+	private WorkFlow preWorkFlow;
 	
 	/**
 	 * Create pre-processing object that contains the path to a pre-processing protocol file
@@ -44,13 +46,24 @@ public class ProtocolsPreprocessing {
 	 * 	file that contains the Icy protocols to run pre-processing
 	 * @throws InvalidArgumentException if the file does not correspond to an Icy protocol file
 	 */
-	private ProtocolsPreprocessing(String protocolFile) throws InvalidArgumentException {
-		if (!(new File(protocolFile).isFile()))
-				throw new InvalidArgumentException("The provided protocol file is not a file.");
-		if (protocolFile.endsWith(".xml"))
-			throw new InvalidArgumentException("The provided protocol file should be an .xml file.");
-		this.protocolFile = protocolFile;
-		
+	private ProtocolsPreprocessing(String protocolFile) throws InvalidArgumentException, Exception {
+        WorkFlow preWorkFlow = null;
+        if (protocolFile != null)
+        {
+            final Document xml = XMLUtil.loadDocument(new File(protocolFile));
+
+            // Discard invalid files
+            if (xml == null)
+                throw new IllegalArgumentException(protocolFile + " is not a valid protocol file");
+
+            preWorkFlow = new WorkFlow(true);
+            if (BlocksML.getInstance().loadWorkFlow(xml, preWorkFlow)) {
+            	// TODO improve exception
+            	throw new Exception();
+            }
+            this.protocolFile = protocolFile;
+            this.preWorkFlow = preWorkFlow;
+        }
 	}
 	
 	/**
@@ -61,7 +74,7 @@ public class ProtocolsPreprocessing {
 	 * @throws InvalidArgumentException if the file path provided does not correspond to
 	 * 	an Icy protocol
 	 */
-	public static ProtocolsPreprocessing definePreprocessing(String protocolFile) throws InvalidArgumentException {
+	public static ProtocolsPreprocessing definePreprocessing(String protocolFile) throws InvalidArgumentException, Exception {
 		return new ProtocolsPreprocessing(protocolFile);
 	}
 	
@@ -77,8 +90,7 @@ public class ProtocolsPreprocessing {
 	public HashMap<String, Object> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		this.seq = seq;
-		runPreprocessing();
-		HashMap<String, Object> outDic = new HashMap<String, Object>();
+		HashMap<String, Object> outDic = runPreprocessing();
 		outDic.put(this.tensorName, this.seq);
 		return outDic;
 	}
@@ -86,16 +98,40 @@ public class ProtocolsPreprocessing {
 	/**
 	 * Run an Icy Protocol for pre-processing on the wanted image
 	 */
-	private void runPreprocessing() {
-        final Document xml = XMLUtil.loadDocument(new File(protocolFile));
-        // Discard invalid files
-        if (xml == null)
-            throw new IllegalArgumentException(protocolFile + " is not a valid protocol file");
+	private HashMap<String, Object> runPreprocessing() {
+        if (this.preWorkFlow != null)
+        {
+            List<BlockDescriptor> preBlockDescriptors = preWorkFlow.getBlockDescriptors(true);
+            Set<String> inputNames = new HashSet<>(inputValuesMap.keySet());
+            inputNames.forEach(inputName -> {
+                try
+                {
+                    BlockDescriptor inputBlock =
+                            BlockDescriptor.findInputBlockDescriptor(inputName, preBlockDescriptors);
+                    ((Var<Sequence>) inputBlock.getVariable()).setValue((Sequence) inputValuesMap.get(inputName));
+                }
+                catch (Exception e)
+                {
+                    System.err.println(
+                            "Could not set input variable " + inputName + " for pre processing: " + e.getMessage());
+                }
+            });
+            preWorkFlow.runWorkFlow(true);
+            inputNames.forEach(inputName -> {
+                BlockDescriptor outputBlock =
+                        BlockDescriptor.findOutputBlockDescriptor(inputName, preBlockDescriptors);
+                while (outputBlock.getStatus() == BlockDescriptor.BlockStatus.DIRTY)
+                {
+                    if (Thread.interrupted())
+                        break;
 
-        WorkFlow preWorkFlow = new WorkFlow(true);
-        if (!BlocksML.getInstance().loadWorkFlow(xml, preWorkFlow))
-            throw new IllegalArgumentException("Unable to load Icy Protocol in " + protocolFile + ".");
-        preWorkFlow.runWorkFlow(true);
+                    ThreadUtil.sleep(100);
+                }
+                Object value = outputBlock.getVariable().getValue();
+                inputValuesMap.put(inputName, value);
+            });
+            System.out.println("Input variables: " + inputNames);
+        }
 	}
 	
 
