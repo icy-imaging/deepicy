@@ -488,7 +488,7 @@ public class DeepLearningExecutionEnvironment
         // Initialize result sequence if not initialized.
         if (finalTensor == null)
         {
-            INDArray finalNDArray = createResultObject(tensorSpec, tensor.getDataAsNDArray());
+            INDArray finalNDArray = createResultObject(tensorSpec, tensor.getData());
             finalTensor = Tensor.build(modelDescriptor.getName() + "_" + name, tensor.getAxesOrderString(), finalNDArray);
             resultTensors.put(name, finalTensor);
         }
@@ -502,7 +502,7 @@ public class DeepLearningExecutionEnvironment
         paddingAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[1], tensorSpec.getAxesOrder(), "xyczb");
         // GEt the size of interest of the output patch.
         // The area not affected by halo or offset
-        int[] patchSize = Nd4jUtils.getNDArraySizeArray(tensor.getDataAsNDArray());
+        int[] patchSize = Nd4jUtils.getNDArraySizeArray(tensor.getData());
         // Convert the tensor offset and scale into image offset and scale
         float[] offset = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(createImageOffset(tensorSpec, true), "xyczb", tensorSpec.getAxesOrder());
         float[] scale = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(createImageScale(tensorSpec), "xyczb", tensorSpec.getAxesOrder());
@@ -519,7 +519,7 @@ public class DeepLearningExecutionEnvironment
         // Fill the final sequence with the area of interest of the patch.
         // Regard that with respect to the padding, we are using only the
         // first row, which contains the upper and left padding
-        Nd4jUtils.fillNDArrayAt(finalTensor.getDataAsNDArray(), tensor.getDataAsNDArray(), resultOffset, paddingAxesOrder[0], areaOfInterestSize);
+        Nd4jUtils.fillNDArrayAt(finalTensor.getData(), tensor.getData(), resultOffset, paddingAxesOrder[0], areaOfInterestSize);
     }
 
     /**
@@ -607,7 +607,7 @@ public class DeepLearningExecutionEnvironment
             }
             else if (this.inputValuesMap.get(kk.getName()) instanceof Tensor)
             {
-                ndarray = cutPatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getDataAsNDArray(), patchIndex);
+                ndarray = cutPatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getData(), patchIndex);
             }
             else
             {
@@ -867,7 +867,7 @@ public class DeepLearningExecutionEnvironment
             }
             else if (inputObject instanceof Tensor)
             {
-                inputSeqSize = Nd4jUtils.getNDArraySizeArray(((Tensor) inputObject).getDataAsNDArray());
+                inputSeqSize = Nd4jUtils.getNDArraySizeArray(((Tensor) inputObject).getData());
             }
             else
             {
@@ -921,7 +921,7 @@ public class DeepLearningExecutionEnvironment
         else if (inputValuesMap.get(tensor.getName()) instanceof Tensor)
         {
             Tensor tt = (Tensor) inputValuesMap.get(tensor.getName());
-            inputSeqSize = Nd4jUtils.getNDArraySizeArray(tt.getDataAsNDArray());
+            inputSeqSize = Nd4jUtils.getNDArraySizeArray(tt.getData());
             inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, tensor.getAxesOrder(), axesOrder);
         }
         return getTotalSequenceExplicitSize(tensor, inputSeqSize, outSeqSize, axesOrder);
@@ -1021,7 +1021,7 @@ public class DeepLearningExecutionEnvironment
             else if (type != null && input instanceof INDArray)
                 Nd4jUtils.convertToType((INDArray) input, type);
             else if (type != null && input instanceof Tensor)
-                Nd4jUtils.convertToType(((Tensor) input).getDataAsNDArray(), type);
+                Nd4jUtils.convertToType(((Tensor) input).getData(), type);
         }
     }
 

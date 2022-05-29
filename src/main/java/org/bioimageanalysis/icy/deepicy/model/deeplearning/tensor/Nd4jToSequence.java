@@ -32,7 +32,7 @@ public class Nd4jToSequence {
      */
     public static Sequence build(Tensor tensor) throws IllegalArgumentException
     {
-		return build(tensor.getDataAsNDArray(), tensor.getAxesOrder());
+		return build(tensor.getData(), tensor.getAxesOrder());
     }
 
     /**
