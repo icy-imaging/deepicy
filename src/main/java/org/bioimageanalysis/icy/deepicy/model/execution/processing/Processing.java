@@ -138,7 +138,7 @@ public class Processing {
 	 * @throws InvalidArgumentException if the arguments for the Protocol processing are invalid
 	 */
 	public void executeProtocolPreprocessing(Map<String, Object> kwargs) throws InvalidArgumentException {
-		ProtocolsPreprocessing preproc = ProtocolsPreprocessing.definePreprocessing((String)kwargs.get(protocolFileKey));
+		ProtocolsProcessing preproc = ProtocolsProcessing.defineProcessing((String)kwargs.get(protocolFileKey));
 		Sequence seq = (Sequence) inputsMap.get(tensorSpec.getName());
 		inputsMap = preproc.execute(tensorSpec.getName(), seq);
 	}

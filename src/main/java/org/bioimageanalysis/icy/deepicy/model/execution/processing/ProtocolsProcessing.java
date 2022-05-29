@@ -16,33 +16,35 @@ import plugins.adufour.blocks.util.BlocksML;
 import plugins.adufour.vars.lang.Var;
 
 /**
- * Class that handles the Icy Protocols pre-processing transformations 
+ * Class that handles the Icy Protocols processing transformations 
  * and the tensors produced by them
  * 
  * @author Carlos Garcia Lopez de Haro
  *
  */
 // TODO add possibility to add parameters to the protocol files
-public class ProtocolsPreprocessing {
+public class ProtocolsProcessing {
 
 	/**
-	 * Name of the tensor that is going to be pre-processed
+	 * Name of the tensor that is going to be processed
 	 */
 	private String tensorName;
 	/**
-	 * Sequence containing the information of the tensor pre-processed
+	 * Sequence containing the information of the tensor processed
 	 */
 	private Sequence seq;
-	private WorkFlow preWorkFlow;
+	/**
+	 * Ready to execute protocols workflow built from a protocols file
+	 */
+	private WorkFlow workFlow;
 	
 	/**
-	 * Create pre-processing object that contains the path to a pre-processing protocol file
+	 * Create processing object that contains the path to a processing protocol file
 	 * @param protocolFile
-	 * 	file that contains the Icy protocols to run pre-processing
+	 * 	file that contains the Icy protocols to run processing
 	 * @throws InvalidArgumentException if the file does not correspond to an Icy protocol file
 	 */
-	private ProtocolsPreprocessing(String protocolFile) throws InvalidArgumentException, Exception {
-        WorkFlow preWorkFlow = null;
+	private ProtocolsProcessing(String protocolFile) throws InvalidArgumentException {
         if (protocolFile != null)
         {
             final Document xml = XMLUtil.loadDocument(new File(protocolFile));
@@ -51,69 +53,68 @@ public class ProtocolsPreprocessing {
             if (xml == null)
                 throw new IllegalArgumentException(protocolFile + " is not a valid protocol file");
 
-            preWorkFlow = new WorkFlow(true);
-            if (BlocksML.getInstance().loadWorkFlow(xml, preWorkFlow)) {
-            	// TODO improve exception
-            	throw new Exception();
+            workFlow = new WorkFlow(true);
+            if (!BlocksML.getInstance().loadWorkFlow(xml, workFlow)) {
+            	workFlow = null;
+            	throw new InvalidArgumentException("Unable to load Protocols processing from protocols file: " + protocolFile);
             }
-            this.preWorkFlow = preWorkFlow;
         }
 	}
 	
 	/**
-	 * Create an Icy Protocols pre-processing object
+	 * Create an Icy Protocols processing object
 	 * @param protocolFile
 	 * 	path to the protocol file containing the icy protocol
-	 * @return the Icy Protocol pre-processing object
+	 * @return the Icy Protocol processing object
 	 * @throws InvalidArgumentException if the file path provided does not correspond to
 	 * 	an Icy protocol
 	 */
-	public static ProtocolsPreprocessing definePreprocessing(String protocolFile) throws InvalidArgumentException, Exception {
-		return new ProtocolsPreprocessing(protocolFile);
+	public static ProtocolsProcessing defineProcessing(String protocolFile) throws InvalidArgumentException {
+		return new ProtocolsProcessing(protocolFile);
 	}
 	
 	/**
-	 * Executes the Icy protocol pre-processing on the provided Icy sequence with
+	 * Executes the Icy protocol processing on the provided Icy sequence with
 	 * the corresponding tensor name
 	 * @param tensorName
-	 * 	name of the tensor where preprocessing is going to be executed
+	 * 	name of the tensor where processing is going to be executed
 	 * @param seq
 	 * 	sequence containing the information about the tensor
-	 * @return a Map with the resulting image after pre-processing and the corresponding name
+	 * @return a Map with the resulting image after processing and the corresponding name
 	 */
 	public HashMap<String, Object> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		this.seq = seq;
-		HashMap<String, Object> outDic = runPreprocessing();
+		HashMap<String, Object> outDic = runProcessing();
 		return outDic;
 	}
 	
 	/**
-	 * Run an Icy Protocol for pre-processing on the wanted image
+	 * Run an Icy Protocol for processing on the wanted image
 	 * 
 	 * @return HashMap with the output of the protocol processing defined by 
 	 * its tensor name
 	 */
-	private HashMap<String, Object> runPreprocessing() {
+	private HashMap<String, Object> runProcessing() {
 		HashMap<String, Object> outs = new HashMap<String, Object>();
-        if (this.preWorkFlow != null)
+        if (this.workFlow != null)
         {
             System.out.println("Input variables: " + tensorName);
-            List<BlockDescriptor> preBlockDescriptors = preWorkFlow.getBlockDescriptors(true);
+            List<BlockDescriptor> blockDescriptors = workFlow.getBlockDescriptors(true);
             try
             {
                 BlockDescriptor inputBlock =
-                        BlockDescriptor.findInputBlockDescriptor(tensorName, preBlockDescriptors);
+                        BlockDescriptor.findInputBlockDescriptor(tensorName, blockDescriptors);
                 ((Var<Sequence>) inputBlock.getVariable()).setValue(seq);
             }
             catch (Exception e)
             {
                 System.err.println(
-                        "Could not set input variable " + tensorName + " for protocols pre processing: " + e.getMessage());
+                        "Could not set input variable " + tensorName + " for protocols processing: " + e.getMessage());
             }
-            preWorkFlow.runWorkFlow(true);
+            workFlow.runWorkFlow(true);
             BlockDescriptor outputBlock =
-                    BlockDescriptor.findOutputBlockDescriptor(tensorName, preBlockDescriptors);
+                    BlockDescriptor.findOutputBlockDescriptor(tensorName, blockDescriptors);
             while (outputBlock.getStatus() == BlockDescriptor.BlockStatus.DIRTY)
             {
                 if (Thread.interrupted())
