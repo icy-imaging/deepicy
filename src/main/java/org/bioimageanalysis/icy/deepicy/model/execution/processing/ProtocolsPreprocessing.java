@@ -2,11 +2,8 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.File;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-import org.bioimageanalysis.icy.deepicy.model.execution.tf1.TensorFlowModelExecution;
 import org.w3c.dom.Document;
 
 import icy.sequence.Sequence;
@@ -25,11 +22,9 @@ import plugins.adufour.vars.lang.Var;
  * @author Carlos Garcia Lopez de Haro
  *
  */
+// TODO add possibility to add parameters to the protocol files
 public class ProtocolsPreprocessing {
-	/**
-	 * String containing the path to the pre-processing protocol file
-	 */
-	private String protocolFile;
+
 	/**
 	 * Name of the tensor that is going to be pre-processed
 	 */
@@ -61,7 +56,6 @@ public class ProtocolsPreprocessing {
             	// TODO improve exception
             	throw new Exception();
             }
-            this.protocolFile = protocolFile;
             this.preWorkFlow = preWorkFlow;
         }
 	}
@@ -91,133 +85,45 @@ public class ProtocolsPreprocessing {
 		this.tensorName = tensorName;
 		this.seq = seq;
 		HashMap<String, Object> outDic = runPreprocessing();
-		outDic.put(this.tensorName, this.seq);
 		return outDic;
 	}
 	
 	/**
 	 * Run an Icy Protocol for pre-processing on the wanted image
+	 * 
+	 * @return HashMap with the output of the protocol processing defined by 
+	 * its tensor name
 	 */
 	private HashMap<String, Object> runPreprocessing() {
+		HashMap<String, Object> outs = new HashMap<String, Object>();
         if (this.preWorkFlow != null)
         {
+            System.out.println("Input variables: " + tensorName);
             List<BlockDescriptor> preBlockDescriptors = preWorkFlow.getBlockDescriptors(true);
-            Set<String> inputNames = new HashSet<>(inputValuesMap.keySet());
-            inputNames.forEach(inputName -> {
-                try
-                {
-                    BlockDescriptor inputBlock =
-                            BlockDescriptor.findInputBlockDescriptor(inputName, preBlockDescriptors);
-                    ((Var<Sequence>) inputBlock.getVariable()).setValue((Sequence) inputValuesMap.get(inputName));
-                }
-                catch (Exception e)
-                {
-                    System.err.println(
-                            "Could not set input variable " + inputName + " for pre processing: " + e.getMessage());
-                }
-            });
+            try
+            {
+                BlockDescriptor inputBlock =
+                        BlockDescriptor.findInputBlockDescriptor(tensorName, preBlockDescriptors);
+                ((Var<Sequence>) inputBlock.getVariable()).setValue(seq);
+            }
+            catch (Exception e)
+            {
+                System.err.println(
+                        "Could not set input variable " + tensorName + " for protocols pre processing: " + e.getMessage());
+            }
             preWorkFlow.runWorkFlow(true);
-            inputNames.forEach(inputName -> {
-                BlockDescriptor outputBlock =
-                        BlockDescriptor.findOutputBlockDescriptor(inputName, preBlockDescriptors);
-                while (outputBlock.getStatus() == BlockDescriptor.BlockStatus.DIRTY)
-                {
-                    if (Thread.interrupted())
-                        break;
+            BlockDescriptor outputBlock =
+                    BlockDescriptor.findOutputBlockDescriptor(tensorName, preBlockDescriptors);
+            while (outputBlock.getStatus() == BlockDescriptor.BlockStatus.DIRTY)
+            {
+                if (Thread.interrupted())
+                    break;
 
-                    ThreadUtil.sleep(100);
-                }
-                Object value = outputBlock.getVariable().getValue();
-                inputValuesMap.put(inputName, value);
-            });
-            System.out.println("Input variables: " + inputNames);
+                ThreadUtil.sleep(100);
+            }
+            Object value = outputBlock.getVariable().getValue();
+            outs.put(tensorName, value);
         }
+        return outs;
 	}
-	
-
-
-    private void executeStandardPostProcessing(WorkFlow postProcessingProtocol)
-    {/*
-    	
-        if (postProcessingProtocol != null)
-        {
-            List<BlockDescriptor> postBlockDescriptors = postProcessingProtocol.getBlockDescriptors(true);
-            Set<String> outputNames = new HashSet<>(result.getAvailableObjectOutputs());
-
-            System.out.println("Output variables: " + outputNames);
-            outputNames.forEach(outputName -> {
-                try
-                {
-                    Sequence outputSequence = (Sequence) result.getResultObject(outputName);
-                    outputSequence.updateChannelsBounds(true);
-                    BlockDescriptor inputBlock =
-                            BlockDescriptor.findInputBlockDescriptor(outputName, postBlockDescriptors);
-                    @SuppressWarnings("unchecked")
-                    Var<Sequence> seqVar = ((Var<Sequence>) inputBlock.getVariable()); // Should be a sequence
-                    seqVar.setValue(outputSequence);
-                }
-                catch (Exception e)
-                {
-                    System.err.println(
-                            "Could not set output variable " + outputName + " for post processing: " + e.getMessage());
-                }
-            });
-            postProcessingProtocol.runWorkFlow(true);
-
-            outputNames.forEach(outputName -> {
-                BlockDescriptor outputBlock =
-                        BlockDescriptor.findOutputBlockDescriptor(outputName, postBlockDescriptors);
-                while (outputBlock.getStatus() == BlockDescriptor.BlockStatus.DIRTY)
-                {
-                    if (Thread.interrupted())
-                        break;
-
-                    ThreadUtil.sleep(100);
-                }
-                Object value = outputBlock.getVariable().getValue();
-                result.setResultObject(outputName, value);
-            });
-        }
-        */
-    }
-
-    @SuppressWarnings("unchecked")
-    private void executeCustomPreProcessing()
-    {
-    	/*
-        if (preProcessingProtocol != null)
-        {
-            List<BlockDescriptor> preBlockDescriptors = preProcessingProtocol.getBlockDescriptors(true);
-            Set<String> inputNames = new HashSet<>(inputValuesMap.keySet());
-            inputNames.forEach(inputName -> {
-                try
-                {
-                    BlockDescriptor inputBlock =
-                            BlockDescriptor.findInputBlockDescriptor(inputName, preBlockDescriptors);
-                    ((Var<Sequence>) inputBlock.getVariable()).setValue((Sequence) inputValuesMap.get(inputName));
-                }
-                catch (Exception e)
-                {
-                    System.err.println(
-                            "Could not set input variable " + inputName + " for pre processing: " + e.getMessage());
-                }
-            });
-            preProcessingProtocol.runWorkFlow(true);
-            inputNames.forEach(inputName -> {
-                BlockDescriptor outputBlock =
-                        BlockDescriptor.findOutputBlockDescriptor(inputName, preBlockDescriptors);
-                while (outputBlock.getStatus() == BlockDescriptor.BlockStatus.DIRTY)
-                {
-                    if (Thread.interrupted())
-                        break;
-
-                    ThreadUtil.sleep(100);
-                }
-                Object value = outputBlock.getVariable().getValue();
-                inputValuesMap.put(inputName, value);
-            });
-            System.out.println("Input variables: " + inputNames);
-        }
-        */
-    }
 }
