@@ -34,7 +34,7 @@ public class DeepImageJExecutionConfig
 	/**
 	 * Test inforamtion key in the DIJ config
 	 */
-	private static String testInfoKey = "pyramidal_model";
+	private static String testInfoKey = "test_information";
 
     /**
      * Creates an execution configuration information instance from the element map.
