@@ -37,7 +37,7 @@ public class ModelWeight
 	/**
 	 * Object containing the information about the weights loaded
 	 */
-    private static List<WeightFormatInterface> loadedWeights = new ArrayList<WeightFormatInterface>();
+    private static Map<String, WeightFormatInterface> loadedWeights = new HashMap<String, WeightFormatInterface>();
 	/**
 	 * Map with all the engines defined in the rdf.yaml
 	 */
@@ -256,8 +256,8 @@ public class ModelWeight
 		// TODO else if (!VersionManagement.areTheyTheSameVersion(executionVersion, trainingVersion)) 
 		else if (!VersionManagement.areTheyTheSameVersionUntilPoint(executionVersion, trainingVersion, 2)) 
 			return missingVersion;
-		else if (loadedWeights != null && 
-				!VersionManagement.areTheyTheSameVersionUntilPoint(loadedWeights.getTrainingVersion(), trainingVersion, 2))
+		else if (loadedWeights.get(engine) != null && 
+			!VersionManagement.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), trainingVersion, 2))
 			return alreadyLoaded;
 		else
 			return "";
@@ -354,7 +354,7 @@ public class ModelWeight
 	 * that same engine can be loaded
 	 */
 	public void setWeightsAsLoaded() {
-		loadedWeights.add(selectedWeights);
+		loadedWeights.put(selectedWeights.getWeightsFormat(), selectedWeights);
 	}
 
     /** TODO finish when the BioEngine is better defined in the BioImage.io
