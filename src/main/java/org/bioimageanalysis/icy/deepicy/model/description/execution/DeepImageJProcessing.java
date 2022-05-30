@@ -3,6 +3,7 @@ package org.bioimageanalysis.icy.deepicy.model.description.execution;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 
 /** TODO be able to run JAva specific code
@@ -51,15 +52,28 @@ public class DeepImageJProcessing {
 		} else if (prediction instanceof List<?>) {
 			dijProcessing.buildFromList((List<Object>) prediction);
 		} else if (prediction instanceof HashMap<?, ?>) {
-			dijProcessing.buildFromMap((HashMap<String, Object>) prediction);
+			dijProcessing.buildFromHashMap((HashMap<String, Object>) prediction);
+		} else if (prediction instanceof HashMap<?, ?>) {
+			dijProcessing.buildFromMap((Map<String, Object>) prediction);
 		}
 		return dijProcessing;
 		
 		
 	}
 	
+	/**
+	 * build the {@link #DeepImageJProcessing()} object with information from a list
+	 * @param prediction
+	 * 	list containing information about DIJ processing
+	 */
 	private void buildFromList(List<Object> prediction) {
-		
+		for (Object pp : prediction) {
+			if (pp instanceof Map<?, ?>)
+				buildFromMap((Map<String, Object>) pp);
+			else if (pp instanceof HashMap<?, ?>)
+				buildFromHashMap((HashMap<String, Object>) pp);
+			
+		}
 	}
 	
 	/**
@@ -67,7 +81,7 @@ public class DeepImageJProcessing {
 	 * @param prediction
 	 * 	map containing information about DIJ processing
 	 */
-	private void buildFromMap(HashMap<String, Object> prediction) {
+	private void buildFromMap(Map<String, Object> prediction) {
 		
 		for (Entry<String, Object> entry : prediction.entrySet()) {
 			if (entry.getKey().equals(specsKey) && entry.getValue().equals(macroKey))
@@ -75,6 +89,37 @@ public class DeepImageJProcessing {
 			else if (entry.getKey().equals(specsKey))
 				containsJava = true;
 		}
+	}
+	
+	/**
+	 * build the {@link #DeepImageJProcessing()} object with information from a HashMap
+	 * @param prediction
+	 * 	map containing information about DIJ processing
+	 */
+	private void buildFromHashMap(HashMap<String, Object> prediction) {
+		
+		for (Entry<String, Object> entry : prediction.entrySet()) {
+			if (entry.getKey().equals(specsKey) && entry.getValue().equals(macroKey))
+				macros.add((String) entry.getValue());
+			else if (entry.getKey().equals(specsKey))
+				containsJava = true;
+		}
+	}
+	
+	/**
+	 * Whether the model requires execution of external Java code
+	 * @return if the model requires execution of external Java code
+	 */
+	public boolean containsJava() {
+		return containsJava;
+	}
+	
+	/**
+	 * return the list of macros used for processing
+	 * @return the list of macros used for processing
+	 */
+	public List<String> getMacros() {
+		return macros;
 	}
 
 }
