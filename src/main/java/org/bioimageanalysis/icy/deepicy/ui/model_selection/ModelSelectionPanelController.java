@@ -295,6 +295,10 @@ public class ModelSelectionPanelController
     	else if (tag.equals(ModelWeight.getNotSupportedEngineTag()))
     		throw new IllegalArgumentException("The selected engine is not supported by DeepIcy yet."
     				+ " Please select another engine.");
+    	else if (tag.equals(ModelWeight.getAlreadyLoadedEngineTag()))
+    		throw new IllegalArgumentException("Cannot load the selected engine because another version "
+    				+ "of the same Deep Learning framework has already been loaded in this session. "
+    				+ "In order to be able to load the wanted engine, please restart Icy.");
     	
     	if (tag.equals(ModelWeight.getGPUSuffix()))
     		selectedModel.getValue().getWeights().getWeightsByIdentifier(engineV).supportGPU(true);

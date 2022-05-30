@@ -297,6 +297,7 @@ public class DeepLearningModel implements AutoCloseable
     			}
     	}
     	this.model.loadModel();
+    	this.descriptor.getWeights().setWeightsAsLoaded();
     }
     
     /**

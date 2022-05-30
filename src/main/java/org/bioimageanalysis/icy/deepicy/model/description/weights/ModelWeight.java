@@ -35,6 +35,10 @@ public class ModelWeight
 	 */
     private WeightFormatInterface selectedWeights;
 	/**
+	 * Object containing the information about the weights loaded
+	 */
+    private static List<WeightFormatInterface> loadedWeights = new ArrayList<WeightFormatInterface>();
+	/**
 	 * Map with all the engines defined in the rdf.yaml
 	 */
     private HashMap<String, WeightFormatInterface> weightsDic; 
@@ -62,6 +66,11 @@ public class ModelWeight
      * Suffix added to the engine version when the engine version is not installed
      */
     private static String notSupported = " (not supported)";
+    /**
+     * Suffix added to the engine version when another version of 
+     * the same engine has already been loaded
+     */
+    private static String alreadyLoaded = " (restart Icy)";
     /**
      * Builds a weight information element from the element map.
      * 
@@ -247,6 +256,9 @@ public class ModelWeight
 		// TODO else if (!VersionManagement.areTheyTheSameVersion(executionVersion, trainingVersion)) 
 		else if (!VersionManagement.areTheyTheSameVersionUntilPoint(executionVersion, trainingVersion, 2)) 
 			return missingVersion;
+		else if (loadedWeights != null && 
+				!VersionManagement.areTheyTheSameVersionUntilPoint(loadedWeights.getTrainingVersion(), trainingVersion, 2))
+			return alreadyLoaded;
 		else
 			return "";
     }
@@ -335,6 +347,14 @@ public class ModelWeight
 	 */
 	private void setSelectedWeights(String selectedWeights) throws IOException {
 		this.selectedWeights = getWeightsByIdentifier(selectedWeights);
+	}
+	
+	/**
+	 * Set the weights as loaded. Once there are loaded weights, no other weights of
+	 * that same engine can be loaded
+	 */
+	public void setWeightsAsLoaded() {
+		loadedWeights.add(selectedWeights);
 	}
 
     /** TODO finish when the BioEngine is better defined in the BioImage.io
@@ -517,6 +537,15 @@ public class ModelWeight
 	 */
 	public static String getNotSupportedEngineTag() {
 		return notSupported;
+	}
+	
+	/**
+	 * REturn the tag used to identify Deep Learning engines where another
+	 * version oof the engine has been loaded
+	 * @return 
+	 */
+	public static String getAlreadyLoadedEngineTag() {
+		return alreadyLoaded;
 	}
 	
 	/**
