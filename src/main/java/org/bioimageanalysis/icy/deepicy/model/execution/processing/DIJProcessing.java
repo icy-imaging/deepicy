@@ -1,5 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
+import java.util.stream.Collectors;
+
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 
 /**
@@ -18,6 +20,11 @@ public class DIJProcessing {
 	 * Whether the object is built for pre- or post-processing
 	 */
 	private boolean pre;
+	/**
+	 * Whether there is another processing specified in the yaml file. IF there is,
+	 * it has priority over the DIJ processing and it is not executed
+	 */
+	private boolean isOtherProcessing = true;
 	
 	/**
 	 * Create processing object
@@ -49,5 +56,36 @@ public class DIJProcessing {
 	 */
 	public DIJProcessing buildPostprocessing(ModelDescriptor descriptor) {
 		return new DIJProcessing(descriptor, false);
+	}
+	
+	/**
+	 * Check whether there is another processing of higher priority 
+	 * specified in the rdf.yaml
+	 */
+	private void isThereOtherProcessing() {
+		if (pre)
+			isThereOtherPreprocessing();
+		else
+			isThereOtherPostprocessing();
+	}
+	
+	/**
+	 * Check whether there is another pre-processing of higher priority 
+	 * specified in the rdf.yaml
+	 */
+	private void isThereOtherPreprocessing() {
+		isOtherProcessing = descriptor.getInputTensors().stream()
+			.filter(tt -> tt.getPreprocessing() != null && tt.getPreprocessing().size() > 0)
+			.collect(Collectors.toList()).size() > 0;
+	}
+	
+	/**
+	 * Check whether there is another pre-processing of higher priority 
+	 * specified in the rdf.yaml
+	 */
+	private void isThereOtherPostprocessing() {
+		isOtherProcessing = descriptor.getOutputTensors().stream()
+				.filter(tt -> tt.getPostprocessing() != null && tt.getPostprocessing().size() > 0)
+				.collect(Collectors.toList()).size() > 0;
 	}
 }
