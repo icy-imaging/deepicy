@@ -8,13 +8,12 @@ import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNd4j;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
 
-import deepimagej.Parameters;
-import deepimagej.tools.DijTensor;
 import icy.imagej.ImageJUtil;
 import icy.sequence.Sequence;
 import ij.IJ;
@@ -113,7 +112,7 @@ public class DIJProcessing {
 				.collect(Collectors.toList()).size() > 0;
 	}
 	
-	public HashMap<String, Object> execute(HashMap<String, Object> inputMap) {
+	public HashMap<String, Object> execute(HashMap<String, Object> inputMap) throws Exception {
 		if (this.isOtherProcessing)
 			throw new IllegalArgumentException("This model requires DeepImageJ processing that uses external Java code."
 					+ " At the moment, the only processing compatible with DeepIcy from DeepImageJ are the "
@@ -123,7 +122,7 @@ public class DIJProcessing {
 		return runMacroProcessing();
 	}
 	
-	private HashMap<String, Object> runMacroProcessing() {
+	private HashMap<String, Object> runMacroProcessing() throws Exception {
 		List<TensorSpec> tensors = pre ? descriptor.getInputTensors() : descriptor.getOutputTensors();
 		List<String> macroList = pre ? 
 				descriptor.getConfig().getDeepImageJ().getPreprocesing().getMacros() : 
@@ -137,9 +136,10 @@ public class DIJProcessing {
 			ImagePlus im = (ImagePlus) inputMap.get(tt.getName());
 			for (String macro : macroList) {
 				im = runProcessingMacro(im, modelPath + File.separator + macro);
-				map = manageInputs(map, false, params, im);
+				map = manageInputs(map, false, im);
 			}
 		}
+		return map;
 	}
 	
 	/**
@@ -190,15 +190,15 @@ public class DIJProcessing {
 		return result;
 	}
 	
-	/*
+	/**
 	 * Updates the map containing the inputs. In principle, this is used only if there has not
 	 * beeen Java processing before (Java processing should already output a map). 
 	 * This method assumes that each model input has an ImageJ object associated. Except for
 	 * the main image, where if it is not named correctly, assumes it is the originally referenced
 	 * image (line 62).
 	 */
-	private static HashMap<String, Object> manageInputs(HashMap<String, Object> map, boolean lastStep, Parameters params, ImagePlus im) {
-		for (DijTensor tensor : params.inputList) {
+	private HashMap<String, Object> manageInputs(HashMap<String, Object> map, boolean lastStep, ImagePlus im) {
+		/*for (DijTensor tensor : params.inputList) {
 			if (tensor.tensorType == "image") {
 				ImagePlus inputImage = WindowManager.getImage(tensor.name);
 				if (inputImage != null) {
@@ -225,6 +225,28 @@ public class DIJProcessing {
 		        }
 			}
 		}
-		return map;
+		return map;*/
+		return null;
 	}
+	
+	/**
+	 * Convert all the ImageJ objects into Icy objects and close them.
+	 */
+	private void finalizeImageJProcessing() {
+		 List<TensorSpec> tts = pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
+		for (Entry<String, Object> entry : inputMap.entrySet()) {
+			if (entry.getValue() instanceof ImagePlus) {
+				Sequence seq = ImageJUtil.convertToIcySequence((ImagePlus) entry.getValue(), null);
+				if (pre && this.descriptor.findInputTensor(entry.getKey()) != null){
+					entry.setValue(SequenceToNd4j.build(seq, descriptor.findInputTensor(entry.getKey()).getAxesOrder()));
+				} else if (!pre && this.descriptor.findOutputTensor(entry.getKey()) != null){
+					entry.setValue(SequenceToNd4j.build(seq, descriptor.findOutputTensor(entry.getKey()).getAxesOrder()));
+				} else {
+					entry.setValue(seq);
+				}
+			}
+			
+		}
+	}
+	
 }
