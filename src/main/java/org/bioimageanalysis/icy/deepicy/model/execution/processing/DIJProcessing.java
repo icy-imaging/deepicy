@@ -1,8 +1,12 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
+import java.util.HashMap;
 import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement;
+
+import icy.main.Icy;
 
 /**
  * Class that handles and executes DIJ pre and post processing on images.
@@ -36,6 +40,7 @@ public class DIJProcessing {
 	private DIJProcessing(ModelDescriptor descriptor, boolean pre) {
 		this.descriptor = descriptor;
 		this.pre = pre;
+		isThereOtherProcessing();
 	}
 	
 	/**
@@ -87,5 +92,9 @@ public class DIJProcessing {
 		isOtherProcessing = descriptor.getOutputTensors().stream()
 				.filter(tt -> tt.getPostprocessing() != null && tt.getPostprocessing().size() > 0)
 				.collect(Collectors.toList()).size() > 0;
+	}
+	
+	public HashMap<String, Object> execute(HashMap<String, Object> inputMap) {
+		
 	}
 }
