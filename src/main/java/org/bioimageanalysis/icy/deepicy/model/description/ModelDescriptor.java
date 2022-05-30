@@ -69,9 +69,10 @@ public class ModelDescriptor
     private Map<String, String> parent;
     private boolean isModelLocal;
     private static String fromLocalKey = "fromLocalRepo";
+    private static String modelPathKey = "modelPath";
     private static List<String> sampleBioengineModels = Arrays.asList(new String[] {"cell_pose"});//, "inception", "stardist"});
     private String modelID;
-    private Path localModelPath;
+    private String localModelPath;
 
     private ModelDescriptor()
     {
@@ -97,6 +98,7 @@ public class ModelDescriptor
     	System.out.println(Log.getCurrentTime() + " -- LOCAL: Searching model at " + new File(modelFile).getParent());
         Map<String, Object> yamlElements = YAMLUtils.load(modelFile);
         yamlElements.put(fromLocalKey, true);
+        yamlElements.put(modelPathKey, new File(modelFile).getParent());
         return buildModelDescription(yamlElements);
     }
     /**
@@ -266,6 +268,9 @@ public class ModelDescriptor
                         break;
                     case "fromLocalRepo":
                         modelDescription.isModelLocal = (boolean) fieldElement;
+                        break;
+                    case "modelPath":
+                        modelDescription.localModelPath = (String) fieldElement;
                         break;
                     default:
                         break;
@@ -596,7 +601,11 @@ public class ModelDescriptor
     	// Display the references
     	info += "&nbsp -References: " + refs + "<br>";
     	// Add the location of the model in the local machine if it exists
-    	info += "&nbsp -Location: " + "" + "<br>";
+    	String location = localModelPath != null ? localModelPath : rdf_source;
+    	if (location == null)
+    		info += "&nbsp -Location: " + "UNKNOWN" + "<br>";
+    	else
+    		info += "&nbsp -Location: " + location + "<br>";
     	// Display the frameworks available for this model
     	info += "&nbsp -Engine: " + this.weights.getEnginesListWithVersions().toString() + "<br>";
     	// Display the model id
@@ -962,7 +971,7 @@ public class ModelDescriptor
 			throw new IllegalArgumentException("The path '" 
 					 + modelBasePath.toString() + "' does not exist in the computer.");
 		}
-		localModelPath = modelBasePath;
+		localModelPath = modelBasePath.toString();
 		this.sample_inputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
 		this.sample_outputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
 	}
