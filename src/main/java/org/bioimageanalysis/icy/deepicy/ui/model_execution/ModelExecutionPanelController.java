@@ -308,6 +308,7 @@ public class ModelExecutionPanelController
         	modelToDownload.downloadModelAsFiles();
         	modelBasePath = new File(modelToDownload.getModelFolder()).toPath();
         	modelDescriptor.setDownloaded(true);
+        	modelDescriptor.addModelPath(modelBasePath);
         } finally {
         	if (modelToDownload != null)
         		modelToDownload.removeProgressListener(progressListener);

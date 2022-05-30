@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
+import java.io.File;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map.Entry;
@@ -11,9 +12,12 @@ import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
 
+import deepimagej.exceptions.MacrosError;
 import icy.imagej.ImageJUtil;
 import icy.sequence.Sequence;
+import ij.IJ;
 import ij.ImagePlus;
+import ij.WindowManager;
 
 /**
  * Class that handles and executes DIJ pre and post processing on images.
@@ -121,13 +125,15 @@ public class DIJProcessing {
 				descriptor.getConfig().getDeepImageJ().getPreprocesing().getMacros() : 
 					descriptor.getConfig().getDeepImageJ().getPostprocesing().getMacros();
 		String modelPath = descriptor.getModelPath();
+		HashMap<String, Object> map = new HashMap<String, Object>();
 		for (TensorSpec tt : tensors) {
-			if (!(inputMap.get(tt.getName())  instanceof ImagePlus))
+			if (inputMap.get(tt.getName()) == null || !(inputMap.get(tt.getName())  instanceof ImagePlus))
 				continue;
 			ImagePlus im = (ImagePlus) inputMap.get(tt.getName());
-			for (String macro : macroList)
-			im = runProcessingMacro(im, params.firstPreprocessing, params.developer);
-			map = manageInputs(map, false, params, im);
+			for (String macro : macroList) {
+				im = runProcessingMacro(im, modelPath + File.separator + macro);
+				map = manageInputs(map, false, params, im);
+			}
 		}
 	}
 	
@@ -152,8 +158,30 @@ public class DIJProcessing {
 				ImagePlus imPlus = ImageJUtil.convertToImageJImage(seq, false, null);
 				imPlus.show();
 				entry.setValue(imPlus);
-			}
-				
+			}	
 		}
+	}
+
+	private static ImagePlus runProcessingMacro(ImagePlus img, String macroPath) throws Exception {
+		WindowManager.setTempCurrentImage(img);
+		String aborted = "";
+		try {
+			aborted = IJ.runMacroFile(macroPath);
+		} catch (Exception ex) {
+			aborted = "[aborted]";
+		}
+		
+		if (aborted == "[aborted]") {
+			throw new Exception("Error executing ImageJ Macro from file: " + macroPath);
+		}
+		
+		ImagePlus result = WindowManager.getCurrentImage();
+		// If the macro opens the image, close it
+		/* TODO remove
+		 if (result.isVisible())
+			result.getWindow().dispose();
+			
+		 */
+		return result;
 	}
 }
