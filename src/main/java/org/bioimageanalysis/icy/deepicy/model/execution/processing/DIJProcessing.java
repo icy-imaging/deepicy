@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
+import java.awt.Frame;
 import java.io.File;
 import java.util.HashMap;
 import java.util.List;
@@ -12,12 +13,15 @@ import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
 
-import deepimagej.exceptions.MacrosError;
+import deepimagej.Parameters;
+import deepimagej.tools.DijTensor;
 import icy.imagej.ImageJUtil;
 import icy.sequence.Sequence;
 import ij.IJ;
 import ij.ImagePlus;
 import ij.WindowManager;
+import ij.measure.ResultsTable;
+import ij.text.TextWindow;
 
 /**
  * Class that handles and executes DIJ pre and post processing on images.
@@ -127,7 +131,8 @@ public class DIJProcessing {
 		String modelPath = descriptor.getModelPath();
 		HashMap<String, Object> map = new HashMap<String, Object>();
 		for (TensorSpec tt : tensors) {
-			if (inputMap.get(tt.getName()) == null || !(inputMap.get(tt.getName())  instanceof ImagePlus))
+			if (inputMap.get(tt.getName()) == null || !(inputMap.get(tt.getName())  instanceof ImagePlus)
+					|| tt.getType().equals("image"))
 				continue;
 			ImagePlus im = (ImagePlus) inputMap.get(tt.getName());
 			for (String macro : macroList) {
@@ -183,5 +188,43 @@ public class DIJProcessing {
 			
 		 */
 		return result;
+	}
+	
+	/*
+	 * Updates the map containing the inputs. In principle, this is used only if there has not
+	 * beeen Java processing before (Java processing should already output a map). 
+	 * This method assumes that each model input has an ImageJ object associated. Except for
+	 * the main image, where if it is not named correctly, assumes it is the originally referenced
+	 * image (line 62).
+	 */
+	private static HashMap<String, Object> manageInputs(HashMap<String, Object> map, boolean lastStep, Parameters params, ImagePlus im) {
+		for (DijTensor tensor : params.inputList) {
+			if (tensor.tensorType == "image") {
+				ImagePlus inputImage = WindowManager.getImage(tensor.name);
+				if (inputImage != null) {
+					map.put(tensor.name, inputImage);
+		        } else if (map.get(tensor.name) == null && im != null) {
+					map.put(tensor.name, im);
+		        } else if (map.get(tensor.name) == null && im == null && lastStep) {
+		        	im = WindowManager.getCurrentImage();
+		        	if (im == null) {
+			        	im = WindowManager.getTempCurrentImage();
+		        	}
+					map.put(tensor.name, im);
+		        }
+			} else if (tensor.tensorType == "parameter") {
+				Frame f = WindowManager.getFrame(tensor.name);
+		        if (f!=null && (f instanceof TextWindow)) {
+		        	 ResultsTable inputTable = ((TextWindow)f).getResultsTable();
+					map.put(tensor.name, inputTable);
+		        } else if (map.get(tensor.name) == null && lastStep){
+		        	IJ.error("There is no ResultsTable named: " + tensor.name + ".\n" +
+		        			"There should be as it is one of the inputs required\n"
+		        			+ "by the model.");
+		        	return null;
+		        }
+			}
+		}
+		return map;
 	}
 }
