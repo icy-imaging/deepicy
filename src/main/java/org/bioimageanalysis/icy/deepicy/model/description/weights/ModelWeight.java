@@ -135,9 +135,13 @@ public class ModelWeight
     			return true;
     		} else if (entry.getValue().getWeightsFormat().equals(torchIdentifier)) {
     			bioEngineWeightsKey = torchIdentifier;
+    		} else if (entry.getValue().getWeightsFormat().equals(torchscriptIdentifier)) {
+    			bioEngineWeightsKey = torchscriptIdentifier;
     			return true;
     		}
     	}
+    	if (bioEngineWeightsKey != null)
+    		return true;
     	return false;
     }
     
