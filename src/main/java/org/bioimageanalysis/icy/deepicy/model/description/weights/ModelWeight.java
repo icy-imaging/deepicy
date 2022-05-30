@@ -209,8 +209,9 @@ public class ModelWeight
     	Map<String, String> nSuffixes = new HashMap<String, String>();
     	for (Entry<String, String> entry : suffixes.entrySet()) {
     		if (entry.getKey().toLowerCase().endsWith(missingVersion) 
-			|| entry.getKey().toLowerCase().endsWith(notSupported)
-			|| entry.getKey().toLowerCase().startsWith(bioengineIdentifier)) {
+    				|| entry.getKey().endsWith(notSupported) 
+    				|| entry.getKey().endsWith(alreadyLoaded)
+    				|| entry.getKey().startsWith(bioengineIdentifier)) {
     			nSuffixes.put(entry.getKey(), entry.getValue());
     			continue;
     		}

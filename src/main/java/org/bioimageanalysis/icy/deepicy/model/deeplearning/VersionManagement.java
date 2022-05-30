@@ -162,9 +162,11 @@ public class VersionManagement {
 	public static boolean areTheyTheSameVersionUntilPoint(String v1, String v2, int point) {
 		if (v1 == null || v2 == null)
 			return false;
+		v1 = getUntilPoint(v1, point);
+		v2 = getUntilPoint(v2, point);
 		int nPoints = getNumberOfPoints(Arrays.asList(new String[]{v1, v2}));
 		List<String> versionList = uniformVersionList(Arrays.asList(new String[]{v1, v2}), nPoints);
-		return getUntilPoint(versionList.get(0), point).equals(getUntilPoint(versionList.get(1), point));
+		return versionList.get(0).equals(versionList.get(1));
 	}
 	
 	/**
@@ -180,7 +182,7 @@ public class VersionManagement {
 	private static String getUntilPoint(String v, int point) {
 		int ind = 0;
 		for (int i = 0; i < point; i ++) {
-			ind = v.substring(ind).indexOf(".", ind);
+			ind = v.indexOf(".", ind + 1);
 			if (ind == -1)
 				return v;
 		}
