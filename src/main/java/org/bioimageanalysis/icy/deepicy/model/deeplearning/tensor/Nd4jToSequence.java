@@ -42,6 +42,22 @@ public class Nd4jToSequence {
      * @param data
      * 	INDArray containing the data to be transferred to the sequence
      * @param axesOrder
+     * 	order of the axes in the tensor in String form
+     * @return an Icy sequence with the information of the tensor
+     * @throws IllegalArgumentException
+     */
+    public static Sequence build(INDArray data, String axesOrder) throws IllegalArgumentException
+    {
+    	return build(data, Tensor.convertToTensorDimOrder(axesOrder));
+    }
+
+    /**
+     * Build an Icy sequence using the information from an {@link INDArray} arranged with some
+     * particular axes order specified with axesOrder
+     * 
+     * @param data
+     * 	INDArray containing the data to be transferred to the sequence
+     * @param axesOrder
      * 	order of the axes in the tensor in int array form
      * @return an Icy sequence with the information of the tensor
      * @throws IllegalArgumentException

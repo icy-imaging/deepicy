@@ -1,12 +1,17 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.util.HashMap;
+import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.nd4j.linalg.api.ndarray.INDArray;
 
-import icy.main.Icy;
+import icy.imagej.ImageJUtil;
+import icy.sequence.Sequence;
+import ij.ImagePlus;
 
 /**
  * Class that handles and executes DIJ pre and post processing on images.
@@ -29,6 +34,10 @@ public class DIJProcessing {
 	 * it has priority over the DIJ processing and it is not executed
 	 */
 	private boolean isOtherProcessing = true;
+	/**
+	 * Map with the inputs to the processing ordered by its corresponding tensor name
+	 */
+	private HashMap<String, Object> inputMap;
 	
 	/**
 	 * Create processing object
@@ -95,6 +104,33 @@ public class DIJProcessing {
 	}
 	
 	public HashMap<String, Object> execute(HashMap<String, Object> inputMap) {
-		
+		if (this.isOtherProcessing)
+			throw new IllegalArgumentException("This model requires DeepImageJ processing that uses external Java code."
+					+ " At the moment, the only processing compatible with DeepIcy from DeepImageJ are the "
+					+ "ones using Macro language.");
+		this.inputMap = inputMap;
+		ImageJUtil.convertToImageJImage(null, false, null);
+		return null;
+	}
+	
+	private void convertInputsToImageJ() {
+		for (Entry<String, Object> entry : inputMap.entrySet()) {
+			if (entry.getValue() instanceof Sequence) {
+				ImagePlus imPlus = ImageJUtil.convertToImageJImage((Sequence) entry.getValue(), false, null);
+				imPlus.show();
+				entry.setValue(imPlus);
+			} else if (entry.getValue() instanceof Tensor) {
+				ImagePlus imPlus = 
+						ImageJUtil.convertToImageJImage(Nd4jToSequence.build((Tensor) entry.getValue()), false, null);
+				imPlus.show();
+				entry.setValue(imPlus);
+			} else if (entry.getValue() instanceof INDArray) {
+				Sequence seq =
+						Nd4jToSequence.build((INDArray) entry.getValue(), 
+								descriptor.findInputTensor((String) entry.getValue()).getAxesOrder());
+				
+			}
+				
+		}
 	}
 }
