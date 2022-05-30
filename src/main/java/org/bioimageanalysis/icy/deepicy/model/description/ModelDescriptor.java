@@ -975,4 +975,12 @@ public class ModelDescriptor
 		this.sample_inputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
 		this.sample_outputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
 	}
+	
+	/**
+	 * Return String to path where the model is stored
+	 * @return String directory where the model is stored
+	 */
+	public String getModelPath() {
+		return this.localModelPath;
+	}
 }

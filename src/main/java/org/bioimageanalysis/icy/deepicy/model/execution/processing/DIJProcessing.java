@@ -1,11 +1,13 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
 
@@ -109,26 +111,47 @@ public class DIJProcessing {
 					+ " At the moment, the only processing compatible with DeepIcy from DeepImageJ are the "
 					+ "ones using Macro language.");
 		this.inputMap = inputMap;
-		ImageJUtil.convertToImageJImage(null, false, null);
-		return null;
+		convertInputsToImageJ();
+		return runMacroProcessing();
 	}
 	
+	private HashMap<String, Object> runMacroProcessing() {
+		List<TensorSpec> tensors = pre ? descriptor.getInputTensors() : descriptor.getOutputTensors();
+		List<String> macroList = pre ? 
+				descriptor.getConfig().getDeepImageJ().getPreprocesing().getMacros() : 
+					descriptor.getConfig().getDeepImageJ().getPostprocesing().getMacros();
+		String modelPath = descriptor.getModelPath();
+		for (TensorSpec tt : tensors) {
+			if (!(inputMap.get(tt.getName())  instanceof ImagePlus))
+				continue;
+			ImagePlus im = (ImagePlus) inputMap.get(tt.getName());
+			for (String macro : macroList)
+			im = runProcessingMacro(im, params.firstPreprocessing, params.developer);
+			map = manageInputs(map, false, params, im);
+		}
+	}
+	
+	/**
+	 * Convert all the inputs of the processing into Ij compatible format
+	 */
 	private void convertInputsToImageJ() {
 		for (Entry<String, Object> entry : inputMap.entrySet()) {
 			if (entry.getValue() instanceof Sequence) {
 				ImagePlus imPlus = ImageJUtil.convertToImageJImage((Sequence) entry.getValue(), false, null);
 				imPlus.show();
 				entry.setValue(imPlus);
-			} else if (entry.getValue() instanceof Tensor) {
+			} else if (entry.getValue() instanceof Tensor && ((Tensor) entry.getValue()).isImage()) {
 				ImagePlus imPlus = 
 						ImageJUtil.convertToImageJImage(Nd4jToSequence.build((Tensor) entry.getValue()), false, null);
 				imPlus.show();
 				entry.setValue(imPlus);
-			} else if (entry.getValue() instanceof INDArray) {
+			} else if (entry.getValue() instanceof INDArray && descriptor.findInputTensor((String) entry.getValue()) != null) {
 				Sequence seq =
 						Nd4jToSequence.build((INDArray) entry.getValue(), 
 								descriptor.findInputTensor((String) entry.getValue()).getAxesOrder());
-				
+				ImagePlus imPlus = ImageJUtil.convertToImageJImage(seq, false, null);
+				imPlus.show();
+				entry.setValue(imPlus);
 			}
 				
 		}
