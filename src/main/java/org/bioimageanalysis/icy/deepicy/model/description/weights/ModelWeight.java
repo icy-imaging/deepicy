@@ -243,7 +243,9 @@ public class ModelWeight
 		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
 			return missingVersion;
-		else if (!VersionManagement.areTheyTheSameVersion(executionVersion, trainingVersion)) 
+		// TODO consider if the version needs to be exactly the same or is it enough to share version and subversion (1.15.1 ~= 1.15.3)
+		// TODO else if (!VersionManagement.areTheyTheSameVersion(executionVersion, trainingVersion)) 
+		else if (!VersionManagement.areTheyTheSameVersionUntilPoint(executionVersion, trainingVersion, 2)) 
 			return missingVersion;
 		else
 			return "";

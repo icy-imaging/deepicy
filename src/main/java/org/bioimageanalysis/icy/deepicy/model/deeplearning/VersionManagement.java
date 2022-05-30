@@ -150,6 +150,44 @@ public class VersionManagement {
 	}
 	
 	/**
+	 * This method checks if two different Strings represent the same version
+	 * @param v1
+	 * 	one version
+	 * @param v2
+	 * 	another version
+	 * @param point
+	 * 	until which point the comparison should be made
+	 * @return true if the versions are the same and false otherwise
+	 */
+	public static boolean areTheyTheSameVersionUntilPoint(String v1, String v2, int point) {
+		if (v1 == null || v2 == null)
+			return false;
+		int nPoints = getNumberOfPoints(Arrays.asList(new String[]{v1, v2}));
+		List<String> versionList = uniformVersionList(Arrays.asList(new String[]{v1, v2}), nPoints);
+		return getUntilPoint(versionList.get(0), point).equals(getUntilPoint(versionList.get(1), point));
+	}
+	
+	/**
+	 * Return a version String until the selected point.
+	 * For version 1.15.0.3 -> if point = 1, 1; point = 2, 1.15; 
+	 * point = 3, 1.15.0; point >= 4, 1.15.0.3
+	 * @param v
+	 * 	string version
+	 * @param point
+	 * 	up to which point the string is going to be evaluated
+	 * @return the wanted substring
+	 */
+	private static String getUntilPoint(String v, int point) {
+		int ind = 0;
+		for (int i = 0; i < point; i ++) {
+			ind = v.substring(ind).indexOf(".", ind);
+			if (ind == -1)
+				return v;
+		}
+		return v.substring(0, ind);
+	}
+	
+	/**
 	 * MEthod that makes uniform the number of points accross a version list by adding ".0"
 	 * the needed times to the end of each version
 	 * @param versionList
