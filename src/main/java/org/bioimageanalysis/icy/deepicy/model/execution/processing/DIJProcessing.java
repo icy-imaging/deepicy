@@ -113,10 +113,12 @@ public class DIJProcessing {
 	}
 	
 	/**
-	 * 
+	 * Execute the DIJ processing in the wanted map
 	 * @param inputMap
-	 * @return
-	 * @throws Exception
+	 * 	map contianing the inputs for processing
+	 * @return output map with the results of processing
+	 * @throws Exception if the model needs Java processing whihc is not supported at the moment
+	 * 	or if there is any error applying the macros
 	 */
 	public HashMap<String, Object> execute(HashMap<String, Object> inputMap) throws Exception {
 		if (this.isOtherProcessing)
@@ -129,9 +131,9 @@ public class DIJProcessing {
 	}
 	
 	/**
-	 * 
-	 * @return
-	 * @throws Exception
+	 * Run the macro processing on the inputs to the processing
+	 * @return a map with the outputs of the processing
+	 * @throws Exception if there is an error running the macros
 	 */
 	private HashMap<String, Object> runMacroProcessing() throws Exception {
 		List<TensorSpec> tensors = getTensorsForProcessing();
@@ -181,13 +183,16 @@ public class DIJProcessing {
 	}
 
 	/**
+	 * Run processing macro on the corresponding ImagePlus
 	 * 
 	 * @param img
+	 * 	image where the macro will be executed on
 	 * @param macroPath
-	 * @return
-	 * @throws Exception
+	 * 	path to macro file
+	 * @return result image of the macro execution
+	 * @throws Exception if there is any error running the macro
 	 */
-	private static ImagePlus runProcessingMacro(ImagePlus img, String macroPath) throws Exception {
+	public static ImagePlus runProcessingMacro(ImagePlus img, String macroPath) throws Exception {
 		WindowManager.setTempCurrentImage(img);
 		String aborted = "";
 		try {
