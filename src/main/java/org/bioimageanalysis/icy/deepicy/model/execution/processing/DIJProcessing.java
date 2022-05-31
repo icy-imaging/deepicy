@@ -23,7 +23,8 @@ import ij.WindowManager;
 import ij.measure.ResultsTable;
 import ij.text.TextWindow;
 
-/**
+/** TODO Using macros is quite unstable due to the Macro characteristics, they are
+ * difficult to encapsulate
  * Class that handles and executes DIJ pre and post processing on images.
  * This processing will only be executed if there is no other processing
  * @author Carlos Garcia Lopez de Haro
@@ -167,8 +168,6 @@ public class DIJProcessing {
 			if (entry.getValue() instanceof Sequence) {
 				ImagePlus imPlus = ImageJUtil.convertToImageJImage((Sequence) entry.getValue(), false, null);
 				imPlus.show();
-				((Sequence) entry.getValue()).close();
-				((Sequence) entry.getValue()).removeAllImages();
 				entry.setValue(imPlus);
 			} else if (entry.getValue() instanceof Tensor && ((Tensor) entry.getValue()).isImage()) {
 				ImagePlus imPlus = 
