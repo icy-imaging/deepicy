@@ -123,22 +123,21 @@ public class DIJProcessing {
 	}
 	
 	private HashMap<String, Object> runMacroProcessing() throws Exception {
-		List<TensorSpec> tensors = pre ? descriptor.getInputTensors() : descriptor.getOutputTensors();
-		List<String> macroList = pre ? 
-				descriptor.getConfig().getDeepImageJ().getPreprocesing().getMacros() : 
-					descriptor.getConfig().getDeepImageJ().getPostprocesing().getMacros();
-		String modelPath = descriptor.getModelPath();
+		List<TensorSpec> tensors = getTensorsForProcessing();
+		List<String> macroList = getMacrosList();
 		HashMap<String, Object> map = new HashMap<String, Object>();
+		boolean isLastStep = false;
 		for (TensorSpec tt : tensors) {
 			if (inputMap.get(tt.getName()) == null || !(inputMap.get(tt.getName())  instanceof ImagePlus)
 					|| tt.getType().equals("image"))
 				continue;
 			ImagePlus im = (ImagePlus) inputMap.get(tt.getName());
 			for (String macro : macroList) {
-				im = runProcessingMacro(im, modelPath + File.separator + macro);
-				map = manageInputs(map, false, im);
+				im = runProcessingMacro(im, descriptor.getModelPath() + File.separator + macro);
+				map = manageInputs(map, isLastStep, im);
 			}
 		}
+		finalizeImageJProcessing(isLastStep);
 		return map;
 	}
 	
@@ -192,51 +191,59 @@ public class DIJProcessing {
 	
 	/**
 	 * Updates the map containing the inputs. In principle, this is used only if there has not
-	 * beeen Java processing before (Java processing should already output a map). 
+	 * been Java processing before (Java processing should already output a map). 
 	 * This method assumes that each model input has an ImageJ object associated. Except for
 	 * the main image, where if it is not named correctly, assumes it is the originally referenced
 	 * image (line 62).
+	 * 
+	 * @param map
+	 * 	outputs map
+	 * @param lastStep
+	 * 	whether this is the last processing to be applied
+	 * @param im
+	 * 	output image of the last processing
+	 * @return map with the outputs of processing
 	 */
 	private HashMap<String, Object> manageInputs(HashMap<String, Object> map, boolean lastStep, ImagePlus im) {
-		/*for (DijTensor tensor : params.inputList) {
-			if (tensor.tensorType == "image") {
-				ImagePlus inputImage = WindowManager.getImage(tensor.name);
+		List<TensorSpec> tts = pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
+		for (TensorSpec tt : tts) {
+			if (tt.getType().contentEquals("image")) {
+				ImagePlus inputImage = WindowManager.getImage(tt.getName());
 				if (inputImage != null) {
-					map.put(tensor.name, inputImage);
-		        } else if (map.get(tensor.name) == null && im != null) {
-					map.put(tensor.name, im);
-		        } else if (map.get(tensor.name) == null && im == null && lastStep) {
+					map.put(tt.getName(), inputImage);
+		        } else if (map.get(tt.getName()) == null && im != null) {
+					map.put(tt.getName(), im);
+		        } else if (map.get(tt.getName()) == null && im == null && lastStep) {
 		        	im = WindowManager.getCurrentImage();
 		        	if (im == null) {
 			        	im = WindowManager.getTempCurrentImage();
 		        	}
-					map.put(tensor.name, im);
+					map.put(tt.getName(), im);
 		        }
-			} else if (tensor.tensorType == "parameter") {
-				Frame f = WindowManager.getFrame(tensor.name);
+			} else if (!tt.getType().contentEquals("image")) {
+				Frame f = WindowManager.getFrame(tt.getName());
 		        if (f!=null && (f instanceof TextWindow)) {
 		        	 ResultsTable inputTable = ((TextWindow)f).getResultsTable();
-					map.put(tensor.name, inputTable);
-		        } else if (map.get(tensor.name) == null && lastStep){
-		        	IJ.error("There is no ResultsTable named: " + tensor.name + ".\n" +
+					map.put(tt.getName(), inputTable);
+		        } else if (map.get(tt.getName()) == null && lastStep){
+		        	IJ.error("There is no ResultsTable named: " + tt.getName() + ".\n" +
 		        			"There should be as it is one of the inputs required\n"
 		        			+ "by the model.");
 		        	return null;
 		        }
 			}
 		}
-		return map;*/
-		return null;
+		return map;
 	}
 	
-	/**
+	/** TODO add result tables
 	 * Convert all the ImageJ objects into Icy objects and close them.
 	 */
-	private void finalizeImageJProcessing() {
-		 List<TensorSpec> tts = pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
+	private void finalizeImageJProcessing(HashMap<String, Object> map) {
 		for (Entry<String, Object> entry : inputMap.entrySet()) {
 			if (entry.getValue() instanceof ImagePlus) {
-				Sequence seq = ImageJUtil.convertToIcySequence((ImagePlus) entry.getValue(), null);
+				ImagePlus im = (ImagePlus) entry.getValue();
+				Sequence seq = ImageJUtil.convertToIcySequence(im, null);
 				if (pre && this.descriptor.findInputTensor(entry.getKey()) != null){
 					entry.setValue(SequenceToNd4j.build(seq, descriptor.findInputTensor(entry.getKey()).getAxesOrder()));
 				} else if (!pre && this.descriptor.findOutputTensor(entry.getKey()) != null){
@@ -244,9 +251,43 @@ public class DIJProcessing {
 				} else {
 					entry.setValue(seq);
 				}
+				im.changes = false;
+				im.close();
 			}
-			
 		}
+	}
+	
+	private static void convertMapIntoIcyAndDeleteIJ(HashMap<String, Object> map, List<TensorSpec> tensors) {
+		for (Entry<String, Object> entry : map.entrySet()) {
+			if (entry.getValue() instanceof ImagePlus) {
+				ImagePlus im = (ImagePlus) entry.getValue();
+				Sequence seq = ImageJUtil.convertToIcySequence(im, null);
+				if (ModelDescriptor.findTensorInList(entry.getKey(), tensors) != null){
+					entry.setValue(SequenceToNd4j.build(seq, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder()));
+				} else {
+					entry.setValue(seq);
+				}
+				im.changes = false;
+				im.close();
+			}
+		}
+	}
+	
+	/**
+	 * Get the list of input or output macros depending on whether it is pre or post-processing
+	 * @return
+	 */
+	private List<String> getMacrosList() {
+		return pre ? descriptor.getConfig().getDeepImageJ().getPreprocesing().getMacros() : 
+					descriptor.getConfig().getDeepImageJ().getPostprocesing().getMacros();
+	}
+	
+	/**
+	 * Get the list of input or output tensors depending on whether it is pre or post-processing
+	 * @return
+	 */
+	private List<TensorSpec> getTensorsForProcessing(){
+		return pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
 	}
 	
 }

@@ -812,6 +812,27 @@ public class ModelDescriptor
     }
 
     /**
+     * Searches for an input tensor with the given name in the given list.
+     * 
+     * @param name
+     *        Name of the tensor.
+     * @param tts
+     * 		  list of tensors where to look for the wanted name
+     * @return The tensor with the provided name. null is returned if no tensor is found or if the input tensors list is not initialized.
+     */
+    public static TensorSpec findTensorInList(String name, List<TensorSpec> tts)
+    {
+        if (tts == null)
+        {
+            return null;
+        }
+
+        return tts.stream()
+                .filter(t -> t.getName().equals(name))
+                .findAny().orElse(null);
+    }
+
+    /**
      * @return The list of output tensor specification instances for this model.
      */
     public List<TensorSpec> getOutputTensors()
