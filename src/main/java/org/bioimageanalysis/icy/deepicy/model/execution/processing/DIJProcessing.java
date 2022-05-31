@@ -4,6 +4,7 @@ import java.awt.Frame;
 import java.io.File;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
@@ -46,7 +47,7 @@ public class DIJProcessing {
 	/**
 	 * Map with the inputs to the processing ordered by its corresponding tensor name
 	 */
-	private HashMap<String, Object> inputMap;
+	private Map<String, Object> inputMap;
 	
 	/**
 	 * Create processing object
@@ -67,7 +68,7 @@ public class DIJProcessing {
 	 * 	the info of the rdf.yaml
 	 * @return the DIJ processing object
 	 */
-	public DIJProcessing buildPreprocessing(ModelDescriptor descriptor) {
+	public static DIJProcessing buildPreprocessing(ModelDescriptor descriptor) {
 		return new DIJProcessing(descriptor, true);
 	}
 	
@@ -77,7 +78,7 @@ public class DIJProcessing {
 	 * 	the info of the rdf.yaml
 	 * @return the DIJ processing object
 	 */
-	public DIJProcessing buildPostprocessing(ModelDescriptor descriptor) {
+	public static DIJProcessing buildPostprocessing(ModelDescriptor descriptor) {
 		return new DIJProcessing(descriptor, false);
 	}
 	
@@ -120,7 +121,7 @@ public class DIJProcessing {
 	 * @throws Exception if the model needs Java processing whihc is not supported at the moment
 	 * 	or if there is any error applying the macros
 	 */
-	public HashMap<String, Object> execute(HashMap<String, Object> inputMap) throws Exception {
+	public Map<String, Object> execute(Map<String, Object> inputMap) throws Exception {
 		if (this.isOtherProcessing)
 			throw new IllegalArgumentException("This model requires DeepImageJ processing that uses external Java code."
 					+ " At the moment, the only processing compatible with DeepIcy from DeepImageJ are the "
@@ -135,10 +136,10 @@ public class DIJProcessing {
 	 * @return a map with the outputs of the processing
 	 * @throws Exception if there is an error running the macros
 	 */
-	private HashMap<String, Object> runMacroProcessing() throws Exception {
+	private Map<String, Object> runMacroProcessing() throws Exception {
 		List<TensorSpec> tensors = getTensorsForProcessing();
 		List<String> macroList = getMacrosList();
-		HashMap<String, Object> map = new HashMap<String, Object>();
+		Map<String, Object> map = new HashMap<String, Object>();
 		boolean isLastStep = false;
 		for (TensorSpec tt : tensors) {
 			if (inputMap.get(tt.getName()) == null || !(inputMap.get(tt.getName())  instanceof ImagePlus)
@@ -230,7 +231,7 @@ public class DIJProcessing {
 	 * 	output image of the last processing
 	 * @return map with the outputs of processing
 	 */
-	private HashMap<String, Object> manageInputs(HashMap<String, Object> map, boolean lastStep, ImagePlus im) {
+	private Map<String, Object> manageInputs(Map<String, Object> map, boolean lastStep, ImagePlus im) {
 		List<TensorSpec> tts = pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
 		for (TensorSpec tt : tts) {
 			if (tt.getType().contentEquals("image")) {
@@ -265,7 +266,7 @@ public class DIJProcessing {
 	/** TODO add result tables
 	 * Convert all the ImageJ objects into Icy objects and close them.
 	 */
-	private void finalizeImageJProcessing(HashMap<String, Object> map) {
+	private void finalizeImageJProcessing(Map<String, Object> map) {
 		List<TensorSpec> tts = this.getTensorsForProcessing();
 		convertMapIntoIcyAndDeleteIJ(inputMap, tts);
 		convertMapIntoIcyAndDeleteIJ(map, tts);
@@ -276,7 +277,7 @@ public class DIJProcessing {
 	 * @param map
 	 * 	map with outputs
 	 */
-	private void copyMissingInputs(HashMap<String, Object> map) {
+	private void copyMissingInputs(Map<String, Object> map) {
 		for (String kk : this.inputMap.keySet()) {
 			if (!map.keySet().contains(kk))
 				map.put(kk, inputMap.get(kk));
@@ -291,7 +292,7 @@ public class DIJProcessing {
 	 * @param tensors
 	 * 	list of tensors of interest
 	 */
-	private static void convertMapIntoIcyAndDeleteIJ(HashMap<String, Object> map, List<TensorSpec> tensors) {
+	private static void convertMapIntoIcyAndDeleteIJ(Map<String, Object> map, List<TensorSpec> tensors) {
 		for (Entry<String, Object> entry : map.entrySet()) {
 			if (entry.getValue() instanceof ImagePlus) {
 				ImagePlus im = (ImagePlus) entry.getValue();

@@ -20,6 +20,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
+import org.bioimageanalysis.icy.deepicy.model.execution.processing.DIJProcessing;
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.Processing;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.Nd4jUtils;
@@ -1036,8 +1037,10 @@ public class DeepLearningExecutionEnvironment
      *         or if the pre-processing for separate tensors produce the results with the same name
      * @throws InterruptedException
      * @throws IllegalArgumentException
+     * @throws Exception if the macros DIJ pre-processing fails
      */
-    private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException, IllegalArgumentException, InterruptedException
+    private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException, 
+    					IllegalArgumentException, InterruptedException, Exception
     {
         // First check that the inputs are in the correstponding type
         convertToType();
@@ -1064,6 +1067,9 @@ public class DeepLearningExecutionEnvironment
             }
         }
         this.inputValuesMap = results;
+        // Execute DIj processing. It will only be executed if there is no standard pre-processing
+        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(this.modelDescriptor);
+        inputValuesMap = dijPre.execute(inputValuesMap);
     }
 
     /**
