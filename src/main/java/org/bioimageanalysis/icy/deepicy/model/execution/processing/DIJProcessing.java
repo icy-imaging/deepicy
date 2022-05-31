@@ -112,6 +112,12 @@ public class DIJProcessing {
 				.collect(Collectors.toList()).size() > 0;
 	}
 	
+	/**
+	 * 
+	 * @param inputMap
+	 * @return
+	 * @throws Exception
+	 */
 	public HashMap<String, Object> execute(HashMap<String, Object> inputMap) throws Exception {
 		if (this.isOtherProcessing)
 			throw new IllegalArgumentException("This model requires DeepImageJ processing that uses external Java code."
@@ -122,6 +128,11 @@ public class DIJProcessing {
 		return runMacroProcessing();
 	}
 	
+	/**
+	 * 
+	 * @return
+	 * @throws Exception
+	 */
 	private HashMap<String, Object> runMacroProcessing() throws Exception {
 		List<TensorSpec> tensors = getTensorsForProcessing();
 		List<String> macroList = getMacrosList();
@@ -169,6 +180,13 @@ public class DIJProcessing {
 		}
 	}
 
+	/**
+	 * 
+	 * @param img
+	 * @param macroPath
+	 * @return
+	 * @throws Exception
+	 */
 	private static ImagePlus runProcessingMacro(ImagePlus img, String macroPath) throws Exception {
 		WindowManager.setTempCurrentImage(img);
 		String aborted = "";
