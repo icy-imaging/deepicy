@@ -1144,8 +1144,19 @@ public class DeepLearningExecutionEnvironment
     {
         for (Entry<String, Object> entry : map.entrySet())
         {
-            if (entry.getValue() instanceof Sequence)
+            if (entry.getValue() instanceof Tensor
+            		&& resultTensors.get(entry.getKey()) == null) {
                 resultTensors.put(entry.getKey(), (Tensor) entry.getValue());
+            } else if (entry.getValue() instanceof Tensor 
+            		&& resultTensors.get(entry.getKey()) != null
+            		&& ((Tensor) resultTensors.get(entry.getKey())).isClosed()) {
+                resultTensors.put(entry.getKey(), (Tensor) entry.getValue());
+            } else if (entry.getValue() instanceof Tensor
+            		&& resultTensors.get(entry.getKey()) != null
+            		&& !((Tensor) resultTensors.get(entry.getKey())).isClosed() ) {
+            	((Tensor) resultTensors.get(entry.getKey())).close();
+                resultTensors.put(entry.getKey(), (Tensor) entry.getValue());
+            }
         }
     }
 

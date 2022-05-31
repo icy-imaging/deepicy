@@ -95,6 +95,8 @@ public class DeepLearningExecutionResult
 
     public void setResultObject(String name, Object value)
     {
+    	if (value instanceof Sequence)
+    		((Sequence) value).updateChannelsBounds();
         resultObjectMap.put(name, value);
     }
 
