@@ -5,6 +5,8 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Define each of the sample inputs spedified in the yaml file
@@ -15,6 +17,8 @@ public class SampleImage {
 	private String string;
 	private URL url;
 	private Path path;
+	private List<String> allowedExtensions = Arrays.asList(new String[] {".tiff", ".tif",
+			".png", ".jpg", ".jpeg", ".gif"});
 	
     /**
      * Creates a {@link SampleImage} instance.
@@ -29,10 +33,36 @@ public class SampleImage {
         if (sampleInputUrl == null)
         	return null;
         sampleInput.string = sampleInputUrl;
+        if (!sampleInput.isExtensionAllowed())
+        	return null;
         sampleInput.createSampleInputURL();
         sampleInput.createSampleInputPath();
         sampleInput.createSampleInputPath();
         return sampleInput;        
+    }
+    
+    /**
+     * Check if the extensio of the sample image is allowed or not
+     * @return true if the sample image contains a valid extension, false otherwise
+     */
+    public boolean isExtensionAllowed() {
+    	if (getFileExtension() == null)
+    		return false;
+    	if (!allowedExtensions.contains(this.getFileExtension().toLowerCase()))
+    		return false;
+    	return true;
+    }
+    
+    /**
+     * Get the extension of the file containing the sample image
+     * @return
+     */
+    public String getFileExtension() {
+    	if (string == null)
+    		return null;
+    	if (string.lastIndexOf(".") == -1)
+    		return null;
+    	return string.substring(string.lastIndexOf("."));
     }
     
     /**

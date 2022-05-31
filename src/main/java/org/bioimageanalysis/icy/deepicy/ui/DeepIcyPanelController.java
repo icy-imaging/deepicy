@@ -148,7 +148,7 @@ public class DeepIcyPanelController
         setModelParameterSelectionPanel();
     }
 
-    /**
+    /** TODO optimize method
      * Listener method to set test the selected model on a sample image
      * 
      * @param event
@@ -190,8 +190,15 @@ public class DeepIcyPanelController
         	return;
         } else {
         	for (Path pp : samplesList) {
-            	seq = Loader.loadSequence(pp.toString(), 0, false);
-            	Icy.getMainInterface().addSequence(seq);
+        		try {
+	            	seq = Loader.loadSequence(pp.toString(), 0, false);
+	            	Icy.getMainInterface().addSequence(seq);
+        		} catch (Exception ex) {
+                	MessageDialog.showDialog("Unable to open sample input images.\n"
+                			+ "Error trying to open the sample input:.\n"
+                			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
+                	return;
+        		}
         	}
         }
         if (seq == null || !createTestingModelParameterSelectionPanel(seq))
