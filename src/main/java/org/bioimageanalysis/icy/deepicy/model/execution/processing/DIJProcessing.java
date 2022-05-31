@@ -123,6 +123,9 @@ public class DIJProcessing {
 	 */
 	public Map<String, Object> execute(Map<String, Object> inputMap) throws Exception {
 		if (this.isOtherProcessing)
+			return inputMap;
+		if ((pre && this.descriptor.getConfig().getDeepImageJ().getPreprocesing().containsJava())
+				|| (!pre && this.descriptor.getConfig().getDeepImageJ().getPostprocesing().containsJava()))
 			throw new IllegalArgumentException("This model requires DeepImageJ processing that uses external Java code."
 					+ " At the moment, the only processing compatible with DeepIcy from DeepImageJ are the "
 					+ "ones using Macro language.");

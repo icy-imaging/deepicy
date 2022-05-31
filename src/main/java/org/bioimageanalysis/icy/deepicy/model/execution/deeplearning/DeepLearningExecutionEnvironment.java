@@ -1112,8 +1112,8 @@ public class DeepLearningExecutionEnvironment
             }
         }
         // Execute DIj processing. It will only be executed if there is no standard pre-processing
-        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.modelDescriptor);
-        results = dijPre.execute(results);
+        DIJProcessing dijPost = DIJProcessing.buildPostprocessing(this.modelDescriptor);
+        results = dijPost.execute(results);
         // Separate outputs into sequences and Tensors
         retrieveSequenceOutputs(results);
         retrieveTensorOutputs(results);
