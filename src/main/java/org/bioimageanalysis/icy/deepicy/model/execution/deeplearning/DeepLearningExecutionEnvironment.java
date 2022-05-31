@@ -1081,8 +1081,12 @@ public class DeepLearningExecutionEnvironment
      * @throws InvalidArgumentException
      *         if the arguments retrieved on the rdf.yaml cannot be executed
      *         or if the pre-processing for separate tensors produce the results with the same name
+     * @throws InterruptedException
+     * @throws IllegalArgumentException
+     * @throws Exception if the macros DIJ pre-processing fails
      */
-    private void executePostProcessing() throws InvalidArgumentException, ClassNotFoundException
+    private void executePostProcessing() throws InvalidArgumentException, ClassNotFoundException, 
+    					IllegalArgumentException, InterruptedException, Exception
     {
         Map<String, Object> results = getOutputsMap();
 
@@ -1107,6 +1111,10 @@ public class DeepLearningExecutionEnvironment
                 }
             }
         }
+        // Execute DIj processing. It will only be executed if there is no standard pre-processing
+        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.modelDescriptor);
+        results = dijPre.execute(results);
+        // Separate outputs into sequences and Tensors
         retrieveSequenceOutputs(results);
         retrieveTensorOutputs(results);
     }
