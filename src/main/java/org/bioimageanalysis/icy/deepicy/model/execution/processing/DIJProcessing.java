@@ -137,7 +137,8 @@ public class DIJProcessing {
 				map = manageInputs(map, isLastStep, im);
 			}
 		}
-		finalizeImageJProcessing(isLastStep);
+		finalizeImageJProcessing(map);
+		copyMissingInputs(map);
 		return map;
 	}
 	
@@ -154,6 +155,7 @@ public class DIJProcessing {
 				ImagePlus imPlus = 
 						ImageJUtil.convertToImageJImage(Nd4jToSequence.build((Tensor) entry.getValue()), false, null);
 				imPlus.show();
+				((Tensor) entry.getValue()).close();
 				entry.setValue(imPlus);
 			} else if (entry.getValue() instanceof INDArray && descriptor.findInputTensor((String) entry.getValue()) != null) {
 				Sequence seq =
@@ -161,6 +163,7 @@ public class DIJProcessing {
 								descriptor.findInputTensor((String) entry.getValue()).getAxesOrder());
 				ImagePlus imPlus = ImageJUtil.convertToImageJImage(seq, false, null);
 				imPlus.show();
+				((INDArray) entry.getValue()).close();
 				entry.setValue(imPlus);
 			}	
 		}
@@ -240,30 +243,39 @@ public class DIJProcessing {
 	 * Convert all the ImageJ objects into Icy objects and close them.
 	 */
 	private void finalizeImageJProcessing(HashMap<String, Object> map) {
-		for (Entry<String, Object> entry : inputMap.entrySet()) {
-			if (entry.getValue() instanceof ImagePlus) {
-				ImagePlus im = (ImagePlus) entry.getValue();
-				Sequence seq = ImageJUtil.convertToIcySequence(im, null);
-				if (pre && this.descriptor.findInputTensor(entry.getKey()) != null){
-					entry.setValue(SequenceToNd4j.build(seq, descriptor.findInputTensor(entry.getKey()).getAxesOrder()));
-				} else if (!pre && this.descriptor.findOutputTensor(entry.getKey()) != null){
-					entry.setValue(SequenceToNd4j.build(seq, descriptor.findOutputTensor(entry.getKey()).getAxesOrder()));
-				} else {
-					entry.setValue(seq);
-				}
-				im.changes = false;
-				im.close();
-			}
+		List<TensorSpec> tts = this.getTensorsForProcessing();
+		convertMapIntoIcyAndDeleteIJ(inputMap, tts);
+		convertMapIntoIcyAndDeleteIJ(map, tts);
+	}
+	
+	/**
+	 * Copy the missing inputs from the input map into the output map
+	 * @param map
+	 * 	map with outputs
+	 */
+	private void copyMissingInputs(HashMap<String, Object> map) {
+		for (String kk : this.inputMap.keySet()) {
+			if (!map.keySet().contains(kk))
+				map.put(kk, inputMap.get(kk));
 		}
 	}
 	
+	/**
+	 * method that converts all the ImagePlus objects of the map into Icy Sequence objects
+	 * or Tensors if they are in the tensors list
+	 * @param map
+	 * 	map with objects to be converted
+	 * @param tensors
+	 * 	list of tensors of interest
+	 */
 	private static void convertMapIntoIcyAndDeleteIJ(HashMap<String, Object> map, List<TensorSpec> tensors) {
 		for (Entry<String, Object> entry : map.entrySet()) {
 			if (entry.getValue() instanceof ImagePlus) {
 				ImagePlus im = (ImagePlus) entry.getValue();
 				Sequence seq = ImageJUtil.convertToIcySequence(im, null);
 				if (ModelDescriptor.findTensorInList(entry.getKey(), tensors) != null){
-					entry.setValue(SequenceToNd4j.build(seq, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder()));
+					INDArray arr = SequenceToNd4j.build(seq, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
+					entry.setValue(Tensor.build(entry.getKey(), ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder(), arr));
 				} else {
 					entry.setValue(seq);
 				}
