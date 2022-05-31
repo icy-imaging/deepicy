@@ -156,7 +156,6 @@ public class DIJProcessing {
 		}
 		map = fillMissingOutputs(map, im);
 		finalizeImageJProcessing(map);
-		copyMissingInputs(map);
 		return map;
 	}
 	
@@ -168,6 +167,8 @@ public class DIJProcessing {
 			if (entry.getValue() instanceof Sequence) {
 				ImagePlus imPlus = ImageJUtil.convertToImageJImage((Sequence) entry.getValue(), false, null);
 				imPlus.show();
+				((Sequence) entry.getValue()).close();
+				((Sequence) entry.getValue()).removeAllImages();
 				entry.setValue(imPlus);
 			} else if (entry.getValue() instanceof Tensor && ((Tensor) entry.getValue()).isImage()) {
 				ImagePlus imPlus = 
@@ -272,7 +273,9 @@ public class DIJProcessing {
 		List<TensorSpec> tts = pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
 		for (TensorSpec tt : tts) {
 			if (tt.getType().contentEquals("image")) {
-				if (map.get(tt.getName()) == null && im == null) {
+				if (map.get(tt.getName()) == null && im == null && inputMap.get(tt.getName()) != null) {
+		        	map.put(tt.getName(), inputMap.get(tt.getName()));
+		        } else if (map.get(tt.getName()) == null && im == null) {
 		        	im = WindowManager.getCurrentImage();
 		        	if (im == null) {
 			        	im = WindowManager.getTempCurrentImage();
@@ -280,7 +283,9 @@ public class DIJProcessing {
 					map.put(tt.getName(), im);
 		        }
 			} else if (!tt.getType().contentEquals("image")) {
-				if (map.get(tt.getName()) == null){
+				if (map.get(tt.getName()) == null && inputMap.get(tt.getName()) != null) {
+		        	map.put(tt.getName(), inputMap.get(tt.getName()));
+		        } else if (map.get(tt.getName()) == null){
 		        	IJ.error("There is no ResultsTable named: " + tt.getName() + ".\n" +
 		        			"There should be as it is one of the inputs required\n"
 		        			+ "by the model.");
@@ -288,6 +293,7 @@ public class DIJProcessing {
 		        }
 			}
 		}
+		copyMissingInputs(map);
 		return map;
 	}
 	
@@ -296,7 +302,7 @@ public class DIJProcessing {
 	 */
 	private void finalizeImageJProcessing(Map<String, Object> map) {
 		List<TensorSpec> tts = this.getTensorsForProcessing();
-		convertMapIntoIcyAndDeleteIJ(inputMap, tts);
+		deleteIJ();
 		convertMapIntoIcyAndDeleteIJ(map, tts);
 	}
 	
@@ -333,6 +339,26 @@ public class DIJProcessing {
 				}
 				im.changes = false;
 				im.close();
+			}
+		}
+	}
+	
+	/**
+	 * method that converts all the ImagePlus objects of the map into Icy Sequence objects
+	 * or Tensors if they are in the tensors list
+	 * @param map
+	 * 	map with objects to be converted
+	 * @param tensors
+	 * 	list of tensors of interest
+	 */
+	private void deleteIJ() {
+		for (Entry<String, Object> entry : inputMap.entrySet()) {
+			if (entry.getValue() instanceof ImagePlus) {
+				ImagePlus im = (ImagePlus) entry.getValue();
+				im.changes = false;
+				im.close();
+			} else {
+				entry.setValue(null);
 			}
 		}
 	}
