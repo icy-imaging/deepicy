@@ -122,7 +122,7 @@ public class DIJProcessing {
 	 * 	or if there is any error applying the macros
 	 */
 	public Map<String, Object> execute(Map<String, Object> inputMap) throws Exception {
-		if (this.isOtherProcessing)
+		if (this.isOtherProcessing || this.getMacrosList().size() == 0)
 			return inputMap;
 		if ((pre && this.descriptor.getConfig().getDeepImageJ().getPreprocesing().containsJava())
 				|| (!pre && this.descriptor.getConfig().getDeepImageJ().getPostprocesing().containsJava()))
