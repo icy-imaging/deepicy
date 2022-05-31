@@ -146,7 +146,7 @@ public class DIJProcessing {
 		ImagePlus im = null;
 		for (TensorSpec tt : tensors) {
 			if (inputMap.get(tt.getName()) == null || !(inputMap.get(tt.getName())  instanceof ImagePlus)
-					|| tt.getType().equals("image"))
+					|| !tt.getType().equals("image"))
 				continue;
 			im = (ImagePlus) inputMap.get(tt.getName());
 			for (String macro : macroList) {
