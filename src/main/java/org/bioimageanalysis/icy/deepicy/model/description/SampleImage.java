@@ -14,10 +14,22 @@ import java.util.List;
  *
  */
 public class SampleImage {
+	/**
+	 * String to the sample image
+	 */
 	private String string;
+	/**
+	 * URL for the sample image
+	 */
 	private URL url;
+	/**
+	 * Path to the sample image in the local machine
+	 */
 	private Path path;
-	private List<String> allowedExtensions = Arrays.asList(new String[] {".tiff", ".tif",
+	/**
+	 * List of allowed extensions for the sample images
+	 */
+	private static List<String> allowedExtensions = Arrays.asList(new String[] {".tiff", ".tif",
 			".png", ".jpg", ".jpeg", ".gif"});
 	
     /**
@@ -137,5 +149,13 @@ public class SampleImage {
 		str += " }";
         return str;
     }
+	
+	/**
+	 * Return list of allowed extensions
+	 * @return
+	 */
+	public static List<String> getAllowedExtensions(){
+		return allowedExtensions;
+	}
 
 }

@@ -15,6 +15,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
@@ -183,22 +184,16 @@ public class DeepIcyPanelController
         Sequence seq = null;
         if (samplesList.size() == 0) {
         	MessageDialog.showDialog("The model folder does not contain the sample input needed to"
-        			+ " test the model.\n"
+        			+ " test the model\n"
         			+ "Either those sample inputs do not come with the model (and are not defined\n"
-        			+ "in the rdf.yaml model specs file or have been deleted.\n"
+        			+ "in the rdf.yaml model specs file or have been deleted or are not in a \n"
+        			+ "supported format (" + SampleImage.getAllowedExtensions().toString() + ").\n"
         			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
         	return;
         } else {
         	for (Path pp : samplesList) {
-        		try {
-	            	seq = Loader.loadSequence(pp.toString(), 0, false);
-	            	Icy.getMainInterface().addSequence(seq);
-        		} catch (Exception ex) {
-                	MessageDialog.showDialog("Unable to open sample input images.\n"
-                			+ "Error trying to open the sample input:.\n"
-                			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
-                	return;
-        		}
+            	seq = Loader.loadSequence(pp.toString(), 0, false);
+            	Icy.getMainInterface().addSequence(seq);
         	}
         }
         if (seq == null || !createTestingModelParameterSelectionPanel(seq))
