@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
+import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineInput;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
@@ -445,9 +446,8 @@ public class ModelDescriptor
 	        }
     	} else if ((coverElements instanceof String)) {
             covers.add(SampleImage.build((String) coverElements));
-    	}
-    	covers.stream().filter(i -> i != null);    	
-        return covers;
+    	}   	
+        return covers.stream().filter(i -> i != null).collect(Collectors.toList());
     }
 
     private static List<Badge> buildBadgeElements(List<?> coverElements) throws Exception

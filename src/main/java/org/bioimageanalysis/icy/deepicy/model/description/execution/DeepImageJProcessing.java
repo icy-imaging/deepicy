@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 
 /** TODO be able to run JAva specific code
  * Class to define the DeepImageJ specific transformations. DeepIcy cannot yet execute
@@ -32,7 +31,7 @@ public class DeepImageJProcessing {
 	/**
 	 * Key for the specs in the processing map
 	 */
-	private static String specsKey = "specs";
+	private static String specsKey = "spec";
 	/**
 	 * Key for the kwargs in the transformations map
 	 */
@@ -82,13 +81,10 @@ public class DeepImageJProcessing {
 	 * 	map containing information about DIJ processing
 	 */
 	private void buildFromMap(Map<String, Object> prediction) {
-		
-		for (Entry<String, Object> entry : prediction.entrySet()) {
-			if (entry.getKey().equals(specsKey) && entry.getValue().equals(macroKey))
-				macros.add((String) entry.getValue());
-			else if (entry.getKey().equals(specsKey))
-				containsJava = true;
-		}
+		if (prediction.get(specsKey) != null && prediction.get(specsKey).equals(macroKey))
+			macros.add((String) prediction.get(kwargsKey));
+		else if (prediction.get(specsKey) != null)
+			containsJava = true;
 	}
 	
 	/**
@@ -97,13 +93,10 @@ public class DeepImageJProcessing {
 	 * 	map containing information about DIJ processing
 	 */
 	private void buildFromHashMap(HashMap<String, Object> prediction) {
-		
-		for (Entry<String, Object> entry : prediction.entrySet()) {
-			if (entry.getKey().equals(specsKey) && entry.getValue().equals(macroKey))
-				macros.add((String) entry.getValue());
-			else if (entry.getKey().equals(specsKey))
-				containsJava = true;
-		}
+		if (prediction.get(specsKey) != null && prediction.get(specsKey).equals(macroKey))
+			macros.add((String) prediction.get(kwargsKey));
+		else if (prediction.get(specsKey) != null)
+			containsJava = true;
 	}
 	
 	/**

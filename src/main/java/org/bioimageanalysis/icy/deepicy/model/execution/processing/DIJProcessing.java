@@ -143,17 +143,18 @@ public class DIJProcessing {
 		List<TensorSpec> tensors = getTensorsForProcessing();
 		List<String> macroList = getMacrosList();
 		Map<String, Object> map = new HashMap<String, Object>();
-		boolean isLastStep = false;
+		ImagePlus im = null;
 		for (TensorSpec tt : tensors) {
 			if (inputMap.get(tt.getName()) == null || !(inputMap.get(tt.getName())  instanceof ImagePlus)
 					|| tt.getType().equals("image"))
 				continue;
-			ImagePlus im = (ImagePlus) inputMap.get(tt.getName());
+			im = (ImagePlus) inputMap.get(tt.getName());
 			for (String macro : macroList) {
 				im = runProcessingMacro(im, descriptor.getModelPath() + File.separator + macro);
-				map = manageInputs(map, isLastStep, im);
+				map = manageInputs(map, im);
 			}
 		}
+		map = fillMissingOutputs(map, im);
 		finalizeImageJProcessing(map);
 		copyMissingInputs(map);
 		return map;
@@ -228,13 +229,11 @@ public class DIJProcessing {
 	 * 
 	 * @param map
 	 * 	outputs map
-	 * @param lastStep
-	 * 	whether this is the last processing to be applied
 	 * @param im
 	 * 	output image of the last processing
 	 * @return map with the outputs of processing
 	 */
-	private Map<String, Object> manageInputs(Map<String, Object> map, boolean lastStep, ImagePlus im) {
+	private Map<String, Object> manageInputs(Map<String, Object> map, ImagePlus im) {
 		List<TensorSpec> tts = pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
 		for (TensorSpec tt : tts) {
 			if (tt.getType().contentEquals("image")) {
@@ -243,7 +242,36 @@ public class DIJProcessing {
 					map.put(tt.getName(), inputImage);
 		        } else if (map.get(tt.getName()) == null && im != null) {
 					map.put(tt.getName(), im);
-		        } else if (map.get(tt.getName()) == null && im == null && lastStep) {
+		        }
+			} else if (!tt.getType().contentEquals("image")) {
+				Frame f = WindowManager.getFrame(tt.getName());
+		        if (f!=null && (f instanceof TextWindow)) {
+		        	 ResultsTable inputTable = ((TextWindow)f).getResultsTable();
+					map.put(tt.getName(), inputTable);
+		        }
+			}
+		}
+		return map;
+	}
+	
+	/**
+	 * Updates the map containing the inputs. In principle, this is used only if there has not
+	 * been Java processing before (Java processing should already output a map). 
+	 * This method assumes that each model input has an ImageJ object associated. Except for
+	 * the main image, where if it is not named correctly, assumes it is the originally referenced
+	 * image (line 62).
+	 * 
+	 * @param map
+	 * 	outputs map
+	 * @param im
+	 * 	output image of the last processing
+	 * @return map with the outputs of processing
+	 */
+	private Map<String, Object> fillMissingOutputs(Map<String, Object> map, ImagePlus im) {
+		List<TensorSpec> tts = pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
+		for (TensorSpec tt : tts) {
+			if (tt.getType().contentEquals("image")) {
+				if (map.get(tt.getName()) == null && im == null) {
 		        	im = WindowManager.getCurrentImage();
 		        	if (im == null) {
 			        	im = WindowManager.getTempCurrentImage();
@@ -251,11 +279,7 @@ public class DIJProcessing {
 					map.put(tt.getName(), im);
 		        }
 			} else if (!tt.getType().contentEquals("image")) {
-				Frame f = WindowManager.getFrame(tt.getName());
-		        if (f!=null && (f instanceof TextWindow)) {
-		        	 ResultsTable inputTable = ((TextWindow)f).getResultsTable();
-					map.put(tt.getName(), inputTable);
-		        } else if (map.get(tt.getName()) == null && lastStep){
+				if (map.get(tt.getName()) == null){
 		        	IJ.error("There is no ResultsTable named: " + tt.getName() + ".\n" +
 		        			"There should be as it is one of the inputs required\n"
 		        			+ "by the model.");

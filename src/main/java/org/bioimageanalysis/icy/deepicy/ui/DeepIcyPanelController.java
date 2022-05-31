@@ -185,9 +185,9 @@ public class DeepIcyPanelController
         if (samplesList.size() == 0) {
         	MessageDialog.showDialog("The model folder does not contain the sample input needed to"
         			+ " test the model\n"
-        			+ "Either those sample inputs do not come with the model (and are not defined\n"
-        			+ "in the rdf.yaml model specs file or have been deleted or are not in a \n"
-        			+ "supported format (" + SampleImage.getAllowedExtensions().toString() + ").\n"
+        			+ "Either those sample inputs do not come with the model or are not defined\n"
+        			+ "in the rdf.yaml model specs file or have been deleted or are not in any of the \n"
+        			+ "supported formats (" + SampleImage.getAllowedExtensions().toString() + ").\n"
         			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
         	return;
         } else {
