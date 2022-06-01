@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
@@ -95,9 +96,18 @@ public class DeepLearningExecutionResult
 
     public void setResultObject(String name, Object value)
     {
-    	if (value instanceof Sequence)
+    	if (value instanceof Sequence) {
     		((Sequence) value).updateChannelsBounds();
-        resultObjectMap.put(name, value);
+    		resultObjectMap.put(name, value);
+    	} else if (value instanceof Tensor && ((Tensor) value).isImage()) {
+    		Sequence seq = Nd4jToSequence.build((Tensor) value);
+    		seq.updateChannelsBounds();
+    		resultObjectMap.put(name, seq);
+    	} else if (value instanceof Tensor && !((Tensor) value).isImage()) {
+    		Sequence seq = Nd4jToSequence.build((Tensor) value);
+    		seq.updateChannelsBounds();
+    		resultObjectMap.put(name, seq);
+    	}
     }
 
     public Object getResultObject(String name)

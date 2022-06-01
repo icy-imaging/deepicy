@@ -207,8 +207,7 @@ public class DeepLearningExecutionEnvironment
 
         DeepLearningExecutionResult result = new DeepLearningExecutionResult();
         resultSequences.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
-        resultTensors.keySet().stream().filter(i -> resultTensors.get(i).isImage())
-                .forEach(i -> result.setResultObject(i, Nd4jToSequence.build(resultTensors.get(i))));
+        resultTensors.entrySet().forEach(e -> result.setResultObject(e.getKey(), e.getValue()));
         resultTensors.entrySet().stream().forEach(i -> i.getValue().close());
 
         chronometers.add(CollectionUtils.createEntry("Post-processing", timer.getNanos()));
@@ -414,7 +413,7 @@ public class DeepLearningExecutionEnvironment
                 }
                 else
                 {
-                    // TODO resultNDArrays.put(tensorName, outputTensor.getData());
+                	outputTensor.setIsImage(false);
                     resultTensors.put(tensorName, outputTensor);
                 }
                 outputTensors.get(count).close();
