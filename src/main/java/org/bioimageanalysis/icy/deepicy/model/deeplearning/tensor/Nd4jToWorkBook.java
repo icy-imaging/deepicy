@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
+import java.nio.FloatBuffer;
 import java.util.Arrays;
 
 import org.apache.poi.ss.usermodel.Workbook;
@@ -10,6 +11,8 @@ import org.nd4j.linalg.api.ndarray.INDArray;
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
+import plugins.adufour.workbooks.IcySpreadSheet;
+import plugins.adufour.workbooks.Workbooks;
 
 /**
  * Class that converts Icy Tensors {@link Tensor} into Icy Workbook
@@ -78,7 +81,7 @@ public class Nd4jToWorkBook {
 		// Get the order of the tensor with respect to the axes of an ImageJ sequence
         int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
         // GEt the size of the tensor for every dimension existing in an Icy sequence
-        int[] seqSize = getSequenceSize(axesOrder, dataShape);
+        int[] seqSize = getListSize(axesOrder, dataShape);
         // Create an Icy sequence of the same type of the tensor
         // TODO fix these datatypes
         if (dtype == DataType.INT32 || dtype == DataType.INT8
@@ -88,7 +91,7 @@ public class Nd4jToWorkBook {
         }
         else if (dtype == DataType.FLOAT)
         {
-            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, data.data().asFloat());
+            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, data.data().asNioFloat());
         }
         else if (dtype == DataType.DOUBLE)
         {
@@ -101,56 +104,37 @@ public class Nd4jToWorkBook {
 	/**
      * This method copies the information from a tensor (NDArray) to a float Icy Workbook. 
      * NOTE: For the moment only works for batch size = 1
-	 * @param dtype
-	 * 	data type of the icy image to be created
-	 * @param seqSize
+	 * @param listSize
 	 * 	size of the tensor for every dimension existing in
-	 * a sequence
-	 * @param seqDimOrder
+	 * a list
+	 * @param listDimOrder
 	 * 	oder of the tensor dimensions (axes) with respect to the
-	 * 	sequence order
+	 * 	list order
 	 * @param tensor
 	 * 	tensor from where the info will be taken
 	 * @return list (Icy Workbook) with all the data
 	 */
-	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, float[] flatImageArray) {
+	private static Workbook buildFromTensorFloat(int[] listSize, int[] listDimOrder, FloatBuffer flatImageArray) {
 
-        // Create result sequence
-        Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
-        sequence.beginUpdate();
-        SequenceCursor cursor = new SequenceCursor(sequence);	
-        // Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [xyzbc] but in this plugin
-        // to keep the convention with ImageJ and Fiji, we will always act as
-        // they were [xyczb]. That is why in the following command, after
-        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
-        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
-        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
-        int[] tensorShape = new int[5];
-        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
-        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
-        tensorShape[seqDimOrder[4]] = seqSize[4];
+        // Create result List
+		Workbook wb = Workbooks.createEmptyWorkbook();
+		// Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [brc] 
+        int[] tensorShape = new int[3];
+        tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
+        tensorShape[listDimOrder[2]] = listSize[2];
 		int pos = 0;
-		int[] auxInd = {0, 0, 0, 0, 0};
 		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			auxInd[0] = i0;
+			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
 			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				auxInd[1] = i1;
+				float[] row = new float[tensorShape[2]];
 				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					auxInd[2] = i2;
-					for (int i3 = 0; i3 < tensorShape[3]; i3 ++) {
-						auxInd[3] = i3;
-						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
-							auxInd[4] = i4;
-							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (float) flatImageArray[pos ++]);
-						}
-					}
+					row[i2] = (float) flatImageArray.get(pos ++);
 				}
+		        sheet.setRow(i1, row);
 			}
 		}
-		cursor.commitChanges();
-		sequence.endUpdate();
-		return sequence;
+		return wb;
 	}
 
 	/**
@@ -223,7 +207,7 @@ public class Nd4jToWorkBook {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Workbook buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, int[] flatImageArray) {
+	private static Workbook buildFromTensorInt(int[] seqSize, int[] seqDimOrder, int[] flatImageArray) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
@@ -286,60 +270,40 @@ public class Nd4jToWorkBook {
 
     /**
      * Get the size of each of the dimensions expressed in an array that
-     * follows the ImageJ axes order -> xyczt
+     * follows the ImageJ axes order -> brc
      * @param seqDimOrder
-     * 	order of the dimensions of the Icy sequence with respect to the tensor
+     * 	order of the dimensions of the Icy List with respect to the tensor
      * @param shape
      * 	shape of the dimensions of the data
      * @return array containing the size for each dimension
      */
-    private static int[] getSequenceSize(int[] seqDimOrder, long[] shape)
+    private static int[] getListSize(int[] seqDimOrder, long[] shape)
     {
-        int[] dims = new int[] {1, 1, 1, 1, 1};
+        int[] dims = new int[] {1, 1, 1};
         for (int i = 0; i < seqDimOrder.length; i ++) {
         	dims[seqDimOrder[i]] = (int) shape[i];
         }
         return dims;
-    }
-
-    /**
-     * Create a sequence of the wanted size and data type
-     * @param size
-     * 	wanted size of the sequence in the order [xyczt]
-     * @param type
-     * 	type of the sequence
-     * @return empty Icy sequence of the wanted type and dimensions
-     */
-    private static Sequence createSequence(int[] size, icy.type.DataType type)
-    {
-        Sequence seq = new Sequence();
-        int t, z;
-        for (t = 0; t < size[4]; t++)
-        {
-            for (z = 0; z < size[3]; z++)
-            {
-                seq.setImage(t, z, new IcyBufferedImage(size[0], size[1], size[2], type));
-            }
-        }
-        return seq;
     }
     
     // TODO improve efficiency
     /**
      * Add to the tensor axes order array the dimensions missing,
      * the dimensions are always added at the end.
-     * For example, for a tensor with axes [byxc], its tensorDimOrder
-     * would be transformed from [4,1,0,2] to [4,1,0,2,3] ([byxcz])
+     * For example, for a tensor with axes [bc], its tensorDimOrder
+     * would be transformed from  to [bcr].
+     * The tensor axes representation for lists is:
+     * r = 3, i = 3, b = 4, c = 2
      * @param tensorDimOrder; axes order of the tensor
      * @return new axes order with dimensions at the end
      */
     private static int[] completeImageDimensions(int[] tensorDimOrder) {
-    	int nTotalImageDims = 5;
+    	int nTotalImageDims = 3;
     	int nTensorDims = tensorDimOrder.length;
     	int missingDims = nTotalImageDims - nTensorDims;
     	int[] missingDimsArr = new int[missingDims];
     	int c = 0;
-    	for (int ii : new int[] {0, 1, 2, 3, 4}) {
+    	for (int ii : new int[] {2, 3, 4}) {
     		if (Arrays.stream(tensorDimOrder).noneMatch(i -> i == ii))
     			missingDimsArr[c ++] = ii;
     	}
