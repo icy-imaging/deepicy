@@ -1148,7 +1148,7 @@ public class DeepLearningExecutionEnvironment
         for (Entry<String, Object> entry : map.entrySet())
         {
             if (entry.getValue() instanceof Tensor
-            		&& resultTensors.get(entry.getKey()) == null) {
+            		&& (resultTensors.get(entry.getKey()) == null || resultTensors.get(entry.getKey()) == entry.getValue())) {
                 resultTensors.put(entry.getKey(), (Tensor) entry.getValue());
             } else if (entry.getValue() instanceof Tensor 
             		&& resultTensors.get(entry.getKey()) != null
