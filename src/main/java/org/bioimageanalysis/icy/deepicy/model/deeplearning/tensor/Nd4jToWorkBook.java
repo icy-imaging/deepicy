@@ -1,6 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
+import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 import java.util.Arrays;
 
 import org.apache.poi.ss.usermodel.Workbook;
@@ -87,19 +89,55 @@ public class Nd4jToWorkBook {
         if (dtype == DataType.INT32 || dtype == DataType.INT8
         		|| dtype == DataType.UINT8)
         {
-            return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, data.data().asInt());
+            return buildFromTensorInt(seqSize, seqDimOrder, data.data().asNioInt());
         }
         else if (dtype == DataType.FLOAT)
         {
-            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, data.data().asNioFloat());
+            return buildFromTensorFloat(seqSize, seqDimOrder, data.data().asNioFloat());
         }
         else if (dtype == DataType.DOUBLE)
         {
-            return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, data.data().asDouble());
+            return buildFromTensorDouble(seqSize, seqDimOrder, data.data().asNioDouble());
         } else {
             throw new IllegalArgumentException("Unsupported tensor type: " + dtype);
         }
     }
+
+	/**
+     * This method copies the information from a tensor (NDArray) to an int Icy Workbook. 
+     * NOTE: For the moment only works for batch size = 1
+	 * @param listSize
+	 * 	size of the tensor for every dimension existing in
+	 * a list
+	 * @param listDimOrder
+	 * 	oder of the tensor dimensions (axes) with respect to the
+	 * 	list order
+	 * @param tensor
+	 * 	tensor from where the info will be taken
+	 * @return list (Icy Workbook) with all the data
+	 */
+	private static Workbook buildFromTensorInt(int[] listSize, int[] listDimOrder, IntBuffer flatImageArray) {
+
+        // Create result List
+		Workbook wb = Workbooks.createEmptyWorkbook();
+		// Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [brc] 
+        int[] tensorShape = new int[3];
+        tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
+        tensorShape[listDimOrder[2]] = listSize[2];
+		int pos = 0;
+		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
+			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
+			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
+				int[] row = new int[tensorShape[2]];
+				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
+					row[i2] = (int) flatImageArray.get(pos ++);
+				}
+		        sheet.setRow(i1, row);
+			}
+		}
+		return wb;
+	}
 
 	/**
      * This method copies the information from a tensor (NDArray) to a float Icy Workbook. 
@@ -140,111 +178,37 @@ public class Nd4jToWorkBook {
 	/**
      * This method copies the information from a tensor (NDArray) to a float Icy Workbook. 
      * NOTE: For the moment only works for batch size = 1
-	 * @param dtype
-	 * 	data type of the icy image to be created
-	 * @param tensorSize
+	 * @param listSize
 	 * 	size of the tensor for every dimension existing in
-	 * a sequence
-	 * @param seqDimOrder
+	 * a list
+	 * @param listDimOrder
 	 * 	oder of the tensor dimensions (axes) with respect to the
-	 * 	sequence order
+	 * 	list order
 	 * @param tensor
 	 * 	tensor from where the info will be taken
 	 * @return list (Icy Workbook) with all the data
 	 */
-	private static Workbook buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, double[] flatImageArray) {
-		// Create result sequence
-        Sequence sequence = createSequence(seqSize, dtype);
-        sequence.beginUpdate();
-        // Fill the sequence with the NDArray data using cursors
-		SequenceCursor cursor = new SequenceCursor(sequence);
-		// Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [xyzbc] but in this plugin
-        // to keep the convention with ImageJ and Fiji, we will always act as
-        // they were [xyczb]. That is why in the following command, after
-        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
-        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
-        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
-        int[] tensorShape = new int[5];
-        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
-        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
-        tensorShape[seqDimOrder[4]] = seqSize[4];
-		int pos = 0;
-		int[] auxInd = {0, 0, 0, 0, 0};
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			auxInd[0] = i0;
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				auxInd[1] = i1;
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					auxInd[2] = i2;
-					for (int i3 = 0; i3 < tensorShape[3]; i3 ++) {
-						auxInd[3] = i3;
-						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
-							auxInd[4] = i4;
-							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (double) flatImageArray[pos ++]);
-						}
-					}
-				}
-			}
-		}
-		cursor.commitChanges();
-		sequence.endUpdate();
-		return sequence;
-	}
+	private static Workbook buildFromTensorDouble(int[] listSize, int[] listDimOrder, DoubleBuffer flatImageArray) {
 
-	/**
-     * This method copies the information from a tensor (NDArray) to a float Icy Sequence. 
-     * NOTE: For the moment only works for batch size = 1
-	 * @param dtype
-	 * 	data type of the icy image to be created
-	 * @param tensorSize
-	 * 	size of the tensor for every dimension existing in
-	 * a sequence
-	 * @param seqDimOrder
-	 * 	oder of the tensor dimensions (axes) with respect to the
-	 * 	sequence order
-	 * @param tensor
-	 * 	tensor from where the info will be taken
-	 * @return image (Icy sequence) with all the data
-	 */
-	private static Workbook buildFromTensorInt(int[] seqSize, int[] seqDimOrder, int[] flatImageArray) {
-		// Create result sequence
-        Sequence sequence = createSequence(seqSize, dtype);
-        sequence.beginUpdate();
-        // Fill the sequence with the NDArray data using cursors
-		SequenceCursor cursor = new SequenceCursor(sequence);
+        // Create result List
+		Workbook wb = Workbooks.createEmptyWorkbook();
 		// Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [xyzbc] but in this plugin
-        // to keep the convention with ImageJ and Fiji, we will always act as
-        // they were [xyczb]. That is why in the following command, after
-        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
-        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
-        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
-        int[] tensorShape = new int[5];
-        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
-        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
-        tensorShape[seqDimOrder[4]] = seqSize[4];
+        // REcall that Icy axes are organized as [brc] 
+        int[] tensorShape = new int[3];
+        tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
+        tensorShape[listDimOrder[2]] = listSize[2];
 		int pos = 0;
-		int[] auxInd = {0, 0, 0, 0, 0};
 		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			auxInd[0] = i0;
+			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
 			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				auxInd[1] = i1;
+				double[] row = new double[tensorShape[2]];
 				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					auxInd[2] = i2;
-					for (int i3 = 0; i3 < tensorShape[3]; i3 ++) {
-						auxInd[3] = i3;
-						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
-							auxInd[4] = i4;
-							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (int) flatImageArray[pos ++]);
-						}
-					}
+					row[i2] = (double) flatImageArray.get(pos ++);
 				}
+		        sheet.setRow(i1, row);
 			}
 		}
-		cursor.commitChanges();
-		sequence.endUpdate();
-		return sequence;
+		return wb;
 	}
 	
 	/**
