@@ -240,9 +240,9 @@ public class TensorSpec {
 				patch[ii] = (int)Math.ceil((size + 2 * haloVal) / step) * step;
 				// The patch cannot be 3 times bigger than the size of the image, because then
 				// mirroring would stop working
-				if (patch[ii] > 3 * size) 
+				if (patch[ii] > 3 * size && (patch[ii] - step) >= min) 
 					patch[ii] = patch[ii] - step;
-				if (patch[ii] > 3 * size) 
+				if (patch[ii] > 3 * size && ((int)Math.ceil((double)size / (double)step) * step) >= min) 
 					patch[ii] = (int)Math.ceil((double)size / (double)step) * step;
 			} else if (step != 0 && !this.tiling){
 				// If tiling is not allowed and the step can vary, the patch size for that
