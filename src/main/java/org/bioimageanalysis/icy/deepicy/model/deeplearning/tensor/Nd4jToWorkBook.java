@@ -240,10 +240,12 @@ public class Nd4jToWorkBook {
      */
     private static int[] getListSize(int[] seqDimOrder, long[] shape)
     {
-        int[] dims = new int[] {1, 1, 1};
+        int[] dims = new int[] {1, 1, 1, 1, 1};
         for (int i = 0; i < seqDimOrder.length; i ++) {
         	dims[seqDimOrder[i]] = (int) shape[i];
         }
+        // As axes ints for list tensors are 2,3 and 4 take the last 3 parts of the array
+        dims = Arrays.copyOfRange(dims, 2, 5);
         return dims;
     }
     
@@ -275,11 +277,7 @@ public class Nd4jToWorkBook {
     }
 
     /**
-     * Get the tensor dimensions order with respect to ImageJ's dimensions order ([xyczt]).
-     * For example, for some tensor axes order is [bcyx], the tensorDimOrder will be
-     * [4, 2, 1, 0], this method will map the dimensions to the axes order of ImageJ ([xyczt]).
-     * Dimension X is on the fourth axis of the tensor, dimension Y on the third and so on, so
-     * the result would be [3, 2, 1, -1, 0] (because axis Z is not presetn).
+     * Get the tensor dimensions order with respect to ImageJ's dimensions order ([brc]).
      * @param tensorDimOrder
      * 	axes order of a tensor
      * @return
@@ -292,6 +290,8 @@ public class Nd4jToWorkBook {
         {
             seqDimOrder[tensorDimOrder[i]] = i;
         }
+        // As axes ints for list tensors are 2,3 and 4 take the last 3 parts of the array
+        seqDimOrder = Arrays.copyOfRange(seqDimOrder, 2, 5);
         return seqDimOrder;
     }
     

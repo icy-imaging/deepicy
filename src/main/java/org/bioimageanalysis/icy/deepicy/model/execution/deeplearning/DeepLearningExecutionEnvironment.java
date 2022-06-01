@@ -402,6 +402,7 @@ public class DeepLearningExecutionEnvironment
                 {
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     addPatchToResultsMap(outputTensor, outTensorSpec, patchIndex);
+                    outputTensors.get(count).close();
                 }
                 else if (Objects.equals(outTensorSpec.getType(), "image") && (isModelPyramidal() || !isModelTilingEnabled()))
                 {
@@ -416,15 +417,15 @@ public class DeepLearningExecutionEnvironment
                 	outputTensor.setIsImage(false);
                     resultTensors.put(tensorName, outputTensor);
                 }
-                outputTensors.get(count).close();
                 count++;
             }
 
-        }
-        finally
-        {
+        } catch (Exception ex) {
             inputTensors.forEach(tr -> tr.close());
             outputTensors.forEach(tr -> tr.close());
+            throw ex;
+        } finally {
+            inputTensors.forEach(tr -> tr.close());
         }
     }
 
