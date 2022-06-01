@@ -109,6 +109,10 @@ public class DeepLearningExecutionResult
     		resultObjectMap.put(name, seq);
     	}
     }
+    
+    public Workbook displayList(Tensor tt) {
+    	
+    }
 
     public Object getResultObject(String name)
     {
