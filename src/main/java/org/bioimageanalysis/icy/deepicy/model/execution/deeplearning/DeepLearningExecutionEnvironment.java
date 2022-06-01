@@ -1046,7 +1046,7 @@ public class DeepLearningExecutionEnvironment
     					IllegalArgumentException, InterruptedException, Exception
     {
         // First check that the inputs are in the corresponding type
-        // TODO remove convertToType();
+        convertToType();
         Map<String, Object> processedInputs = new HashMap<String, Object>();
         Map<String, Object> results = new HashMap<String, Object>();
         for (TensorSpec tt : this.modelDescriptor.getInputTensors())
