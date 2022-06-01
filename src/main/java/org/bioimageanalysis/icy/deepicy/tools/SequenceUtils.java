@@ -389,16 +389,28 @@ public final class SequenceUtils
 	 */
     // TODO be careful with type conversion
 	public static Sequence convertToType(Sequence seq, String type) throws IllegalArgumentException, InterruptedException {
-		if (type.toLowerCase().equals("float64")) {
+		if (type.toLowerCase().equals("float64") && seq.getDataType_() == DataType.DOUBLE) {
+    		return seq;
+    	} else if (type.toLowerCase().equals("float64")) {
 			return SequenceUtil.convertToType(seq, DataType.DOUBLE, false);
+    	} else if (type.toLowerCase().equals("int8") && seq.getDataType_() == DataType.BYTE) {
+    		return seq;
     	} else if (type.toLowerCase().equals("int8")) {
     		return SequenceUtil.convertToType(seq, DataType.BYTE, false);
+    	} else if (type.toLowerCase().equals("uint8") && seq.getDataType_() == DataType.UINT) {
+    		return seq;
     	} else if (type.toLowerCase().equals("uint8")) {
     		return SequenceUtil.convertToType(seq, DataType.UINT, false);
+    	} else if (type.toLowerCase().equals("float32") && seq.getDataType_() == DataType.FLOAT) {
+    		return seq;
     	} else if (type.toLowerCase().equals("float32")) {
     		return SequenceUtil.convertToType(seq, DataType.FLOAT, false);
+    	} else if (type.toLowerCase().equals("int32") && seq.getDataType_() == DataType.INT) {
+    		return seq;
     	} else if (type.toLowerCase().equals("int32")) {
     		return SequenceUtil.convertToType(seq, DataType.INT, false);
+    	} else if (type.toLowerCase().equals("int64") && seq.getDataType_() == DataType.LONG) {
+    		return seq;
     	} else if (type.toLowerCase().equals("int64")) {
     		return SequenceUtil.convertToType(seq, DataType.LONG, false);
     	} else {

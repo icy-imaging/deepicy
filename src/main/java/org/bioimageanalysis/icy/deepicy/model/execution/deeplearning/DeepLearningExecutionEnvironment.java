@@ -1017,12 +1017,15 @@ public class DeepLearningExecutionEnvironment
             String name = t.getName();
             Object input = inputValuesMap.get(name);
             String type = t.getDataType();
-            if (type != null && input instanceof Sequence)
+            if (type != null && input instanceof Sequence) {
+            	String title = ((Sequence) input).getName();
                 inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
-            else if (type != null && input instanceof INDArray)
+                ((Sequence) inputValuesMap.get(name)).setName(title);
+            } else if (type != null && input instanceof INDArray) {
                 Nd4jUtils.convertToType((INDArray) input, type);
-            else if (type != null && input instanceof Tensor)
+            } else if (type != null && input instanceof Tensor) {
                 Nd4jUtils.convertToType(((Tensor) input).getData(), type);
+            }
         }
     }
 
