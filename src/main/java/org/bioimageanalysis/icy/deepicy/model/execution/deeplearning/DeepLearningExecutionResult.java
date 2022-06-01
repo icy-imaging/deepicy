@@ -6,10 +6,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
+import plugins.adufour.workbooks.IcySpreadSheet;
+import plugins.adufour.workbooks.Workbooks;
 
 /**
  * Holds the result of the execution of a TensorFlow model.
@@ -111,6 +114,18 @@ public class DeepLearningExecutionResult
     }
     
     public Workbook displayList(Tensor tt) {
+    	if (!tt.isImage())
+    		throw new IllegalArgumentException("In order to display a tensor as a List, it cannot be "
+    				+ "defined as an image. To do so: tensor.setIsImage(false)");
+    	Workbook wb = Workbooks.createEmptyWorkbook();
+
+        // Get a (possibly new) sheet
+        IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + 0);
+
+        // Set the header row (all at once, easier to write!)
+        sheet.setRow(0, new int[] {2,2}); // etc.
+        //Workbooks.show(wb, "Workbook test", false);
+        return wb;
     	
     }
 
