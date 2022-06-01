@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 
 import javax.swing.SwingUtilities;
 
+import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
@@ -39,6 +40,7 @@ import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
+import plugins.adufour.workbooks.Workbooks;
 /**
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  */
@@ -494,6 +496,8 @@ public class ModelExecutionPanelController
                 	((Sequence) object).setName(modelDescriptor.getName() + "_" + outputName);
                     ((Sequence) object).updateChannelsBounds();
                     Icy.getMainInterface().addSequence((Sequence) object);
+                } else if(object instanceof Workbook) {
+                	Workbooks.show(((Workbook) object), modelDescriptor.getName() + "_" + outputName, false);
                 }
             }
         }

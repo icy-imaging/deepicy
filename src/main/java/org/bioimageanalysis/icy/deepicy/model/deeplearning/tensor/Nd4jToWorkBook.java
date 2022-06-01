@@ -10,9 +10,6 @@ import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.buffer.DataType;
 import org.nd4j.linalg.api.ndarray.INDArray;
 
-import icy.image.IcyBufferedImage;
-import icy.sequence.Sequence;
-import icy.sequence.SequenceCursor;
 import plugins.adufour.workbooks.IcySpreadSheet;
 import plugins.adufour.workbooks.Workbooks;
 

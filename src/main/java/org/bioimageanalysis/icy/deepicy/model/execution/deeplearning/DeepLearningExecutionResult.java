@@ -8,6 +8,7 @@ import java.util.Set;
 
 import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToWorkBook;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
@@ -107,26 +108,9 @@ public class DeepLearningExecutionResult
     		seq.updateChannelsBounds();
     		resultObjectMap.put(name, seq);
     	} else if (value instanceof Tensor && !((Tensor) value).isImage()) {
-    		Sequence seq = Nd4jToSequence.build((Tensor) value);
-    		seq.updateChannelsBounds();
-    		resultObjectMap.put(name, seq);
+    		Workbook wb = Nd4jToWorkBook.build((Tensor) value);
+    		resultObjectMap.put(name, wb);
     	}
-    }
-    
-    public Workbook displayList(Tensor tt) {
-    	if (!tt.isImage())
-    		throw new IllegalArgumentException("In order to display a tensor as a List, it cannot be "
-    				+ "defined as an image. To do so: tensor.setIsImage(false)");
-    	Workbook wb = Workbooks.createEmptyWorkbook();
-
-        // Get a (possibly new) sheet
-        IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + 0);
-
-        // Set the header row (all at once, easier to write!)
-        sheet.setRow(0, new int[] {2,2}); // etc.
-        //Workbooks.show(wb, "Workbook test", false);
-        return wb;
-    	
     }
 
     public Object getResultObject(String name)
