@@ -215,7 +215,7 @@ public class DIJProcessing {
 		
 		ImagePlus result = WindowManager.getCurrentImage();
 		// If the macro opens the image, close it
-		/* TODO remove
+		/* TODO remove after checking headless
 		 if (result.isVisible())
 			result.getWindow().dispose();
 			
