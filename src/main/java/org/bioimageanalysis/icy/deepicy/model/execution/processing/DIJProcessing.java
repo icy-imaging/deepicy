@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.awt.Frame;
+import java.awt.Window;
 import java.io.File;
 import java.util.HashMap;
 import java.util.List;
@@ -303,8 +304,8 @@ public class DIJProcessing {
 	 */
 	private void finalizeImageJProcessing(Map<String, Object> map) {
 		List<TensorSpec> tts = this.getTensorsForProcessing();
-		deleteIJ();
 		convertMapIntoIcyAndDeleteIJ(map, tts);
+		deleteIJ();
 	}
 	
 	/**
@@ -362,6 +363,22 @@ public class DIJProcessing {
 				entry.setValue(null);
 			}
 		}
+		ImagePlus currentIm = WindowManager.getCurrentImage();
+		if (currentIm != null) {
+			currentIm.changes = false;
+			currentIm.close();
+		}
+		String[] titles = WindowManager.getImageTitles();
+		for (String tit : titles) {
+			ImagePlus im = WindowManager.getImage(tit);
+			if (im != null) {
+				im.changes = false;
+				im.close();
+			}
+		}
+		Window activeWin = WindowManager.getActiveWindow();
+		if (activeWin != null)
+			activeWin.dispose();
 	}
 	
 	/**
