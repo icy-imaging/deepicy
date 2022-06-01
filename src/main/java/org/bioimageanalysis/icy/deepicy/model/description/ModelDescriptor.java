@@ -597,7 +597,7 @@ public class ModelDescriptor
     	for (Cite citation : this.cite)
     		refs += (citation.getText() != null ? citation.getText() : (citation.getDoi() != null ? citation.getDoi() : "null")) + "; ";
     	// Remove the "; " characters at the end and add "]"
-    	refs = refs.substring(0, refs.length() - 2) + "]";
+    	refs = refs.length() > 2 ? refs.substring(0, refs.length() - 2) + "]" : "[]";
     	// Display the references
     	info += "&nbsp -References: " + refs + "<br>";
     	// Add the location of the model in the local machine if it exists
