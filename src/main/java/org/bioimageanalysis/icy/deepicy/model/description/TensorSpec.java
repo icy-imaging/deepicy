@@ -243,12 +243,13 @@ public class TensorSpec {
      */
     public int[] getOptimalPatch(int[] seqSize, String seqSizeAxes) {
     	int[] patch = new int[axes.length()];
+    	String seqSizeAxesUpper = seqSizeAxes.toUpperCase();
     	String[] axesArr = axes.toUpperCase().split("");
 		for (int ii = 0; ii < axesArr.length; ii ++) {
 			float haloVal = halo[ii];
 			int min = shape.getPatchMinimumSize()[ii];
 			int step = shape.getPatchPositionStep()[ii];
-			int ind = seqSizeAxes.indexOf(axesArr[ii]);
+			int ind = seqSizeAxesUpper.indexOf(axesArr[ii]);
 			int size = seqSize[ind];
 			if (step != 0 && this.tiling) {
 				patch[ii] = (int)Math.ceil((size + 2 * haloVal) / step) * step;
@@ -495,25 +496,33 @@ public class TensorSpec {
      */
     private void validateNoTiling(int[] patch, int[] seqSize) throws Exception {
     	int[] optimalPatch = getOptimalPatch(seqSize, axes);
-    	boolean patchEqualsOptimal = IntStream.range(0, patch.length)
-				.mapToObj(i -> optimalPatch[i] != patch[i])
-				.findAny().get();
-    	boolean seqBiggerThanPatch = IntStream.range(0, patch.length)
-				.mapToObj(i -> seqSize[i] > patch[i])
-				.findAny().get();
+    	boolean patchEqualsOptimal = true;
+    	for (int i = 0; i < patch.length; i ++) {
+    		if (optimalPatch[i] != patch[i]) {
+    			patchEqualsOptimal = false;
+    			break;
+    		}
+    	}
+    	boolean seqBiggerThanPatch = true;
+    	for (int i = 0; i < patch.length; i ++) {
+    		if (seqSize[i] > patch[i]) {
+    			seqBiggerThanPatch = false;
+    			break;
+    		}
+    	}
     	if (!patchEqualsOptimal && !seqBiggerThanPatch){
     		throw new Exception(" Error in the axes size selected.\n"
     				+ "Tensor " + getName() + " does not allow tiling and due to the tensor specs\n"
-					+ "and image size (" + getDisplayableSizes(seqSize) + ") the tile size can\n"
+					+ "and image size (" + Arrays.toString(getDisplayableSizes(seqSize)) + ") the tile size can\n"
 					+ "only be (" + getDisplayableSizes(optimalPatch) + ") in order to process the\n"
 					+ "whole image at once. These dimensions do not coincide with the ones\n"
-					+ "introduced (" + getDisplayableSizes(patch) + ").");
+					+ "introduced (" + Arrays.toString(getDisplayableSizes(patch)) + ").");
     	}
     	if (seqBiggerThanPatch){
     		throw new Exception("Error in the tiling size selected. "
     				+ "Tensor " + getName() + " does not allow tiling and the "
-					+ "image size (" + getDisplayableSizes(seqSize) + ") is bigger than the"
-					+ " tile size (" + getDisplayableSizes(patch) + ") selected. "
+					+ "image size (" + Arrays.toString(getDisplayableSizes(seqSize)) + ") is bigger than the"
+					+ " tile size (" + Arrays.toString(getDisplayableSizes(patch)) + ") selected. "
 					+ "With this parameters it would be impossible to process the whole"
 					+ "image without tiling.");
     	}
