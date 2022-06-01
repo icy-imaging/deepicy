@@ -160,7 +160,7 @@ public class DIJProcessing {
 		return map;
 	}
 	
-	/**
+	/** TODO add conversion to results table
 	 * Convert all the inputs of the processing into Ij compatible format
 	 */
 	private void convertInputsToImageJ() {
@@ -175,7 +175,9 @@ public class DIJProcessing {
 				imPlus.show();
 				((Tensor) entry.getValue()).close();
 				entry.setValue(imPlus);
-			} else if (entry.getValue() instanceof INDArray && descriptor.findInputTensor((String) entry.getValue()) != null) {
+			} else if (entry.getValue() instanceof INDArray
+					 && descriptor.findOutputTensor((String) entry.getValue()) != null
+					 && descriptor.findOutputTensor((String) entry.getValue()).getType().equals("image")) {
 				Sequence seq =
 						Nd4jToSequence.build((INDArray) entry.getValue(), 
 								descriptor.findInputTensor((String) entry.getValue()).getAxesOrder());
@@ -269,7 +271,7 @@ public class DIJProcessing {
 	 * @return map with the outputs of processing
 	 */
 	private Map<String, Object> fillMissingOutputs(Map<String, Object> map, ImagePlus im) {
-		List<TensorSpec> tts = pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
+		List<TensorSpec> tts = this.getTensorsForProcessing();
 		for (TensorSpec tt : tts) {
 			if (tt.getType().contentEquals("image")) {
 				if (map.get(tt.getName()) == null && im == null && inputMap.get(tt.getName()) != null) {

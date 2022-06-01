@@ -12,8 +12,6 @@ import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToWorkBook
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
-import plugins.adufour.workbooks.IcySpreadSheet;
-import plugins.adufour.workbooks.Workbooks;
 
 /**
  * Holds the result of the execution of a TensorFlow model.

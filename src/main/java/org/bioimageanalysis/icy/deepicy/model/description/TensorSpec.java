@@ -296,7 +296,7 @@ public class TensorSpec {
      * @return the array with the patch of interest
      */
     public int[] getOptimalPatchNoTiling(int[] seqSize, String seqSizeAxes) {
-		return getOptimalPatchConsiderTiling(seqSize, seqSizeAxes, false);
+		return getOptimalPatchConsiderTiling(seqSize, seqSizeAxes, true);
     }
     
     /**
