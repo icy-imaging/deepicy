@@ -227,8 +227,22 @@ public class TensorSpec {
      * @return the array with the pathc of interest
      */
     public int[] getOptimalPatch(int[] seqSize) {
-    	int[] patch = new int[axes.length()];
     	String seqSizeAxes = "XYCZB";
+    	return getOptimalPatch(seqSize, seqSizeAxes);
+    }
+    
+    /**
+     * REturn an array containing the optimal patch for the given sequence.
+     * An optimal patch has the arbitrary requirement of not being bigger than
+     * 10^6 pixels
+     * @param seqSize
+     * 	array containing the size of the sequence with the axes order defined
+     * @param seqSizeAxes
+     * 	axes order of the size array
+     * @return the array with the patch of interest
+     */
+    public int[] getOptimalPatch(int[] seqSize, String seqSizeAxes) {
+    	int[] patch = new int[axes.length()];
     	String[] axesArr = axes.toUpperCase().split("");
 		for (int ii = 0; ii < axesArr.length; ii ++) {
 			float haloVal = halo[ii];
@@ -270,7 +284,12 @@ public class TensorSpec {
     	String[] patchstrArr = patchStr.split(",");
     	int count = 0;
     	for (int i = 0; i < axesArr.length; i ++) {
-    		patchArr[i] = !axesArr[i].equals("B") ? Integer.parseInt(patchstrArr[count ++].trim()) : 1;
+    		if (axesArr[i].equals("B")) {
+    			patchArr[i] = 1;
+    		} else {
+    			patchArr[i] = patchstrArr[count].trim().equals("auto") ? -1 :Integer.parseInt(patchstrArr[count].trim());
+    			count ++;
+    		}
     	}
     	return patchArr;
     }
@@ -475,7 +494,7 @@ public class TensorSpec {
      * @throws Exception if there is any issue with the validation
      */
     private void validateNoTiling(int[] patch, int[] seqSize) throws Exception {
-    	int[] optimalPatch = getOptimalPatch(seqSize);
+    	int[] optimalPatch = getOptimalPatch(seqSize, axes);
     	boolean patchEqualsOptimal = IntStream.range(0, patch.length)
 				.mapToObj(i -> optimalPatch[i] != patch[i])
 				.findAny().get();

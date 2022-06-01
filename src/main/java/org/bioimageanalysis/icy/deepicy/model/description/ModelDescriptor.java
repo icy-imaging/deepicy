@@ -18,7 +18,6 @@ import java.util.Set;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineInput;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
@@ -594,8 +593,10 @@ public class ModelDescriptor
     	info += "&nbsp -Authors: " + auth + "<br>";
     	// Create the references String
     	String refs = "[";
-    	for (Cite citation : this.cite)
-    		refs += (citation.getText() != null ? citation.getText() : (citation.getDoi() != null ? citation.getDoi() : "null")) + "; ";
+    	if (cite != null) {
+	    	for (Cite citation : this.cite)
+	    		refs += (citation.getText() != null ? citation.getText() : (citation.getDoi() != null ? citation.getDoi() : "null")) + "; ";
+    	}
     	// Remove the "; " characters at the end and add "]"
     	refs = refs.length() > 2 ? refs.substring(0, refs.length() - 2) + "]" : "[]";
     	// Display the references
