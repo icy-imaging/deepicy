@@ -33,6 +33,7 @@ public class Nd4jToWorkBook {
      */
     public static Workbook build(Tensor tensor) throws IllegalArgumentException
     {
+    	assertList(tensor);
 		return build(tensor.getData(), tensor.getAxesOrder());
     }
 
@@ -49,6 +50,7 @@ public class Nd4jToWorkBook {
      */
     public static Workbook build(INDArray data, String axesOrder) throws IllegalArgumentException
     {
+    	assertList(data);
     	return build(data, Tensor.convertToTensorDimOrder(axesOrder));
     }
 
@@ -368,14 +370,32 @@ public class Nd4jToWorkBook {
         return seqDimOrder;
     }
     
+    /**
+     * Checks whether a {@link Tensor} can be represented as a {@link Workbook}
+     * @param arr
+     * 	the tensor to check
+     */
     private static void assertList(Tensor arr) {
     	if (arr.isImage()) {
-    		throw new IllegalArgumentException("");
+    		throw new IllegalArgumentException("In order to display a tensor as a List, it cannot be "
+    				+ "defined as an image. To do so: tensor.setIsImage(false)");
     	}
     	if (arr.getShape().length > 3) {
     		throw new IllegalArgumentException("Icy can only represent tensors as list when they have at most 3 dimensions. "
     				+ "The tensor '" + arr.getName() + "' has " + arr.getShape().length + " dimensions ("
     				+ arr.getAxesOrderString() + ").");
+    	}
+    }
+    
+    /**
+     * Checks whether a {@link INDArray} can be represented as a {@link Workbook}
+     * @param arr
+     * 	the INDArray to check
+     */
+    private static void assertList(INDArray arr) {
+    	if (arr.shape().length > 3) {
+    		throw new IllegalArgumentException("Icy can only represent tensors as list when they have at most 3 dimensions. "
+    				+ "The INDArray od interest has " + arr.shape().length + " dimensions.");
     	}
     }
 }
