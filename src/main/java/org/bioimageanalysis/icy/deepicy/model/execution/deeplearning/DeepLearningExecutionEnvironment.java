@@ -1045,7 +1045,11 @@ public class DeepLearningExecutionEnvironment
     private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException, 
     					IllegalArgumentException, InterruptedException, Exception
     {
-        // First check that the inputs are in the corresponding type
+        // Execute DIj processing. It will only be executed if there is no standard pre-processing
+        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(this.modelDescriptor);
+        inputValuesMap = dijPre.execute(inputValuesMap);
+        // The image is converted into the rdf.yaml data type after non-standard (DIJ
+        //pre processing execution
         convertToType();
         Map<String, Object> processedInputs = new HashMap<String, Object>();
         Map<String, Object> results = new HashMap<String, Object>();
@@ -1070,9 +1074,6 @@ public class DeepLearningExecutionEnvironment
             }
         }
         this.inputValuesMap = results;
-        // Execute DIj processing. It will only be executed if there is no standard pre-processing
-        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(this.modelDescriptor);
-        inputValuesMap = dijPre.execute(inputValuesMap);
     }
 
     /**
