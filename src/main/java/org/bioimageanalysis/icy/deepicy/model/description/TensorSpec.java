@@ -233,8 +233,6 @@ public class TensorSpec {
     
     /**
      * REturn an array containing the optimal patch for the given sequence.
-     * An optimal patch has the arbitrary requirement of not being bigger than
-     * 10^6 pixels
      * @param seqSize
      * 	array containing the size of the sequence with the axes order defined
      * @param seqSizeAxes
@@ -242,6 +240,22 @@ public class TensorSpec {
      * @return the array with the patch of interest
      */
     public int[] getOptimalPatch(int[] seqSize, String seqSizeAxes) {
+    	return getOptimalPatchConsiderTiling(seqSize, seqSizeAxes, tiling);
+    }
+    
+    /**
+     * REturn an array containing the optimal patch for the given sequence.
+     * TODO add: An optimal patch has the arbitrary requirement of not being bigger than
+     * 10^6 pixels
+     * @param seqSize
+     * 	array containing the size of the sequence with the axes order defined
+     * @param seqSizeAxes
+     * 	axes order of the size array
+     * @param applyTiling
+     * 	whether tiling is considered or not.
+     * @return the array with the patch of interest
+     */
+    public int[] getOptimalPatchConsiderTiling(int[] seqSize, String seqSizeAxes, boolean applyTiling) {
     	int[] patch = new int[axes.length()];
     	String seqSizeAxesUpper = seqSizeAxes.toUpperCase();
     	String[] axesArr = axes.toUpperCase().split("");
@@ -251,7 +265,7 @@ public class TensorSpec {
 			int step = shape.getPatchPositionStep()[ii];
 			int ind = seqSizeAxesUpper.indexOf(axesArr[ii]);
 			int size = seqSize[ind];
-			if (step != 0 && this.tiling) {
+			if (step != 0 && applyTiling) {
 				patch[ii] = (int)Math.ceil((size + 2 * haloVal) / step) * step;
 				// The patch cannot be 3 times bigger than the size of the image, because then
 				// mirroring would stop working
@@ -259,7 +273,7 @@ public class TensorSpec {
 					patch[ii] = patch[ii] - step;
 				if (patch[ii] > 3 * size && ((int)Math.ceil((double)size / (double)step) * step) >= min) 
 					patch[ii] = (int)Math.ceil((double)size / (double)step) * step;
-			} else if (step != 0 && !this.tiling){
+			} else if (step != 0 && !applyTiling){
 				// If tiling is not allowed and the step can vary, the patch size for that
 				// dimension is left to -1 and then calculated automatically after pre-processing
 				// just in case pre-processing changes the image size
@@ -269,6 +283,20 @@ public class TensorSpec {
 			}
 		}
 		return patch;
+    }
+    
+    /**
+     * REturn an array containing the optimal patch for the given sequence for a tensor that 
+     * does not allow tiling. Should only be calculate after pre-processing and right 
+     * before feeding the tensor to the model
+     * @param seqSize
+     * 	array containing the size of the sequence with the axes order defined
+     * @param seqSizeAxes
+     * 	axes order of the size array
+     * @return the array with the patch of interest
+     */
+    public int[] getOptimalPatchNoTiling(int[] seqSize, String seqSizeAxes) {
+		return getOptimalPatchConsiderTiling(seqSize, seqSizeAxes, false);
     }
     
     /**
@@ -526,6 +554,7 @@ public class TensorSpec {
 					+ "With this parameters it would be impossible to process the whole"
 					+ "image without tiling.");
     	}
+    	this.processingPatch = getOptimalPatchNoTiling(seqSize, axes);
     }
     
     /**
