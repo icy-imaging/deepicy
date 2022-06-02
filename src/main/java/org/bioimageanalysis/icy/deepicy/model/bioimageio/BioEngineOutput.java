@@ -144,6 +144,7 @@ public class BioEngineOutput {
 	 * transformed into an Icy sequence or Fiji/ImageJ image 
 	 */
 	private void processOutputs() {
+		lookForErrors();
 		setOutputsInfo();
 		try {
 			createOutputsFromInfo();
@@ -155,6 +156,10 @@ public class BioEngineOutput {
 		} catch (Exception ex) {
 			MessageDialog.showDialog("Empty/Incorrect BioEngine output", ex.getMessage(), MessageDialog.ERROR_MESSAGE);
 		}
+	}
+	
+	private void lookForErrors() {
+		this.deserializedOutput.get("result");
 	}
 	
 	/**
