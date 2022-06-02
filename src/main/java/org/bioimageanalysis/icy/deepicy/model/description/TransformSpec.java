@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.description;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -75,7 +76,7 @@ public class TransformSpec
      */
     public static TransformSpec createTransformForDIJ(DeepImageJProcessing dij) {
     	Map<String, Object> transformSpecs = new HashMap<String, Object>();
-    	transformSpecs.put("name", dij.getMacros());
+    	transformSpecs.put("name", dij.getMacros().toString());
     	TransformSpec transform = new TransformSpec();
     	transform.specMap = transformSpecs;
     	transform.isDIJ = true;

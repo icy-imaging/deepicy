@@ -620,7 +620,7 @@ public class DeepLearningExecutionEnvironment
             // Check that the axes order is accepted by DeepIcy
             checkAxesOrder(kk.getAxesOrder());
             // Convert to 32 bits before creating the tensor
-            ndarray = Nd4jUtils.convertToType(ndarray, DataType.FLOAT.toString());
+            Nd4jUtils.convertToType(ndarray, DataType.FLOAT.toString());
             tt = Tensor.build(kk.getName(), kk.getAxesOrder(), ndarray);
             inputPatchesMap.put(kk.getName(), tt);
         }

@@ -198,7 +198,9 @@ public class ModelParameterSelectionPanelController
      * @throws Exception if the tensor does not exist neither in the input panel not in the output
      */
     public void setProcessing(TensorSpec tensor, boolean isInput) throws Exception {
-    	List<TransformSpec> transformations = isInput ? tensor.getPreprocessing() : tensor.getPostprocessing();
+    	// Create copy of the list to avoid modifying original list
+    	List<TransformSpec> transformations = 
+    			new ArrayList<TransformSpec>(isInput ? tensor.getPreprocessing() : tensor.getPostprocessing());
     	DeepImageJProcessing dij = isInput ? modelDescriptor.getConfig().getDeepImageJ().getPreprocesing() 
     											: modelDescriptor.getConfig().getDeepImageJ().getPostprocesing();
     	List<String> processingTransformations = new ArrayList<String>();
