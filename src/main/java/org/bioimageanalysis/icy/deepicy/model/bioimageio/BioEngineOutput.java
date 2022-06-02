@@ -3,6 +3,7 @@ package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 
@@ -112,10 +113,11 @@ public class BioEngineOutput {
 	 * @throws IOException  if there is any error deserializing the raw output bytes
 	 * @throws JsonMappingException  if there is any error deserializing the raw output bytes
 	 * @throws JsonParseException  if there is any error deserializing the raw output bytes
+	 * @throws Exception if the BioEngine sends an error message after execution
 	 */
 	private BioEngineOutput(byte[] rawOutput) throws JsonParseException, 
 														JsonMappingException, 
-														IOException {
+														IOException, Exception {
 		deserializeOutput(rawOutput);
 		// Remove the bytes from memory
 		rawOutput = null;
@@ -132,8 +134,10 @@ public class BioEngineOutput {
 	 * @throws IOException  if there is any error deserializing the raw output bytes
 	 * @throws JsonMappingException  if there is any error deserializing the raw output bytes
 	 * @throws JsonParseException  if there is any error deserializing the raw output bytes
+	 * @throws Exception if the BioEngine sends an error message after execution
 	 */
-	public static BioEngineOutput build(byte[] rawOutput) throws JsonParseException, JsonMappingException, IOException {
+	public static BioEngineOutput build(byte[] rawOutput) throws JsonParseException, JsonMappingException, IOException,
+														Exception {
 		return new BioEngineOutput(rawOutput);
 	}
 	
@@ -142,8 +146,9 @@ public class BioEngineOutput {
 	 * output. The BioEngine output consists in bytes for every image and 
 	 * parameter. This method will create buffers of data that can easily be
 	 * transformed into an Icy sequence or Fiji/ImageJ image 
+	 * @throws Exception if the BioEngine sends an error message after execution
 	 */
-	private void processOutputs() {
+	private void processOutputs() throws Exception {
 		lookForErrors();
 		setOutputsInfo();
 		try {
@@ -158,8 +163,17 @@ public class BioEngineOutput {
 		}
 	}
 	
-	private void lookForErrors() {
-		this.deserializedOutput.get("result");
+	@SuppressWarnings("unchecked")
+	/**
+	 * Find if the BioEngine sends any error message after execution
+	 * @throws Exception if the BioEngine sends an error message after execution
+	 */
+	private void lookForErrors() throws Exception {
+		HashMap<String, Object> results = 
+				(HashMap<String, Object>) this.deserializedOutput.get("result");
+		boolean success = (boolean) results.get("success");
+		if (!success)
+			throw new Exception((String) results.get("error"));
 	}
 	
 	/**
