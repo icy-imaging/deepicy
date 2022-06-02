@@ -1076,7 +1076,7 @@ public class DeepLearningExecutionEnvironment
     		String tensorname = entry.getKey();
     		TensorSpec tt = this.modelDescriptor.findInputTensor(tensorname);
     		if (tt == null)
-    			throw new IllegalArgumentException("Tensor with name '" + tensorname + "' does not exist.");
+    			throw new IllegalArgumentException("Input tensor with name '" + tensorname + "' does not exist.");
     		List<TransformSpec> transformations = entry.getValue();
     		if (transformations!= null && transformations.get(0).isDIJ()) {
     	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
@@ -1154,7 +1154,35 @@ public class DeepLearningExecutionEnvironment
     					IllegalArgumentException, InterruptedException, Exception
     {
         Map<String, Object> results = getOutputsMap();
-
+        Map<String, Object> processedOutputs = new HashMap<String, Object>();
+    	for (Entry<String, List<TransformSpec>> entry : postprocessingTransformations.entrySet()) {
+    		String tensorname = entry.getKey();
+    		TensorSpec tt = this.modelDescriptor.findOutputTensor(tensorname);
+    		if (tt == null)
+    			throw new IllegalArgumentException("Output tensor with name '" + tensorname + "' does not exist.");
+    		List<TransformSpec> transformations = entry.getValue();
+    		if (transformations!= null && transformations.get(0).isDIJ()) {
+    	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
+    	        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.modelDescriptor);
+    	        results = dijPre.execute(results);
+    	        break;
+    		}
+    		Processing preproc = Processing.build(tt, results);
+            results = preproc.executeProcessing(transformations);
+            // Add the results obtained in the pre-processing to the processed inputs map
+            for (String kk : results.keySet()) {
+                if (!processedOutputs.keySet().contains(kk) && (results.get(kk) instanceof Tensor 
+                		|| results.get(kk) instanceof Sequence)) {
+                	processedOutputs.put(kk, results.get(kk));
+                } else if (processedOutputs.keySet().contains(kk) && !processedOutputs.get(kk).equals(results.get(kk))
+                        && (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor)) {
+                    // If there exists a post-processing output repeated throw an exception
+                    throw new IllegalArgumentException("Post-processing outputs of different tensors" + "cannot share the same name ('" + kk
+                            + "' in this case). Please review the name " + "given to the pre-processing outputs.");
+                }
+            }	
+		}
+    	/**
         Map<String, Object> processedOutputs = new HashMap<String, Object>();
         for (TensorSpec tt : this.modelDescriptor.getOutputTensors())
         {
@@ -1170,8 +1198,8 @@ public class DeepLearningExecutionEnvironment
                 else if (processedOutputs.keySet().contains(kk) && !processedOutputs.get(kk).equals(results.get(kk))
                         && (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor))
                 {
-                    // If there exists a pre-processing output repeated throw an exception
-                    throw new IllegalArgumentException("Pre-processing outputs of different tensors" + "cannot share the same name ('" + kk
+                    // If there exists a post-processing output repeated throw an exception
+                    throw new IllegalArgumentException("Post-processing outputs of different tensors" + "cannot share the same name ('" + kk
                             + "' in this case). Please review the name " + "given to the pre-processing outputs.");
                 }
             }
@@ -1179,6 +1207,7 @@ public class DeepLearningExecutionEnvironment
         // Execute DIj processing. It will only be executed if there is no standard pre-processing
         DIJProcessing dijPost = DIJProcessing.buildPostprocessing(this.modelDescriptor);
         results = dijPost.execute(results);
+        */
         // Separate outputs into sequences and Tensors
         retrieveSequenceOutputs(results);
         retrieveTensorOutputs(results);
