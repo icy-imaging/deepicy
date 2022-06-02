@@ -122,11 +122,23 @@ public class BioEngineInput {
 	private BioEngineInput(String modelName, String modelID) {
 		this.modelName = modelName;
 		bioimageioModelId = modelID;
+		workaroundModelID();
 		kwargs.put(modelNameKey, modelName);
 		if (BioEngineServer.isBioImageIoKey(modelName)) {
 			kwargs.put(serializationKey, serializationVal);
 		} else {
 			kwargs.put(decodeJsonKey, decodeJsonVal);
+		}
+	}
+	
+	/** TODO 
+	 * Workaround for BioImage.io model runner. It does not work with the full version, it
+	 * only works with: major_version_/second_version
+	 */
+	private void workaroundModelID() {
+		int nSubversions = bioimageioModelId.length() - bioimageioModelId.replace("/", "").length();
+		if (nSubversions == 3) {
+			bioimageioModelId = bioimageioModelId.substring(0, bioimageioModelId.lastIndexOf("/"));
 		}
 	}
 	
