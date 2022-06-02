@@ -210,6 +210,9 @@ public class BioEngineExecutionEnvironment
                             }
                             catch (Exception e)
                             {
+                            	if (e.getMessage().startsWith(BioEngineOutput.getBioEngineErrorMsg())) {
+                            		
+                            	}
                             	notifyProgress(1, e.getMessage() + "...\n");
                                 String msg = "Error processing patch #" + patchProcessed + "(" + (patchX ++)
                                         + "," + (patchY ++) + "," + (patchC ++) + "," + (patchZ ++) + "," + (patchT ++) + ")";

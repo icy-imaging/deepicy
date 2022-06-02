@@ -105,6 +105,10 @@ public class BioEngineOutput {
 	 * Whether the outputs have been closed or not
 	 */
 	private boolean closed = false;
+	/**
+	 * Error message displayed when there is an error of execution inside the BioEngine
+	 */
+	private static String errMsg = "Python error at the BioEngine.\n";
 	
 	/**
 	 * Create the Bioengine input 
@@ -172,8 +176,11 @@ public class BioEngineOutput {
 		HashMap<String, Object> results = 
 				(HashMap<String, Object>) this.deserializedOutput.get("result");
 		boolean success = (boolean) results.get("success");
-		if (!success)
-			throw new Exception((String) results.get("error"));
+		if (!success) {
+			String msg = (String) results.get("error");
+			msg = errMsg + msg;
+			throw new Exception(msg);
+		}
 	}
 	
 	/**
@@ -354,5 +361,13 @@ public class BioEngineOutput {
     		return;
     	throw new IllegalStateException("The tensor that is trying to be modified has already been "
     			+ "closed.");
+    }
+    
+    /**
+     * Return the error message that is displayed when the BioEngine fails
+     * @return standard BioEngine error message
+     */
+    public static String getBioEngineErrorMsg() {
+    	return errMsg;
     }
 }
