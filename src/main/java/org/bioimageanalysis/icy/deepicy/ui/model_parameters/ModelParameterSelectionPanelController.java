@@ -5,7 +5,6 @@ package org.bioimageanalysis.icy.deepicy.ui.model_parameters;
 
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,15 +13,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJProcessing;
-import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
@@ -86,11 +82,6 @@ public class ModelParameterSelectionPanelController
      * the key being the String that appears in the GUI
      */
     private Map<String, List<TransformSpec>> transformationsMap;
-    /**
-     * Map that stores the possible pre- and post-processings for DIJ in the value with
-     * the key being the String that appears in the GUI
-     */
-    private Map<String, List<DeepImageJProcessing>> dijTransformationsMap;
     
     /**
      * String used when no pre-processing is found in the rd.yaml for a particular tensor
@@ -140,7 +131,6 @@ public class ModelParameterSelectionPanelController
         resetUI();
         this.modelDescriptor = modelDescriptor;
         transformationsMap = new HashMap<String, List<TransformSpec>>();
-        dijTransformationsMap = new HashMap<String, List<DeepImageJProcessing>>();
         setInputs();
         setOutputs();
     }
@@ -212,7 +202,9 @@ public class ModelParameterSelectionPanelController
     	DeepImageJProcessing dij = isInput ? modelDescriptor.getConfig().getDeepImageJ().getPreprocesing() 
     											: modelDescriptor.getConfig().getDeepImageJ().getPostprocesing();
     	List<String> processingTransformations = new ArrayList<String>();
-    	// TODO include DeepImageJ pre-processings
+    	if (transformations.size() == 0 && dij != null && dij.getMacros().size() > 0)
+    		transformations.add(TransformSpec.createTransformForDIJ(dij));
+
     	if (transformations.size() == 1) {
     		processingTransformations.add(transformations.get(0).getName());
     		transformationsMap.put(transformations.get(0).getName(), transformations);
