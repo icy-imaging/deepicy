@@ -21,6 +21,7 @@ import java.util.stream.IntStream;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJProcessing;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
@@ -85,6 +86,11 @@ public class ModelParameterSelectionPanelController
      * the key being the String that appears in the GUI
      */
     private Map<String, List<TransformSpec>> transformationsMap;
+    /**
+     * Map that stores the possible pre- and post-processings for DIJ in the value with
+     * the key being the String that appears in the GUI
+     */
+    private Map<String, List<DeepImageJProcessing>> dijTransformationsMap;
     
     /**
      * String used when no pre-processing is found in the rd.yaml for a particular tensor
@@ -134,6 +140,7 @@ public class ModelParameterSelectionPanelController
         resetUI();
         this.modelDescriptor = modelDescriptor;
         transformationsMap = new HashMap<String, List<TransformSpec>>();
+        dijTransformationsMap = new HashMap<String, List<DeepImageJProcessing>>();
         setInputs();
         setOutputs();
     }
@@ -202,6 +209,8 @@ public class ModelParameterSelectionPanelController
      */
     public void setProcessing(TensorSpec tensor, boolean isInput) throws Exception {
     	List<TransformSpec> transformations = isInput ? tensor.getPreprocessing() : tensor.getPostprocessing();
+    	DeepImageJProcessing dij = isInput ? modelDescriptor.getConfig().getDeepImageJ().getPreprocesing() 
+    											: modelDescriptor.getConfig().getDeepImageJ().getPostprocesing();
     	List<String> processingTransformations = new ArrayList<String>();
     	// TODO include DeepImageJ pre-processings
     	if (transformations.size() == 1) {

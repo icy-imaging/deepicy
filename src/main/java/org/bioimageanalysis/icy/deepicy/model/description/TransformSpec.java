@@ -1,15 +1,23 @@
 package org.bioimageanalysis.icy.deepicy.model.description;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
+
+import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJProcessing;
 
 /**
  * A pre or post processing transformation descriptor applied on a tensor.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
 public class TransformSpec
 {
+	/**
+	 * Whether the transformation represents a DIJ transformation or not
+	 */
+	private boolean isDIJ = false;
+	
     /**
      * Builds a transformation specification from the provided element map.
      * 
@@ -49,6 +57,29 @@ public class TransformSpec
     public Map<String, Object> getKwargs()
     {
         return specMap == null ? null : (Map<String, Object>) specMap.get("kwargs");
+    }
+    
+    /**
+     * 
+     * @return whether the transformation represents a DIJ transformation
+     */
+    public boolean isDIJ() {
+    	return isDIJ;
+    }
+    
+    /**
+     * Create a {@link TransformSpec} object from a DIJ transformation
+     * @param dij
+     * 	the DIj transformation
+     * @return the DIJ trnasformation as {@link TransformSpec}
+     */
+    public static TransformSpec createTransformForDIJ(DeepImageJProcessing dij) {
+    	Map<String, Object> transformSpecs = new HashMap<String, Object>();
+    	transformSpecs.put("name", dij.getMacros());
+    	TransformSpec transform = new TransformSpec();
+    	transform.specMap = transformSpecs;
+    	transform.isDIJ = true;
+    	return transform;
     }
 
     @Override
