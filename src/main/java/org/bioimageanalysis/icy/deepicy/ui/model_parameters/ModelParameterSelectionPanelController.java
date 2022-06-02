@@ -15,9 +15,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.description.ExecutionConfig;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJExecutionConfig;
 import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJProcessing;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
@@ -201,8 +203,7 @@ public class ModelParameterSelectionPanelController
     	// Create copy of the list to avoid modifying original list
     	List<TransformSpec> transformations = 
     			new ArrayList<TransformSpec>(isInput ? tensor.getPreprocessing() : tensor.getPostprocessing());
-    	DeepImageJProcessing dij = isInput ? modelDescriptor.getConfig().getDeepImageJ().getPreprocesing() 
-    											: modelDescriptor.getConfig().getDeepImageJ().getPostprocesing();
+    	DeepImageJProcessing dij = getDIJProcessingAsTransformSpec(isInput);
     	List<String> processingTransformations = new ArrayList<String>();
     	if (transformations.size() == 0 && dij != null && dij.getMacros().size() > 0)
     		transformations.add(TransformSpec.createTransformForDIJ(dij));
@@ -225,6 +226,22 @@ public class ModelParameterSelectionPanelController
     		panel.setAvailablePreprocessing(processingTransformations, tensor.getName());
     	else
     		panel.setAvailablePostprocessing(processingTransformations, tensor.getName());
+    }
+    
+    /**
+     * Return robustly the dij pre or post processing
+     * @param pre
+     * 	true to return pre processing and false for post processing
+     * @return the dij pre or post processing
+     */
+    private DeepImageJProcessing getDIJProcessingAsTransformSpec(boolean pre) {
+    	ExecutionConfig config = modelDescriptor.getConfig();
+    	if (config == null)
+    		return null;
+    	DeepImageJExecutionConfig dij = config.getDeepImageJ();
+    	if (dij == null)
+    		return null;
+    	return pre ? dij.getPreprocesing() : dij.getPostprocesing();
     }
 
     /**
