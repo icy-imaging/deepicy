@@ -137,7 +137,7 @@ public class BioEngineInput {
 	 */
 	private void workaroundModelID() {
 		int nSubversions = bioimageioModelId.length() - bioimageioModelId.replace("/", "").length();
-		if (nSubversions == 3) {
+		if (nSubversions == 2) {
 			bioimageioModelId = bioimageioModelId.substring(0, bioimageioModelId.lastIndexOf("/"));
 		}
 	}
