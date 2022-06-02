@@ -175,6 +175,9 @@ public class BioEngineOutput {
 	private void lookForErrors() throws Exception {
 		HashMap<String, Object> results = 
 				(HashMap<String, Object>) this.deserializedOutput.get("result");
+		// Special models such as cell pose do not have the same keys as the Bioimage.io models
+		if (results == null ||results.get("success") == null)
+			return;
 		boolean success = (boolean) results.get("success");
 		if (!success) {
 			String msg = (String) results.get("error");
