@@ -254,7 +254,6 @@ public class BioEngineInput {
 					 + ", " + ModelWeight.getTensorflowID() + ", " + ModelWeight.getTensorflowJsID()
 					 + ", " + ModelWeight.getOnnxID());
 		}
-		modelWeights = ModelWeight.getTensorflowID();
 	}
 	
 	public static Buffer sequence2buffer(Sequence seq, int[] shape) {
