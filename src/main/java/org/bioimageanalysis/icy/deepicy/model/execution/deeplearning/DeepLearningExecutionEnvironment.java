@@ -1078,7 +1078,7 @@ public class DeepLearningExecutionEnvironment
     		if (tt == null)
     			throw new IllegalArgumentException("Input tensor with name '" + tensorname + "' does not exist.");
     		List<TransformSpec> transformations = entry.getValue();
-    		if (transformations!= null && transformations.get(0).isDIJ()) {
+    		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
     	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
     	        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(this.modelDescriptor);
     	        inputValuesMap = dijPre.execute(inputValuesMap);
@@ -1161,7 +1161,7 @@ public class DeepLearningExecutionEnvironment
     		if (tt == null)
     			throw new IllegalArgumentException("Output tensor with name '" + tensorname + "' does not exist.");
     		List<TransformSpec> transformations = entry.getValue();
-    		if (transformations!= null && transformations.get(0).isDIJ()) {
+    		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
     	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
     	        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.modelDescriptor);
     	        results = dijPre.execute(results);
