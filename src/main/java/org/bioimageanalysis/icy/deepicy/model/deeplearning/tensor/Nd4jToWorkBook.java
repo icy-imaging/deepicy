@@ -231,8 +231,8 @@ public class Nd4jToWorkBook {
      */
     public static int getFlatPosOfNDArray(int[] pos, int[] size){
     	int flatPos = 
-    			(int) (pos[0] * (size[1] * size[2] * size[3] * size[4])
-		+ pos[1] * (size[2] * size[3] * size[4])
+    			(int) (pos[0] * (size[1] * size[2])
+		+ pos[1] * (size[2])
 		+ pos[2]);
     	return flatPos;
     }
