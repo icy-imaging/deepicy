@@ -117,14 +117,15 @@ public class TablesAndTensors {
 	 */
 	private static ResultsTable buildFromTensorFloat(int[] listSize, int[] listDimOrder, FloatBuffer flatImageArray) {
 
-        // Create result List
-		ResultsTable table = new ResultsTable();
-		table.c
 		// Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [brc] 
         int[] tensorShape = new int[3];
         tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
         tensorShape[listDimOrder[2]] = listSize[2];
+        // Create result List
+        int numRows = 
+		ResultsTable table = new ResultsTable(new int[] {3,3});
+		table.c
 		int pos = 0;
 		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
 			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);

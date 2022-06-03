@@ -3,7 +3,9 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
@@ -77,10 +79,10 @@ public class Nd4jToWorkBook {
 		// Add missing dimensions to the tensor axes order. The missing dimensions
 		// are added at the end
 		int[] completeDimOrder = completeImageDimensions(axesOrder);
-		// Get the order of the tensor with respect to the axes of an ImageJ sequence
+		// Get the order of the tensor with respect to the axes of an ideal list (brc)
         int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
         // GEt the size of the tensor for every dimension existing in an Icy sequence
-        int[] seqSize = getListSize(axesOrder, dataShape);
+        int[] seqSize = getListSize(seqDimOrder, new long[] {1,3,1});
         // Create an Icy sequence of the same type of the tensor
         // TODO fix these datatypes
         if (dtype == DataType.INT32 || dtype == DataType.INT8
@@ -159,6 +161,16 @@ public class Nd4jToWorkBook {
         tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
         tensorShape[listDimOrder[2]] = listSize[2];
 		int pos = 0;
+		for (int i0 = 0; i0 < listSize[0]; i0 ++) {
+			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
+			for (int i1 = 0; i1 < listSize[1]; i1 ++) {
+				float[] row = new float[listSize[2]];
+				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
+					row[i2] = (float) flatImageArray.get(pos ++);
+				}
+		        sheet.setRow(i1, row);
+			}
+		}
 		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
 			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
 			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
@@ -240,12 +252,10 @@ public class Nd4jToWorkBook {
      */
     private static int[] getListSize(int[] seqDimOrder, long[] shape)
     {
-        int[] dims = new int[] {1, 1, 1, 1, 1};
+        int[] dims = new int[] {1, 1, 1};
         for (int i = 0; i < seqDimOrder.length; i ++) {
         	dims[seqDimOrder[i]] = (int) shape[i];
         }
-        // As axes ints for list tensors are 2,3 and 4 take the last 3 parts of the array
-        dims = Arrays.copyOfRange(dims, 2, 5);
         return dims;
     }
     
@@ -285,13 +295,13 @@ public class Nd4jToWorkBook {
      */
     private static int[] getSequenceDimOrder(int[] tensorDimOrder)
     {
-        int[] seqDimOrder = new int[] {-1, -1, -1, -1, -1};
+    	List<Integer> neededOrder = new ArrayList<Integer>();
+    	neededOrder.add(4); neededOrder.add(3); neededOrder.add(2);
+        int[] seqDimOrder = new int[] {-1, -1, -1};
         for (int i = 0; i < tensorDimOrder.length; i++)
         {
-            seqDimOrder[tensorDimOrder[i]] = i;
+            seqDimOrder[i] = neededOrder.indexOf(tensorDimOrder[i]);
         }
-        // As axes ints for list tensors are 2,3 and 4 take the last 3 parts of the array
-        seqDimOrder = Arrays.copyOfRange(seqDimOrder, 2, 5);
         return seqDimOrder;
     }
     
