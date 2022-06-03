@@ -296,15 +296,15 @@ public class ModelDescriptor
 		// TODO decide what to do with servers. Probably need permissions / Implement authentication
     	if (getName().equals("cellpose-python")) {
 			weights.addBioEngine("https://ai.imjoy.io");
-			weights.addBioEngine("https://hypha.imjoy.io");
+			// TODO weights.addBioEngine("https://hypha.imjoy.io");
 			return;
 	    } else if (getName().equals("bestfitting-inceptionv3-single-cell")) {
 			weights.addBioEngine("https://ai.imjoy.io");
-			weights.addBioEngine("https://hypha.imjoy.io");
+			// TODO weights.addBioEngine("https://hypha.imjoy.io");
 			return;
 	    } else if (getName().equals("stardist")) {
 			weights.addBioEngine("https://ai.imjoy.io");
-			weights.addBioEngine("https://hypha.imjoy.io");
+			// TODO weights.addBioEngine("https://hypha.imjoy.io");
 			return;
 	    }
     	List<String> modelIDs = ModelRepo.getModelIDs();
@@ -315,7 +315,7 @@ public class ModelDescriptor
     		if (id.equals(modelID) || modelID.startsWith(auxID)) {
     			weights.addBioEngine("https://ai.imjoy.io");
     			//weights.addBioEngine("https://hypha.pasteur.cloud/");
-    			weights.addBioEngine("https://hypha.imjoy.io");
+    			// TODO weights.addBioEngine("https://hypha.imjoy.io");
     			return;
     		}
     	}
