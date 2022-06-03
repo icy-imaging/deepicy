@@ -3,7 +3,9 @@ package org.bioimageanalysis.icy.deepicy.model.deepimagej.tensor;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
@@ -11,7 +13,6 @@ import org.nd4j.linalg.api.buffer.DataType;
 import org.nd4j.linalg.api.ndarray.INDArray;
 
 import ij.measure.ResultsTable;
-import plugins.adufour.workbooks.IcySpreadSheet;
 import plugins.adufour.workbooks.Workbooks;
 
 /**
@@ -35,18 +36,18 @@ public class TablesAndTensors {
 	}
     
 	public static ResultsTable build(INDArray data, int[] axesOrder) {
-   	 	DataType dtype = data.dataType();
+   	 DataType dtype = data.dataType();
 		// TODO adapt to several batch sizes
-   	 	long[] dataShape = data.shape();
+   	long[] dataShape = data.shape();
 		// Check if the axes order is valid
 		checkTensorDimOrder(dataShape, axesOrder);
 		// Add missing dimensions to the tensor axes order. The missing dimensions
 		// are added at the end
 		int[] completeDimOrder = completeImageDimensions(axesOrder);
-		// Get the order of the tensor with respect to the axes of an ImageJ sequence
+		// Get the order of the tensor with respect to the axes of an ideal list (brc)
        int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
        // GEt the size of the tensor for every dimension existing in an Icy sequence
-       int[] seqSize = getListSize(axesOrder, dataShape);
+       int[] seqSize = getListSize(seqDimOrder, new long[] {1,3,1});
        // Create an Icy sequence of the same type of the tensor
        // TODO fix these datatypes
        if (dtype == DataType.INT32 || dtype == DataType.INT8
@@ -88,18 +89,22 @@ public class TablesAndTensors {
         int[] tensorShape = new int[3];
         tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
         tensorShape[listDimOrder[2]] = listSize[2];
-		int pos = 0;
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				int[] row = new int[tensorShape[2]];
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					row[i2] = (int) flatImageArray.get(pos ++);
+        // Create result List
+        int numRows = listSize[1];
+		ResultsTable table = new ResultsTable(numRows);
+        int[] auxCounter = new int[3];
+		for (int batch = 0; batch < listSize[0]; batch ++) {
+			auxCounter[listDimOrder[0]] = batch;
+			for (int rows = 0; rows < listSize[1]; rows ++) {
+				auxCounter[listDimOrder[1]] = rows;
+				for (int cols = 0; cols < listSize[2]; cols ++) {
+					auxCounter[listDimOrder[2]] = cols;
+					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
+					table.setValue(cols, rows, (double) flatImageArray.get(pos));
 				}
-		        sheet.setRow(i1, row);
 			}
 		}
-		return wb;
+		return table;
 	}
 
 	/**
@@ -123,21 +128,21 @@ public class TablesAndTensors {
         tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
         tensorShape[listDimOrder[2]] = listSize[2];
         // Create result List
-        int numRows = 
-		ResultsTable table = new ResultsTable(new int[] {3,3});
-		table.c
-		int pos = 0;
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				float[] row = new float[tensorShape[2]];
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					row[i2] = (float) flatImageArray.get(pos ++);
+        int numRows = listSize[1];
+		ResultsTable table = new ResultsTable(numRows);
+        int[] auxCounter = new int[3];
+		for (int batch = 0; batch < listSize[0]; batch ++) {
+			auxCounter[listDimOrder[0]] = batch;
+			for (int rows = 0; rows < listSize[1]; rows ++) {
+				auxCounter[listDimOrder[1]] = rows;
+				for (int cols = 0; cols < listSize[2]; cols ++) {
+					auxCounter[listDimOrder[2]] = cols;
+					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
+					table.setValue(cols, rows, (double) flatImageArray.get(pos));
 				}
-		        sheet.setRow(i1, row);
 			}
 		}
-		return wb;
+		return table;
 	}
 
 	/**
@@ -162,19 +167,39 @@ public class TablesAndTensors {
         int[] tensorShape = new int[3];
         tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
         tensorShape[listDimOrder[2]] = listSize[2];
-		int pos = 0;
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				double[] row = new double[tensorShape[2]];
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					row[i2] = (double) flatImageArray.get(pos ++);
+        // Create result List
+        int numRows = listSize[1];
+		ResultsTable table = new ResultsTable(numRows);
+        int[] auxCounter = new int[3];
+		for (int batch = 0; batch < listSize[0]; batch ++) {
+			auxCounter[listDimOrder[0]] = batch;
+			for (int rows = 0; rows < listSize[1]; rows ++) {
+				auxCounter[listDimOrder[1]] = rows;
+				for (int cols = 0; cols < listSize[2]; cols ++) {
+					auxCounter[listDimOrder[2]] = cols;
+					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
+					table.setValue(cols, rows, (double) flatImageArray.get(pos));
 				}
-		        sheet.setRow(i1, row);
 			}
 		}
-		return wb;
+		return table;
 	}
+	
+    /**
+     * Method to obtain the index of a position in a flat array obtained from an NDArray
+     * @param pos
+     * 	array containing positions per axes
+     * @param size
+     * 	the size of the NDArray per dimension
+     * @return the position on a flat array obtained from an NDArray
+     */
+    public static int getFlatPosOfNDArray(int[] pos, int[] size){
+    	int flatPos = 
+    			(int) (pos[0] * (size[1] * size[2])
+		+ pos[1] * (size[2])
+		+ pos[2]);
+    	return flatPos;
+    }
 
     /**
      * Get the size of each of the dimensions expressed in an array that
@@ -187,12 +212,10 @@ public class TablesAndTensors {
      */
     private static int[] getListSize(int[] seqDimOrder, long[] shape)
     {
-        int[] dims = new int[] {1, 1, 1, 1, 1};
+        int[] dims = new int[] {1, 1, 1};
         for (int i = 0; i < seqDimOrder.length; i ++) {
         	dims[seqDimOrder[i]] = (int) shape[i];
         }
-        // As axes ints for list tensors are 2,3 and 4 take the last 3 parts of the array
-        dims = Arrays.copyOfRange(dims, 2, 5);
         if (dims[0] > 1)
         	throw new IllegalArgumentException("ImageJ ResultsTables can only be displayed if batch_size = 1.");
         return dims;
@@ -234,13 +257,13 @@ public class TablesAndTensors {
      */
     private static int[] getSequenceDimOrder(int[] tensorDimOrder)
     {
-        int[] seqDimOrder = new int[] {-1, -1, -1, -1, -1};
+    	List<Integer> neededOrder = new ArrayList<Integer>();
+    	neededOrder.add(4); neededOrder.add(3); neededOrder.add(2);
+        int[] seqDimOrder = new int[] {-1, -1, -1};
         for (int i = 0; i < tensorDimOrder.length; i++)
         {
-            seqDimOrder[tensorDimOrder[i]] = i;
+            seqDimOrder[i] = neededOrder.indexOf(tensorDimOrder[i]);
         }
-        // As axes ints for list tensors are 2,3 and 4 take the last 3 parts of the array
-        seqDimOrder = Arrays.copyOfRange(seqDimOrder, 2, 5);
         return seqDimOrder;
     }
 	

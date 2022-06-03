@@ -134,7 +134,7 @@ public class Nd4jToWorkBook {
 				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
 					auxCounter[listDimOrder[2]] = i2;
 					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
-					row[i2] = (int) flatImageArray.get(pos ++);
+					row[i2] = (int) flatImageArray.get(pos);
 				}
 		        sheet.setRow(i1, row);
 			}
@@ -174,7 +174,7 @@ public class Nd4jToWorkBook {
 				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
 					auxCounter[listDimOrder[2]] = i2;
 					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
-					row[i2] = (float) flatImageArray.get(pos ++);
+					row[i2] = (float) flatImageArray.get(pos);
 				}
 		        sheet.setRow(i1, row);
 			}
@@ -214,13 +214,14 @@ public class Nd4jToWorkBook {
 				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
 					auxCounter[listDimOrder[2]] = i2;
 					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
-					row[i2] = (double) flatImageArray.get(pos ++);
+					row[i2] = (double) flatImageArray.get(pos);
 				}
 		        sheet.setRow(i1, row);
 			}
 		}
 		return wb;
 	}
+	
     /**
      * Method to obtain the index of a position in a flat array obtained from an NDArray
      * @param pos
