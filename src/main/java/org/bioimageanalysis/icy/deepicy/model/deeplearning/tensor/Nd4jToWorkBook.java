@@ -124,12 +124,16 @@ public class Nd4jToWorkBook {
         int[] tensorShape = new int[3];
         tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
         tensorShape[listDimOrder[2]] = listSize[2];
-		int pos = 0;
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
+        int[] auxCounter = new int[3];
+		for (int i0 = 0; i0 < listSize[0]; i0 ++) {
+			auxCounter[listDimOrder[0]] = i0;
 			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				int[] row = new int[tensorShape[2]];
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
+			for (int i1 = 0; i1 < listSize[1]; i1 ++) {
+				auxCounter[listDimOrder[1]] = i1;
+				int[] row = new int[listSize[2]];
+				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
+					auxCounter[listDimOrder[2]] = i2;
+					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
 					row[i2] = (int) flatImageArray.get(pos ++);
 				}
 		        sheet.setRow(i1, row);
@@ -160,22 +164,16 @@ public class Nd4jToWorkBook {
         int[] tensorShape = new int[3];
         tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
         tensorShape[listDimOrder[2]] = listSize[2];
-		int pos = 0;
+        int[] auxCounter = new int[3];
 		for (int i0 = 0; i0 < listSize[0]; i0 ++) {
+			auxCounter[listDimOrder[0]] = i0;
 			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
 			for (int i1 = 0; i1 < listSize[1]; i1 ++) {
+				auxCounter[listDimOrder[1]] = i1;
 				float[] row = new float[listSize[2]];
 				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
-					row[i2] = (float) flatImageArray.get(pos ++);
-				}
-		        sheet.setRow(i1, row);
-			}
-		}
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				float[] row = new float[tensorShape[2]];
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
+					auxCounter[listDimOrder[2]] = i2;
+					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
 					row[i2] = (float) flatImageArray.get(pos ++);
 				}
 		        sheet.setRow(i1, row);
@@ -206,12 +204,16 @@ public class Nd4jToWorkBook {
         int[] tensorShape = new int[3];
         tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
         tensorShape[listDimOrder[2]] = listSize[2];
-		int pos = 0;
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
+        int[] auxCounter = new int[3];
+		for (int i0 = 0; i0 < listSize[0]; i0 ++) {
+			auxCounter[listDimOrder[0]] = i0;
 			IcySpreadSheet sheet = Workbooks.getSheet(wb, "" + i0);
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				double[] row = new double[tensorShape[2]];
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
+			for (int i1 = 0; i1 < listSize[1]; i1 ++) {
+				auxCounter[listDimOrder[1]] = i1;
+				double[] row = new double[listSize[2]];
+				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
+					auxCounter[listDimOrder[2]] = i2;
+					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
 					row[i2] = (double) flatImageArray.get(pos ++);
 				}
 		        sheet.setRow(i1, row);
@@ -219,6 +221,21 @@ public class Nd4jToWorkBook {
 		}
 		return wb;
 	}
+    /**
+     * Method to obtain the index of a position in a flat array obtained from an NDArray
+     * @param pos
+     * 	array containing positions per axes
+     * @param size
+     * 	the size of the NDArray per dimension
+     * @return the position on a flat array obtained from an NDArray
+     */
+    public static int getFlatPosOfNDArray(int[] pos, int[] size){
+    	int flatPos = 
+    			(int) (pos[0] * (size[1] * size[2] * size[3] * size[4])
+		+ pos[1] * (size[2] * size[3] * size[4])
+		+ pos[2]);
+    	return flatPos;
+    }
 	
 	/**
 	 * Check that the dimensions order provided is compatible with
