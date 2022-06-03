@@ -6,11 +6,8 @@ import org.nd4j.linalg.api.buffer.DataType;
 import org.nd4j.linalg.api.ndarray.INDArray;
 import org.nd4j.linalg.factory.Nd4j;
 
-import icy.main.Icy;
-import icy.sequence.Sequence;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jShapeUtils;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
 
 /**
  * Class that makes the same thing that {@link SequenceUtils} but for {@link INDArray} so arrays can be used
@@ -1335,73 +1332,23 @@ public final class Nd4jUtils
 	 * 	the target data type of the array
 	 * @return the NDArray of the wanted data type
 	 */
-	public static INDArray convertToType(INDArray ndarray, String type) throws IllegalArgumentException {
+	public static void convertToType(INDArray ndarray, String type) throws IllegalArgumentException {
 		if (type.toLowerCase().equals("int64")) {
-			return convertToType(ndarray, DataType.INT64);
+    		ndarray.castTo(DataType.INT64);
     	} else if (type.toLowerCase().equals("float32") || type.toLowerCase().equals("float")) {
-			return convertToType(ndarray, DataType.FLOAT);
+    		ndarray.castTo(DataType.FLOAT);
     	} else if (type.toLowerCase().equals("int32") || type.toLowerCase().equals("int")) {
-			return convertToType(ndarray, DataType.INT32);
+    		ndarray.castTo(DataType.INT32);
     	} else if (type.toLowerCase().equals("int8") || type.toLowerCase().equals("byte")) {
-			return convertToType(ndarray, DataType.INT8);
+    		ndarray.castTo(DataType.INT8);
     	} else if (type.toLowerCase().equals("float64") || type.toLowerCase().equals("double")) {
-			return convertToType(ndarray, DataType.DOUBLE);
+    		ndarray.castTo(DataType.DOUBLE);
     	} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
     				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
 					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
 					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
     	}
-	}
-
-	/**
-	 * Converts an NDArray into the wanted type. This method creates a new NDArray and closes
-	 * the previous one
-	 * @param ndarray
-	 * 	the NDArray to be converted
-	 * @param type
-	 * 	the target data type of the array
-	 * @return the NDArray of the wanted data type
-	 */
-	public static INDArray convertToType(INDArray ndarray, DataType type) throws IllegalArgumentException {
-		INDArray newNDArray;
-		if (type == DataType.INT64) {
-			long[] arr = ndarray.data().asLong();
-			ndarray.data().setData(new long[] {0});
-			ndarray.data().destroy();
-			ndarray.close();
-			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
-		} else if (type == DataType.FLOAT) {
-			float[] arr = ndarray.data().asFloat();
-			ndarray.data().setData(new float[] {0});
-			ndarray.data().destroy();
-			ndarray.close();
-			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
-		} else if (type == DataType.INT32) {
-			int[] arr = ndarray.data().asInt();
-			ndarray.data().setData(new int[] {0});
-			ndarray.data().destroy();
-			ndarray.close();
-			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
-		} else if (type == DataType.INT8) {
-			byte[] arr = ndarray.data().asBytes();
-			ndarray.data().setData(new byte[] {0});
-			ndarray.data().destroy();
-			ndarray.close();
-			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
-		} else if (type == DataType.DOUBLE) {
-			double[] arr = ndarray.data().asDouble();
-			ndarray.data().setData(new double[] {0});
-			ndarray.data().destroy();
-			ndarray.close();
-			newNDArray = Nd4j.create(arr, ndarray.shape(), ndarray.dataType());
-		} else {
-    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
-    				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
-					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
-					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
-    	}
-		return newNDArray;
 	}
 	
 	/**

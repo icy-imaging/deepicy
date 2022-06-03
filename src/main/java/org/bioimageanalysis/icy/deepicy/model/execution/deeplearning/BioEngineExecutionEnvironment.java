@@ -26,6 +26,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.cpu.nativecpu.NDArray;
 
+import icy.gui.dialog.MessageDialog;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceUtil;
 import icy.type.DataType;
@@ -210,6 +211,9 @@ public class BioEngineExecutionEnvironment
                             }
                             catch (Exception e)
                             {
+                            	if (e.getMessage().startsWith(BioEngineOutput.getBioEngineErrorMsg())) {
+                                	MessageDialog.showDialog(BioEngineOutput.getBioEngineErrorMsg(), MessageDialog.ERROR_MESSAGE);
+                            	}
                             	notifyProgress(1, e.getMessage() + "...\n");
                                 String msg = "Error processing patch #" + patchProcessed + "(" + (patchX ++)
                                         + "," + (patchY ++) + "," + (patchC ++) + "," + (patchZ ++) + "," + (patchT ++) + ")";

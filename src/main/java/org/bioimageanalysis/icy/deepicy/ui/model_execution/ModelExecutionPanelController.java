@@ -188,6 +188,7 @@ public class ModelExecutionPanelController
      */
     public void startExecution()
     {
+        panel.getBtnEditParameters().setEnabled(false);
         panel.getBtnStop().addActionListener(this::onStopExecutionRequested);
         panel.getBtnStop().setEnabled(true);
 

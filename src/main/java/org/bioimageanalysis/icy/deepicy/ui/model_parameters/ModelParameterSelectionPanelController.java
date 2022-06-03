@@ -5,7 +5,6 @@ package org.bioimageanalysis.icy.deepicy.ui.model_parameters;
 
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,14 +13,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.description.ExecutionConfig;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
-import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
+import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJExecutionConfig;
+import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJProcessing;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
@@ -201,9 +200,14 @@ public class ModelParameterSelectionPanelController
      * @throws Exception if the tensor does not exist neither in the input panel not in the output
      */
     public void setProcessing(TensorSpec tensor, boolean isInput) throws Exception {
-    	List<TransformSpec> transformations = isInput ? tensor.getPreprocessing() : tensor.getPostprocessing();
+    	// Create copy of the list to avoid modifying original list
+    	List<TransformSpec> transformations = 
+    			new ArrayList<TransformSpec>(isInput ? tensor.getPreprocessing() : tensor.getPostprocessing());
+    	DeepImageJProcessing dij = getDIJProcessingAsTransformSpec(isInput);
     	List<String> processingTransformations = new ArrayList<String>();
-    	// TODO include DeepImageJ pre-processings
+    	if (transformations.size() == 0 && dij != null && dij.getMacros().size() > 0)
+    		transformations.add(TransformSpec.createTransformForDIJ(dij));
+
     	if (transformations.size() == 1) {
     		processingTransformations.add(transformations.get(0).getName());
     		transformationsMap.put(transformations.get(0).getName(), transformations);
@@ -222,6 +226,22 @@ public class ModelParameterSelectionPanelController
     		panel.setAvailablePreprocessing(processingTransformations, tensor.getName());
     	else
     		panel.setAvailablePostprocessing(processingTransformations, tensor.getName());
+    }
+    
+    /**
+     * Return robustly the dij pre or post processing
+     * @param pre
+     * 	true to return pre processing and false for post processing
+     * @return the dij pre or post processing
+     */
+    private DeepImageJProcessing getDIJProcessingAsTransformSpec(boolean pre) {
+    	ExecutionConfig config = modelDescriptor.getConfig();
+    	if (config == null)
+    		return null;
+    	DeepImageJExecutionConfig dij = config.getDeepImageJ();
+    	if (dij == null)
+    		return null;
+    	return pre ? dij.getPreprocesing() : dij.getPostprocesing();
     }
 
     /**

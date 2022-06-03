@@ -437,7 +437,8 @@ public class TensorSpec {
     						+ "The axes size introduced in any of the dimensions cannot\n"
     						+ "be bigger than 3 times the Sequence size.\n"
     						+ "The Sequence selected for tensor '" + name + "' has\n"
-							+ "the following dimensions: " + getDisplayableSizesString(seqSize) + ".\n"
+							+ "the following dimensions: " + getDisplayableSizesString(seqSize) 
+							+ " for axes " + getDisplayableAxesOrder() + ".\n"
 							+ "With those dimensions the biggest axes size \n"
 							+ "for each dimension should be: " + getDisplayableSizesString(maxPatch) + ".\n"
 							+ "However, the axes size introduced is: " + getDisplayableSizesString(patch) + ".");
@@ -464,7 +465,8 @@ public class TensorSpec {
     						+ "Regarding the total halo (max(offset + halo)) of"
     						+ "tensor '" + name + "' the minimum size for each \n"
 							+ "dimension should be: " + getDisplayableSizesString(minPatch) + ".\n"
-							+ "However, the axes size introduced is: " + getDisplayableSizesString(patch) + ".");
+							+ "However, the axes size introduced is: " + getDisplayableSizesString(patch) 
+							+ " for axes " + getDisplayableAxesOrder() + ".");
     	}
     }
     

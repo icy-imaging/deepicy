@@ -3,6 +3,7 @@ package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 
@@ -104,6 +105,10 @@ public class BioEngineOutput {
 	 * Whether the outputs have been closed or not
 	 */
 	private boolean closed = false;
+	/**
+	 * Error message displayed when there is an error of execution inside the BioEngine
+	 */
+	private static String errMsg = "Python error at the BioEngine.\n";
 	
 	/**
 	 * Create the Bioengine input 
@@ -112,10 +117,11 @@ public class BioEngineOutput {
 	 * @throws IOException  if there is any error deserializing the raw output bytes
 	 * @throws JsonMappingException  if there is any error deserializing the raw output bytes
 	 * @throws JsonParseException  if there is any error deserializing the raw output bytes
+	 * @throws Exception if the BioEngine sends an error message after execution
 	 */
 	private BioEngineOutput(byte[] rawOutput) throws JsonParseException, 
 														JsonMappingException, 
-														IOException {
+														IOException, Exception {
 		deserializeOutput(rawOutput);
 		// Remove the bytes from memory
 		rawOutput = null;
@@ -132,8 +138,10 @@ public class BioEngineOutput {
 	 * @throws IOException  if there is any error deserializing the raw output bytes
 	 * @throws JsonMappingException  if there is any error deserializing the raw output bytes
 	 * @throws JsonParseException  if there is any error deserializing the raw output bytes
+	 * @throws Exception if the BioEngine sends an error message after execution
 	 */
-	public static BioEngineOutput build(byte[] rawOutput) throws JsonParseException, JsonMappingException, IOException {
+	public static BioEngineOutput build(byte[] rawOutput) throws JsonParseException, JsonMappingException, IOException,
+														Exception {
 		return new BioEngineOutput(rawOutput);
 	}
 	
@@ -142,8 +150,10 @@ public class BioEngineOutput {
 	 * output. The BioEngine output consists in bytes for every image and 
 	 * parameter. This method will create buffers of data that can easily be
 	 * transformed into an Icy sequence or Fiji/ImageJ image 
+	 * @throws Exception if the BioEngine sends an error message after execution
 	 */
-	private void processOutputs() {
+	private void processOutputs() throws Exception {
+		lookForErrors();
 		setOutputsInfo();
 		try {
 			createOutputsFromInfo();
@@ -154,6 +164,25 @@ public class BioEngineOutput {
 			MessageDialog.showDialog("Empty/Incorrect BioEngine output", msg, MessageDialog.ERROR_MESSAGE);
 		} catch (Exception ex) {
 			MessageDialog.showDialog("Empty/Incorrect BioEngine output", ex.getMessage(), MessageDialog.ERROR_MESSAGE);
+		}
+	}
+	
+	@SuppressWarnings("unchecked")
+	/**
+	 * Find if the BioEngine sends any error message after execution
+	 * @throws Exception if the BioEngine sends an error message after execution
+	 */
+	private void lookForErrors() throws Exception {
+		HashMap<String, Object> results = 
+				(HashMap<String, Object>) this.deserializedOutput.get("result");
+		// Special models such as cell pose do not have the same keys as the Bioimage.io models
+		if (results == null ||results.get("success") == null)
+			return;
+		boolean success = (boolean) results.get("success");
+		if (!success) {
+			String msg = (String) results.get("error");
+			msg = errMsg + msg;
+			throw new Exception(msg);
 		}
 	}
 	
@@ -335,5 +364,13 @@ public class BioEngineOutput {
     		return;
     	throw new IllegalStateException("The tensor that is trying to be modified has already been "
     			+ "closed.");
+    }
+    
+    /**
+     * Return the error message that is displayed when the BioEngine fails
+     * @return standard BioEngine error message
+     */
+    public static String getBioEngineErrorMsg() {
+    	return errMsg;
     }
 }

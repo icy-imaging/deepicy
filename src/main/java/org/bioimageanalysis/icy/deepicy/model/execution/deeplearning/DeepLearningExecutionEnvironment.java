@@ -620,7 +620,7 @@ public class DeepLearningExecutionEnvironment
             // Check that the axes order is accepted by DeepIcy
             checkAxesOrder(kk.getAxesOrder());
             // Convert to 32 bits before creating the tensor
-            ndarray = Nd4jUtils.convertToType(ndarray, DataType.FLOAT.toString());
+            Nd4jUtils.convertToType(ndarray, DataType.FLOAT.toString());
             tt = Tensor.build(kk.getName(), kk.getAxesOrder(), ndarray);
             inputPatchesMap.put(kk.getName(), tt);
         }
@@ -1001,7 +1001,6 @@ public class DeepLearningExecutionEnvironment
     }
 
     /**
-     * TODO inplace conversion or create a new sequence?
      * TODO memory management
      * Convert the inputs of the model to the type defined in its rdf.yaml file
      * 
@@ -1030,6 +1029,32 @@ public class DeepLearningExecutionEnvironment
     }
 
     /**
+     * TODO memory management
+     * Convert the inputs of the model to the type defined in its rdf.yaml file
+     * @param name
+     * 	name of the image to be converted
+     * @throws InterruptedException
+     * @throws IllegalArgumentException
+     */
+    private void convertToType(String name) throws IllegalArgumentException, InterruptedException
+    {
+    	TensorSpec t = this.modelDescriptor.findInputTensor(name);
+        String type = "float32";
+    	if (t != null)
+    		type = t.getDataType();
+        Object input = inputValuesMap.get(name);
+        if (type != null && input instanceof Sequence) {
+        	String title = ((Sequence) input).getName();
+            inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
+            ((Sequence) inputValuesMap.get(name)).setName(title);
+        } else if (type != null && input instanceof INDArray) {
+            Nd4jUtils.convertToType((INDArray) input, type);
+        } else if (type != null && input instanceof Tensor) {
+            Nd4jUtils.convertToType(((Tensor) input).getData(), type);
+        }
+    }
+
+    /**
      * TODO add log
      * Executes the pre-processing trasnformations on the corresponding tensors.
      * 
@@ -1045,6 +1070,41 @@ public class DeepLearningExecutionEnvironment
     private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException, 
     					IllegalArgumentException, InterruptedException, Exception
     {
+        Map<String, Object> processedInputs = new HashMap<String, Object>();
+        Map<String, Object> results = new HashMap<String, Object>();
+    	for (Entry<String, List<TransformSpec>> entry : preprocessingTransformations.entrySet()) {
+    		String tensorname = entry.getKey();
+    		TensorSpec tt = this.modelDescriptor.findInputTensor(tensorname);
+    		if (tt == null)
+    			throw new IllegalArgumentException("Input tensor with name '" + tensorname + "' does not exist.");
+    		List<TransformSpec> transformations = entry.getValue();
+    		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
+    	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
+    	        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(this.modelDescriptor);
+    	        inputValuesMap = dijPre.execute(inputValuesMap);
+    	        // The image is converted into the rdf.yaml data type after non-standard (DIJ
+    	        //pre processing execution
+    	        convertToType();
+    	        return;
+    		}
+    		convertToType(tensorname);
+    		Processing preproc = Processing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
+            results = preproc.executeProcessing(transformations);
+            // Add the results obtained in the pre-processing to the processed inputs map
+            for (String kk : results.keySet()) {
+                if (!processedInputs.keySet().contains(kk) && (results.get(kk) instanceof Tensor 
+                		|| results.get(kk) instanceof Sequence)) {
+                    processedInputs.put(kk, results.get(kk));
+                } else if (processedInputs.keySet().contains(kk) && !processedInputs.get(kk).equals(results.get(kk))
+                        && (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor)) {
+                    // If there exists a pre-processing output repeated throw an exception
+                    throw new IllegalArgumentException("Pre-processing outputs of different tensors" + "cannot share the same name ('" + kk
+                            + "' in this case). Please review the name " + "given to the pre-processing outputs.");
+                }
+            }	
+		}	
+        this.inputValuesMap = results;
+        /*
         // Execute DIj processing. It will only be executed if there is no standard pre-processing
         DIJProcessing dijPre = DIJProcessing.buildPreprocessing(this.modelDescriptor);
         inputValuesMap = dijPre.execute(inputValuesMap);
@@ -1074,6 +1134,7 @@ public class DeepLearningExecutionEnvironment
             }
         }
         this.inputValuesMap = results;
+        */
     }
 
     /**
@@ -1093,7 +1154,35 @@ public class DeepLearningExecutionEnvironment
     					IllegalArgumentException, InterruptedException, Exception
     {
         Map<String, Object> results = getOutputsMap();
-
+        Map<String, Object> processedOutputs = new HashMap<String, Object>();
+    	for (Entry<String, List<TransformSpec>> entry : postprocessingTransformations.entrySet()) {
+    		String tensorname = entry.getKey();
+    		TensorSpec tt = this.modelDescriptor.findOutputTensor(tensorname);
+    		if (tt == null)
+    			throw new IllegalArgumentException("Output tensor with name '" + tensorname + "' does not exist.");
+    		List<TransformSpec> transformations = entry.getValue();
+    		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
+    	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
+    	        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.modelDescriptor);
+    	        results = dijPre.execute(results);
+    	        break;
+    		}
+    		Processing preproc = Processing.build(tt, results);
+            results = preproc.executeProcessing(transformations);
+            // Add the results obtained in the pre-processing to the processed inputs map
+            for (String kk : results.keySet()) {
+                if (!processedOutputs.keySet().contains(kk) && (results.get(kk) instanceof Tensor 
+                		|| results.get(kk) instanceof Sequence)) {
+                	processedOutputs.put(kk, results.get(kk));
+                } else if (processedOutputs.keySet().contains(kk) && !processedOutputs.get(kk).equals(results.get(kk))
+                        && (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor)) {
+                    // If there exists a post-processing output repeated throw an exception
+                    throw new IllegalArgumentException("Post-processing outputs of different tensors" + "cannot share the same name ('" + kk
+                            + "' in this case). Please review the name " + "given to the pre-processing outputs.");
+                }
+            }	
+		}
+    	/**
         Map<String, Object> processedOutputs = new HashMap<String, Object>();
         for (TensorSpec tt : this.modelDescriptor.getOutputTensors())
         {
@@ -1109,8 +1198,8 @@ public class DeepLearningExecutionEnvironment
                 else if (processedOutputs.keySet().contains(kk) && !processedOutputs.get(kk).equals(results.get(kk))
                         && (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor))
                 {
-                    // If there exists a pre-processing output repeated throw an exception
-                    throw new IllegalArgumentException("Pre-processing outputs of different tensors" + "cannot share the same name ('" + kk
+                    // If there exists a post-processing output repeated throw an exception
+                    throw new IllegalArgumentException("Post-processing outputs of different tensors" + "cannot share the same name ('" + kk
                             + "' in this case). Please review the name " + "given to the pre-processing outputs.");
                 }
             }
@@ -1118,6 +1207,7 @@ public class DeepLearningExecutionEnvironment
         // Execute DIj processing. It will only be executed if there is no standard pre-processing
         DIJProcessing dijPost = DIJProcessing.buildPostprocessing(this.modelDescriptor);
         results = dijPost.execute(results);
+        */
         // Separate outputs into sequences and Tensors
         retrieveSequenceOutputs(results);
         retrieveTensorOutputs(results);
