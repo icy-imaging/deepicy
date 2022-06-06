@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNd4j;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.Nd4jToResultsTable;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ResultsTableToNd4j;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
@@ -351,7 +352,7 @@ public class DIJProcessing {
 			if (entry.getValue() instanceof ImagePlus) {
 				ImagePlus im = (ImagePlus) entry.getValue();
 				Sequence seq = ImageJUtil.convertToIcySequence(im, null);
-				if (ModelDescriptor.findTensorInList(entry.getKey(), tensors) != null){
+				if (ModelDescriptor.findTensorInList(entry.getKey(), tensors) != null) {
 					INDArray arr = SequenceToNd4j.build(seq, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
 					entry.setValue(Tensor.build(entry.getKey(), ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder(), arr));
 				} else {
@@ -359,6 +360,19 @@ public class DIJProcessing {
 				}
 				im.changes = false;
 				im.close();
+			} else if (entry.getValue() instanceof ResultsTable) {
+				ResultsTable table = (ResultsTable) entry.getValue();
+				if (ModelDescriptor.findTensorInList(entry.getKey(), tensors) != null) {
+					INDArray arr = ResultsTableToNd4j.build(table, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
+					Tensor tt = Tensor.build(entry.getKey(), ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder(), arr);
+					tt.setIsImage(false);
+					entry.setValue(tt);
+				} else {
+					INDArray arr = ResultsTableToNd4j.build(table, "brc");
+					Tensor tt = Tensor.build(entry.getKey(), "brc", arr);
+					tt.setIsImage(false);
+					entry.setValue(tt);
+				}
 			}
 		}
 	}
