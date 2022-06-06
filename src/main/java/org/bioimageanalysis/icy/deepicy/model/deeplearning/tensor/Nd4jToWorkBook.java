@@ -82,7 +82,7 @@ public class Nd4jToWorkBook {
 		// Get the order of the tensor with respect to the axes of an ideal list (brc)
         int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
         // GEt the size of the tensor for every dimension existing in an Icy sequence
-        int[] seqSize = getListSize(seqDimOrder, new long[] {1,3,1});
+        int[] seqSize = getListSize(seqDimOrder, completeTableSize(dataShape));
         // Create an Icy sequence of the same type of the tensor
         // TODO fix these datatypes
         if (dtype == DataType.INT32 || dtype == DataType.INT8
@@ -275,6 +275,20 @@ public class Nd4jToWorkBook {
         	dims[seqDimOrder[i]] = (int) shape[i];
         }
         return dims;
+    }
+    
+    /**
+     * Get the complete table in the three dimensions allowed to tables
+     * @param tableSize
+     * 	the size of the table
+     * @return the new size of the table expanding to complete dimensions
+     */
+    private static long[] completeTableSize(long[] tableSize) {
+    	long[] completeTableSize = new long[] {1, 1, 1};
+    	for (int i = 0; i < tableSize.length; i ++) {
+    		completeTableSize[i] = tableSize[i];
+    	}
+    	return completeTableSize;
     }
     
     // TODO improve efficiency

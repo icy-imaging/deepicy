@@ -21,7 +21,7 @@ import plugins.adufour.workbooks.Workbooks;
  * @author Carlos Garcia Lopez de Haro
  *
  */
-public class TablesAndTensors {
+public class Nd4jToResultsTable {
 	
 	/**
 	 * Convert {@link Tensor} into {@link ResultsTable}
@@ -36,9 +36,9 @@ public class TablesAndTensors {
 	}
     
 	public static ResultsTable build(INDArray data, int[] axesOrder) {
-   	 DataType dtype = data.dataType();
+   	 	DataType dtype = data.dataType();
 		// TODO adapt to several batch sizes
-   	long[] dataShape = data.shape();
+   	 	long[] dataShape = data.shape();
 		// Check if the axes order is valid
 		checkTensorDimOrder(dataShape, axesOrder);
 		// Add missing dimensions to the tensor axes order. The missing dimensions
@@ -47,7 +47,7 @@ public class TablesAndTensors {
 		// Get the order of the tensor with respect to the axes of an ideal list (brc)
        int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
        // GEt the size of the tensor for every dimension existing in an Icy sequence
-       int[] seqSize = getListSize(seqDimOrder, new long[] {1,3,1});
+       int[] seqSize = getListSize(seqDimOrder, completeTableSize(dataShape));
        // Create an Icy sequence of the same type of the tensor
        // TODO fix these datatypes
        if (dtype == DataType.INT32 || dtype == DataType.INT8
@@ -246,6 +246,20 @@ public class TablesAndTensors {
         System.arraycopy(tensorDimOrder, 0, completeDims, 0, tensorDimOrder.length);
         System.arraycopy(missingDimsArr, 0, completeDims, tensorDimOrder.length, missingDimsArr.length);
     	return completeDims;
+    }
+    
+    /**
+     * Get the complete table in the three dimensions allowed to tables
+     * @param tableSize
+     * 	the size of the table
+     * @return the new size of the table expanding to complete dimensions
+     */
+    private static long[] completeTableSize(long[] tableSize) {
+    	long[] completeTableSize = new long[] {1, 1, 1};
+    	for (int i = 0; i < tableSize.length; i ++) {
+    		completeTableSize[i] = tableSize[i];
+    	}
+    	return completeTableSize;
     }
 
     /**
