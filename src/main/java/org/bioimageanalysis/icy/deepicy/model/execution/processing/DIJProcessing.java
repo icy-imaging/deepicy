@@ -163,8 +163,9 @@ public class DIJProcessing {
 	
 	/** TODO add conversion to results table
 	 * Convert all the inputs of the processing into Ij compatible format
+	 * @throws InterruptedException 
 	 */
-	private void convertInputsToImageJ() {
+	private void convertInputsToImageJ() throws InterruptedException {
 		for (Entry<String, Object> entry : inputMap.entrySet()) {
 			if (entry.getValue() instanceof Sequence) {
 				ImagePlus imPlus = ImageJUtil.convertToImageJImage((Sequence) entry.getValue(), false, null);
@@ -301,8 +302,9 @@ public class DIJProcessing {
 	
 	/** TODO add result tables
 	 * Convert all the ImageJ objects into Icy objects and close them.
+	 * @throws InterruptedException 
 	 */
-	private void finalizeImageJProcessing(Map<String, Object> map) {
+	private void finalizeImageJProcessing(Map<String, Object> map) throws InterruptedException {
 		List<TensorSpec> tts = this.getTensorsForProcessing();
 		convertMapIntoIcyAndDeleteIJ(map, tts);
 		deleteIJ();
@@ -327,8 +329,9 @@ public class DIJProcessing {
 	 * 	map with objects to be converted
 	 * @param tensors
 	 * 	list of tensors of interest
+	 * @throws InterruptedException 
 	 */
-	private static void convertMapIntoIcyAndDeleteIJ(Map<String, Object> map, List<TensorSpec> tensors) {
+	private static void convertMapIntoIcyAndDeleteIJ(Map<String, Object> map, List<TensorSpec> tensors) throws InterruptedException {
 		for (Entry<String, Object> entry : map.entrySet()) {
 			if (entry.getValue() instanceof ImagePlus) {
 				ImagePlus im = (ImagePlus) entry.getValue();
