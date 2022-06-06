@@ -2,6 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej;
 
 import java.util.HashMap;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jShapeUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
 import org.nd4j.linalg.factory.Nd4j;
@@ -73,19 +74,17 @@ public class ResultsTableToNd4j {
     private static INDArray buildFloat(ResultsTable table, int[] tensorDimOrder)
     {
         // TODO allow different batch sizes
-        // Create a cursor
-        SequenceCursor cursor = new SequenceCursor(table);
         int[] tensorDims = getTensorCompleteTensorDimensions(table, tensorDimOrder);
 		// Find the correspondence between the sequence axes order and
 		// the tensor axes order
 		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
 		// Create a float array of four dimensions out of an 
 		// ImagePlus object
-		float[] matImage = new float[tensorDims[0] * tensorDims[1] * tensorDims[2] * tensorDims[3] * tensorDims[4]];
+		float[] matImage = new float[tensorDims[0] * tensorDims[1] * tensorDims[2]];
 		// Make sure the array is written from last dimension to first dimension.
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
-		int[] auxCounter = new int[5];
+		int[] auxCounter = new int[3];
 		int pos = 0;
 		for (int t0 = 0; t0 < tensorDims[0]; t0 ++) {
 			auxCounter[0] = t0;
@@ -93,13 +92,7 @@ public class ResultsTableToNd4j {
 				auxCounter[1] = t1;
 				for (int t2 = 0; t2 < tensorDims[2]; t2 ++) {	
 					auxCounter[2] = t2;
-					for (int t3 = 0; t3 < tensorDims[3]; t3 ++) {
-						auxCounter[3] = t3;
-						for (int t4 = 0; t4 < tensorDims[4]; t4 ++) {	
-							auxCounter[4] = t4;
-							matImage[pos ++] = (float) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
-						}
-					}	
+					matImage[pos ++] = (float) table.getValueAsDouble(auxCounter[orderCorrespondence[2]], auxCounter[orderCorrespondence[3]]);
 				}
 			}
 		}
@@ -119,16 +112,15 @@ public class ResultsTableToNd4j {
 	 * @param arrayDimOrder: axes order of the tensor
 	 * @return array with the size of each tensor in the corresponding dimension
 	 */
-    private static int[] getTensorCompleteTensorDimensions(Sequence sequence, int[] arrayDimOrder)
+    private static int[] getTensorCompleteTensorDimensions(ResultsTable table, int[] arrayDimOrder)
     {
     	// Map the dimensions integer (ie x->0, y->1, c->2, z->3, t->4)
 		HashMap<Integer, Integer> dimsMap = new HashMap<Integer, Integer>();
-		dimsMap.put(0, sequence.getSizeX());
-		dimsMap.put(1, sequence.getSizeY());
-		dimsMap.put(2, sequence.getSizeC());
-		dimsMap.put(3, sequence.getSizeZ());
-		dimsMap.put(4, sequence.getSizeT());
-		int[] tensorDims = new int[] {1, 1, 1, 1, 1};
+		dimsMap.put(2, table.getLastColumn());
+		dimsMap.put(3, table.getColumnAsDoubles(0).length);
+		// Batch size is always one in tables
+		dimsMap.put(4, 1);
+		int[] tensorDims = new int[] {1, 1, 1};
 		for (int i = 0; i < arrayDimOrder.length; i ++)
 			tensorDims[i] = dimsMap.get(arrayDimOrder[i]);
     	return tensorDims;
