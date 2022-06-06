@@ -153,17 +153,19 @@ public class DIJProcessing {
 					|| !tt.getType().equals("image"))
 				continue;
 			im = (ImagePlus) inputMap.get(tt.getName());
-			for (String macro : macroList) {
-				im = runProcessingMacro(im, descriptor.getModelPath() + File.separator + macro);
-				map = manageOutputs(map, im);
-			}
+			if (im != null)
+				break;
+		}
+		for (String macro : macroList) {
+			im = runProcessingMacro(im, descriptor.getModelPath() + File.separator + macro);
+			map = manageOutputs(map, im);
 		}
 		map = fillMissingOutputs(map, im);
 		finalizeImageJProcessing(map);
 		return map;
 	}
 	
-	/** TODO add conversion to results table
+	/**
 	 * Convert all the inputs of the processing into Ij compatible format
 	 * @throws InterruptedException 
 	 */
@@ -316,7 +318,7 @@ public class DIJProcessing {
 		return map;
 	}
 	
-	/** TODO add result tables
+	/**
 	 * Convert all the ImageJ objects into Icy objects and close them.
 	 * @throws InterruptedException 
 	 */
