@@ -97,7 +97,7 @@ public class ResultsTableToNd4j {
 			}
 		}
 		INDArray tensor = Nd4j.create(matImage, 
-				Nd4jShapeUtils.fromSequence(table, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.FLOAT);
+				Nd4jShapeUtils.fromResultsTable(table, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.FLOAT);
 		return tensor;
     }
 

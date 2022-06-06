@@ -1,6 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
 
+import java.util.HashMap;
+
 import icy.sequence.Sequence;
 import ij.measure.ResultsTable;
 
@@ -81,30 +83,16 @@ public class Nd4jShapeUtils
      */
     public static long[] fromResultsTable(ResultsTable table, int[] tensorDimOrder)
     {
+    	// Map the dimensions integer (ie x->0, y->1, c->2, z->3, t->4)
+		HashMap<Long, Long> dimsMap = new HashMap<Long, Long>();
+		dimsMap.put((long) 2, (long) table.getLastColumn());
+		dimsMap.put((long) 3, (long) table.getColumnAsDoubles(0).length);
+		// Batch size is always one in tables
+		dimsMap.put((long) 4, (long) 1);
         long[] dimensionSizes = new long[tensorDimOrder.length];
         for (int i = 0; i < dimensionSizes.length; i++)
         {
-            int dim = tensorDimOrder[i];
-            if (dim == 0)
-            {
-                dimensionSizes[i] = table.getSizeX();
-            }
-            else if (dim == 1)
-            {
-                dimensionSizes[i] = table.getSizeY();
-            }
-            else if (dim == 2)
-            {
-                dimensionSizes[i] = table.getSizeC();
-            }
-            else if (dim == 3)
-            {
-                dimensionSizes[i] = table.getSizeZ();
-            }
-            else if (dim == 4)
-            {
-                dimensionSizes[i] = table.getSizeT();
-            }
+        	dimensionSizes[i] = dimsMap.get((long) tensorDimOrder[i]);
         }
         return dimensionSizes;
     }
