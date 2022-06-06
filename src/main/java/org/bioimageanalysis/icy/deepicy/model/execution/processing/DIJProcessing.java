@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNd4j;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.Nd4jToResultsTable;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
@@ -177,17 +178,31 @@ public class DIJProcessing {
 				imPlus.show();
 				((Tensor) entry.getValue()).close();
 				entry.setValue(imPlus);
+			} else if (entry.getValue() instanceof Tensor && !((Tensor) entry.getValue()).isImage()) {
+				ResultsTable table = Nd4jToResultsTable.build((Tensor) entry.getValue());
+				table.show(((Tensor) entry.getValue()).getName());
+				((Tensor) entry.getValue()).close();
+				entry.setValue(table);
 			} else if (entry.getValue() instanceof INDArray
-					 && descriptor.findOutputTensor((String) entry.getValue()) != null
-					 && descriptor.findOutputTensor((String) entry.getValue()).getType().equals("image")) {
+					 && descriptor.findOutputTensor((String) entry.getKey()) != null
+					 && descriptor.findOutputTensor((String) entry.getKey()).getType().equals("image")) {
 				Sequence seq =
 						Nd4jToSequence.build((INDArray) entry.getValue(), 
-								descriptor.findInputTensor((String) entry.getValue()).getAxesOrder());
+								descriptor.findInputTensor((String) entry.getKey()).getAxesOrder());
 				ImagePlus imPlus = ImageJUtil.convertToImageJImage(seq, false, null);
 				imPlus.show();
 				((INDArray) entry.getValue()).close();
 				entry.setValue(imPlus);
-			}	
+			} else if (entry.getValue() instanceof INDArray
+					 && descriptor.findOutputTensor((String) entry.getKey()) != null
+					 && !descriptor.findOutputTensor((String) entry.getKey()).getType().equals("image")) {
+				ResultsTable table =
+						Nd4jToResultsTable.build((INDArray) entry.getValue(), 
+								descriptor.findInputTensor((String) entry.getKey()).getAxesOrder());
+				table.show(descriptor.findInputTensor((String) entry.getKey()).getName());
+				((INDArray) entry.getValue()).close();
+				entry.setValue(table);
+			}
 		}
 	}
 

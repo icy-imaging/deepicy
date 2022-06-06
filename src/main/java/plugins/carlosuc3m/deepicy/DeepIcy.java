@@ -2,23 +2,14 @@ package plugins.carlosuc3m.deepicy;
 
 import java.awt.Dimension;
 
-import org.apache.poi.ss.usermodel.Workbook;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToWorkBook;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.Nd4jToResultsTable;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ResultsTableToNd4j;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.api.ndarray.INDArray;
-import org.nd4j.linalg.factory.Nd4j;
 
 import icy.gui.frame.IcyFrame;
 import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
-import ij.measure.ResultsTable;
-import plugins.adufour.workbooks.Workbooks;
 
 /**
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando

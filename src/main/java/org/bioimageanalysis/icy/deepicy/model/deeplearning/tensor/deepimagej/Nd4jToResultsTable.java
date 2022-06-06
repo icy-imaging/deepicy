@@ -29,12 +29,32 @@ public class Nd4jToResultsTable {
 	 * 	tensor to be converted
 	 * @return results table 
 	 */
-	public static ResultsTable tensorToTable(Tensor tt) {
+	public static ResultsTable build(Tensor tt) {
 		assertList(tt);
 		return build(tt.getData(), tt.getAxesOrder());
 		
 	}
     
+	/**
+	 * Convert an {@link INDArray} into a {@link ResultsTable} following a wanted axes order
+	 * @param data
+	 * 	the indarray containing the data
+	 * @param axesOrder
+	 * 	order of the rows and columns in the table specified as a String
+	 * @return the corresponding table
+	 */
+	public static ResultsTable build(INDArray data, String axesOrder) {
+		return build(data, Tensor.convertToTensorDimOrder(axesOrder));
+	}
+    
+	/**
+	 * Convert an {@link INDArray} into a {@link ResultsTable} following a wanted axes order
+	 * @param data
+	 * 	the indarray containing the data
+	 * @param axesOrder
+	 * 	order of the rows and columns in the table specified as an int array
+	 * @return the corresponding table
+	 */
 	public static ResultsTable build(INDArray data, int[] axesOrder) {
    	 	DataType dtype = data.dataType();
 		// TODO adapt to several batch sizes
