@@ -64,16 +64,6 @@ public class DeepIcy extends PluginActionable
     public static void main(String[] args)
     {
         Icy.main(args);
-        INDArray test = Nd4j.arange(12);
-        test = test.reshape(new int[] {1,3,4});
-        Tensor t = Tensor.build("example", "bcr", test);
-        t.setIsImage(false);
-        ResultsTable table = Nd4jToResultsTable.tensorToTable(t);
-        table.show("");
-        INDArray arr = ResultsTableToNd4j.build(table, "bcr");
-        Workbook wb = Nd4jToWorkBook.build(arr, "bcr");
-        Workbooks.show(wb, "");
-        System.out.println("");
         PluginLauncher.start(PluginLoader.getPlugin(DeepIcy.class.getName()));
     }
 }

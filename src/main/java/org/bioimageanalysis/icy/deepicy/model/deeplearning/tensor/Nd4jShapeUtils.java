@@ -85,7 +85,7 @@ public class Nd4jShapeUtils
     {
     	// Map the dimensions integer (ie x->0, y->1, c->2, z->3, t->4)
 		HashMap<Long, Long> dimsMap = new HashMap<Long, Long>();
-		dimsMap.put((long) 2, (long) table.getLastColumn());
+		dimsMap.put((long) 2, (long) table.getLastColumn() + 1);
 		dimsMap.put((long) 3, (long) table.getColumnAsDoubles(0).length);
 		// Batch size is always one in tables
 		dimsMap.put((long) 4, (long) 1);
