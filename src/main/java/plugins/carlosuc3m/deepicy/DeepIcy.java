@@ -5,6 +5,7 @@ import java.awt.Dimension;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToWorkBook;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.Nd4jToResultsTable;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ResultsTableToNd4j;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
@@ -69,7 +70,8 @@ public class DeepIcy extends PluginActionable
         t.setIsImage(false);
         ResultsTable table = Nd4jToResultsTable.tensorToTable(t);
         table.show("");
-        Workbook wb = Nd4jToWorkBook.build(t);
+        INDArray arr = ResultsTableToNd4j.build(table, "bcr");
+        Workbook wb = Nd4jToWorkBook.build(arr, "bcr");
         Workbooks.show(wb, "");
         System.out.println("");
         PluginLauncher.start(PluginLoader.getPlugin(DeepIcy.class.getName()));

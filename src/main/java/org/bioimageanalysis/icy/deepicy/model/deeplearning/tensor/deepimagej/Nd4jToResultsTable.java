@@ -43,9 +43,9 @@ public class Nd4jToResultsTable {
 		checkTensorDimOrder(dataShape, axesOrder);
 		// Add missing dimensions to the tensor axes order. The missing dimensions
 		// are added at the end
-		int[] completeDimOrder = completeImageDimensions(axesOrder);
+		int[] completeDimOrder = completeTableDimensions(axesOrder);
 		// Get the order of the tensor with respect to the axes of an ideal list (brc)
-       int[] seqDimOrder = getSequenceDimOrder(completeDimOrder);
+       int[] seqDimOrder = getTableDimOrder(completeDimOrder);
        // GEt the size of the tensor for every dimension existing in an Icy sequence
        int[] seqSize = getListSize(seqDimOrder, completeTableSize(dataShape));
        // Create an Icy sequence of the same type of the tensor
@@ -187,7 +187,7 @@ public class Nd4jToResultsTable {
      * 	the size of the NDArray per dimension
      * @return the position on a flat array obtained from an NDArray
      */
-    public static int getFlatPosOfNDArray(int[] pos, int[] size){
+    static int getFlatPosOfNDArray(int[] pos, int[] size){
     	int flatPos = 
     			(int) (pos[0] * (size[1] * size[2])
 		+ pos[1] * (size[2])
@@ -226,7 +226,7 @@ public class Nd4jToResultsTable {
      * @param tensorDimOrder; axes order of the tensor
      * @return new axes order with dimensions at the end
      */
-    private static int[] completeImageDimensions(int[] tensorDimOrder) {
+    static int[] completeTableDimensions(int[] tensorDimOrder) {
     	int nTotalImageDims = 3;
     	int nTensorDims = tensorDimOrder.length;
     	int missingDims = nTotalImageDims - nTensorDims;
@@ -263,7 +263,7 @@ public class Nd4jToResultsTable {
      * @return
      * 	axes order of a tensor with respect to ImageJ's axes order
      */
-    private static int[] getSequenceDimOrder(int[] tensorDimOrder)
+    static int[] getTableDimOrder(int[] tensorDimOrder)
     {
     	List<Integer> neededOrder = new ArrayList<Integer>();
     	neededOrder.add(4); neededOrder.add(3); neededOrder.add(2);

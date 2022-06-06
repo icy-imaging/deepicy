@@ -8,8 +8,6 @@ import org.nd4j.linalg.api.ndarray.INDArray;
 import org.nd4j.linalg.factory.Nd4j;
 
 import icy.sequence.Sequence;
-import icy.sequence.SequenceCursor;
-import icy.type.DataType;
 import ij.measure.ResultsTable;
 
 /**
@@ -86,13 +84,14 @@ public class ResultsTableToNd4j {
 		// over the C
 		int[] auxCounter = new int[3];
 		int pos = 0;
-		for (int t0 = 0; t0 < tensorDims[0]; t0 ++) {
-			auxCounter[0] = t0;
-			for (int t1 = 0; t1 < tensorDims[1]; t1 ++) {
-				auxCounter[1] = t1;
-				for (int t2 = 0; t2 < tensorDims[2]; t2 ++) {	
-					auxCounter[2] = t2;
-					matImage[pos ++] = (float) table.getValueAsDouble(auxCounter[orderCorrespondence[2]], auxCounter[orderCorrespondence[3]]);
+		for (int batch = 0; batch < tensorDims[orderCorrespondence[0]]; batch ++) {
+			auxCounter[orderCorrespondence[0]] = batch;
+			for (int row = 0; row < tensorDims[orderCorrespondence[1]]; row ++) {
+				auxCounter[orderCorrespondence[1]] = row;
+				for (int col = 0; col < tensorDims[orderCorrespondence[2]]; col ++) {	
+					auxCounter[orderCorrespondence[2]] = col;
+					pos = Nd4jToResultsTable.getFlatPosOfNDArray(auxCounter, tensorDims);
+					matImage[pos] = (float) table.getValueAsDouble(col, row);
 				}
 			}
 		}
@@ -116,7 +115,7 @@ public class ResultsTableToNd4j {
     {
     	// Map the dimensions integer (ie x->0, y->1, c->2, z->3, t->4)
 		HashMap<Integer, Integer> dimsMap = new HashMap<Integer, Integer>();
-		dimsMap.put(2, table.getLastColumn());
+		dimsMap.put(2, table.getLastColumn() + 1);
 		dimsMap.put(3, table.getColumnAsDoubles(0).length);
 		// Batch size is always one in tables
 		dimsMap.put(4, 1);
@@ -135,36 +134,7 @@ public class ResultsTableToNd4j {
      */
     private static int[] getSequenceDimOrder(int[] tensorDimOrder)
     {
-    	tensorDimOrder = tensorDimOrderAllDims(tensorDimOrder);
-        int[] imgDimOrder = new int[] {-1, -1, -1, -1, -1};
-        for (int i = 0; i < tensorDimOrder.length; i++)
-        {
-            imgDimOrder[tensorDimOrder[i]] = i;
-        }
-        return imgDimOrder;
-    }
-    
-    /**
-     * Create a dimensions (axes) order array that contains all the possible dimensions,
-     * adding the ones misisng from teh tensor at the end of the array
-     * @param tensorDimOrder
-     * 	the tensor axes order in array form
-     * @return the tensor axes order but with all the possible dims
-     */
-    private static int[] tensorDimOrderAllDims(int[] tensorDimOrder) {
-    	int[] longDimOrder = new int[5];
-    	// Auxiliary array with dimensions ordered
-    	int[] auxArr = new int[] {0,1,2,3,4};
-    	int i;
-    	for (i = 0; i < tensorDimOrder.length; i ++) {
-    		longDimOrder[i] = tensorDimOrder[i];
-    		auxArr[tensorDimOrder[i]] = -1;
-    	}
-    	
-    	for (int aa : auxArr) {
-    		if (aa != -1) 
-    			longDimOrder[i ++] = aa;
-    	}
-    	return longDimOrder;
+    	tensorDimOrder = Nd4jToResultsTable.completeTableDimensions(tensorDimOrder);
+        return Nd4jToResultsTable.getTableDimOrder(tensorDimOrder);
     }
 }
