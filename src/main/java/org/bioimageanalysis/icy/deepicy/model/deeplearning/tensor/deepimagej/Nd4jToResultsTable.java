@@ -81,9 +81,6 @@ public class Nd4jToResultsTable {
 	 * @return list (ResultsTable) with all the data
 	 */
 	private static ResultsTable buildFromTensorInt(int[] listSize, int[] listDimOrder, IntBuffer flatImageArray) {
-
-        // Create result List
-		Workbook wb = Workbooks.createEmptyWorkbook();
 		// Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [brc] 
         int[] tensorShape = new int[3];
@@ -159,9 +156,6 @@ public class Nd4jToResultsTable {
 	 * @return list (Icy Workbook) with all the data
 	 */
 	private static ResultsTable buildFromTensorDouble(int[] listSize, int[] listDimOrder, DoubleBuffer flatImageArray) {
-
-        // Create result List
-		Workbook wb = Workbooks.createEmptyWorkbook();
 		// Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [brc] 
         int[] tensorShape = new int[3];

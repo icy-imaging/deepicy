@@ -3,8 +3,8 @@ package plugins.carlosuc3m.deepicy;
 import java.awt.Dimension;
 
 import org.apache.poi.ss.usermodel.Workbook;
-import org.bioimageanalysis.icy.deepicy.model.deepimagej.tensor.Nd4jToResultsTable;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToWorkBook;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.Nd4jToResultsTable;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
