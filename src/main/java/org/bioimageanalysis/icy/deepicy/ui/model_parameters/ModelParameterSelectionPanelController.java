@@ -21,6 +21,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJExecutionConfig;
 import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJProcessing;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
@@ -370,8 +371,6 @@ public class ModelParameterSelectionPanelController
      * @throws Exception if no patch is introduced or if it is incorrect
      */
     private void validateIntroducedPatchWithTensor(SequenceSelector selector, TensorSpec tensor) throws Exception {
-    	// TODO remove
-        // Sequence sequence = selector.getSequenceChooser().getSelectedSequence();
     	String patch = selector.getAxesSizeTextBox().getText();
         if (patch == null || patch.trim().equals(""))
         	throw new Exception("Please introduce a valid numeric axes size.");
@@ -379,7 +378,12 @@ public class ModelParameterSelectionPanelController
         if (patchArr.length != tensor.getAxesOrder().length())
         	throw new Exception("Please introduce one value per dimension specified.");
         // Check if the patch is fine, if it is the method sets it for the tensor
-        // TODO remove tensor.validate(patchArr, sequence);
+        // For the BioEngine, check if the dimensions fulfil the yaml constraints, for local
+        // execution this check is done right before inference after pre-processing
+        if (modelDescriptor.getWeights().getSelectedWeightsIdentifier().equals(ModelWeight.getBioengineID())) {
+        	Sequence sequence = selector.getSequenceChooser().getSelectedSequence();
+        	tensor.validate(patchArr, sequence);
+        }
         tensor.validate(patchArr);
     }
 
@@ -497,7 +501,6 @@ public class ModelParameterSelectionPanelController
     {
     	if (e.getStateChange() == ItemEvent.SELECTED)
         {
-            @SuppressWarnings("rawtypes")
             SequenceChooser seqChooser = (SequenceChooser) e.getSource();
             Sequence seq = seqChooser.getSelectedSequence();
         	String tensorName = seqChooser.getName();

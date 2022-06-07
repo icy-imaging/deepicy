@@ -608,4 +608,12 @@ public class ModelWeight
 	public static String getTorchscriptID() {
 		return torchscriptIdentifier;
 	}
+
+	/**
+	 * 
+	 * @return the identifier key used for the Bioengine Deep Learning framework
+	 */
+	public static String getBioengineID() {
+		return bioengineIdentifier;
+	}
 }
