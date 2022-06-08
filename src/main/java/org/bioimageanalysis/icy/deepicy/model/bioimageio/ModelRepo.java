@@ -116,7 +116,14 @@ public class ModelRepo {
 			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to find models.");
 			return;
 		}
-		JsonObject json = (JsonObject) JsonParser.parseString(text);
+		JsonObject json = null;
+		try {
+			json = (JsonObject) JsonParser.parseString(text);
+		} catch (Exception ex) {
+			collections = null;
+			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to find models.");
+			return;
+		}
 		// Iterate over the array corresponding to the key: "resources"
 		// which contains all the resources of the Bioimage.io
 		collections = (JsonArray) json.get("collection");
