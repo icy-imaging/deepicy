@@ -114,6 +114,8 @@ public class ModelRepo {
 		String text = getJSONFromUrl(location);
 		if (text == null) {
 			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Unable to find models.");
+			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Cannot access file: " + location);
+			System.out.println(Log.getCurrentTime() + " -- BioImage.io: Please review the certificates needed to access the website.");
 			return;
 		}
 		JsonObject json = null;
