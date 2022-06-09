@@ -139,8 +139,8 @@ public class ModelDescriptor
      * {@link DeepLearningModel} class.
      * </p>
      * 
-     * @param modelFile
-     *        Model descriptor file.
+     * @param yamlText
+     *        String containing the yaml file
      * @return The instance of the model descriptor.
      * @throws Exception if some parameter is not well defined
      */
