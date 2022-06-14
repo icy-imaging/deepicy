@@ -6,7 +6,9 @@ import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.nio.ShortBuffer;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 /**
  * Class to create the map that encodes the array inputs that need to be
@@ -48,7 +50,11 @@ public class BioEngineInputTensor {
 	 * Value corresponding to the type of the array in the
 	 * {@link #inputs} map
 	 */
-	private String typeVal = "ndarray";
+	private String ndarrayVal = "ndarray";
+	/**
+	 * Value corresponding to a parameter
+	 */
+	private String paramVal = "parameter";
 	/**
 	 * String key corresponding to the value of the array in the
 	 * {@link #inputs} map
@@ -89,6 +95,10 @@ public class BioEngineInputTensor {
 	 * String used as tag for the byte or int8 np dtype
 	 */
 	private static String byteStr = "int8";
+	/**
+	 * String used as tag for the byte or int16 np dtype
+	 */
+	private static String int16Str = "int16";
 	
 	/**
 	 * Create the BioEngine input 
@@ -99,11 +109,22 @@ public class BioEngineInputTensor {
 	 * @throws Exception if the data type of the buffer is not within the allowed ones 
 	 */
 	private BioEngineInputTensor(Buffer buff, int[] shape) throws Exception {
-		this.inputs.put(typeKey, typeVal);
+		this.inputs.put(typeKey, ndarrayVal);
 		this.inputs.put(shapeKey, shape);
 		this.buff = buff;
 		setDType();
 		this.inputs.put(valKey, bufferInputToByteArray());
+	}
+
+	private BioEngineInputTensor(Map<String, Object> params) throws Exception {
+		this.inputs.put(typeKey, paramVal);
+		this.inputs.put(shapeKey, new int[] {1});
+		this.inputs.put(this.dtypeKey, "BYTES");
+		this.inputs.put(valKey, params);
+	}
+	
+	public static Map<String, Object> buildParamInput(Map<String, Object> params) throws Exception {
+		return new BioEngineInputTensor(params).getInputsMap();
 	}
 	
 	/**
@@ -128,7 +149,9 @@ public class BioEngineInputTensor {
 	 */
 	private byte[] bufferInputToByteArray() throws Exception {
 		// Set the number of bytes used by the byte buffer depending on its type
-		int nBytes = dtypeVal.contains("32") ? 4 : (dtypeVal.contains("64") ? 8 : 1);
+		int nBytes = dtypeVal.contains("16") ? 2 : 
+						(dtypeVal.contains("32") ? 4 : 
+							(dtypeVal.contains("64") ? 8 : 1));
 		// Important that the ByteOrder is LittleEndian, as numpy.tobytes() uses that order by default
 		// and it is what is used in the BioEngine
 		ByteBuffer byteBuffer = ByteBuffer.allocate(buff.capacity() * nBytes).order(ByteOrder.LITTLE_ENDIAN);
@@ -141,14 +164,16 @@ public class BioEngineInputTensor {
 			byteBuffer.asFloatBuffer().put(((FloatBuffer) buff).array());
 		} else if (this.buff instanceof DoubleBuffer) {
 			byteBuffer.asDoubleBuffer().put((DoubleBuffer) buff);
+		} else if (this.buff instanceof ShortBuffer) {
+			byteBuffer.asShortBuffer().put((ShortBuffer) buff);
 		} else {
 			throw new Exception("The type of the image is not within the allowd types.\n"
 					+ "Allowed types are: " + int32Str + ", " 
-					+ float32Str + ", " + float64Str + ", " + byteStr + ".");
+					+ float32Str + ", " + float64Str + ", " + byteStr + ", " + int16Str + ".");
 		}
 		byte[] bytearray = byteBuffer.array();
 		
-		return signed2unsignedByte(bytearray);
+		return bytearray;
 	}
 	
 	/**
@@ -178,10 +203,12 @@ public class BioEngineInputTensor {
 			dtypeVal = float32Str;
 		} else if (this.buff instanceof DoubleBuffer) {
 			dtypeVal = float64Str;
+		} else if (this.buff instanceof ShortBuffer) {
+			dtypeVal = int16Str;
 		} else {
 			throw new Exception("The type of the image is not within the allowd types.\n"
 					+ "Allowed types are: " + int32Str + ", " 
-					+ float32Str + ", " + float64Str + ", " + byteStr + ".");
+					+ float32Str + ", " + float64Str + ", " + byteStr + ", " + int16Str + ".");
 		}
 		this.inputs.put(this.dtypeKey, dtypeVal);
 	}
@@ -193,5 +220,33 @@ public class BioEngineInputTensor {
 	 */
 	public Map<String, Object> getInputsMap(){
 		return inputs;
+	}
+	
+	public String getType() {
+		return (String) this.inputs.get(typeKey);
+	}
+	
+	public String getDataType() {
+		return (String) this.inputs.get(dtypeKey);
+	}
+	
+	public int[] getShape() {
+		List<Integer> list = (List<Integer>) this.inputs.get(shapeKey);
+		int[] array = new int[list.size()];
+		for (int i = 0; i < list.size(); i ++)
+			array[i] = (int) list.get(i);
+		return array;
+	}
+	
+	public Object getData() {
+		return this.inputs.get(valKey);
+	}
+	
+	public void addParams(Map<String, Object> nParams) {
+		if (!this.inputs.get(typeKey).equals(paramVal))
+			throw new IllegalArgumentException();
+		Map<String, Object> nMap = (Map<String, Object>) getData();
+		nMap.putAll(nParams);
+		this.inputs.put(valKey, nMap);
 	}
 }
