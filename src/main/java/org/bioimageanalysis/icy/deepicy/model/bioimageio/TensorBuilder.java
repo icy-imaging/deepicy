@@ -5,6 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.nio.ShortBuffer;
 import java.util.HashMap;
 
 import icy.main.Icy;
@@ -49,6 +50,7 @@ public final class TensorBuilder
                 return buildUByte(sequence, tensorDimOrder);
             case SHORT: // TensorFlow has not dedicated short type, so shorts are converted to ints.
             case USHORT:
+                return buildUInt16(sequence, tensorDimOrder);
             case INT:
             case UINT:
                 return buildInt(sequence, tensorDimOrder);
@@ -219,6 +221,59 @@ public final class TensorBuilder
 		}
 
 		IntBuffer outBuff = IntBuffer.wrap(matImage);
+		return outBuff;
+    }
+
+    /**
+     * Creates a integer-typed {@link Tensor} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * 
+     * @param sequence
+     *        The sequence to be converted.
+     * @param tensorDimOrder
+     *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
+     *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
+     * @return The tensor created from the sequence.
+     * @throws IllegalArgumentException
+     *         If the image type is not supported.
+     */
+    public static ShortBuffer buildUInt16(Sequence sequence, int[] tensorDimOrder)
+    {
+        if (sequence.getDataType_() !=  DataType.USHORT)
+            throw new IllegalArgumentException("Image is not of int type: " + sequence.getDataType_());
+
+        // TODO allow different batch sizes
+        // Create a cursor
+        SequenceCursor cursor = new SequenceCursor(sequence);
+        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
+		// Find the correspondence between the sequence axes order and
+		// the tensor axes order
+		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
+		// Create a float array of four dimensions out of an 
+		// ImagePlus object
+		short[] matImage = new short[tensorDims[0] * tensorDims[1] * tensorDims[2] * tensorDims[3] * tensorDims[4]];
+		// Make sure the array is written from last dimension to first dimension.
+		// For example, for CYX we first iterate over all the X, then over the Y and then 
+		// over the C
+		int[] auxCounter = new int[5];
+		int pos = 0;
+		for (int t0 = 0; t0 < tensorDims[0]; t0 ++) {
+			auxCounter[0] = t0;
+			for (int t1 = 0; t1 < tensorDims[1]; t1 ++) {
+				auxCounter[1] = t1;
+				for (int t2 = 0; t2 < tensorDims[2]; t2 ++) {	
+					auxCounter[2] = t2;
+					for (int t3 = 0; t3 < tensorDims[3]; t3 ++) {
+						auxCounter[3] = t3;
+						for (int t4 = 0; t4 < tensorDims[4]; t4 ++) {	
+							auxCounter[4] = t4;
+							matImage[pos ++] = (short) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+						}
+					}	
+				}
+			}
+		}
+
+		ShortBuffer outBuff = ShortBuffer.wrap(matImage);
 		return outBuff;
     }
 
