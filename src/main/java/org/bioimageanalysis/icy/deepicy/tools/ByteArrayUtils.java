@@ -55,7 +55,16 @@ public class ByteArrayUtils {
 	 * @return an int array containing the wanted data
 	 */
 	public static int[] convertIntoUnignedIn16(byte[] arr) {
-		int[] uint16 = new int[arr.length / 2];
+		short[] signedShortArr = convertIntoSignedShort16(arr);
+		int[] uint16 = new int[signedShortArr.length];
+		int nVals = (2^16);
+		for (int i = 0; i < signedShortArr.length; i ++) {
+			if (signedShortArr[i] < 0) {
+				uint16[i] = nVals + signedShortArr[i];
+				continue;
+			}
+			uint16[i] = signedShortArr[i];
+		}
 		for ( int i = 0; i < arr.length / 2; i ++) {
 			byte[] shortArr = new byte[2];
 			shortArr[0] = arr[i * 2];
