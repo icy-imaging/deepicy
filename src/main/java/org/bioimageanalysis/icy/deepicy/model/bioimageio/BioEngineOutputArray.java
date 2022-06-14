@@ -101,6 +101,26 @@ public class BioEngineOutputArray {
 	}
 	
 	/**
+	 * Creates a BioEngine output array in a readable way for Java consumers
+	 * @param name
+	 * 	name of the output
+	 * @param dataType
+	 * 	data type of the tensor
+	 * @param shape
+	 * 	shape of the tensor
+	 * @param buffer
+	 * 	data of the tensor as a byte array
+	 * @return an understandable tensor
+	 * @throws IllegalArgumentException if the data type of the array is not supported
+	 */
+	public BioEngineOutputArray(String name, String dataType, Object shape, byte[] buffer) {
+		setName(name);
+		setShape(shape);
+		setDType(dataType);
+		setArray(buffer);
+	}
+
+	/**
 	 * Create an array from the bytes received by the BioEngine and using the corresponding shape
 	 * and data types
 	 * @param byteArray
@@ -116,21 +136,21 @@ public class BioEngineOutputArray {
 					+ "The array data is not correctly defined and cannot be read, it should be either a byte array or List of bytes.");
 		}
 		
-		if (this.dtype.equals(floa64Key)) {
+		if (this.dtype.toLowerCase().equals(floa64Key)) {
 			this.dataBuffer = convertIntoSignedFloat64(byteArray);
-		} else if (this.dtype.equals(float32Key)) {
+		} else if (this.dtype.toLowerCase().equals(float32Key)) {
 			this.dataBuffer = convertIntoSignedFloat32(byteArray);
-		} else if (this.dtype.equals(int32Key)) {
+		} else if (this.dtype.toLowerCase().equals(int32Key)) {
 			this.dataBuffer = convertIntoSignedInt32(byteArray);
-		} else if (this.dtype.equals(int16Key)) {
+		} else if (this.dtype.toLowerCase().equals(int16Key)) {
 			this.dataBuffer = convertIntoSignedShort16(byteArray);
-		} else if (this.dtype.equals(uint16Key)) {
+		} else if (this.dtype.toLowerCase().equals(uint16Key)) {
 			this.dataBuffer = convertIntoUnignedIn16(byteArray);
-		} else if (this.dtype.equals(int8Key)) {
+		} else if (this.dtype.toLowerCase().equals(int8Key)) {
 			this.dataBuffer = convertIntoSignedInt8(byteArray);
-		} else if (this.dtype.equals(uint8Key)) {
+		} else if (this.dtype.toLowerCase().equals(uint8Key)) {
 			this.dataBuffer = convertIntoUnignedInt8(byteArray);
-		} else if (this.dtype.equals(boolKey)) {
+		} else if (this.dtype.toLowerCase().equals(boolKey)) {
 			this.dataBuffer = convertIntoBoolean(byteArray);
 		} else {
 			throw new IllegalArgumentException("Output array '" + this.name +"' could not be retrieved.\n"
@@ -268,6 +288,23 @@ public class BioEngineOutputArray {
 	}
 	
 	/**
+	 * Creates a BioEngine output array in a readable way for Java consumers
+	 * @param name
+	 * 	name of the output
+	 * @param dataType
+	 * 	data type of the tensor
+	 * @param shape
+	 * 	shape of the tensor
+	 * @param buffer
+	 * 	data of the tensor as a byte array
+	 * @return an understandable tensor
+	 * @throws IllegalArgumentException if the data type of the array is not supported
+	 */
+	public static BioEngineOutputArray buildOutput(String name, String dataType, Object shape, byte[] buffer) throws IllegalArgumentException {
+		return new BioEngineOutputArray(name, dataType, shape, buffer);
+	}
+	
+	/**
 	 * Sets the data type of the array
 	 * @param dtype
 	 * 	 the data type
@@ -331,19 +368,52 @@ public class BioEngineOutputArray {
 	 * @return teh int array
 	 * @throws Exception if it was impossible to cast the array from the object
 	 */
-	public static int[] getIntArray(Object shape) throws Exception {
+	public int[] getIntArray(Object shape) throws Exception {
 		int[] shapeArr = null;
 		if (shape != null && shape instanceof ArrayList<?>) {
-			ArrayList<Integer> ll = (ArrayList<Integer>) shape;
+			ArrayList<?> ll = (ArrayList<?>) shape;
 			shapeArr = new int [ll.size()];
 			for (int c = 0; c < ll.size(); c ++)
-				shapeArr[c] = ll.get(c);			
-		} else if (shape != null){
+				shapeArr[c] = castUnknownToInt(ll.get(c));			
+		} else if (shape != null&& shape instanceof int[]){
 			shapeArr = (int[]) shape;
+		} else if (shape != null&& shape instanceof double[]){
+			double[] shapeArrDouble = (double[]) shape;
+			shapeArr = new int[shapeArrDouble.length];
+			for (int i = 0; i < shapeArrDouble.length; i ++) {
+				shapeArr[i] = (int) shapeArrDouble[i];
+			}
 		} else {
-			throw new Exception();
+			throw new Exception("Datatype of shape array cannot be casted to int or double.");
 		}
 		return shapeArr;
+	}
+	
+	/**
+	 * Cast unknown number to int
+	 * @param unknownNumber
+	 * 	the unknown number
+	 * @return the int
+	 */
+	private int castUnknownToInt(Object unknownNumber) {
+		if (unknownNumber instanceof Integer){
+			return (int) unknownNumber;
+		} else if (unknownNumber instanceof Double){
+			return new Double((double) unknownNumber).intValue();
+		} else if (unknownNumber instanceof Float){
+			return new Float((float) unknownNumber).intValue();
+		} else if (unknownNumber instanceof Short){
+			return new Short((short) unknownNumber).intValue();
+		} else if (unknownNumber instanceof Byte){
+			return new Byte((byte) unknownNumber).intValue();
+		} else if (unknownNumber instanceof Long){
+			return new Long((long) unknownNumber).intValue();
+		} else if (unknownNumber instanceof Number){
+			return ((Number) unknownNumber).intValue();
+		} else {
+			throw new IllegalArgumentException("Shape of the output '" + this.name
+								+ "' is not defined with allowed Java types.");
+		}
 	}
 	
 	/**
@@ -361,7 +431,7 @@ public class BioEngineOutputArray {
 			arr = new byte[ll.size()];
 			for (byte c = 0; c < ll.size(); c ++)
 				arr[c] = (byte) ll.get(c);			
-		} else if (listArr != null){
+		} else if (listArr != null && listArr instanceof byte[]){
 			arr = (byte[]) listArr;
 		} else {
 			throw new Exception();
