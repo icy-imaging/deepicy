@@ -3,8 +3,6 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 import java.util.Arrays;
 
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.api.buffer.DataType;
-import org.nd4j.linalg.api.ndarray.INDArray;
 
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
@@ -15,11 +13,11 @@ import icy.sequence.SequenceCursor;
  * @author Carlos Javier Garcia Lopez de Haro
  *
  */
-public class Nd4jToSequence {
+public class ImgLib2ToSequence {
     /**
      * Utility class.
      */
-    private Nd4jToSequence()
+    private ImgLib2ToSequence()
     {
     }
 

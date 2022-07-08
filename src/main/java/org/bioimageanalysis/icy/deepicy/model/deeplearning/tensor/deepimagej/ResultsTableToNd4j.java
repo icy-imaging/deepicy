@@ -2,7 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej;
 
 import java.util.HashMap;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jShapeUtils;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2hapeUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
 import org.nd4j.linalg.factory.Nd4j;
@@ -96,7 +96,7 @@ public class ResultsTableToNd4j {
 			}
 		}
 		INDArray tensor = Nd4j.create(matImage, 
-				Nd4jShapeUtils.fromResultsTable(table, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.FLOAT);
+				ImgLib2hapeUtils.fromResultsTable(table, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.FLOAT);
 		return tensor;
     }
 

@@ -12,8 +12,8 @@ import java.util.Objects;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNd4j;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -540,7 +540,7 @@ public class DeepLearningExecutionEnvironment
     {
         // Result image is tiled, merge patch with the result image.
         String name = tensor.getName();
-        Sequence patch = Nd4jToSequence.build(tensor);
+        Sequence patch = ImgLib2ToSequence.build(tensor);
         Sequence finalSeq = resultSequences.get(name);
         // Initialize result sequence if not initialized.
         if (finalSeq == null)
@@ -600,7 +600,7 @@ public class DeepLearningExecutionEnvironment
             if (this.inputValuesMap.get(kk.getName()) instanceof Sequence)
             {
                 Sequence sequenceInputPatch = cutPatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
-                ndarray = SequenceToNd4j.build(sequenceInputPatch, kk.getAxesOrder());
+                ndarray = SequenceToImgLib2.build(sequenceInputPatch, kk.getAxesOrder());
             }
             else if (this.inputValuesMap.get(kk.getName()) instanceof INDArray)
             {

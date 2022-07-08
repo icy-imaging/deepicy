@@ -7,7 +7,7 @@ import org.nd4j.linalg.api.ndarray.INDArray;
 import org.nd4j.linalg.factory.Nd4j;
 
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jShapeUtils;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2hapeUtils;
 
 /**
  * Class that makes the same thing that {@link SequenceUtils} but for {@link INDArray} so arrays can be used
@@ -1319,7 +1319,7 @@ public final class Nd4jUtils
      * @return anNDArray filled with zeros with the wanted shape
      */
 	public static INDArray createZerosNDArraySameDType(INDArray ndarray, int[] patchSize) {
-		INDArray out = Nd4j.zeros(ndarray.dataType(), Nd4jShapeUtils.fromArray(patchSize));
+		INDArray out = Nd4j.zeros(ndarray.dataType(), ImgLib2hapeUtils.fromArray(patchSize));
 		return out;
 	}
 

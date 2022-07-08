@@ -6,7 +6,7 @@ import java.lang.reflect.Parameter;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNd4j;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.nd4j.linalg.api.ndarray.INDArray;
@@ -155,7 +155,7 @@ public class JavaProcessing {
 			this.tensor = Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), (INDArray) inputTensor);
 		} else if (inputTensor instanceof Sequence) {
 			String tensorAxesOrder = tensorSpec.getAxesOrder();
-			INDArray data = SequenceToNd4j.build((Sequence) inputTensor, tensorAxesOrder);
+			INDArray data = SequenceToImgLib2.build((Sequence) inputTensor, tensorAxesOrder);
 			this.tensor = Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), data);
 		} else if (inputTensor instanceof Tensor) {
 			this.tensor = ((Tensor) inputTensor);

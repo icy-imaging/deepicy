@@ -9,8 +9,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNd4j;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.Nd4jToResultsTable;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ResultsTableToNd4j;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
@@ -177,7 +177,7 @@ public class DIJProcessing {
 				entry.setValue(imPlus);
 			} else if (entry.getValue() instanceof Tensor && ((Tensor) entry.getValue()).isImage()) {
 				ImagePlus imPlus = 
-						ImageJUtil.convertToImageJImage(Nd4jToSequence.build((Tensor) entry.getValue()), false, null);
+						ImageJUtil.convertToImageJImage(ImgLib2ToSequence.build((Tensor) entry.getValue()), false, null);
 				imPlus.show();
 				((Tensor) entry.getValue()).close();
 				entry.setValue(imPlus);
@@ -190,7 +190,7 @@ public class DIJProcessing {
 					 && descriptor.findOutputTensor((String) entry.getKey()) != null
 					 && descriptor.findOutputTensor((String) entry.getKey()).getType().equals("image")) {
 				Sequence seq =
-						Nd4jToSequence.build((INDArray) entry.getValue(), 
+						ImgLib2ToSequence.build((INDArray) entry.getValue(), 
 								descriptor.findInputTensor((String) entry.getKey()).getAxesOrder());
 				ImagePlus imPlus = ImageJUtil.convertToImageJImage(seq, false, null);
 				imPlus.show();
@@ -355,7 +355,7 @@ public class DIJProcessing {
 				ImagePlus im = (ImagePlus) entry.getValue();
 				Sequence seq = ImageJUtil.convertToIcySequence(im, null);
 				if (ModelDescriptor.findTensorInList(entry.getKey(), tensors) != null) {
-					INDArray arr = SequenceToNd4j.build(seq, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
+					INDArray arr = SequenceToImgLib2.build(seq, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
 					entry.setValue(Tensor.build(entry.getKey(), ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder(), arr));
 				} else {
 					entry.setValue(seq);

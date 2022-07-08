@@ -3,29 +3,37 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 import java.util.HashMap;
 
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.api.ndarray.INDArray;
-import org.nd4j.linalg.factory.Nd4j;
 
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import icy.type.DataType;
+import net.imglib2.img.Img;
+import net.imglib2.img.array.ArrayImgs;
+import net.imglib2.type.Type;
+import net.imglib2.type.numeric.IntegerType;
+import net.imglib2.type.numeric.NumericType;
+import net.imglib2.type.numeric.RealType;
+import net.imglib2.type.numeric.integer.ByteType;
+import net.imglib2.type.numeric.integer.IntType;
+import net.imglib2.type.numeric.real.DoubleType;
+import net.imglib2.type.numeric.real.FloatType;
 
 /**
- * Class that converts Sequences into NDArrays {@link NDArray} which are the backend for Icy Tensors
+ * Class that converts Sequences into ImgLib2 images {@link Img} which are the backend for Icy Tensors
  * @author Carlos Garcia Lopez de Haro
  *
  */
-public class SequenceToNd4j {
+public class SequenceToImgLib2 {
 
     /**
      * Not used (Utility class).
      */
-    private SequenceToNd4j()
+    private SequenceToImgLib2()
     {
     }
 
     /**
-     * Creates a {@link INDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -35,13 +43,13 @@ public class SequenceToNd4j {
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static INDArray build(Sequence sequence, String tensorDimOrder) {
+    public static < T extends NumericType< T > & RealType< T > > Img< T > build(Sequence sequence, String tensorDimOrder) {
     	int[] tensorDimOrderArr = Tensor.convertToTensorDimOrder(tensorDimOrder);
     	return build(sequence, tensorDimOrderArr);
     }
 
     /**
-     * Creates a {@link INDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -52,29 +60,29 @@ public class SequenceToNd4j {
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    private static INDArray build(Sequence sequence, int[] tensorDimOrder)
+    private static < T extends NumericType< T > & RealType< T > > Img< T > build(Sequence sequence, int[] tensorDimOrder)
     {
         switch (sequence.getDataType_())
         {
             case BYTE:
             case UBYTE:
-            	return buildByte(sequence, tensorDimOrder);
+            	return (Img<T>) buildByte(sequence, tensorDimOrder);
             case SHORT: // TensorFlow has not dedicated short type, so shorts are converted to ints.
             case USHORT:
             case INT:
             case UINT:
-            	return buildInt(sequence, tensorDimOrder);
+            	return (Img<T>) buildInt(sequence, tensorDimOrder);
             case FLOAT:
-            	return buildFloat(sequence, tensorDimOrder);
+            	return (Img<T>) buildFloat(sequence, tensorDimOrder);
             case DOUBLE:
-            	return buildDouble(sequence, tensorDimOrder);
+            	return (Img<T>) buildDouble(sequence, tensorDimOrder);
             default:
                 throw new IllegalArgumentException("The image has an unsupported type: " + sequence.getDataType_());
         }
     }
 
     /**
-     * Creates a unsigned byte-typed {@link INDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a unsigned byte-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -85,7 +93,7 @@ public class SequenceToNd4j {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static INDArray buildByte(Sequence sequence, int[] tensorDimOrder)
+    private static Img< ByteType > buildByte(Sequence sequence, int[] tensorDimOrder)
     {
         if (sequence.getDataType_() != DataType.BYTE && sequence.getDataType_() != DataType.UBYTE)
             throw new IllegalArgumentException("Image is not of byte type: " + sequence.getDataType_());
@@ -121,13 +129,13 @@ public class SequenceToNd4j {
 				}
 			}
 		}
-		INDArray tensor = Nd4j.create(matImage, 
-				Nd4jShapeUtils.fromSequence(sequence, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.INT8);
+		Img<ByteType> tensor = ArrayImgs.bytes(matImage, 
+				ImgLib2hapeUtils.fromSequence(sequence, tensorDimOrder));
 		return tensor;
     }
 
     /**
-     * Creates a integer-typed {@link INDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a integer-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -138,7 +146,7 @@ public class SequenceToNd4j {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static INDArray buildInt(Sequence sequence, int[] tensorDimOrder)
+    private static Img<IntType> buildInt(Sequence sequence, int[] tensorDimOrder)
     {
         if (sequence.getDataType_() != DataType.SHORT && sequence.getDataType_() != DataType.USHORT
                 && sequence.getDataType_() != DataType.INT && sequence.getDataType_() != DataType.UINT)
@@ -175,13 +183,13 @@ public class SequenceToNd4j {
 				}
 			}
 		}
-		INDArray tensor = Nd4j.create(matImage, 
-				Nd4jShapeUtils.fromSequence(sequence, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.INT32);
+		Img<IntType> tensor = ArrayImgs.ints(matImage, 
+				ImgLib2hapeUtils.fromSequence(sequence, tensorDimOrder));
 		return tensor;
     }
 
     /**
-     * Creates a float-typed {@link INDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a float-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -192,7 +200,7 @@ public class SequenceToNd4j {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static INDArray buildFloat(Sequence sequence, int[] tensorDimOrder)
+    private static Img<FloatType> buildFloat(Sequence sequence, int[] tensorDimOrder)
     {
         if (sequence.getDataType_() != DataType.FLOAT)
             throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
@@ -228,13 +236,13 @@ public class SequenceToNd4j {
 				}
 			}
 		}
-		INDArray tensor = Nd4j.create(matImage, 
-				Nd4jShapeUtils.fromSequence(sequence, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.FLOAT);
+		Img<FloatType> tensor = ArrayImgs.floats(matImage, 
+				ImgLib2hapeUtils.fromSequence(sequence, tensorDimOrder));
 		return tensor;
     }
 
     /**
-     * Creates a double-typed {@link INDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a double-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -245,7 +253,7 @@ public class SequenceToNd4j {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static INDArray buildDouble(Sequence sequence, int[] tensorDimOrder)
+    private static Img<DoubleType> buildDouble(Sequence sequence, int[] tensorDimOrder)
     {
         if (sequence.getDataType_() != DataType.DOUBLE)
             throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
@@ -281,8 +289,8 @@ public class SequenceToNd4j {
 				}
 			}
 		}
-		INDArray tensor = Nd4j.create(matImage, 
-				Nd4jShapeUtils.fromSequence(sequence, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.DOUBLE);
+		Img<DoubleType> tensor = ArrayImgs.doubles(matImage, 
+				ImgLib2hapeUtils.fromSequence(sequence, tensorDimOrder));
 		return tensor;
     }
 
@@ -332,7 +340,7 @@ public class SequenceToNd4j {
     
     /**
      * Create a dimensions (axes) order array that contains all the possible dimensions,
-     * adding the ones misisng from teh tensor at the end of the array
+     * adding the ones missing from the tensor at the end of the array
      * @param tensorDimOrder
      * 	the tensor axes order in array form
      * @return the tensor axes order but with all the possible dims

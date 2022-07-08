@@ -9,8 +9,6 @@ import java.util.List;
 
 import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.api.buffer.DataType;
-import org.nd4j.linalg.api.ndarray.INDArray;
 
 import plugins.adufour.workbooks.IcySpreadSheet;
 import plugins.adufour.workbooks.Workbooks;
@@ -20,11 +18,11 @@ import plugins.adufour.workbooks.Workbooks;
  * @author Carlos Javier Garcia Lopez de Haro
  *
  */
-public class Nd4jToWorkBook {
+public class ImgLib2ToWorkBook {
     /**
      * Utility class.
      */
-    private Nd4jToWorkBook()
+    private ImgLib2ToWorkBook()
     {
     }
 

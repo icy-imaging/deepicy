@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.poi.ss.usermodel.Workbook;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToSequence;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.Nd4jToWorkBook;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToWorkBook;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
@@ -102,11 +102,11 @@ public class DeepLearningExecutionResult
     		((Sequence) value).updateChannelsBounds();
     		resultObjectMap.put(name, value);
     	} else if (value instanceof Tensor && ((Tensor) value).isImage()) {
-    		Sequence seq = Nd4jToSequence.build((Tensor) value);
+    		Sequence seq = ImgLib2ToSequence.build((Tensor) value);
     		seq.updateChannelsBounds();
     		resultObjectMap.put(name, seq);
     	} else if (value instanceof Tensor && !((Tensor) value).isImage()) {
-    		Workbook wb = Nd4jToWorkBook.build((Tensor) value);
+    		Workbook wb = ImgLib2ToWorkBook.build((Tensor) value);
     		resultObjectMap.put(name, wb);
     	}
     }

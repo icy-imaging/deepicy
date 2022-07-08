@@ -11,7 +11,7 @@ import ij.measure.ResultsTable;
  * @author Carlos Garcia Lopez de Haro
  *
  */
-public class Nd4jShapeUtils
+public class ImgLib2hapeUtils
 {
 
     /**
