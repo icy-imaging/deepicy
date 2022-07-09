@@ -34,12 +34,13 @@ import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.api.ndarray.INDArray;
 
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
+import net.imglib2.RandomAccessible;
+import net.imglib2.RandomAccessibleInterval;
 import plugins.adufour.workbooks.Workbooks;
 /**
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
@@ -513,9 +514,7 @@ public class ModelExecutionPanelController
 	    		if (i.getValue() instanceof Tensor) {
 	    			((Tensor) i.getValue()).close();
 	    			i = null;
-	    		} else if (i.getValue() instanceof INDArray) {
-	    			((INDArray) i.getValue()).data().destroy();
-	    			((INDArray) i.getValue()).close();
+	    		} else if (i.getValue() instanceof RandomAccessibleInterval) {
 	    			i = null;
 	    		} else if (i.getValue() instanceof Sequence) {
 	    			i = null;
@@ -527,9 +526,7 @@ public class ModelExecutionPanelController
 	    		if (i.getValue() instanceof Tensor) {
 	    			((Tensor) i.getValue()).close();
 	    			i = null;
-	    		} else if (i.getValue() instanceof INDArray) {
-	    			((INDArray) i.getValue()).data().destroy();
-	    			((INDArray) i.getValue()).close();
+	    		} else if (i.getValue() instanceof RandomAccessibleInterval) {
 	    			i = null;
 	    		} else if (i.getValue() instanceof Sequence) {
 	    			i = null;

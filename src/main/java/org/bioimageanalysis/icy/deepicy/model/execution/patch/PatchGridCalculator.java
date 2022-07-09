@@ -12,10 +12,11 @@ import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.api.ndarray.INDArray;
 
 import icy.sequence.Sequence;
 import icy.type.dimension.Dimension5D;
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.Type;
 
 /**
  * A calculator for the size of each patch and the patch grid associated to input images when applying a given TensorFlow model.
@@ -192,12 +193,12 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * @throws IllegalArgumentException if the JAva type of the input object is not among the 
      * 	allowed ones ({@link Sequence}, {@link NDArray} or {@link Tensor})
      */
-    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Object inputObject)
+    private <T extends Type<T>> PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, Object inputObject)
     		throws IllegalArgumentException {
     	if (inputObject instanceof Sequence) {
     		return computePatchSpecs(inputTensorSpec, (Sequence) inputObject);
-    	} else if (inputObject instanceof INDArray) {
-    		return computePatchSpecs(inputTensorSpec, (INDArray) inputObject);
+    	} else if (inputObject instanceof RandomAccessibleInterval) {
+    		return computePatchSpecs(inputTensorSpec, (RandomAccessibleInterval<T>) inputObject);
     	} else if(inputObject instanceof Tensor ) {
     		return computePatchSpecs(inputTensorSpec, ((Tensor) inputObject).getData());
     	} else {
@@ -205,7 +206,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     		+ "' is not represented with a Java type (" + inputObject.getClass().toString()
     		+ ") that DeepIcy can pass to a model. DeepIcy can only handle inputs to the model as:"
     				+ "- " + Sequence.class.toString() + "\n"
-    				+ "- " + INDArray.class.toString() + "\n"
+    				+ "- " + RandomAccessibleInterval.class.toString() + "\n"
     				+ "- " + Tensor.class.toString() + "\n");
     	}
     }
@@ -224,7 +225,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
      * 	input patch to the model
      * @return an object containing the specs needed to perform patching for the particular tensor
      */
-    private PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, INDArray inputSequence)
+    private <T extends Type<T>> PatchSpec computePatchSpecs(TensorSpec inputTensorSpec, RandomAccessibleInterval<T> inputSequence)
     {
     	String processingAxesOrder = "xyczb";
         int[] inputPatchSize = arrayToWantedAxesOrderAddOnes(inputTensorSpec.getProcessingPatch(),
@@ -243,7 +244,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
             for (int i = 0; i < halo.length; i ++) {paddingSize[1][i] = (int) Math.floor(halo[i]);}
             
         }
-        long[] shapeLong = inputSequence.shape();
+        long[] shapeLong = inputSequence.dimensionsAsLongArray();
         int[] shapeInt = new int[shapeLong.length];
         for (int i = 0; i < shapeInt.length; i ++) {shapeInt[i] = (int) shapeLong[i];}
         int[] inputSequenceSize = arrayToWantedAxesOrderAddOnes(shapeInt,
