@@ -2,30 +2,17 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
 import java.util.Arrays;
 
+import org.bioimageanalysis.icy.deepicy.tools.RaiToArray;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
-import net.imglib2.Cursor;
-import net.imglib2.IterableInterval;
-import net.imglib2.RandomAccess;
 import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.img.array.ArrayImg;
-import net.imglib2.img.array.ArrayImgs;
-import net.imglib2.img.basictypeaccess.array.ByteArray;
-import net.imglib2.img.basictypeaccess.array.DoubleArray;
-import net.imglib2.img.basictypeaccess.array.FloatArray;
-import net.imglib2.img.basictypeaccess.array.IntArray;
-import net.imglib2.img.basictypeaccess.array.LongArray;
 import net.imglib2.type.Type;
-import net.imglib2.type.numeric.RealType;
-import net.imglib2.type.numeric.integer.ByteType;
 import net.imglib2.type.numeric.integer.IntType;
-import net.imglib2.type.numeric.integer.LongType;
 import net.imglib2.type.numeric.real.DoubleType;
 import net.imglib2.type.numeric.real.FloatType;
-import net.imglib2.util.Intervals;
 import net.imglib2.util.Util;
 
 /**
@@ -128,7 +115,7 @@ public class ImgLib2ToSequence {
 	 * @return image (Icy sequence) with all the data
 	 */
 	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<FloatType> rai) {
-		float[] flatImageArray = floatArray(rai);
+		float[] flatImageArray = RaiToArray.floatArray(rai);
         // Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -184,7 +171,7 @@ public class ImgLib2ToSequence {
 	 */
 	private static Sequence buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<DoubleType> rai) {
 		
-		double[] flatImageArray = doubleArray(rai);
+		double[] flatImageArray = RaiToArray.doubleArray(rai);
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
@@ -240,7 +227,7 @@ public class ImgLib2ToSequence {
 	 * @return image (Icy sequence) with all the data
 	 */
 	private static Sequence buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<IntType> rai) {
-		int[] flatImageArray = intArray(rai);
+		int[] flatImageArray = RaiToArray.intArray(rai);
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
