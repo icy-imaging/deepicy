@@ -7,6 +7,26 @@ import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
+import net.imglib2.Cursor;
+import net.imglib2.IterableInterval;
+import net.imglib2.RandomAccess;
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.img.array.ArrayImg;
+import net.imglib2.img.array.ArrayImgs;
+import net.imglib2.img.basictypeaccess.array.ByteArray;
+import net.imglib2.img.basictypeaccess.array.DoubleArray;
+import net.imglib2.img.basictypeaccess.array.FloatArray;
+import net.imglib2.img.basictypeaccess.array.IntArray;
+import net.imglib2.img.basictypeaccess.array.LongArray;
+import net.imglib2.type.Type;
+import net.imglib2.type.numeric.RealType;
+import net.imglib2.type.numeric.integer.ByteType;
+import net.imglib2.type.numeric.integer.IntType;
+import net.imglib2.type.numeric.integer.LongType;
+import net.imglib2.type.numeric.real.DoubleType;
+import net.imglib2.type.numeric.real.FloatType;
+import net.imglib2.util.Intervals;
+import net.imglib2.util.Util;
 
 /**
  * Class that converts Icy Tensors {@link Tensor} into Icy Sequences
@@ -44,7 +64,7 @@ public class ImgLib2ToSequence {
      * @return an Icy sequence with the information of the tensor
      * @throws IllegalArgumentException
      */
-    public static Sequence build(INDArray data, String axesOrder) throws IllegalArgumentException
+    public static < T extends Type< T > > Sequence build(RandomAccessibleInterval<T> data, String axesOrder) throws IllegalArgumentException
     {
     	return build(data, Tensor.convertToTensorDimOrder(axesOrder));
     }
@@ -60,11 +80,11 @@ public class ImgLib2ToSequence {
      * @return an Icy sequence with the information of the tensor
      * @throws IllegalArgumentException
      */
-    public static Sequence build(INDArray data, int[] axesOrder) throws IllegalArgumentException
+    public static < T extends Type< T > > Sequence build(RandomAccessibleInterval<T> data, int[] axesOrder) throws IllegalArgumentException
     {
-    	 DataType dtype = data.dataType();
+    	 Type<T> dtype = Util.getTypeFromInterval(data);
 		// TODO adapt to several batch sizes
-    	long[] dataShape = data.shape();
+    	long[] dataShape = data.dimensionsAsLongArray();
 		// Check if the axes order is valid
 		checkTensorDimOrder(dataShape, axesOrder);
 		// Add missing dimensions to the tensor axes order. The missing dimensions
@@ -76,18 +96,17 @@ public class ImgLib2ToSequence {
         int[] seqSize = getSequenceSize(axesOrder, dataShape);
         // Create an Icy sequence of the same type of the tensor
         // TODO fix these datatypes
-        if (dtype == DataType.INT32 || dtype == DataType.INT8
-        		|| dtype == DataType.UINT8)
+        if (dtype == new IntType())
         {
-            return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, data.data().asInt());
+            return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, (RandomAccessibleInterval<IntType>) data);
         }
-        else if (dtype == DataType.FLOAT)
+        else if (dtype == new FloatType())
         {
-            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, data.data().asFloat());
+            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, (RandomAccessibleInterval<FloatType>) data);
         }
-        else if (dtype == DataType.DOUBLE)
+        else if (dtype == new DoubleType())
         {
-            return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, data.data().asDouble());
+            return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, (RandomAccessibleInterval<DoubleType>) data);
         } else {
             throw new IllegalArgumentException("Unsupported tensor type: " + dtype);
         }
@@ -108,8 +127,8 @@ public class ImgLib2ToSequence {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, float[] flatImageArray) {
-
+	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<FloatType> rai) {
+		float[] flatImageArray = floatArray(rai);
         // Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -163,7 +182,9 @@ public class ImgLib2ToSequence {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, double[] flatImageArray) {
+	private static Sequence buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<DoubleType> rai) {
+		
+		double[] flatImageArray = doubleArray(rai);
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
@@ -218,7 +239,8 @@ public class ImgLib2ToSequence {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, int[] flatImageArray) {
+	private static Sequence buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<IntType> rai) {
+		int[] flatImageArray = intArray(rai);
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();

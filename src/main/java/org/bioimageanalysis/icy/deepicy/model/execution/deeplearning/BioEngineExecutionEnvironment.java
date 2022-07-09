@@ -24,7 +24,6 @@ import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.cpu.nativecpu.NDArray;
 
 import icy.gui.dialog.MessageDialog;
 import icy.sequence.Sequence;
