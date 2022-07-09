@@ -2,12 +2,12 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
 
-import org.nd4j.linalg.api.buffer.DataType;
-import org.nd4j.linalg.api.ndarray.INDArray;
-import org.nd4j.linalg.factory.Nd4j;
-
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2hapeUtils;
+
+import net.imglib2.type.numeric.integer.ByteType;
+import net.imglib2.type.numeric.integer.IntType;
+import net.imglib2.type.numeric.real.DoubleType;
 
 /**
  * Class that makes the same thing that {@link SequenceUtils} but for {@link INDArray} so arrays can be used
@@ -43,19 +43,19 @@ public final class Nd4jUtils
     public static void copyNDArrayData(INDArray sourceNDArray, INDArray targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight)
     {
-    	if (sourceNDArray.dataType() == DataType.INT64) {
+    	if (sourceNDArray.dataType() == new LongType()) {
     		copyNDArrayDataLong(sourceNDArray, targetNDArray, sourceOffset,
             paddingBottomRight);
-    	} else if (sourceNDArray.dataType() == DataType.FLOAT) {
+    	} else if (sourceNDArray.dataType() == new FloatType()) {
     		copyNDArrayDataFloat(sourceNDArray, targetNDArray, sourceOffset,
     	            paddingBottomRight);
-    	} else if (sourceNDArray.dataType() == DataType.INT32) {
+    	} else if (sourceNDArray.dataType() == new IntType()) {
     		copyNDArrayDataInt(sourceNDArray, targetNDArray, sourceOffset,
     	            paddingBottomRight);
-    	} else if (sourceNDArray.dataType() == DataType.INT8) {
+    	} else if (sourceNDArray.dataType() == new ByteType()) {
     		copyNDArrayDataByte(sourceNDArray, targetNDArray, sourceOffset,
     	            paddingBottomRight);
-    	} else if (sourceNDArray.dataType() == DataType.DOUBLE) {
+    	} else if (sourceNDArray.dataType() == new DoubleType()) {
     		copyNDArrayDataDouble(sourceNDArray, targetNDArray, sourceOffset,
     	            paddingBottomRight);
     	} else {

@@ -33,6 +33,7 @@ import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
 import icy.type.DataType;
 import io.minio.errors.InvalidArgumentException;
+import net.imglib2.type.numeric.real.FloatType;
 
 /**
  * TODO change the processing (tiling and mirroring from sequence to arrays)
@@ -374,7 +375,7 @@ public class DeepLearningExecutionEnvironment
                 outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
             }
             // Check that all the tensors are float32
-            inputTensors.stream().forEach(tt -> tt.convertToDataType(org.nd4j.linalg.api.buffer.DataType.FLOAT));
+            inputTensors.stream().forEach(tt -> tt.convertToDataType(new FloatType()));
             // Run model
             outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
 
