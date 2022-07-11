@@ -436,20 +436,6 @@ public final class ImgLib2Utils
     	return flatPos;
     }
 
-    /**
-     * MEthod that creates an NDArray patch of a given size and data type.
-     * @param ndarray
-     * 	original INDArray from where the tiles will be extracted. It is needed
-     * 	because the NDAmanager associated to every INDArray has to be the same
-     * @param patchSize
-     * 	size of the tile
-     * @return anNDArray filled with zeros with the wanted shape
-     */
-	public static INDArray createZerosNDArraySameDType(INDArray ndarray, int[] patchSize) {
-		INDArray out = Nd4j.zeros(ndarray.dataType(), ImgLib2hapeUtils.fromArray(patchSize));
-		return out;
-	}
-
 	/**
 	 * Converts an NDArray into the wanted type. This method creates a new NDArray and closes
 	 * the previous one
