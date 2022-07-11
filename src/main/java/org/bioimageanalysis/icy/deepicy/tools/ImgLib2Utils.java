@@ -210,7 +210,6 @@ public final class ImgLib2Utils
                 }
             }
         }
-        resultNDArray.data().setData(targetArr);
     }
 
     /**
@@ -258,48 +257,11 @@ public final class ImgLib2Utils
      * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
      * 
      */
-    private static void mirrorNDArray5D(INDArray patchNDArr, int[] patchSize, int[] paddingFront, int[] paddingBack)
+    private static <T extends Type<T>> void mirrorNDArray5D(RandomAccessibleInterval<T> patchNDArr, int[] patchSize, int[] paddingFront, int[] paddingBack)
     {
-    	if (patchNDArr.dataType() == DataType.FLOAT) {
-    		float[] targetArr = patchNDArr.data().asFloat();
-	    	for (int d = 0; d < patchSize.length; d ++) {
-	        	mirrorAlongFrontPaddingOfDFloat(targetArr, patchSize, paddingFront, paddingBack, d);
-	        	mirrorAlongBackPaddingOfDFloat(targetArr, patchSize, paddingFront, paddingBack, d);
-	    	}
-	    	patchNDArr.data().setData(targetArr);
-    	} else if (patchNDArr.dataType() == DataType.DOUBLE) {
-    		double[] targetArr = patchNDArr.data().asDouble();
-	    	for (int d = 0; d < patchSize.length; d ++) {
-	        	mirrorAlongFrontPaddingOfDDouble(targetArr, patchSize, paddingFront, paddingBack, d);
-	        	mirrorAlongBackPaddingOfDDouble(targetArr, patchSize, paddingFront, paddingBack, d);
-	    	}
-	    	patchNDArr.data().setData(targetArr);
-    	} else if (patchNDArr.dataType() == DataType.INT32) {
-    		int[] targetArr = patchNDArr.data().asInt();
-	    	for (int d = 0; d < patchSize.length; d ++) {
-	        	mirrorAlongFrontPaddingOfDInt(targetArr, patchSize, paddingFront, paddingBack, d);
-	        	mirrorAlongBackPaddingOfDInt(targetArr, patchSize, paddingFront, paddingBack, d);
-	    	}
-	    	patchNDArr.data().setData(targetArr);
-    	} else if (patchNDArr.dataType() == DataType.INT64) {
-    		long[] targetArr = patchNDArr.data().asLong();
-	    	for (int d = 0; d < patchSize.length; d ++) {
-	        	mirrorAlongFrontPaddingOfDLong(targetArr, patchSize, paddingFront, paddingBack, d);
-	        	mirrorAlongBackPaddingOfDLong(targetArr, patchSize, paddingFront, paddingBack, d);
-	    	}
-	    	patchNDArr.data().setData(targetArr);
-    	} else if (patchNDArr.dataType() == DataType.INT8) {
-    		byte[] targetArr = patchNDArr.data().asBytes();
-	    	for (int d = 0; d < patchSize.length; d ++) {
-	        	mirrorAlongFrontPaddingOfDByte(targetArr, patchSize, paddingFront, paddingBack, d);
-	        	mirrorAlongBackPaddingOfDByte(targetArr, patchSize, paddingFront, paddingBack, d);
-	    	}
-	    	patchNDArr.data().setData(targetArr);
-    	} else {
-    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
-    				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
-					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
-					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
+    	for (int d = 0; d < patchSize.length; d ++) {
+        	mirrorAlongFrontPaddingOfDFloat(patchNDArr, patchSize, paddingFront, paddingBack, d);
+        	mirrorAlongBackPaddingOfDFloat(patchNDArr, patchSize, paddingFront, paddingBack, d);
     	}
     }
 
@@ -316,10 +278,11 @@ public final class ImgLib2Utils
      * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
      * 
      */
-    private static void mirrorAlongFrontPaddingOfDFloat(float[] targetArr, int[] patchSize, 
+    private static <T extends Type<T>> void mirrorAlongFrontPaddingOfDFloat(RandomAccessibleInterval<T> targetArr, int[] patchSize, 
     				int[] paddingFront, int[] paddingBack, int d) {
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
+    	RandomAccess<T> sourceRA = targetArr.randomAccess();
     	int[] dims = new int[5];
     	int[] dimM = new int[5];
     	
@@ -340,9 +303,14 @@ public final class ImgLib2Utils
     			    		dims[arrayNoDim[3]] = d4;
     			    		dimM[arrayNoDim[3]] = d4;
 
-    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
-    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
-    		                targetArr[targetPos] = targetArr[sourcePos];
+                        	for (int dim = 0; dim < targetArr.dimensionsAsLongArray().length; dim ++) {
+                        		sourceRA.setPosition(dimM[dim], dim);
+                        	}
+                        	T pixelToMirror = sourceRA.get();
+                        	for (int dim = 0; dim < targetArr.dimensionsAsLongArray().length; dim ++) {
+                        		sourceRA.setPosition(dims[dim], dim);
+                        	}
+                        	sourceRA.get().set(pixelToMirror);
     		    		}
     	    		}
         		}
@@ -363,12 +331,13 @@ public final class ImgLib2Utils
      * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
      * 
      */
-    private static void mirrorAlongBackPaddingOfDFloat(float[] targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    private static <T extends Type<T>> void mirrorAlongBackPaddingOfDFloat(RandomAccessibleInterval<T> targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
     	
     	int[] paddingBackStart = IntStream.range(0, patchSize.length)
     			.map(i -> patchSize[i] - paddingBack[i]).toArray();
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
+    	RandomAccess<T> sourceRA = targetArr.randomAccess();
     	int[] dims = new int[5];
     	int[] dimM = new int[5];
     	
@@ -389,9 +358,14 @@ public final class ImgLib2Utils
     			    		dims[arrayNoDim[3]] = d4;
     			    		dimM[arrayNoDim[3]] = d4;
 
-    		                int targetPos = getFlatPosOfNDArray(dims[0], dims[1], dims[2], dims[3], dims[4], patchSize);
-    		                int sourcePos = getFlatPosOfNDArray(dimM[0], dimM[1], dimM[2], dimM[3], dimM[4], patchSize);
-    		                targetArr[targetPos] = targetArr[sourcePos];
+                        	for (int dim = 0; dim < targetArr.dimensionsAsLongArray().length; dim ++) {
+                        		sourceRA.setPosition(dimM[dim], dim);
+                        	}
+                        	T pixelToMirror = sourceRA.get();
+                        	for (int dim = 0; dim < targetArr.dimensionsAsLongArray().length; dim ++) {
+                        		sourceRA.setPosition(dims[dim], dim);
+                        	}
+                        	sourceRA.get().set(pixelToMirror);
     		    		}
     	    		}
         		}
