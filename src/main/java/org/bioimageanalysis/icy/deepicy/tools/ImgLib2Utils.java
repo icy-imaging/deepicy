@@ -226,7 +226,7 @@ public final class ImgLib2Utils
      * @param patchSize
      *        The patch size without any padding (the output patch size).
      */
-    public static void addMirrorToPatchNDArray(INDArray inputNDArr, INDArray patchNDArr,
+    public static <T extends Type<T>> void addMirrorToPatchNDArray(RandomAccessibleInterval<T> inputNDArr, RandomAccessibleInterval<T> patchNDArr,
             int[] newPatchStart, int[][] padding) {
     	int[] patchSize = getNDArraySizeArray(patchNDArr);
     	int[] imSize = getNDArraySizeArray(inputNDArr);
@@ -434,35 +434,6 @@ public final class ImgLib2Utils
     			+ d3 * (size[4])
     			+ d4;
     	return flatPos;
-    }
-    
-    /**
-     * Method to overwrite an INDArray with the data contained in a Number array
-     * @param arr
-     * 	the data to be written in the NDArray
-     * @param ndArray
-     * 	the INDArray to be overwritten
-     * @return the overwritten INDArray
-     * @throws IllegalArgumentExceptionif the data type of the INDArray is not supported
-     */
-    public static INDArray overwriteNDArray(byte[] arr, INDArray ndArray) throws IllegalArgumentException {
-    	if (ndArray.dataType() == DataType.INT64) {
-    		ndArray.data().setData(ByteArrayUtils.convertIntoSignedInt64(arr));
-    	} else if (ndArray.dataType() == DataType.FLOAT) {
-    		ndArray.data().setData(ByteArrayUtils.convertIntoSignedFloat32(arr));
-    	} else if (ndArray.dataType() == DataType.INT32) {
-    		ndArray.data().setData(ByteArrayUtils.convertIntoSignedInt32(arr));
-    	} else if (ndArray.dataType() == DataType.INT8) {
-    		ndArray.data().setData(arr);
-    	} else if (ndArray.dataType() == DataType.DOUBLE) {
-    		ndArray.data().setData(ByteArrayUtils.convertIntoSignedFloat64(arr));
-    	} else {
-    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
-    				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
-					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
-					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
-    	}
-    	return ndArray;
     }
 
     /**
