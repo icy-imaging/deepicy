@@ -435,34 +435,6 @@ public final class ImgLib2Utils
     			+ d4;
     	return flatPos;
     }
-
-	/**
-	 * Converts an NDArray into the wanted type. This method creates a new NDArray and closes
-	 * the previous one
-	 * @param ndarray
-	 * 	the NDArray to be converted
-	 * @param type
-	 * 	the target data type of the array
-	 * @return the NDArray of the wanted data type
-	 */
-	public static void convertToType(INDArray ndarray, String type) throws IllegalArgumentException {
-		if (type.toLowerCase().equals("int64")) {
-    		ndarray.castTo(DataType.INT64);
-    	} else if (type.toLowerCase().equals("float32") || type.toLowerCase().equals("float")) {
-    		ndarray.castTo(DataType.FLOAT);
-    	} else if (type.toLowerCase().equals("int32") || type.toLowerCase().equals("int")) {
-    		ndarray.castTo(DataType.INT32);
-    	} else if (type.toLowerCase().equals("int8") || type.toLowerCase().equals("byte")) {
-    		ndarray.castTo(DataType.INT8);
-    	} else if (type.toLowerCase().equals("float64") || type.toLowerCase().equals("double")) {
-    		ndarray.castTo(DataType.DOUBLE);
-    	} else {
-    		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
-    				+ icy.type.DataType.DOUBLE.toString() + ", " + icy.type.DataType.BYTE.toString() + ", "
-					+ icy.type.DataType.UINT.toString() + ", " + icy.type.DataType.FLOAT.toString() + ", "
-					+ icy.type.DataType.INT.toString() + ", " + icy.type.DataType.LONG.toString() + ".");
-    	}
-	}
 	
 	/**
 	 * Create a copy of the int array but with 5 dimension. The difference in dimensions
