@@ -9,9 +9,10 @@ import java.util.Map;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.api.ndarray.INDArray;
 
 import icy.sequence.Sequence;
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.Type;
 
 /**
  * Class that handles the Java pre-processing transformations.
@@ -144,18 +145,18 @@ public class JavaProcessing {
 	 * 	map of input tensors for the model
 	 * @throws IllegalArgumentException if the tensor that the pre-processing refers to is not found
 	 */
-	private void addTensorToInputs(Map<String, Object> inputMap) throws IllegalArgumentException {
+	private <T extends Type<T>> void addTensorToInputs(Map<String, Object> inputMap) throws IllegalArgumentException {
 		Object inputTensor = inputMap.get(this.tensorName);
 		if (inputTensor == null) {
 			throw new IllegalArgumentException("There should be an input tensor called '" +
 					tensorName + "', but no object referring to it has been found.");
 		}
 		
-		if (inputTensor instanceof INDArray) {
-			this.tensor = Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), (INDArray) inputTensor);
+		if (inputTensor instanceof RandomAccessibleInterval) {
+			this.tensor = Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), (RandomAccessibleInterval<T>) inputTensor);
 		} else if (inputTensor instanceof Sequence) {
 			String tensorAxesOrder = tensorSpec.getAxesOrder();
-			INDArray data = SequenceToImgLib2.build((Sequence) inputTensor, tensorAxesOrder);
+			RandomAccessibleInterval<T> data = (RandomAccessibleInterval<T>) SequenceToImgLib2.build((Sequence) inputTensor, tensorAxesOrder);
 			this.tensor = Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), data);
 		} else if (inputTensor instanceof Tensor) {
 			this.tensor = ((Tensor) inputTensor);
@@ -301,7 +302,7 @@ public class JavaProcessing {
 	 * @throws SecurityException if there is any security violation
 	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
-	private Map<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
+	private <T extends Type<T>> Map<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
 																	IllegalAccessException, 
 																	IllegalArgumentException, 
 																	InvocationTargetException, NoSuchMethodException, SecurityException {
@@ -322,8 +323,8 @@ public class JavaProcessing {
 				resultsMap = (Map<String, Object>) returnObject;
 			} else if (returnObject instanceof Sequence) {
 				resultsMap.put(this.tensorName, returnObject);
-			} else if (returnObject instanceof INDArray) {
-				resultsMap.put(tensorName, (INDArray) returnObject);
+			} else if (returnObject instanceof RandomAccessibleInterval) {
+				resultsMap.put(tensorName, (RandomAccessibleInterval<T>) returnObject);
 			} else if (returnObject instanceof Tensor) {
 				resultsMap.put(tensorName, (Tensor) returnObject);
 			} else {
