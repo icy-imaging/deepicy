@@ -4,14 +4,17 @@ import java.util.HashMap;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2hapeUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.api.ndarray.INDArray;
-import org.nd4j.linalg.factory.Nd4j;
 
 import icy.sequence.Sequence;
 import ij.measure.ResultsTable;
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.img.Img;
+import net.imglib2.img.array.ArrayImgs;
+import net.imglib2.type.Type;
+import net.imglib2.type.numeric.real.FloatType;
 
 /**
- * Class that converts Sequences into NDArrays {@link NDArray} which are the backend for Icy Tensors
+ * Class that converts Sequences into NDArrays {@link RandomAccessibleInterval} which are the backend for Icy Tensors
  * @author Carlos Garcia Lopez de Haro
  *
  */
@@ -25,7 +28,7 @@ public class ResultsTableToImgLib2 {
     }
 
     /**
-     * Creates a {@link INDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a {@link RandomAccessibleInterval} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -35,13 +38,13 @@ public class ResultsTableToImgLib2 {
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static INDArray build(ResultsTable table, String tensorDimOrder) {
+    public static <T extends Type<T>> RandomAccessibleInterval<T> build(ResultsTable table, String tensorDimOrder) {
     	int[] tensorDimOrderArr = Tensor.convertToTensorDimOrder(tensorDimOrder);
     	return build(table, tensorDimOrderArr);
     }
 
     /**
-     * Creates a {@link INDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a {@link RandomAccessibleInterval} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
      *        The sequence to be converted.
@@ -52,13 +55,13 @@ public class ResultsTableToImgLib2 {
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    private static INDArray build(ResultsTable table, int[] tensorDimOrder)
+    private static <T extends Type<T>> RandomAccessibleInterval<T> build(ResultsTable table, int[] tensorDimOrder)
     {
         return buildFloat(table, tensorDimOrder);
     }
 
     /**
-     * Creates a float-typed {@link INDArray} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * Creates a float-typed {@link RandomAccessibleInterval} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param table
      *        The ResultsTable to be converted.
@@ -69,7 +72,7 @@ public class ResultsTableToImgLib2 {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static INDArray buildFloat(ResultsTable table, int[] tensorDimOrder)
+    private static <T extends Type<T>> RandomAccessibleInterval<T> buildFloat(ResultsTable table, int[] tensorDimOrder)
     {
         // TODO allow different batch sizes
         int[] tensorDims = getTensorCompleteTensorDimensions(table, tensorDimOrder);
@@ -90,14 +93,14 @@ public class ResultsTableToImgLib2 {
 				auxCounter[orderCorrespondence[1]] = row;
 				for (int col = 0; col < tensorDims[orderCorrespondence[2]]; col ++) {	
 					auxCounter[orderCorrespondence[2]] = col;
-					pos = Nd4jToResultsTable.getFlatPosOfNDArray(auxCounter, tensorDims);
+					pos = ImgLib2ToResultsTable.getFlatPosOfNDArray(auxCounter, tensorDims);
 					matImage[pos] = (float) table.getValueAsDouble(col, row);
 				}
 			}
 		}
-		INDArray tensor = Nd4j.create(matImage, 
-				ImgLib2hapeUtils.fromResultsTable(table, tensorDimOrder), org.nd4j.linalg.api.buffer.DataType.FLOAT);
-		return tensor;
+		Img<FloatType> tensor = ArrayImgs.floats(matImage, 
+				ImgLib2hapeUtils.fromResultsTable(table, tensorDimOrder));
+		return (RandomAccessibleInterval<T>) tensor;
     }
 
 	/**
@@ -134,7 +137,7 @@ public class ResultsTableToImgLib2 {
      */
     private static int[] getSequenceDimOrder(int[] tensorDimOrder)
     {
-    	tensorDimOrder = Nd4jToResultsTable.completeTableDimensions(tensorDimOrder);
-        return Nd4jToResultsTable.getTableDimOrder(tensorDimOrder);
+    	tensorDimOrder = ImgLib2ToResultsTable.completeTableDimensions(tensorDimOrder);
+        return ImgLib2ToResultsTable.getTableDimOrder(tensorDimOrder);
     }
 }
