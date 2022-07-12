@@ -11,12 +11,11 @@ import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.Nd4jToResultsTable;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ResultsTableToNd4j;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ImgLib2ToResultsTable;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ResultsTableToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.nd4j.linalg.api.ndarray.INDArray;
 
 import icy.imagej.ImageJUtil;
 import icy.sequence.Sequence;
@@ -25,6 +24,8 @@ import ij.ImagePlus;
 import ij.WindowManager;
 import ij.measure.ResultsTable;
 import ij.text.TextWindow;
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.Type;
 
 /** TODO Using macros is quite unstable due to the Macro characteristics, they are
  * difficult to encapsulate
@@ -182,28 +183,26 @@ public class DIJProcessing {
 				((Tensor) entry.getValue()).close();
 				entry.setValue(imPlus);
 			} else if (entry.getValue() instanceof Tensor && !((Tensor) entry.getValue()).isImage()) {
-				ResultsTable table = Nd4jToResultsTable.build((Tensor) entry.getValue());
+				ResultsTable table = ImgLib2ToResultsTable.build((Tensor) entry.getValue());
 				table.show(((Tensor) entry.getValue()).getName());
 				((Tensor) entry.getValue()).close();
 				entry.setValue(table);
-			} else if (entry.getValue() instanceof INDArray
+			} else if (entry.getValue() instanceof RandomAccessibleInterval
 					 && descriptor.findOutputTensor((String) entry.getKey()) != null
 					 && descriptor.findOutputTensor((String) entry.getKey()).getType().equals("image")) {
 				Sequence seq =
-						ImgLib2ToSequence.build((INDArray) entry.getValue(), 
+						ImgLib2ToSequence.build((RandomAccessibleInterval) entry.getValue(), 
 								descriptor.findInputTensor((String) entry.getKey()).getAxesOrder());
 				ImagePlus imPlus = ImageJUtil.convertToImageJImage(seq, false, null);
 				imPlus.show();
-				((INDArray) entry.getValue()).close();
 				entry.setValue(imPlus);
-			} else if (entry.getValue() instanceof INDArray
+			} else if (entry.getValue() instanceof RandomAccessibleInterval
 					 && descriptor.findOutputTensor((String) entry.getKey()) != null
 					 && !descriptor.findOutputTensor((String) entry.getKey()).getType().equals("image")) {
 				ResultsTable table =
-						Nd4jToResultsTable.build((INDArray) entry.getValue(), 
+						ImgLib2ToResultsTable.build((RandomAccessibleInterval) entry.getValue(), 
 								descriptor.findInputTensor((String) entry.getKey()).getAxesOrder());
 				table.show(descriptor.findInputTensor((String) entry.getKey()).getName());
-				((INDArray) entry.getValue()).close();
 				entry.setValue(table);
 			}
 		}
@@ -349,13 +348,13 @@ public class DIJProcessing {
 	 * 	list of tensors of interest
 	 * @throws InterruptedException 
 	 */
-	private static void convertMapIntoIcyAndDeleteIJ(Map<String, Object> map, List<TensorSpec> tensors) throws InterruptedException {
+	private static <T extends Type<T>> void convertMapIntoIcyAndDeleteIJ(Map<String, Object> map, List<TensorSpec> tensors) throws InterruptedException {
 		for (Entry<String, Object> entry : map.entrySet()) {
 			if (entry.getValue() instanceof ImagePlus) {
 				ImagePlus im = (ImagePlus) entry.getValue();
 				Sequence seq = ImageJUtil.convertToIcySequence(im, null);
 				if (ModelDescriptor.findTensorInList(entry.getKey(), tensors) != null) {
-					INDArray arr = SequenceToImgLib2.build(seq, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
+					RandomAccessibleInterval<T> arr = (RandomAccessibleInterval<T>) SequenceToImgLib2.build(seq, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
 					entry.setValue(Tensor.build(entry.getKey(), ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder(), arr));
 				} else {
 					entry.setValue(seq);
@@ -365,12 +364,12 @@ public class DIJProcessing {
 			} else if (entry.getValue() instanceof ResultsTable) {
 				ResultsTable table = (ResultsTable) entry.getValue();
 				if (ModelDescriptor.findTensorInList(entry.getKey(), tensors) != null) {
-					INDArray arr = ResultsTableToNd4j.build(table, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
+					RandomAccessibleInterval<T> arr = ResultsTableToImgLib2.build(table, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
 					Tensor tt = Tensor.build(entry.getKey(), ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder(), arr);
 					tt.setIsImage(false);
 					entry.setValue(tt);
 				} else {
-					INDArray arr = ResultsTableToNd4j.build(table, "brc");
+					RandomAccessibleInterval<T> arr = ResultsTableToImgLib2.build(table, "brc");
 					Tensor tt = Tensor.build(entry.getKey(), "brc", arr);
 					tt.setIsImage(false);
 					entry.setValue(tt);
