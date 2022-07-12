@@ -8,10 +8,17 @@ import java.util.Arrays;
 import java.util.List;
 
 import org.apache.poi.ss.usermodel.Workbook;
+import org.bioimageanalysis.icy.deepicy.tools.RaiToArray;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.Type;
+import net.imglib2.type.numeric.integer.ByteType;
+import net.imglib2.type.numeric.integer.IntType;
+import net.imglib2.type.numeric.integer.UnsignedByteType;
+import net.imglib2.type.numeric.real.DoubleType;
+import net.imglib2.type.numeric.real.FloatType;
+import net.imglib2.util.Util;
 import plugins.adufour.workbooks.IcySpreadSheet;
 import plugins.adufour.workbooks.Workbooks;
 
@@ -71,9 +78,9 @@ public class ImgLib2ToWorkBook {
      */
     public static <T extends Type<T>> Workbook build(RandomAccessibleInterval<T> data, int[] axesOrder) throws IllegalArgumentException
     {
-    	 DataType dtype = data.dataType();
+    	 T dtype = Util.getTypeFromInterval(data);
 		// TODO adapt to several batch sizes
-    	long[] dataShape = data.shape();
+    	long[] dataShape = data.dimensionsAsLongArray();
 		// Check if the axes order is valid
 		checkTensorDimOrder(dataShape, axesOrder);
 		// Add missing dimensions to the tensor axes order. The missing dimensions
@@ -85,18 +92,18 @@ public class ImgLib2ToWorkBook {
         int[] seqSize = getListSize(seqDimOrder, completeTableSize(dataShape));
         // Create an Icy sequence of the same type of the tensor
         // TODO fix these datatypes
-        if (dtype == DataType.INT32 || dtype == DataType.INT8
-        		|| dtype == DataType.UINT8)
+        if (dtype instanceof IntType || dtype instanceof ByteType
+        		|| dtype instanceof UnsignedByteType)
         {
-            return buildFromTensorInt(seqSize, seqDimOrder, data.data().asNioInt());
+            return buildFromTensorInt(seqSize, seqDimOrder, data);
         }
-        else if (dtype == DataType.FLOAT)
+        else if (dtype instanceof FloatType)
         {
             return buildFromTensorFloat(seqSize, seqDimOrder, data);
         }
-        else if (dtype == DataType.DOUBLE)
+        else if (dtype instanceof DoubleType)
         {
-            return buildFromTensorDouble(seqSize, seqDimOrder, data.data().asNioDouble());
+            return buildFromTensorDouble(seqSize, seqDimOrder, data);
         } else {
             throw new IllegalArgumentException("Unsupported tensor type: " + dtype);
         }
@@ -115,8 +122,9 @@ public class ImgLib2ToWorkBook {
 	 * 	tensor from where the info will be taken
 	 * @return list (Icy Workbook) with all the data
 	 */
-	private static Workbook buildFromTensorInt(int[] listSize, int[] listDimOrder, IntBuffer flatImageArray) {
-
+	private static <T extends Type<T>> Workbook buildFromTensorInt(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
+		int[] flatImageArray = RaiToArray.intArray( (RandomAccessibleInterval<IntType>) rai);
+		IntBuffer intBuffer = IntBuffer.wrap(flatImageArray);
         // Create result List
 		Workbook wb = Workbooks.createEmptyWorkbook();
 		// Create an array with the shape of the tensor for every dimension in Icy
@@ -134,7 +142,7 @@ public class ImgLib2ToWorkBook {
 				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
 					auxCounter[listDimOrder[2]] = i2;
 					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
-					row[i2] = (int) flatImageArray.get(pos);
+					row[i2] = (int) intBuffer.get(pos);
 				}
 		        sheet.setRow(i1, row);
 			}
@@ -156,7 +164,8 @@ public class ImgLib2ToWorkBook {
 	 * @return list (Icy Workbook) with all the data
 	 */
 	private static <T extends Type<T>> Workbook buildFromTensorFloat(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
-		RaiToArray.
+		float[] flatImageArray = RaiToArray.floatArray((RandomAccessibleInterval<FloatType>) rai);
+		FloatBuffer floatBuffer = FloatBuffer.wrap(flatImageArray);
         // Create result List
 		Workbook wb = Workbooks.createEmptyWorkbook();
 		// Create an array with the shape of the tensor for every dimension in Icy
@@ -174,7 +183,7 @@ public class ImgLib2ToWorkBook {
 				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
 					auxCounter[listDimOrder[2]] = i2;
 					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
-					row[i2] = (float) flatImageArray.get(pos);
+					row[i2] = (float) floatBuffer.get(pos);
 				}
 		        sheet.setRow(i1, row);
 			}
@@ -195,8 +204,9 @@ public class ImgLib2ToWorkBook {
 	 * 	tensor from where the info will be taken
 	 * @return list (Icy Workbook) with all the data
 	 */
-	private static Workbook buildFromTensorDouble(int[] listSize, int[] listDimOrder, DoubleBuffer flatImageArray) {
-
+	private static <T extends Type<T>> Workbook buildFromTensorDouble(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
+		double[] flatImageArray = RaiToArray.doubleArray( (RandomAccessibleInterval<DoubleType>) rai);
+		DoubleBuffer doubleBuffer = DoubleBuffer.wrap(flatImageArray);
         // Create result List
 		Workbook wb = Workbooks.createEmptyWorkbook();
 		// Create an array with the shape of the tensor for every dimension in Icy
@@ -214,7 +224,7 @@ public class ImgLib2ToWorkBook {
 				for (int i2 = 0; i2 < listSize[2]; i2 ++) {
 					auxCounter[listDimOrder[2]] = i2;
 					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
-					row[i2] = (double) flatImageArray.get(pos);
+					row[i2] = (double) doubleBuffer.get(pos);
 				}
 		        sheet.setRow(i1, row);
 			}
