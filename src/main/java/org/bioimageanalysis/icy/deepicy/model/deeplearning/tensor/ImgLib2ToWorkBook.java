@@ -10,6 +10,8 @@ import java.util.List;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.Type;
 import plugins.adufour.workbooks.IcySpreadSheet;
 import plugins.adufour.workbooks.Workbooks;
 
@@ -40,7 +42,7 @@ public class ImgLib2ToWorkBook {
     }
 
     /**
-     * Build an Icy Workbook using the information from an {@link INDArray} arranged with some
+     * Build an Icy Workbook using the information from an {@link RandomAccessibleInterval} arranged with some
      * particular axes order specified with axesOrder
      * 
      * @param data
@@ -50,7 +52,7 @@ public class ImgLib2ToWorkBook {
      * @return an Icy Workbook with the information of the tensor
      * @throws IllegalArgumentException
      */
-    public static Workbook build(INDArray data, String axesOrder) throws IllegalArgumentException
+    public static <T extends Type<T>> Workbook build(RandomAccessibleInterval<T> data, String axesOrder) throws IllegalArgumentException
     {
     	assertList(data);
     	return build(data, Tensor.convertToTensorDimOrder(axesOrder));
@@ -67,7 +69,7 @@ public class ImgLib2ToWorkBook {
      * @return an Icy Workbook with the information of the tensor
      * @throws IllegalArgumentException
      */
-    public static Workbook build(INDArray data, int[] axesOrder) throws IllegalArgumentException
+    public static <T extends Type<T>> Workbook build(RandomAccessibleInterval<T> data, int[] axesOrder) throws IllegalArgumentException
     {
     	 DataType dtype = data.dataType();
 		// TODO adapt to several batch sizes
@@ -90,7 +92,7 @@ public class ImgLib2ToWorkBook {
         }
         else if (dtype == DataType.FLOAT)
         {
-            return buildFromTensorFloat(seqSize, seqDimOrder, data.data().asNioFloat());
+            return buildFromTensorFloat(seqSize, seqDimOrder, data);
         }
         else if (dtype == DataType.DOUBLE)
         {
@@ -153,8 +155,8 @@ public class ImgLib2ToWorkBook {
 	 * 	tensor from where the info will be taken
 	 * @return list (Icy Workbook) with all the data
 	 */
-	private static Workbook buildFromTensorFloat(int[] listSize, int[] listDimOrder, FloatBuffer flatImageArray) {
-
+	private static <T extends Type<T>> Workbook buildFromTensorFloat(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
+		RaiToArray.
         // Create result List
 		Workbook wb = Workbooks.createEmptyWorkbook();
 		// Create an array with the shape of the tensor for every dimension in Icy
@@ -353,14 +355,14 @@ public class ImgLib2ToWorkBook {
     }
     
     /**
-     * Checks whether a {@link INDArray} can be represented as a {@link Workbook}
+     * Checks whether a {@link RandomAccessibleInterval} can be represented as a {@link Workbook}
      * @param arr
      * 	the INDArray to check
      */
-    private static void assertList(INDArray arr) {
-    	if (arr.shape().length > 3) {
+    private static <T extends Type<T>> void assertList(RandomAccessibleInterval<T> arr) {
+    	if (arr.dimensionsAsLongArray().length > 3) {
     		throw new IllegalArgumentException("Icy can only represent tensors as list when they have at most 3 dimensions. "
-    				+ "The INDArray od interest has " + arr.shape().length + " dimensions.");
+    				+ "The INDArray od interest has " + arr.dimensionsAsLongArray().length + " dimensions.");
     	}
     }
 }

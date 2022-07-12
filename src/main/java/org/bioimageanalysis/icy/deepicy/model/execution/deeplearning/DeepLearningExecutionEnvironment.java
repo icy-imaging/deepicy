@@ -381,7 +381,7 @@ public class DeepLearningExecutionEnvironment
                 outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
             }
             // Check that all the tensors are float32
-            inputTensors.stream().forEach(tt -> tt.createCopyOfTensorInWantedDataType(new FloatType()));
+            inputTensors.stream().forEach(tt -> tt = Tensor.createCopyOfTensorInWantedDataType(tt, new FloatType()));
             // Run model
             outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
 
@@ -1047,7 +1047,7 @@ public class DeepLearningExecutionEnvironment
         } else if (type != null && input instanceof RandomAccessibleInterval) {
         	input = ImgLib2Utils.createCopyOfType((RandomAccessibleInterval) input, type);
         } else if (type != null && input instanceof Tensor) {
-        	ImgLib2Utils.convert(((Tensor) input).getData(), type);
+        	input = Tensor.createCopyOfTensorInWantedDataType(((Tensor) input), type);
         }
     }
 
