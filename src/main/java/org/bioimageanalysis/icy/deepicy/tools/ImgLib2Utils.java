@@ -2,9 +2,14 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
 
+import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.img.array.ArrayImg;
+import net.imglib2.img.array.ArrayImgFactory;
+import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
+import net.imglib2.util.Util;
 
 /**
  * Class to handle {@link ImgLib2} operations, as mirroring or tiling
@@ -456,5 +461,25 @@ public final class ImgLib2Utils
 		for (int i = 0; i < arr.length; i ++)
 			nArr[i] = arr[i];
 		return nArr;
+	}
+	
+	public static <T extends Type<T>> RandomAccessibleInterval<T> createCopyOfType(RandomAccessibleInterval<T> rai, Type type) {
+		T originalType = Util.getTypeFromInterval(rai);
+		ArrayImg newIm = new ArrayImgFactory((NativeType) type).create(rai.dimensionsAsLongArray());
+		
+		Cursor< T > targetCursor = newIm.localizingCursor();
+		RandomAccess< T > sourceRandomAccess = rai.randomAccess();
+ 
+		// iterate over the input cursor
+		while ( targetCursor.hasNext())
+		{
+			// move input cursor forward
+			targetCursor.fwd();
+			// set the output cursor to the position of the input cursor
+			sourceRandomAccess.setPosition( targetCursor );
+			// set the value of this pixel of the output image, every Type supports T.set( T type )
+			targetCursor.get().set( sourceRandomAccess.get() );
+		}
+		return newIm;
 	}
 }

@@ -593,7 +593,7 @@ public class DeepLearningExecutionEnvironment
      *         using the wrong Java type. The allowed types are {@link Sequence}, {@link INDArray} and
      *         {@link Tensor}
      */
-    private HashMap<String, Tensor> getPatchTensors(int[] patchIndex) throws NullPointerException, IllegalArgumentException
+    private <T extends Type<T>> HashMap<String, Tensor> getPatchTensors(int[] patchIndex) throws NullPointerException, IllegalArgumentException
     {
         HashMap<String, Tensor> inputPatchesMap = new HashMap<String, Tensor>();
         for (TensorSpec kk : this.modelDescriptor.getInputTensors())
@@ -601,16 +601,16 @@ public class DeepLearningExecutionEnvironment
             if (inputValuesMap.get(kk.getName()) == null)
                 throw new NullPointerException("Input tensor '" + kk.getName() + "' is missing.");
 
-            INDArray ndarray = null;
+            RandomAccessibleInterval<T> ndarray = null;
             Tensor tt;
             if (this.inputValuesMap.get(kk.getName()) instanceof Sequence)
             {
                 Sequence sequenceInputPatch = cutPatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
-                ndarray = SequenceToImgLib2.build(sequenceInputPatch, kk.getAxesOrder());
+                ndarray = (RandomAccessibleInterval<T>) SequenceToImgLib2.build(sequenceInputPatch, kk.getAxesOrder());
             }
-            else if (this.inputValuesMap.get(kk.getName()) instanceof INDArray)
+            else if (this.inputValuesMap.get(kk.getName()) instanceof RandomAccessibleInterval)
             {
-                ndarray = cutPatch(kk, (INDArray) inputValuesMap.get(kk.getName()), patchIndex);
+                ndarray = cutPatch(kk, (RandomAccessibleInterval) inputValuesMap.get(kk.getName()), patchIndex);
             }
             else if (this.inputValuesMap.get(kk.getName()) instanceof Tensor)
             {
@@ -626,7 +626,7 @@ public class DeepLearningExecutionEnvironment
             // Check that the axes order is accepted by DeepIcy
             checkAxesOrder(kk.getAxesOrder());
             // Convert to 32 bits before creating the tensor
-            Nd4jUtils.convertToType(ndarray, DataType.FLOAT.toString());
+            ndarray = ImgLib2Utils.createCopyOfType(ndarray, new FloatType());
             tt = Tensor.build(kk.getName(), kk.getAxesOrder(), ndarray);
             inputPatchesMap.put(kk.getName(), tt);
         }
@@ -1029,9 +1029,9 @@ public class DeepLearningExecutionEnvironment
                 inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
                 ((Sequence) inputValuesMap.get(name)).setName(title);
             } else if (type != null && input instanceof RandomAccessibleInterval) {
-                Nd4jUtils.convertToType((INDArray) input, type);
+                input = ImgLib2Utils.createCopyOfType((RandomAccessibleInterval) input, type);
             } else if (type != null && input instanceof Tensor) {
-                Nd4jUtils.convertToType(((Tensor) input).getData(), type);
+            	ImgLib2Utils.convertToType(((Tensor) input).getData(), type);
             }
         }
     }
@@ -1044,21 +1044,21 @@ public class DeepLearningExecutionEnvironment
      * @throws InterruptedException
      * @throws IllegalArgumentException
      */
-    private void convertToType(String name) throws IllegalArgumentException, InterruptedException
+    private void convertToFloat32(String name) throws IllegalArgumentException, InterruptedException
     {
     	TensorSpec t = this.modelDescriptor.findInputTensor(name);
         String type = "float32";
     	if (t != null)
     		type = t.getDataType();
-        Object input = inputValuesMap.get(name);
+    	Object input = inputValuesMap.get(name);
         if (type != null && input instanceof Sequence) {
         	String title = ((Sequence) input).getName();
             inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
             ((Sequence) inputValuesMap.get(name)).setName(title);
-        } else if (type != null && input instanceof INDArray) {
-            Nd4jUtils.convertToType((INDArray) input, type);
+        } else if (type != null && input instanceof RandomAccessibleInterval) {
+        	ImgLib2Utils.convertToType((RandomAccessibleInterval) input, type);
         } else if (type != null && input instanceof Tensor) {
-            Nd4jUtils.convertToType(((Tensor) input).getData(), type);
+        	ImgLib2Utils.convertToType(((Tensor) input).getData(), type);
         }
     }
 
@@ -1095,7 +1095,7 @@ public class DeepLearningExecutionEnvironment
     	        convertToType();
     	        return;
     		}
-    		convertToType(tensorname);
+    		convertToFloat32(tensorname);
     		Processing preproc = Processing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
             results = preproc.executeProcessing(transformations);
             // Add the results obtained in the pre-processing to the processed inputs map
