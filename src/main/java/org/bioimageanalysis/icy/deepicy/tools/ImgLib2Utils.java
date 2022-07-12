@@ -9,6 +9,12 @@ import net.imglib2.img.array.ArrayImg;
 import net.imglib2.img.array.ArrayImgFactory;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
+import net.imglib2.type.numeric.integer.ByteType;
+import net.imglib2.type.numeric.integer.IntType;
+import net.imglib2.type.numeric.integer.LongType;
+import net.imglib2.type.numeric.integer.UnsignedByteType;
+import net.imglib2.type.numeric.real.DoubleType;
+import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.util.Util;
 
 /**
@@ -463,6 +469,13 @@ public final class ImgLib2Utils
 		return nArr;
 	}
 	
+	/**
+	 * Method that creates a copy of a {@link RandomAccessibleInterval} in the wanted Data type
+	 * @param <T>
+	 * @param rai
+	 * @param type
+	 * @return
+	 */
 	public static <T extends Type<T>> RandomAccessibleInterval<T> createCopyOfType(RandomAccessibleInterval<T> rai, Type type) {
 		T originalType = Util.getTypeFromInterval(rai);
 		ArrayImg newIm = new ArrayImgFactory((NativeType) type).create(rai.dimensionsAsLongArray());
@@ -481,5 +494,30 @@ public final class ImgLib2Utils
 			targetCursor.get().set( sourceRandomAccess.get() );
 		}
 		return newIm;
+	}
+	
+	/**
+	 * Method that creates a copy of a {@link RandomAccessibleInterval} in the wanted Data type
+	 * @param <T>
+	 * @param rai
+	 * @param type
+	 * @return
+	 */
+	public static <T extends Type<T>> RandomAccessibleInterval<T> createCopyOfType(RandomAccessibleInterval<T> rai, String type) {
+		if (type.toLowerCase().equals("float32")) {
+			return createCopyOfType(rai, new FloatType());
+		} else if (type.toLowerCase().equals("float64")) {
+			return createCopyOfType(rai, new DoubleType());
+		} else if (type.toLowerCase().equals("int32")) {
+			return createCopyOfType(rai, new IntType());
+		} else if (type.toLowerCase().equals("int64")) {
+			return createCopyOfType(rai, new LongType());
+		} else if (type.toLowerCase().equals("int8") || type.toLowerCase().equals("byte")) {
+			return createCopyOfType(rai, new ByteType());
+		} else if (type.toLowerCase().equals("uint8") || type.toLowerCase().equals("ubyte")) {
+			return createCopyOfType(rai, new UnsignedByteType());
+		} else {
+			throw new IllegalArgumentException("Conversion to Data type: " + type + " not supported by DeepIcy.");
+		}
 	}
 }

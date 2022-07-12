@@ -381,7 +381,7 @@ public class DeepLearningExecutionEnvironment
                 outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
             }
             // Check that all the tensors are float32
-            inputTensors.stream().forEach(tt -> tt.convertToDataType(new FloatType()));
+            inputTensors.stream().forEach(tt -> tt.createCopyOfTensorInWantedDataType(new FloatType()));
             // Run model
             outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
 
@@ -1018,33 +1018,22 @@ public class DeepLearningExecutionEnvironment
     private void convertToType() throws IllegalArgumentException, InterruptedException
     {
         List<TensorSpec> inputT = modelDescriptor.getInputTensors();
-
         for (TensorSpec t : inputT)
         {
             String name = t.getName();
-            Object input = inputValuesMap.get(name);
-            String type = t.getDataType();
-            if (type != null && input instanceof Sequence) {
-            	String title = ((Sequence) input).getName();
-                inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
-                ((Sequence) inputValuesMap.get(name)).setName(title);
-            } else if (type != null && input instanceof RandomAccessibleInterval) {
-                input = ImgLib2Utils.createCopyOfType((RandomAccessibleInterval) input, type);
-            } else if (type != null && input instanceof Tensor) {
-            	ImgLib2Utils.convertToType(((Tensor) input).getData(), type);
-            }
+            convertToYAMLType(name);
         }
     }
 
     /**
-     * TODO memory management
+     * TODO memory management, we are creating copies of the images
      * Convert the inputs of the model to the type defined in its rdf.yaml file
      * @param name
      * 	name of the image to be converted
      * @throws InterruptedException
      * @throws IllegalArgumentException
      */
-    private void convertToFloat32(String name) throws IllegalArgumentException, InterruptedException
+    private void convertToYAMLType(String name) throws IllegalArgumentException, InterruptedException
     {
     	TensorSpec t = this.modelDescriptor.findInputTensor(name);
         String type = "float32";
@@ -1056,9 +1045,9 @@ public class DeepLearningExecutionEnvironment
             inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
             ((Sequence) inputValuesMap.get(name)).setName(title);
         } else if (type != null && input instanceof RandomAccessibleInterval) {
-        	ImgLib2Utils.convertToType((RandomAccessibleInterval) input, type);
+        	input = ImgLib2Utils.createCopyOfType((RandomAccessibleInterval) input, type);
         } else if (type != null && input instanceof Tensor) {
-        	ImgLib2Utils.convertToType(((Tensor) input).getData(), type);
+        	ImgLib2Utils.convert(((Tensor) input).getData(), type);
         }
     }
 
@@ -1095,7 +1084,7 @@ public class DeepLearningExecutionEnvironment
     	        convertToType();
     	        return;
     		}
-    		convertToFloat32(tensorname);
+    		convertToYAMLType(tensorname);
     		Processing preproc = Processing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
             results = preproc.executeProcessing(transformations);
             // Add the results obtained in the pre-processing to the processed inputs map
