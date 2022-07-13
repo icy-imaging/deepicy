@@ -27,6 +27,7 @@ import org.bioimageanalysis.icy.deepicy.tools.ImgLib2Utils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
+import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
@@ -626,7 +627,7 @@ public class DeepLearningExecutionEnvironment
             // Check that the axes order is accepted by DeepIcy
             checkAxesOrder(kk.getAxesOrder());
             // Convert to 32 bits before creating the tensor
-            ndarray = ImgLib2Utils.createCopyOfType(ndarray, new FloatType());
+            ndarray = RaiArrayUtils.createCopyOfRaiInWantedDataType(ndarray, new FloatType());
             tt = Tensor.build(kk.getName(), kk.getAxesOrder(), ndarray);
             inputPatchesMap.put(kk.getName(), tt);
         }
@@ -1033,7 +1034,7 @@ public class DeepLearningExecutionEnvironment
      * @throws InterruptedException
      * @throws IllegalArgumentException
      */
-    private void convertToYAMLType(String name) throws IllegalArgumentException, InterruptedException
+    private <T extends Type<T>> void convertToYAMLType(String name) throws IllegalArgumentException, InterruptedException
     {
     	TensorSpec t = this.modelDescriptor.findInputTensor(name);
         String type = "float32";
@@ -1045,7 +1046,7 @@ public class DeepLearningExecutionEnvironment
             inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
             ((Sequence) inputValuesMap.get(name)).setName(title);
         } else if (type != null && input instanceof RandomAccessibleInterval) {
-        	input = ImgLib2Utils.createCopyOfType((RandomAccessibleInterval) input, type);
+        	input = RaiArrayUtils.createCopyOfRaiInWantedDataType((RandomAccessibleInterval<T>) input, type);
         } else if (type != null && input instanceof Tensor) {
         	input = Tensor.createCopyOfTensorInWantedDataType(((Tensor) input), type);
         }
