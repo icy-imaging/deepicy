@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.bioimageanalysis.icy.deepicy.tools.RaiToArray;
+import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import ij.measure.ResultsTable;
@@ -106,7 +106,7 @@ public class ImgLib2ToResultsTable {
 	 * @return list (ResultsTable) with all the data
 	 */
 	private static <T extends Type<T>> ResultsTable buildFromTensorInt(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
-		int[] flatImageArray = RaiToArray.intArray( (RandomAccessibleInterval<IntType>) rai);
+		int[] flatImageArray = RaiArrayUtils.intArray( (RandomAccessibleInterval<IntType>) rai);
 		IntBuffer intBuffer = IntBuffer.wrap(flatImageArray);
         // Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [brc] 
@@ -145,7 +145,7 @@ public class ImgLib2ToResultsTable {
 	 * @return list (ResultsTable) with all the data
 	 */
 	private static <T extends Type<T>> ResultsTable buildFromTensorFloat(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
-		float[] flatImageArray = RaiToArray.floatArray((RandomAccessibleInterval<FloatType>) rai);
+		float[] flatImageArray = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) rai);
 		FloatBuffer floatBuffer = FloatBuffer.wrap(flatImageArray);
         // Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [brc] 
@@ -184,7 +184,7 @@ public class ImgLib2ToResultsTable {
 	 * @return list (Icy Workbook) with all the data
 	 */
 	private static <T extends Type<T>> ResultsTable buildFromTensorDouble(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
-		double[] flatImageArray = RaiToArray.doubleArray( (RandomAccessibleInterval<DoubleType>) rai);
+		double[] flatImageArray = RaiArrayUtils.doubleArray( (RandomAccessibleInterval<DoubleType>) rai);
 		DoubleBuffer doubleBuffer = DoubleBuffer.wrap(flatImageArray);
         // Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [brc] 

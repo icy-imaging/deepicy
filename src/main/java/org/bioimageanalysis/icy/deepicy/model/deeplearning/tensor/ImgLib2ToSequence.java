@@ -2,7 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
 import java.util.Arrays;
 
-import org.bioimageanalysis.icy.deepicy.tools.RaiToArray;
+import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.image.IcyBufferedImage;
@@ -115,7 +115,7 @@ public class ImgLib2ToSequence {
 	 * @return image (Icy sequence) with all the data
 	 */
 	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<FloatType> rai) {
-		float[] flatImageArray = RaiToArray.floatArray(rai);
+		float[] flatImageArray = RaiArrayUtils.floatArray(rai);
         // Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -171,7 +171,7 @@ public class ImgLib2ToSequence {
 	 */
 	private static Sequence buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<DoubleType> rai) {
 		
-		double[] flatImageArray = RaiToArray.doubleArray(rai);
+		double[] flatImageArray = RaiArrayUtils.doubleArray(rai);
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
@@ -227,7 +227,7 @@ public class ImgLib2ToSequence {
 	 * @return image (Icy sequence) with all the data
 	 */
 	private static Sequence buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<IntType> rai) {
-		int[] flatImageArray = RaiToArray.intArray(rai);
+		int[] flatImageArray = RaiArrayUtils.intArray(rai);
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);
         sequence.beginUpdate();
