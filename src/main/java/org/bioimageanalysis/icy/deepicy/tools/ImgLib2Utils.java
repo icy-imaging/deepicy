@@ -1,26 +1,13 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
-import java.util.Arrays;
 import java.util.stream.IntStream;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
 
-import icy.main.Icy;
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
 import net.imglib2.RandomAccessible;
 import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.img.array.ArrayImg;
-import net.imglib2.img.array.ArrayImgFactory;
-import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
-import net.imglib2.type.numeric.integer.ByteType;
-import net.imglib2.type.numeric.integer.IntType;
-import net.imglib2.type.numeric.integer.LongType;
-import net.imglib2.type.numeric.integer.UnsignedByteType;
-import net.imglib2.type.numeric.real.DoubleType;
-import net.imglib2.type.numeric.real.FloatType;
-import net.imglib2.util.Util;
 import net.imglib2.view.Views;
 import net.imglib2.IterableInterval;
 
@@ -153,23 +140,7 @@ public final class ImgLib2Utils
         // mirrored
         int[] newPaddingFront = IntStream.range(0, resultOffset5D.length)
         		.map(i -> Math.min(resultOffset5D[i], finalSize5D[i] - areaOfInterestSize5D[i]))
-        		.toArray();
-        long[] paddingFrontLong = new long[paddingFront.length];
-        for (int i = 0; i < paddingFront.length; i ++)
-        	paddingFrontLong[i] = paddingFront[i];
-        long[] areaOfInterestSizeLong = new long[areaOfInterestSize.length];
-        for (int i = 0; i < areaOfInterestSize.length; i ++)
-        	areaOfInterestSizeLong[i] = areaOfInterestSize[i];
-        RandomAccessibleInterval< T > viewSource = Views.offsetInterval( patchNDArray,
-        		paddingFrontLong, areaOfInterestSizeLong );
-        
-        RandomAccessibleInterval< T > viewTarget = Views.offsetInterval( resultNDArray,
-    			new long[] { 0, 0, 0, 0 }, new long[]{ 1, 2, 96, 96 } );
-        IterableInterval< T > iterableTarget = Views.iterable( viewTarget );
-        
-		// copy it into the original image (overwriting part of img)
-		copy( viewSource, iterableTarget );
-        
+        		.toArray();        
 
         //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(resultNDArray, "bcyx"));
         fillRaiFromOtherRai(patchNDArray, resultNDArray, paddingFront5D, newPaddingFront,
