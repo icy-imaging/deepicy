@@ -93,18 +93,6 @@ public class DeepLearningExecutionEnvironment
      * Map containing the result Tensor associated to their name
      */
     private Map<String, Tensor> resultTensors = new HashMap<>();
-    /**
-     * Map containing the result Tensor expressed as HashMaps associated to their name
-     */
-    private Map<String, HashMap> resultMapTensors = new HashMap<>();
-    /**
-     * In a HashMap tensor, the key that corresponds to the axes order
-     */
-    private static String axesKey = "axes";
-    /**
-     * In a HashMap tensor, the key that corresponds to the axes order
-     */
-    private static String dataArrayKey = "dataArray";
 
     /**
      * Creates an execution instance for the target model.
@@ -505,23 +493,13 @@ public class DeepLearningExecutionEnvironment
     {
         // Result image is tiled, merge patch with the result image.
         String name = tensor.getName();
-        HashMap<String, Object> finalTensor = resultMapTensors.get(name);
+        Tensor finalTensor = resultTensors.get(name);
         // Initialize result sequence if not initialized.
         if (finalTensor == null)
         {
-        	/*
         	RandomAccessibleInterval<T> finalNDArray = createResultObject(tensorSpec, tensor.getData());
             finalTensor = Tensor.build(modelDescriptor.getName() + "_" + name, tensor.getAxesOrderString(), finalNDArray);
-            HashMap<String, Object> finalTensorMap = new HashMap<String, Object>();
-            finalTensorMap.put("axes", tensor.getAxesOrderString());
-            finalTensorMap.put("data_array", tensor.getAxesOrderString());
             resultTensors.put(name, finalTensor);
-            */
-        	Object finalNDArray = createResultObjectAsArray(tensorSpec, tensor.getData());
-            HashMap<String, Object> finalTensorMap = new HashMap<String, Object>();
-            finalTensorMap.put(axesKey, tensor.getAxesOrderString());
-            finalTensorMap.put(dataArrayKey, tensor.getAxesOrderString());
-            this.resultMapTensors.put(name, finalTensorMap);
         }
         // Get the total halo, which is the same for every input. As long as it is not
         // It can be used for every output as long as the tiling is done correctly (removing

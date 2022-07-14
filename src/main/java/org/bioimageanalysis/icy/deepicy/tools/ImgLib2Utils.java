@@ -1,15 +1,23 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
+import java.util.Arrays;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 
+import ij.ImagePlus;
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
 import net.imglib2.RandomAccessible;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.Type;
-import net.imglib2.view.Views;
+import net.imglib2.type.numeric.RealType;
+import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.IterableInterval;
+import net.imglib2.Point;
+import net.imglib2.img.Img;
+import net.imglib2.img.array.ArrayImgs;
+import net.imglib2.img.display.imagej.ImageJFunctions;
 
 /**
  * Class to handle {@link ImgLib2} operations, as mirroring or tiling
@@ -179,7 +187,9 @@ public final class ImgLib2Utils
 		}
 	}
     
-    /**
+    /** TODO
+     * TODO
+     * TODO creating new images with the arrays is too inefficient
      * Fill nd4j array with data from another array with the data type float32
      * @param patchNDArray
      * 	where the data is taken
@@ -197,6 +207,71 @@ public final class ImgLib2Utils
      * 	size of the target
      */
     private static <T extends Type<T>> void fillRaiFromOtherRai(RandomAccessibleInterval<T> patchNDArray, RandomAccessibleInterval<T> resultNDArray, int[] paddingFront5D,
+    		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
+    	float[] sourceArr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) patchNDArray);
+    	float[] targetArr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) resultNDArray);
+        int[] sourcePos = new int[5];
+        int[] targetPos = new int[5];
+        for (sourcePos[0] = paddingFront5D[0]; sourcePos[0] < paddingFront5D[0] + areaOfInterestSize5D[0]; sourcePos[0]++)
+        {
+        	targetPos[0] = newPaddingFront[0] + sourcePos[0] - paddingFront5D[0];
+            if (targetPos[0] >= 0 && targetPos[0] < finalSize5D[0])
+            {
+                for (sourcePos[1] = paddingFront5D[1]; sourcePos[1] < paddingFront5D[1] + areaOfInterestSize5D[1]; sourcePos[1]++)
+                {
+                	targetPos[1] = newPaddingFront[1] + sourcePos[1] - paddingFront5D[1];
+                    if (targetPos[1] >= 0 && targetPos[1] < finalSize5D[1])
+                    {
+                        for (sourcePos[2] = paddingFront5D[2]; sourcePos[2] < paddingFront5D[2] + areaOfInterestSize5D[2]; sourcePos[2]++)
+                        {
+                        	targetPos[2] = newPaddingFront[2] + sourcePos[2] - paddingFront5D[2];
+                            if (targetPos[2] >= 0 && targetPos[2] < finalSize5D[2])
+                            {
+                                for (sourcePos[3] = paddingFront5D[3]; sourcePos[3] < paddingFront5D[3] + areaOfInterestSize5D[3]; sourcePos[3]++)
+                                {
+                                	targetPos[3] = newPaddingFront[3] + sourcePos[3] - paddingFront5D[3];
+                                    if (targetPos[3] >= 0 && targetPos[3] < finalSize5D[3])
+                                    {
+                                        for (sourcePos[4] = paddingFront5D[4]; sourcePos[4] < paddingFront5D[4] + areaOfInterestSize5D[4]; sourcePos[4]++)
+                                        {
+                                        	targetPos[4] = newPaddingFront[4] + sourcePos[4] - paddingFront5D[4];
+                                            if (targetPos[4] >= 0 && targetPos[4] < finalSize5D[4])
+                                            {
+                                            	int flatSourcePos = multidimensionalIntoFlatIndex(sourcePos, sourceSize5D);
+                                            	int flatTargetPos = multidimensionalIntoFlatIndex(targetPos, finalSize5D);
+                                            	targetArr[flatTargetPos] = sourceArr[flatSourcePos];
+
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        resultNDArray = (RandomAccessibleInterval<T>) ArrayImgs.floats(targetArr, resultNDArray.dimensionsAsLongArray());
+    }
+    
+    /**
+     * Fill nd4j array with data from another array with the data type float32
+     * @param patchNDArray
+     * 	where the data is taken
+     * @param resultNDArray
+     * 	the object to be overwritten
+     * @param paddingFront5D
+     * 	data to know when to start copying
+     * @param newPaddingFront
+     * 	data to know when to start copying
+     * @param areaOfInterestSize5D
+     * 	the size to be copied
+     * @param sourceSize5D
+     * 	size of the source
+     * @param finalSize5D
+     * 	size of the target
+     */
+    private static <T extends Type<T>> void fillRaiFromOtherRai2(RandomAccessibleInterval<T> patchNDArray, RandomAccessibleInterval<T> resultNDArray, int[] paddingFront5D,
     		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
         RandomAccess<T> sourceRA = patchNDArray.randomAccess();
         RandomAccess<T> targetRA = resultNDArray.randomAccess();
@@ -236,14 +311,17 @@ public final class ImgLib2Utils
                                             		targetRA.setPosition(targetPos[dim], dim);
                                             	}
                                             	*/
+                                            	//System.out.println("Source " + Arrays.toString(sourceRA.positionAsLongArray()) + " -- Target " + Arrays.toString(targetRA.positionAsDoubleArray()));
                                             	for (int dim = 0; dim < patchNDArray.dimensionsAsLongArray().length; dim ++) {
                                             		spos[dim] = sourcePos[dim];
                                             		tpos[dim] = targetPos[dim];
                                             	}
                                             	//System.out.println("Source pos: " + Arrays.toString(spos) + " -- Target pos: " + Arrays.toString(tpos));
-                                        		T sPoint = sourceRA.setPositionAndGet(spos);
+                                            	//sourceRA.setPosition(Point.wrap(tpos));
+                                            	//targetRA.setPosition(Point.wrap(tpos));
+                                            	T sPoint = sourceRA.setPositionAndGet(spos);
                                         		T tPoint = targetRA.setPositionAndGet(tpos);
-                                        		tPoint.set(sPoint.copy());
+                                        		tPoint.set(sPoint);
                                             }
                                         }
                                     }
@@ -454,7 +532,7 @@ public final class ImgLib2Utils
         }
     }
     
-    /**
+    /** TODO remove
      * Method to obtain the index of a position in a flat array obtained from an NDArray
      * @param d0
      * 	the position along axis 0
@@ -479,6 +557,25 @@ public final class ImgLib2Utils
     			+ d4;
     	return flatPos;
     }
+	
+	/**
+	 * Obtain a flat index position from a multidimensional index position
+	 * @param ind
+	 * 	the multidimensional indexes
+	 * @param size
+	 * 	size of the tensor
+	 * @return the index of the position as if it was a flat array
+	 */
+	public static int multidimensionalIntoFlatIndex(int[] ind, int[] size){
+		int flat = 0;
+		for (int i = 0; i < ind.length; i ++) {
+			int inter = ind[i];
+			for (int j = i + 1; j < size.length; j ++)
+				inter *= size[j];
+			flat += inter;
+		}
+    	return flat;
+	}
 	
 	/**
 	 * Create a copy of the int array but with 5 dimension. The difference in dimensions
