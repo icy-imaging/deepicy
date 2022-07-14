@@ -30,6 +30,7 @@ import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
 import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
+import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
 import icy.type.DataType;
@@ -92,6 +93,18 @@ public class DeepLearningExecutionEnvironment
      * Map containing the result Tensor associated to their name
      */
     private Map<String, Tensor> resultTensors = new HashMap<>();
+    /**
+     * Map containing the result Tensor expressed as HashMaps associated to their name
+     */
+    private Map<String, HashMap> resultMapTensors = new HashMap<>();
+    /**
+     * In a HashMap tensor, the key that corresponds to the axes order
+     */
+    private static String axesKey = "axes";
+    /**
+     * In a HashMap tensor, the key that corresponds to the axes order
+     */
+    private static String dataArrayKey = "dataArray";
 
     /**
      * Creates an execution instance for the target model.
@@ -240,7 +253,7 @@ public class DeepLearningExecutionEnvironment
         	} else if (value instanceof Tensor && ((Tensor) value).isImage()) {
         		tt.validateTensorSize(((Tensor) value).getShape(), ((Tensor) value).getAxesOrderString());
         	} else if (value instanceof RandomAccessibleInterval) {
-        		int[] shape = ImgLib2Utils.getNDArraySizeArray(((RandomAccessibleInterval<T>) value));
+        		int[] shape = ImgLib2Utils.getRaiSizeArray(((RandomAccessibleInterval<T>) value));
         		tt.validateTensorSize(shape, tt.getAxesOrder());
         	}
     	}
@@ -492,13 +505,23 @@ public class DeepLearningExecutionEnvironment
     {
         // Result image is tiled, merge patch with the result image.
         String name = tensor.getName();
-        Tensor finalTensor = resultTensors.get(name);
+        HashMap<String, Object> finalTensor = resultMapTensors.get(name);
         // Initialize result sequence if not initialized.
         if (finalTensor == null)
         {
+        	/*
         	RandomAccessibleInterval<T> finalNDArray = createResultObject(tensorSpec, tensor.getData());
             finalTensor = Tensor.build(modelDescriptor.getName() + "_" + name, tensor.getAxesOrderString(), finalNDArray);
+            HashMap<String, Object> finalTensorMap = new HashMap<String, Object>();
+            finalTensorMap.put("axes", tensor.getAxesOrderString());
+            finalTensorMap.put("data_array", tensor.getAxesOrderString());
             resultTensors.put(name, finalTensor);
+            */
+        	Object finalNDArray = createResultObjectAsArray(tensorSpec, tensor.getData());
+            HashMap<String, Object> finalTensorMap = new HashMap<String, Object>();
+            finalTensorMap.put(axesKey, tensor.getAxesOrderString());
+            finalTensorMap.put(dataArrayKey, tensor.getAxesOrderString());
+            this.resultMapTensors.put(name, finalTensorMap);
         }
         // Get the total halo, which is the same for every input. As long as it is not
         // It can be used for every output as long as the tiling is done correctly (removing
@@ -510,7 +533,7 @@ public class DeepLearningExecutionEnvironment
         paddingAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[1], tensorSpec.getAxesOrder(), "xyczb");
         // GEt the size of interest of the output patch.
         // The area not affected by halo or offset
-        int[] patchSize = ImgLib2Utils.getNDArraySizeArray(tensor.getData());
+        int[] patchSize = ImgLib2Utils.getRaiSizeArray(tensor.getData());
         // Convert the tensor offset and scale into image offset and scale
         float[] offset = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(createImageOffset(tensorSpec, true), "xyczb", tensorSpec.getAxesOrder());
         float[] scale = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(createImageScale(tensorSpec), "xyczb", tensorSpec.getAxesOrder());
@@ -527,7 +550,7 @@ public class DeepLearningExecutionEnvironment
         // Fill the final sequence with the area of interest of the patch.
         // Regard that with respect to the padding, we are using only the
         // first row, which contains the upper and left padding
-        ImgLib2Utils.fillNDArrayAt(finalTensor.getData(), tensor.getData(), resultOffset, paddingAxesOrder[0], areaOfInterestSize);
+        ImgLib2Utils.fillRaiAt(finalTensor.getData(), tensor.getData(), resultOffset, paddingAxesOrder[0], areaOfInterestSize);
     }
 
     /**
@@ -690,8 +713,8 @@ public class DeepLearningExecutionEnvironment
 
         Img< T > patchSequence = new ArrayImgFactory((NativeType) Util.getTypeFromInterval(inputNDArray))
                 .create( inputNDArray.dimensionsAsLongArray());
-        ImgLib2Utils.copyNDArrayData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
-        ImgLib2Utils.addMirrorToPatchNDArray(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
+        ImgLib2Utils.copyRaiData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
+        ImgLib2Utils.addMirrorToPatchRai(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
         return patchSequence;
     }
 
@@ -807,7 +830,7 @@ public class DeepLearningExecutionEnvironment
     private <T extends Type<T>> RandomAccessibleInterval<T> createResultObject(TensorSpec outputTensorSpec, RandomAccessibleInterval<T> outNDArray)
     {
         TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
-        int[] outNDArraySize = ImgLib2Utils.getNDArraySizeArray(outNDArray);
+        int[] outNDArraySize = ImgLib2Utils.getRaiSizeArray(outNDArray);
         int[] inpNDArraySize = findReferenceImageInputSize(inputTensorSpec);
         // Sequence axes order is the same both for input and output sequences
         String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
@@ -846,7 +869,8 @@ public class DeepLearningExecutionEnvironment
         }
 
         Img< T > seq = new ArrayImgFactory((NativeType) Util.getTypeFromInterval(outNDArray))
-                .create( outNDArray.dimensionsAsLongArray());
+                .create( outNDArraySize);
+        seq = ((Img<T>) outNDArray).factory().create( outNDArraySize);
         return seq;
     }
 
@@ -873,11 +897,11 @@ public class DeepLearningExecutionEnvironment
             }
             else if (inputObject instanceof RandomAccessibleInterval)
             {
-                inputSeqSize = ImgLib2Utils.getNDArraySizeArray((RandomAccessibleInterval) inputObject);
+                inputSeqSize = ImgLib2Utils.getRaiSizeArray((RandomAccessibleInterval) inputObject);
             }
             else if (inputObject instanceof Tensor)
             {
-                inputSeqSize = ImgLib2Utils.getNDArraySizeArray(((Tensor) inputObject).getData());
+                inputSeqSize = ImgLib2Utils.getRaiSizeArray(((Tensor) inputObject).getData());
             }
             else
             {
@@ -925,13 +949,13 @@ public class DeepLearningExecutionEnvironment
         }
         else if (inputValuesMap.get(tensor.getName()) instanceof RandomAccessibleInterval)
         {
-            inputSeqSize = ImgLib2Utils.getNDArraySizeArray((RandomAccessibleInterval) inputValuesMap.get(tensor.getName()));
+            inputSeqSize = ImgLib2Utils.getRaiSizeArray((RandomAccessibleInterval) inputValuesMap.get(tensor.getName()));
             inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, tensor.getAxesOrder(), axesOrder);
         }
         else if (inputValuesMap.get(tensor.getName()) instanceof Tensor)
         {
             Tensor tt = (Tensor) inputValuesMap.get(tensor.getName());
-            inputSeqSize = ImgLib2Utils.getNDArraySizeArray(tt.getData());
+            inputSeqSize = ImgLib2Utils.getRaiSizeArray(tt.getData());
             inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, tensor.getAxesOrder(), axesOrder);
         }
         return getTotalSequenceExplicitSize(tensor, inputSeqSize, outSeqSize, axesOrder);

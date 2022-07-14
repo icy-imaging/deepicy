@@ -1,9 +1,14 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
+import java.util.Arrays;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
+
+import icy.main.Icy;
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
+import net.imglib2.RandomAccessible;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.array.ArrayImg;
 import net.imglib2.img.array.ArrayImgFactory;
@@ -16,6 +21,8 @@ import net.imglib2.type.numeric.integer.UnsignedByteType;
 import net.imglib2.type.numeric.real.DoubleType;
 import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.util.Util;
+import net.imglib2.view.Views;
+import net.imglib2.IterableInterval;
 
 /**
  * Class to handle {@link ImgLib2} operations, as mirroring or tiling
@@ -45,10 +52,10 @@ public final class ImgLib2Utils
      *        the size of the padding at the bottom or right sides for the special case
      *        of the last patch at which some extra memory can be saved
      */
-    public static <T extends Type<T>> void copyNDArrayData(RandomAccessibleInterval<T> sourceNDArray, RandomAccessibleInterval<T> targetNDArray, int[] sourceOffset,
+    public static <T extends Type<T>> void copyRaiData(RandomAccessibleInterval<T> sourceNDArray, RandomAccessibleInterval<T> targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight) {
-        int[] sourceSize = getNDArraySizeArray(sourceNDArray);
-        int[] size = getNDArraySizeArray(targetNDArray);
+        int[] sourceSize = getRaiSizeArray(sourceNDArray);
+        int[] size = getRaiSizeArray(targetNDArray);
         // Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
@@ -103,7 +110,7 @@ public final class ImgLib2Utils
      *        Target NDArray
      * @return int array with the shape of the NDArray
      */
-    public static <T extends Type<T>> int[] getNDArraySizeArray(RandomAccessibleInterval<T> s)
+    public static <T extends Type<T>> int[] getRaiSizeArray(RandomAccessibleInterval<T> s)
     {
     	long[] longShape = s.dimensionsAsLongArray();
     	int nDims = longShape.length;
@@ -130,11 +137,11 @@ public final class ImgLib2Utils
      *        This size only corresponds to the area of interest, the pixels
      *        corresponding to padding are left out
      */
-    public static <T extends Type<T>> void fillNDArrayAt(RandomAccessibleInterval<T> resultNDArray, RandomAccessibleInterval<T> patchNDArray, int[] resultOffset,
+    public static <T extends Type<T>> void fillRaiAt(RandomAccessibleInterval<T> resultNDArray, RandomAccessibleInterval<T> patchNDArray, int[] resultOffset,
             int[] paddingFront, int[] areaOfInterestSize)
     {
-    	int[] sourceSize = getNDArraySizeArray(patchNDArray);
-    	int[] finalSize = getNDArraySizeArray(resultNDArray);
+    	int[] sourceSize = getRaiSizeArray(patchNDArray);
+    	int[] finalSize = getRaiSizeArray(resultNDArray);
     	// Transform all the arrays into 5 dimensions to standarize them
     	int[] sourceSize5D = to5DFillWith1(sourceSize);
     	int[] finalSize5D = to5DFillWith1(finalSize);
@@ -147,9 +154,59 @@ public final class ImgLib2Utils
         int[] newPaddingFront = IntStream.range(0, resultOffset5D.length)
         		.map(i -> Math.min(resultOffset5D[i], finalSize5D[i] - areaOfInterestSize5D[i]))
         		.toArray();
-        fillRAI(patchNDArray, resultNDArray, paddingFront5D, newPaddingFront,
+        long[] paddingFrontLong = new long[paddingFront.length];
+        for (int i = 0; i < paddingFront.length; i ++)
+        	paddingFrontLong[i] = paddingFront[i];
+        long[] areaOfInterestSizeLong = new long[areaOfInterestSize.length];
+        for (int i = 0; i < areaOfInterestSize.length; i ++)
+        	areaOfInterestSizeLong[i] = areaOfInterestSize[i];
+        RandomAccessibleInterval< T > viewSource = Views.offsetInterval( patchNDArray,
+        		paddingFrontLong, areaOfInterestSizeLong );
+        
+        RandomAccessibleInterval< T > viewTarget = Views.offsetInterval( resultNDArray,
+    			new long[] { 0, 0, 0, 0 }, new long[]{ 1, 2, 96, 96 } );
+        IterableInterval< T > iterableTarget = Views.iterable( viewTarget );
+        
+		// copy it into the original image (overwriting part of img)
+		copy( viewSource, iterableTarget );
+        
+
+        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(resultNDArray, "bcyx"));
+        fillRaiFromOtherRai(patchNDArray, resultNDArray, paddingFront5D, newPaddingFront,
         			areaOfInterestSize5D, sourceSize5D, finalSize5D);
-    }
+    } 
+	/**
+	 * Copy from a source that is just RandomAccessible to an IterableInterval. Latter one defines
+	 * size and location of the copy operation. It will query the same pixel locations of the
+	 * IterableInterval in the RandomAccessible. It is up to the developer to ensure that these
+	 * coordinates match.
+	 *
+	 * Note that both, input and output could be Views, Img or anything that implements
+	 * those interfaces.
+	 *
+	 * @param source - a RandomAccess as source that can be infinite
+	 * @param target - an IterableInterval as target
+	 */
+	public static < T extends Type< T > > void copy( final RandomAccessible< T > source,
+		final IterableInterval< T > target )
+	{
+		// create a cursor that automatically localizes itself on every move
+		Cursor< T > targetCursor = target.localizingCursor();
+		RandomAccess< T > sourceRandomAccess = source.randomAccess();
+ 
+		// iterate over the input cursor
+		while ( targetCursor.hasNext())
+		{
+			// move input cursor forward
+			targetCursor.fwd();
+ 
+			// set the output cursor to the position of the input cursor
+			sourceRandomAccess.setPosition( targetCursor );
+ 
+			// set the value of this pixel of the output image, every Type supports T.set( T type )
+			targetCursor.get().set( sourceRandomAccess.get() );
+		}
+	}
     
     /**
      * Fill nd4j array with data from another array with the data type float32
@@ -168,13 +225,15 @@ public final class ImgLib2Utils
      * @param finalSize5D
      * 	size of the target
      */
-    private static <T extends Type<T>> void fillRAI(RandomAccessibleInterval<T> patchNDArray, RandomAccessibleInterval<T> resultNDArray, int[] paddingFront5D,
+    private static <T extends Type<T>> void fillRaiFromOtherRai(RandomAccessibleInterval<T> patchNDArray, RandomAccessibleInterval<T> resultNDArray, int[] paddingFront5D,
     		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
         RandomAccess<T> sourceRA = patchNDArray.randomAccess();
         RandomAccess<T> targetRA = resultNDArray.randomAccess();
+		//Cursor< T > targetCursor = ((IterableInterval< T >) resultNDArray).localizingCursor();
         int[] sourcePos = new int[5];
         int[] targetPos = new int[5];
-        
+        final long[] spos = new long[ sourceRA.numDimensions() ];
+        final long[] tpos = new long[ sourceRA.numDimensions() ];
         for (sourcePos[0] = paddingFront5D[0]; sourcePos[0] < paddingFront5D[0] + areaOfInterestSize5D[0]; sourcePos[0]++)
         {
         	targetPos[0] = newPaddingFront[0] + sourcePos[0] - paddingFront5D[0];
@@ -200,11 +259,20 @@ public final class ImgLib2Utils
                                         	targetPos[4] = newPaddingFront[4] + sourcePos[4] - paddingFront5D[4];
                                             if (targetPos[4] >= 0 && targetPos[4] < finalSize5D[4])
                                             {
+                                            	/*
                                             	for (int dim = 0; dim < patchNDArray.dimensionsAsLongArray().length; dim ++) {
                                             		sourceRA.setPosition(sourcePos[dim], dim);
                                             		targetRA.setPosition(targetPos[dim], dim);
                                             	}
-                                            	targetRA.get().set(sourceRA.get());
+                                            	*/
+                                            	for (int dim = 0; dim < patchNDArray.dimensionsAsLongArray().length; dim ++) {
+                                            		spos[dim] = sourcePos[dim];
+                                            		tpos[dim] = targetPos[dim];
+                                            	}
+                                            	//System.out.println("Source pos: " + Arrays.toString(spos) + " -- Target pos: " + Arrays.toString(tpos));
+                                        		T sPoint = sourceRA.setPositionAndGet(spos);
+                                        		T tPoint = targetRA.setPositionAndGet(tpos);
+                                        		tPoint.set(sPoint.copy());
                                             }
                                         }
                                     }
@@ -231,10 +299,10 @@ public final class ImgLib2Utils
      * @param patchSize
      *        The patch size without any padding (the output patch size).
      */
-    public static <T extends Type<T>> void addMirrorToPatchNDArray(RandomAccessibleInterval<T> inputNDArr, RandomAccessibleInterval<T> patchNDArr,
+    public static <T extends Type<T>> void addMirrorToPatchRai(RandomAccessibleInterval<T> inputNDArr, RandomAccessibleInterval<T> patchNDArr,
             int[] newPatchStart, int[][] padding) {
-    	int[] patchSize = getNDArraySizeArray(patchNDArr);
-    	int[] imSize = getNDArraySizeArray(inputNDArr);
+    	int[] patchSize = getRaiSizeArray(patchNDArr);
+    	int[] imSize = getRaiSizeArray(inputNDArr);
     	// Recalculate when the patch starts w.r.t. the source image for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
@@ -246,7 +314,7 @@ public final class ImgLib2Utils
         int[] paddingBack = IntStream.range(0, patchStart.length)
 							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
 											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
-        mirrorNDArray5D(patchNDArr, to5DFillWith1(patchSize),
+        mirrorRai5D(patchNDArr, to5DFillWith1(patchSize),
         		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
     }
 
@@ -262,11 +330,11 @@ public final class ImgLib2Utils
      * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
      * 
      */
-    private static <T extends Type<T>> void mirrorNDArray5D(RandomAccessibleInterval<T> patchNDArr, int[] patchSize, int[] paddingFront, int[] paddingBack)
+    private static <T extends Type<T>> void mirrorRai5D(RandomAccessibleInterval<T> patchNDArr, int[] patchSize, int[] paddingFront, int[] paddingBack)
     {
     	for (int d = 0; d < patchSize.length; d ++) {
-        	mirrorAlongFrontPaddingOfDFloat(patchNDArr, patchSize, paddingFront, paddingBack, d);
-        	mirrorAlongBackPaddingOfDFloat(patchNDArr, patchSize, paddingFront, paddingBack, d);
+        	mirrorAlongFrontPaddingOfD(patchNDArr, patchSize, paddingFront, paddingBack, d);
+        	mirrorAlongBackPaddingOfD(patchNDArr, patchSize, paddingFront, paddingBack, d);
     	}
     }
 
@@ -283,7 +351,7 @@ public final class ImgLib2Utils
      * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
      * 
      */
-    private static <T extends Type<T>> void mirrorAlongFrontPaddingOfDFloat(RandomAccessibleInterval<T> targetArr, int[] patchSize, 
+    private static <T extends Type<T>> void mirrorAlongFrontPaddingOfD(RandomAccessibleInterval<T> targetArr, int[] patchSize, 
     				int[] paddingFront, int[] paddingBack, int d) {
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
@@ -336,7 +404,7 @@ public final class ImgLib2Utils
      * 	pixels per dimension to be mirrored at the end of the NDArray (until x=patchSizeX, y=patchSizeY....)
      * 
      */
-    private static <T extends Type<T>> void mirrorAlongBackPaddingOfDFloat(RandomAccessibleInterval<T> targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
+    private static <T extends Type<T>> void mirrorAlongBackPaddingOfD(RandomAccessibleInterval<T> targetArr, int[] patchSize, int[] paddingFront, int[] paddingBack, int d) {
     	
     	int[] paddingBackStart = IntStream.range(0, patchSize.length)
     			.map(i -> patchSize[i] - paddingBack[i]).toArray();
@@ -431,7 +499,7 @@ public final class ImgLib2Utils
      * 	the size of the NDArray per dimension
      * @return the position on a flat array obtained from an NDArray
      */
-    public static int getFlatPosOfNDArray(int d0, int d1, int d2, int d3, int d4, int[] size){
+    public static int getFlatPosOfArray(int d0, int d1, int d2, int d3, int d4, int[] size){
     	int flatPos = 
     			d0 * (size[1] * size[2] * size[3] * size[4])
     			+ d1 * (size[2] * size[3] * size[4])
