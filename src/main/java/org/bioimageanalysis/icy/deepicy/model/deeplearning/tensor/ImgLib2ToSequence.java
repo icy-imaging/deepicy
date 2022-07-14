@@ -83,15 +83,15 @@ public class ImgLib2ToSequence {
         int[] seqSize = getSequenceSize(axesOrder, dataShape);
         // Create an Icy sequence of the same type of the tensor
         // TODO fix these datatypes
-        if (dtype == new IntType())
+        if (dtype instanceof IntType)
         {
             return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, (RandomAccessibleInterval<IntType>) data);
         }
-        else if (dtype == new FloatType())
+        else if (dtype instanceof FloatType)
         {
             return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, (RandomAccessibleInterval<FloatType>) data);
         }
-        else if (dtype == new DoubleType())
+        else if (dtype instanceof DoubleType)
         {
             return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, (RandomAccessibleInterval<DoubleType>) data);
         } else {
