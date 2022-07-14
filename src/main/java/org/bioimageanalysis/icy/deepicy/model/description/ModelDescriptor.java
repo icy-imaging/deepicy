@@ -1005,4 +1005,30 @@ public class ModelDescriptor
 	public String getModelPath() {
 		return this.localModelPath;
 	}
+	
+	/**
+	 * Method that returns whether tiling is allowed or not for the model
+	 * @return true if tiling is allowed and false otherwise
+	 */
+	public boolean isTilingAllowed() {
+		if (this.config == null)
+			return true;
+		else if (this.config.getDeepImageJ() == null)
+			return true;
+		else 
+			return this.getConfig().getDeepImageJ().isAllowTiling();
+	}
+	
+	/**
+	 * Method that returns whether the model is pyramidal or not
+	 * @return true if the model is pyramidal, false otherwise
+	 */
+	public boolean isPyramidal() {
+		if (this.config == null)
+			return false;
+		else if (this.config.getDeepImageJ() == null)
+			return false;
+		else 
+			return this.getConfig().getDeepImageJ().isPyramidalModel();
+	}
 }
