@@ -18,7 +18,6 @@ import org.bioimageanalysis.icy.deepicy.model.bioimageio.SequenceBuilder;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
@@ -317,13 +316,13 @@ public class BioEngineExecutionEnvironment
             	//Tensor outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
                 // Image tensors
                 if (Objects.equals(outTensorSpec.getType(), "image") 
-                		&& isModelTilingEnabled()
-                		&& !isModelPyramidal()) {
+                		&& this.modelDescriptor.isTilingAllowed()
+                		&& !this.modelDescriptor.isPyramidal()) {
             		Sequence seq = SequenceBuilder.build(outArr, outTensorSpec.getAxesOrder());
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     addSeqPatchToResultsMap(seq, outTensorSpec, patchIndex);
                 } else if (Objects.equals(outTensorSpec.getType(), "image") 
-                		&& (isModelPyramidal() || !isModelTilingEnabled())) {
+                		&& (this.modelDescriptor.isPyramidal() || !this.modelDescriptor.isTilingAllowed())) {
                     // TODO Sequence outputPatchSequence = NDArrayToSequence.build(outputTensor);
                 	// TODO outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
                 	// TODO resultSequences.put(tensorName, outputPatchSequence);
@@ -481,24 +480,6 @@ public class BioEngineExecutionEnvironment
         
         if ((hasB && (hasI || hasT)) || (hasI && hasT) )
             throw new IllegalArgumentException("Has at least two of b, i or t at the same time.");
-    }
-
-    private boolean isModelPyramidal()
-    {
-    	boolean val = false;
-    	if (modelDescriptor.getConfig() != null && modelDescriptor.getConfig().getDeepImageJ() != null) {
-    		val = modelDescriptor.getConfig().getDeepImageJ().isPyramidalModel();
-    	}
-        return val;
-    }
-
-    private boolean isModelTilingEnabled()
-    {
-    	boolean val = true;
-    	if (modelDescriptor.getConfig() != null && modelDescriptor.getConfig().getDeepImageJ() != null) {
-    		val = modelDescriptor.getConfig().getDeepImageJ().isAllowTiling();
-    	}
-        return val;
     }
 
     /**

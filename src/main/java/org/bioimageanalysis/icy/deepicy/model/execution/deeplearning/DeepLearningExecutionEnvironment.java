@@ -406,13 +406,13 @@ public class DeepLearningExecutionEnvironment
                 String tensorName = outTensorSpec.getName();
                 Tensor outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
                 // Image tensors
-                if (Objects.equals(outTensorSpec.getType(), "image") && isModelTilingEnabled() && !isModelPyramidal())
+                if (Objects.equals(outTensorSpec.getType(), "image") && this.modelDescriptor.isTilingAllowed() && !this.modelDescriptor.isPyramidal())
                 {
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     addPatchToResultsMap(outputTensor, outTensorSpec, patchIndex);
                     outputTensors.get(count).close();
                 }
-                else if (Objects.equals(outTensorSpec.getType(), "image") && (isModelPyramidal() || !isModelTilingEnabled()))
+                else if (Objects.equals(outTensorSpec.getType(), "image") && (this.modelDescriptor.isPyramidal() || !this.modelDescriptor.isTilingAllowed()))
                 {
                     // TODO Sequence outputPatchSequence = NDArrayToSequence.build(outputTensor);
                     // TODO outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
@@ -714,26 +714,6 @@ public class DeepLearningExecutionEnvironment
 
         if ((hasB && (hasI || hasT)) || (hasI && hasT))
             throw new IllegalArgumentException("Has at least two of b, i or t at the same time.");
-    }
-
-    private boolean isModelPyramidal()
-    {
-        boolean val = false;
-        if (modelDescriptor.getConfig() != null && modelDescriptor.getConfig().getDeepImageJ() != null)
-        {
-            val = modelDescriptor.getConfig().getDeepImageJ().isPyramidalModel();
-        }
-        return val;
-    }
-
-    private boolean isModelTilingEnabled()
-    {
-        boolean val = true;
-        if (modelDescriptor.getConfig() != null && modelDescriptor.getConfig().getDeepImageJ() != null)
-        {
-            val = modelDescriptor.getConfig().getDeepImageJ().isAllowTiling();
-        }
-        return val;
     }
 
     /**

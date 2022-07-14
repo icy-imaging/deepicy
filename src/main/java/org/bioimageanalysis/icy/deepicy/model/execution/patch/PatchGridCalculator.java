@@ -237,7 +237,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
         float[] halo = arrayToWantedAxesOrderAddZeros(inputTensorSpec.getHalo(),
 												        		inputTensorSpec.getAxesOrder(), 
 																processingAxesOrder);
-        if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
+        if (!descriptor.isPyramidal() && inputTensorSpec.getTiling()) {
         	// In the case that padding is asymmetrical, the left upper padding has the extra pixel
             for (int i = 0; i < halo.length; i ++) {paddingSize[0][i] = (int) Math.ceil(halo[i]);}
             // In the case that padding is asymmetrical, the right bottom padding has one pixel less
@@ -251,7 +251,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
 				inputTensorSpec.getAxesOrder(), 
 				processingAxesOrder);
         int[] patchGridSize = new int[] {1, 1, 1, 1, 1};
-        if (isTilingEnabled()) {
+        if (descriptor.isTilingAllowed()) {
             patchGridSize = IntStream.range(0, inputPatchSize.length)
                     .map(i -> (int) Math.ceil((double) inputSequenceSize[i] / ((double) inputPatchSize[i] - halo[i] * 2)))
                     .toArray();
@@ -295,7 +295,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
         float[] halo = arrayToWantedAxesOrderAddZeros(inputTensorSpec.getHalo(),
 												        		inputTensorSpec.getAxesOrder(), 
 																processingAxesOrder);
-        if (!isPyramidalModel() && inputTensorSpec.getTiling()) {
+        if (!descriptor.isPyramidal() && inputTensorSpec.getTiling()) {
         	// In the case that paddind is asymetrical, the left upper padding has the extra pixel
             for (int i = 0; i < halo.length; i ++) {paddingSize[0][i] = (int) Math.ceil(halo[i]);}
             // In the case that paddind is asymetrical, the right bottom padding has one pixel less
@@ -304,7 +304,7 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
         }
         int[] inputSequenceSize = convertDimenision5dToIntArray(inputSequence.getDimension5D());
         int[] patchGridSize = new int[] {1, 1, 1, 1, 1};
-        if (isTilingEnabled()) {
+        if (descriptor.isTilingAllowed()) {
             patchGridSize = IntStream.range(0, inputPatchSize.length)
                     .map(i -> (int) Math.ceil((double) inputSequenceSize[i] / ((double) inputPatchSize[i] - halo[i] * 2)))
                     .toArray();
@@ -316,32 +316,6 @@ public class PatchGridCalculator implements Callable<List<PatchSpec>>
     private int[] convertDimenision5dToIntArray(Dimension5D.Integer dim)
     {
         return new int[] {dim.sizeX, dim.sizeY, dim.sizeC, dim.sizeZ, dim.sizeT};
-    }
-
-    /**
-     * Find out whether the model has pyramidal structure or not
-     * @return whether the model has pyramidal structure or not
-     */
-    private boolean isPyramidalModel()
-    {
-    	boolean val = false;
-    	if (descriptor.getConfig() != null && descriptor.getConfig().getDeepImageJ() != null) {
-    		val = descriptor.getConfig().getDeepImageJ().isPyramidalModel();
-    	}
-        return val;
-    }
-
-    /**
-     * Whether the model allows tiling or not
-     * @return whether the model allows tiling or not
-     */
-    private boolean isTilingEnabled()
-    {
-    	boolean val = false;
-    	if (descriptor.getConfig() != null && descriptor.getConfig().getDeepImageJ() != null) {
-    		val = descriptor.getConfig().getDeepImageJ().isAllowTiling();
-    	}
-        return val;
     }
     
     /**
