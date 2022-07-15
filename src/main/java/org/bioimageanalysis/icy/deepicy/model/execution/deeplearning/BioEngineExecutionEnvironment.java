@@ -352,11 +352,18 @@ public class BioEngineExecutionEnvironment
      * @param seq
      */
     private void checkSequenceSize(Sequence seq) {
-    	double totalSize = seq.getPixelSizeX() * seq.getPixelSizeY() * seq.getPixelSizeZ() * seq.getSizeC();
+    	double totalSize = seq.getSizeX() * seq.getSizeY() * seq.getSizeZ() * seq.getSizeC();
     	if (totalSize > 3200000) {
-	        MessageDialog.showDialog("Input '" + seq.getName()
-	        		+ "' is big, depending on your internet connection, "
-	        		+ "the call to the BioEngine server might be unsuccessful", MessageDialog.WARNING_MESSAGE);
+        	Runnable runnable = new Runnable() {
+                @Override
+                public void run() {
+        	        MessageDialog.showDialog("Input '" + seq.getName()
+            		+ "' is big, depending on your internet connection, "
+            		+ "the call to the BioEngine server might be unsuccessful", MessageDialog.WARNING_MESSAGE);
+                }
+            };
+            Thread thread = new Thread(runnable);
+            thread.start();
     	}
 		
 	}
