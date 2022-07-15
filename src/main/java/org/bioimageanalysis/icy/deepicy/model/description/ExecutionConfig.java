@@ -7,7 +7,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJEx
 /**
  * Execution configuration element. Comes from the config section in the yaml file.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos GArcia Lopez de Haro
  */
 public class ExecutionConfig
 {
@@ -60,6 +60,20 @@ public class ExecutionConfig
             }
         }
         return deepImageJExecutionConfig;
+    }
+    
+    /**
+     * Key for the model id in the ocnfig field
+     */
+    private static String idKey = "_id";
+    
+    /**
+     * Get the model ID specified inside the config field. This is the same as the ID that appears
+     * in the rd.yaml in the collections repo
+     * @return the model ID
+     */
+    public String getID() {
+    	return (String) specMap.get(idKey);
     }
 
     

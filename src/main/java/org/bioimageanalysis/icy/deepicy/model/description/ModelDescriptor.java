@@ -308,6 +308,8 @@ public class ModelDescriptor
 			return;
 	    }
     	List<String> modelIDs = ModelRepo.getModelIDs();
+    	if (modelID == null)
+    		modelID = getConfig().getID();
     	if (modelID == null ||!this.weights.isBioEngineCompatible())
     		return;
     	for (String id : modelIDs) {
