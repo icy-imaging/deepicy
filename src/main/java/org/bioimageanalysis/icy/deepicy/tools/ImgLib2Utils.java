@@ -17,7 +17,6 @@ import net.imglib2.IterableInterval;
 import net.imglib2.Point;
 import net.imglib2.img.Img;
 import net.imglib2.img.array.ArrayImgs;
-import net.imglib2.img.display.imagej.ImageJFunctions;
 
 /**
  * Class to handle {@link ImgLib2} operations, as mirroring or tiling
@@ -65,8 +64,10 @@ public final class ImgLib2Utils
                         Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
                 .toArray();
 
-        RandomAccess<T> sourceRA = sourceNDArray.randomAccess();
-        RandomAccess<T> targetRA = targetNDArray.randomAccess();
+    	float[] sourceArr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) sourceNDArray);
+    	float[] targetArr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) targetNDArray);
+    	int[] sourceSize5D = to5DFillWith1(sourceSize);
+    	int[] targetSize5D = to5DFillWith1(size);
         int[] internalSourceOffset5D = to5DFillWith0(internalSourceOffset);
         int[] newSourceOffset5D = to5DFillWith0(newSourceOffset);
         int[] internalSize5D = to5DFillWith1(internalSize);
@@ -84,12 +85,10 @@ public final class ImgLib2Utils
                         {
                         	for (int i = 0; i < sourcePos.length; i ++)
                         		targetPos[i] = sourcePos[i] - newSourceOffset5D[i];
-                        	
-                        	for (int dim = 0; dim < sourceNDArray.dimensionsAsLongArray().length; dim ++) {
-                        		sourceRA.setPosition(sourcePos[dim], dim);
-                        		targetRA.setPosition(targetPos[dim], dim);
-                        	}
-                        	targetRA.get().set(sourceRA.get());
+
+                        	int flatSourcePos = multidimensionalIntoFlatIndex(sourcePos, sourceSize5D);
+                        	int flatTargetPos = multidimensionalIntoFlatIndex(targetPos, targetSize5D);
+                        	targetArr[flatTargetPos] = sourceArr[flatSourcePos];
                         }
                     }
                 }
