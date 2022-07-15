@@ -408,7 +408,7 @@ public final class ImgLib2Utils
     				int[] paddingFront, int[] paddingBack, int d) {
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
-    	RandomAccess<T> sourceRA = targetArr.randomAccess();
+    	float[] arr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) targetArr);
     	int[] dims = new int[5];
     	int[] dimM = new int[5];
     	
@@ -428,20 +428,17 @@ public final class ImgLib2Utils
     					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
     			    		dims[arrayNoDim[3]] = d4;
     			    		dimM[arrayNoDim[3]] = d4;
-
-                        	for (int dim = 0; dim < targetArr.dimensionsAsLongArray().length; dim ++) {
-                        		sourceRA.setPosition(dimM[dim], dim);
-                        	}
-                        	T pixelToMirror = sourceRA.get();
-                        	for (int dim = 0; dim < targetArr.dimensionsAsLongArray().length; dim ++) {
-                        		sourceRA.setPosition(dims[dim], dim);
-                        	}
-                        	sourceRA.get().set(pixelToMirror);
+                        	
+                        	int flatSourcePos = multidimensionalIntoFlatIndex(dimM, patchSize);
+                        	int flatTargetPos = multidimensionalIntoFlatIndex(dims, patchSize);
+                        	arr[flatTargetPos] = arr[flatSourcePos];
     		    		}
     	    		}
         		}
     		}
     	}
+        if (!(targetArr instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) targetArr).update(null) instanceof FloatArray))
+        	targetArr = (RandomAccessibleInterval<T>) ArrayImgs.floats(arr, targetArr.dimensionsAsLongArray());
     }
 
     /**
@@ -463,7 +460,7 @@ public final class ImgLib2Utils
     			.map(i -> patchSize[i] - paddingBack[i]).toArray();
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
-    	RandomAccess<T> sourceRA = targetArr.randomAccess();
+    	float[] arr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) targetArr);
     	int[] dims = new int[5];
     	int[] dimM = new int[5];
     	
@@ -483,20 +480,17 @@ public final class ImgLib2Utils
     					for (int d4 = 0; d4 < patchSize[arrayNoDim[3]];  d4 ++) {
     			    		dims[arrayNoDim[3]] = d4;
     			    		dimM[arrayNoDim[3]] = d4;
-
-                        	for (int dim = 0; dim < targetArr.dimensionsAsLongArray().length; dim ++) {
-                        		sourceRA.setPosition(dimM[dim], dim);
-                        	}
-                        	T pixelToMirror = sourceRA.get();
-                        	for (int dim = 0; dim < targetArr.dimensionsAsLongArray().length; dim ++) {
-                        		sourceRA.setPosition(dims[dim], dim);
-                        	}
-                        	sourceRA.get().set(pixelToMirror);
+                        	
+                        	int flatSourcePos = multidimensionalIntoFlatIndex(dimM, patchSize);
+                        	int flatTargetPos = multidimensionalIntoFlatIndex(dims, patchSize);
+                        	arr[flatTargetPos] = arr[flatSourcePos];
     		    		}
     	    		}
         		}
     		}
     	}
+        if (!(targetArr instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) targetArr).update(null) instanceof FloatArray))
+        	targetArr = (RandomAccessibleInterval<T>) ArrayImgs.floats(arr, targetArr.dimensionsAsLongArray());
     }
 
     /**

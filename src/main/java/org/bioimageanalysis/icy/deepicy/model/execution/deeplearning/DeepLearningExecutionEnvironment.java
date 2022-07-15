@@ -693,9 +693,7 @@ public class DeepLearningExecutionEnvironment
                 .create( patchSizeTensorAxes);
         ImgLib2Utils.copyRaiData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
         ImgLib2Utils.addMirrorToPatchRai(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
-        Sequence im2 = ImgLib2ToSequence.build(inputNDArray, tensor.getAxesOrder());
         Sequence im = ImgLib2ToSequence.build(patchSequence, tensor.getAxesOrder());
-        Icy.getMainInterface().addSequence(im2);
         Icy.getMainInterface().addSequence(im);
         return patchSequence;
     }
