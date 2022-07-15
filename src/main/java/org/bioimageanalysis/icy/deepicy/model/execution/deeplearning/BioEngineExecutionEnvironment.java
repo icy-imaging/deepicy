@@ -25,6 +25,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.gui.dialog.MessageDialog;
+import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceUtil;
 import icy.type.DataType;
