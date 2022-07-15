@@ -183,7 +183,13 @@ public class BioEngineServer {
 																IOException {
 		HttpURLConnection conn = createConnection();
 		
-		byte[] respon = IOUtils.toByteArray(conn.getInputStream());
+		byte[] respon;
+		try {
+			respon = IOUtils.toByteArray(conn.getInputStream());
+		} catch (Exception ex) {
+			InputStream aa = conn.getErrorStream();
+			respon = IOUtils.toByteArray(aa);
+		}
 		return respon;
 	}
 	
