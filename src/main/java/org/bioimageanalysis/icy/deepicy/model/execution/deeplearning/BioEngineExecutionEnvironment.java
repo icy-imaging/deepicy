@@ -283,7 +283,7 @@ public class BioEngineExecutionEnvironment
             for (String inputName : inputValuesMap.keySet()) {
                 if (patchInputs.keySet().contains(inputName)) {
                 	String axesOrder = modelDescriptor.findInputTensor(inputName).getAxesOrder();
-                	checkSequenceSize((Sequence) patchInputs.get(inputName));
+                	checkSequenceSize((Sequence) patchInputs.get(inputName), inputName);
                 	inputs.addArrayInput((Sequence) patchInputs.get(inputName), axesOrder);
                 } else {
                 	throw new IllegalArgumentException("The input tensor '" + inputName
@@ -350,15 +350,18 @@ public class BioEngineExecutionEnvironment
      * TODO the ImJoy-Java-RPC should solve this. It is not good practice to have arbitrary limits
      * Display warning if the image is bigger than an arbitrary size.
      * @param seq
+     * 	image of interest
+     * @param name
+     * 	name of the tensor associated to that image
      */
-    private void checkSequenceSize(Sequence seq) {
+    private void checkSequenceSize(Sequence seq, String name) {
     	double totalSize = seq.getSizeX() * seq.getSizeY() * seq.getSizeZ() * seq.getSizeC();
     	if (totalSize > 3200000) {
         	Runnable runnable = new Runnable() {
                 @Override
                 public void run() {
-        	        MessageDialog.showDialog("Input '" + seq.getName()
-            		+ "' is big, depending on your internet connection, "
+        	        MessageDialog.showDialog("Input image corresponding to input tensor '" + name
+            		+ "' is big. Depending on your internet connection, "
             		+ "the call to the BioEngine server might be unsuccessful", MessageDialog.WARNING_MESSAGE);
                 }
             };
