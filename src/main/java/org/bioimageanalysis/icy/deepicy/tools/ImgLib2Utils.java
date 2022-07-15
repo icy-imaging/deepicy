@@ -16,7 +16,9 @@ import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.IterableInterval;
 import net.imglib2.Point;
 import net.imglib2.img.Img;
+import net.imglib2.img.array.ArrayImg;
 import net.imglib2.img.array.ArrayImgs;
+import net.imglib2.img.basictypeaccess.array.FloatArray;
 
 /**
  * Class to handle {@link ImgLib2} operations, as mirroring or tiling
@@ -94,6 +96,8 @@ public final class ImgLib2Utils
                 }
             }
         }
+        if (!(targetNDArray instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) targetNDArray).update(null) instanceof FloatArray))
+        	targetNDArray = (RandomAccessibleInterval<T>) ArrayImgs.floats(targetArr, targetNDArray.dimensionsAsLongArray());
     }
 
     /**
@@ -250,7 +254,8 @@ public final class ImgLib2Utils
                 }
             }
         }
-        resultNDArray = (RandomAccessibleInterval<T>) ArrayImgs.floats(targetArr, resultNDArray.dimensionsAsLongArray());
+        if (!(resultNDArray instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) resultNDArray).update(null) instanceof FloatArray))
+            resultNDArray = (RandomAccessibleInterval<T>) ArrayImgs.floats(targetArr, resultNDArray.dimensionsAsLongArray());
     }
     
     /**

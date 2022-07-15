@@ -692,8 +692,6 @@ public class DeepLearningExecutionEnvironment
         Img< T > patchSequence = new ArrayImgFactory((NativeType) Util.getTypeFromInterval(inputNDArray))
                 .create( patchSizeTensorAxes);
         ImgLib2Utils.copyRaiData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
-        Sequence im33 = ImgLib2ToSequence.build(patchSequence, tensor.getAxesOrder());
-        Icy.getMainInterface().addSequence(im33);
         ImgLib2Utils.addMirrorToPatchRai(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
         Sequence im2 = ImgLib2ToSequence.build(inputNDArray, tensor.getAxesOrder());
         Sequence im = ImgLib2ToSequence.build(patchSequence, tensor.getAxesOrder());
