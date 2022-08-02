@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deeplearning.python.BioImageIoInterpreter;
@@ -13,6 +14,7 @@ import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
+import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 
@@ -117,8 +119,9 @@ public class Processing {
 	 * 	the processing routine specified in the yaml file
 	 * @throws InvalidArgumentException if the arguments for the Protocol processing are invalid
 	 * @throws ClassNotFoundException if the Java processing class is not found in the loaded classes
+	 * @throws IOException if there is any error initializing the Python JEP interpreter
 	 */
-	public Map<String, Object> executeProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException {
+	public Map<String, Object> executeProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException, IOException {
 		this.processing = transformations;
 		int c = 0;
 		for (TransformSpec pp : this.processing) {
@@ -154,8 +157,9 @@ public class Processing {
 	 * @param kwargs
 	 * 	the args of the transformation to be executed
 	 * @throws ClassNotFoundException if the Java processing class is not found in the loaded classes
+	 * @throws IOException if there is any issue initializing the Python interpreter
 	 */
-	public < T extends RealType< T > & NativeType< T > > void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException {
+	public < T extends RealType< T > & NativeType< T > > void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException, IOException {
 		try {
 			JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
 			inputsMap = preproc.execute(tensorSpec, inputsMap);
@@ -163,13 +167,37 @@ public class Processing {
 		} catch (ClassNotFoundException ex) {
 			System.out.println("Executing processing transformation '" + transformation + "' with Python.");
 		}
-		// TODO if class not found, execute in Python
+		// If class not found, execute in Python
+		executePythonProcessing(transformation);
+	}
+	
+	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation) throws IOException {
 		try (BioImageIoInterpreter interp = BioImageIoInterpreter.createInterpreter()){
-			Tensor<T> javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
-			interp.applyTransformationToTensorInPython(null, javaTensor);
-		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+			Tensor<T> javaTensor;
+			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
+				javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
+			} else if (inputsMap.get(tensorSpec.getName()) instanceof Sequence) {
+				Sequence seq = (Sequence) inputsMap.get(tensorSpec.getName());
+				javaTensor = 
+						Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), 
+								(RandomAccessibleInterval<T>) SequenceToImgLib2.build(seq, tensorSpec.getAxesOrder()));
+			} else {
+				throw new IllegalArgumentException("Every BioImage.io core transformation requires a Tensor, or at least a "
+						+ "Sequence as input.");
+			}
+			List<TransformSpec> listTransform = (tensorSpec.isInput()) ? tensorSpec.getPreprocessing() : tensorSpec.getPostprocessing();
+			TransformSpec selectTransform = null;
+			for (TransformSpec transform : listTransform) {
+				if (transform.getName().equals(transformation)) {
+					selectTransform = transform;
+					break;
+				}
+			}
+			if (selectTransform != null)
+				interp.applyTransformationToTensorInPython((HashMap<String, Object>) selectTransform.getSpecMap(), javaTensor);
+			else
+				throw new IllegalArgumentException("Error finding the transformation '" + transformation + "' in the "
+						+ "list of transformations.");				
 		}
 	}
 	
