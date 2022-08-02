@@ -40,6 +40,7 @@ import net.imglib2.img.Img;
 import net.imglib2.img.array.ArrayImgFactory;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
+import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.util.Util;
 
@@ -347,7 +348,7 @@ public class DeepLearningExecutionEnvironment
      * @throws InterruptedException
      *         if the execution is stopped
      */
-    private void processPatch(int[] patchIndex) throws InterruptedException
+    private < T extends RealType< T > & NativeType< T > > void processPatch(int[] patchIndex) throws InterruptedException
     {
         if (Thread.interrupted())
         {
@@ -357,8 +358,8 @@ public class DeepLearningExecutionEnvironment
         // Crop the needed patches from input images
         HashMap<String, Tensor> patchInputs = getPatchTensors(patchIndex);
         // Prepare tensors and run it
-        List<Tensor> inputTensors = new ArrayList<Tensor>();
-        List<Tensor> outputTensors = new ArrayList<Tensor>();
+        List<Tensor<T>> inputTensors = new ArrayList<Tensor<T>>();
+        List<Tensor<T>> outputTensors = new ArrayList<Tensor<T>>();
         try
         {
             for (String inputName : inputValuesMap.keySet())
@@ -404,7 +405,7 @@ public class DeepLearningExecutionEnvironment
             for (TensorSpec outTensorSpec : this.modelDescriptor.getOutputTensors())
             {
                 String tensorName = outTensorSpec.getName();
-                Tensor outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
+                Tensor<T> outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
                 // Image tensors
                 if (Objects.equals(outTensorSpec.getType(), "image") && this.modelDescriptor.isTilingAllowed() && !this.modelDescriptor.isPyramidal())
                 {
@@ -489,11 +490,11 @@ public class DeepLearningExecutionEnvironment
      * @param patchIndex
      *        array specifying which patch is being processed along every axis
      */
-    private <T extends Type<T>> void addNDArrayPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex)
+    private < T extends RealType< T > & NativeType< T > > void addNDArrayPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex)
     {
         // Result image is tiled, merge patch with the result image.
         String name = tensor.getName();
-        Tensor finalTensor = resultTensors.get(name);
+        Tensor<T> finalTensor = resultTensors.get(name);
         // Initialize result sequence if not initialized.
         if (finalTensor == null)
         {
@@ -595,7 +596,7 @@ public class DeepLearningExecutionEnvironment
      *         using the wrong Java type. The allowed types are {@link Sequence}, {@link INDArray} and
      *         {@link Tensor}
      */
-    private <T extends Type<T>> HashMap<String, Tensor> getPatchTensors(int[] patchIndex) throws NullPointerException, IllegalArgumentException
+    private < T extends RealType< T > & NativeType< T > > HashMap<String, Tensor> getPatchTensors(int[] patchIndex) throws NullPointerException, IllegalArgumentException
     {
         HashMap<String, Tensor> inputPatchesMap = new HashMap<String, Tensor>();
         for (TensorSpec kk : this.modelDescriptor.getInputTensors())
@@ -604,7 +605,7 @@ public class DeepLearningExecutionEnvironment
                 throw new NullPointerException("Input tensor '" + kk.getName() + "' is missing.");
 
             RandomAccessibleInterval<T> ndarray = null;
-            Tensor tt;
+            Tensor<T> tt;
             if (this.inputValuesMap.get(kk.getName()) instanceof Sequence)
             {
                 Sequence sequenceInputPatch = cutPatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);

@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -7,10 +8,13 @@ import java.util.Map.Entry;
 
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+import org.bioimageanalysis.icy.deeplearning.python.BioImageIoInterpreter;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
+import net.imglib2.type.NativeType;
+import net.imglib2.type.numeric.RealType;
 
 /**
  * Class that executes the pre-processing associated to a given tensor
@@ -151,9 +155,22 @@ public class Processing {
 	 * 	the args of the transformation to be executed
 	 * @throws ClassNotFoundException if the Java processing class is not found in the loaded classes
 	 */
-	public void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException {
-		JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
-		inputsMap = preproc.execute(tensorSpec, inputsMap);
+	public < T extends RealType< T > & NativeType< T > > void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException {
+		try {
+			JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
+			inputsMap = preproc.execute(tensorSpec, inputsMap);
+			return;
+		} catch (ClassNotFoundException ex) {
+			System.out.println("Executing processing transformation '" + transformation + "' with Python.");
+		}
+		// TODO if class not found, execute in Python
+		try (BioImageIoInterpreter interp = BioImageIoInterpreter.createInterpreter()){
+			Tensor<T> javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
+			interp.applyTransformationToTensorInPython(null, javaTensor);
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
 	}
 	
 	/**

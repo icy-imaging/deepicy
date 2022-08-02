@@ -63,6 +63,11 @@
 			<artifactId>workbooks</artifactId>
 			<version>3.4.12</version>
 		</dependency>
+		<dependency>
+		  <groupId>org.bioimageanalysis.icy</groupId>
+		  <artifactId>icy-jep</artifactId>
+		  <version>4.0.3</version>
+		</dependency>
         <!-- <dependency> -->
         <!-- <groupId>net.java.dev.jna</groupId> -->
         <!-- <artifactId>jna</artifactId> -->

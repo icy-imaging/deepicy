@@ -12,7 +12,9 @@ import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
+import net.imglib2.type.numeric.RealType;
 
 /**
  * Class that handles the Java pre-processing transformations.
@@ -145,7 +147,7 @@ public class JavaProcessing {
 	 * 	map of input tensors for the model
 	 * @throws IllegalArgumentException if the tensor that the pre-processing refers to is not found
 	 */
-	private <T extends Type<T>> void addTensorToInputs(Map<String, Object> inputMap) throws IllegalArgumentException {
+	private < T extends RealType< T > & NativeType< T > > void addTensorToInputs(Map<String, Object> inputMap) throws IllegalArgumentException {
 		Object inputTensor = inputMap.get(this.tensorName);
 		if (inputTensor == null) {
 			throw new IllegalArgumentException("There should be an input tensor called '" +

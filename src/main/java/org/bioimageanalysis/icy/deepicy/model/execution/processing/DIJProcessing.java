@@ -25,7 +25,9 @@ import ij.WindowManager;
 import ij.measure.ResultsTable;
 import ij.text.TextWindow;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
+import net.imglib2.type.numeric.RealType;
 
 /** TODO Using macros is quite unstable due to the Macro characteristics, they are
  * difficult to encapsulate
@@ -348,7 +350,7 @@ public class DIJProcessing {
 	 * 	list of tensors of interest
 	 * @throws InterruptedException 
 	 */
-	private static <T extends Type<T>> void convertMapIntoIcyAndDeleteIJ(Map<String, Object> map, List<TensorSpec> tensors) throws InterruptedException {
+	private static < T extends RealType< T > & NativeType< T > > void convertMapIntoIcyAndDeleteIJ(Map<String, Object> map, List<TensorSpec> tensors) throws InterruptedException {
 		for (Entry<String, Object> entry : map.entrySet()) {
 			if (entry.getValue() instanceof ImagePlus) {
 				ImagePlus im = (ImagePlus) entry.getValue();
