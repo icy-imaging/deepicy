@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import org.apache.commons.io.FileUtils;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
@@ -422,14 +421,14 @@ public class DownloadableModel {
 		// TODO if apache works fine, get rid of the other download class
 		try {
 			URL website = new URL(downloadURL);
-			//rbc = Channels.newChannel(website.openStream());
+			rbc = Channels.newChannel(website.openStream());
 			// Create the new model file as a zip
-			//fos = new FileOutputStream(targetFile);
+			fos = new FileOutputStream(targetFile);
 			// Send the correct parameters to the progress screen
-			//FileDownloader downloader = new FileDownloader(rbc, fos);
+			FileDownloader downloader = new FileDownloader(rbc, fos);
 			System.out.println(Log.getCurrentTime() + " -- Downloading " + targetFile.getName());
-			FileUtils.copyURLToFile(website, targetFile);
-			//downloader.call();
+			// TODO remove FileUtils.copyURLToFile(website, targetFile);
+			downloader.call();
 		} catch (IOException e) {
 			MessageDialog.showDialog("The link for the file: " + targetFile.getName() 
 									+ " is broken.\nDeepIcy will continue with the "
