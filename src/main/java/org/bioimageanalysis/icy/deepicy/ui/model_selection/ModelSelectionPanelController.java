@@ -32,8 +32,8 @@ import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
-import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
-import org.bioimageanalysis.icy.deeplearning.versionmanager.version.DeepLearningVersion;
+import org.bioimageanalysis.icy.deeplearning.versionmanagement.DeepLearningVersion;
+import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
 
 import icy.gui.dialog.MessageDialog;
 import icy.plugin.PluginDescriptor;
@@ -686,7 +686,8 @@ public class ModelSelectionPanelController
      * @return an informative String about the installed engines
      */
     private static String installedEngines() {
-    	List<DeepLearningVersion> versions = AvailableDeepLearningVersions.loadDownloadedCompatible();
+    	InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
+    	List<DeepLearningVersion> versions = installed.loadDownloadedCompatible();
     	String enginesInstalled = "Found the following Deep Learning engines installed in Icy:" + "<br>";
     	for (DeepLearningVersion vv : versions) {
     		enginesInstalled += " -" + vv.getEngine() + " " + vv.getPythonVersion()

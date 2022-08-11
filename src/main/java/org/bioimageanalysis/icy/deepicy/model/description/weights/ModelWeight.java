@@ -12,8 +12,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.VersionManagement;
-import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
-import org.bioimageanalysis.icy.deeplearning.versionmanager.version.DeepLearningVersion;
+import org.bioimageanalysis.icy.deeplearning.versionmanagement.DeepLearningVersion;
+import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
 
 /**
  * The model weights information for the current model.
@@ -221,9 +221,10 @@ public class ModelWeight
     		}
     		String engine = weightsDic.get(entry.getKey()).getWeightsFormat();
     		String trainingVersion = weightsDic.get(entry.getKey()).getTrainingVersion();
-        	List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(engine);
+    		InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
+        	List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
     		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
-    		List<DeepLearningVersion> copiesOfVersion = AvailableDeepLearningVersions.getDownloadedCompatibleEnginesForEngine(engine)
+    		List<DeepLearningVersion> copiesOfVersion = installed.getDownloadedCompatibleEnginesForEngine(engine)
     		.stream().filter(v -> v.getPythonVersion().equals(executionVersion)).collect(Collectors.toList());
     		for (DeepLearningVersion vv : copiesOfVersion) {
     			if (vv.getGPU() && !nSuffixes.keySet().contains(entry.getKey() + gpuSuffix))
@@ -253,7 +254,8 @@ public class ModelWeight
     	} else if (!supported.contains(engine)) {
     		return notSupported;
     	}
-    	List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(engine);
+		InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
+    	List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
 		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
 			return missingVersion;

@@ -13,7 +13,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deeplearning.Model;
 import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
 import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
-import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
+import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
 
 import icy.util.ZipUtil;
 
@@ -229,7 +229,8 @@ public class DeepLearningModel implements AutoCloseable
 	 * 	the version used to train the model
 	 */
 	private void getMostCompatibleEngineVersion() {
-		List<String> downloadedVersions = AvailableDeepLearningVersions.getDownloadedCompatiblePythonVersionsForEngine(engine);
+		InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
+		List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
 		this.executionVersion = VersionManagement.getMostCompatibleEngineVersion(this.trainingVersion, downloadedVersions, this.engine);
 	}
     
