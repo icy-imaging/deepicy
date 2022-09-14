@@ -9,6 +9,7 @@
 # icy specific files
 /plugins/
 /workspace/
+/miniconda3/
 setting.xml
 
 # models directory
