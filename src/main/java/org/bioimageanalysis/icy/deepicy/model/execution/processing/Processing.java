@@ -9,9 +9,11 @@ import java.util.Map.Entry;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
-import org.bioimageanalysis.icy.deeplearning.python.BioImageIoInterpreter;
+import org.bioimageanalysis.icy.deeplearning.python.BioImageIoPython;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.bioimageanalysis.icy.jep.utils.JepUtils;
 
+import icy.gui.dialog.MessageDialog;
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
 import net.imglib2.RandomAccessibleInterval;
@@ -172,7 +174,8 @@ public class Processing {
 	}
 	
 	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation) throws IOException {
-		try (BioImageIoInterpreter interp = BioImageIoInterpreter.createInterpreter()){
+		JepUtils.openPythonConfigurationIfPythonNotInstalled();
+		try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
 			Tensor<T> javaTensor;
 			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
 				javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
