@@ -122,8 +122,10 @@ public class Processing {
 	 * @throws InvalidArgumentException if the arguments for the Protocol processing are invalid
 	 * @throws ClassNotFoundException if the Java processing class is not found in the loaded classes
 	 * @throws IOException if there is any error initializing the Python JEP interpreter
+	 * @throws InterruptedException 
+	 * @throws IllegalArgumentException 
 	 */
-	public Map<String, Object> executeProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException, IOException {
+	public Map<String, Object> executeProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException, IOException, IllegalArgumentException, InterruptedException {
 		this.processing = transformations;
 		int c = 0;
 		for (TransformSpec pp : this.processing) {
@@ -160,8 +162,10 @@ public class Processing {
 	 * 	the args of the transformation to be executed
 	 * @throws ClassNotFoundException if the Java processing class is not found in the loaded classes
 	 * @throws IOException if there is any issue initializing the Python interpreter
+	 * @throws InterruptedException 
+	 * @throws IllegalArgumentException 
 	 */
-	public < T extends RealType< T > & NativeType< T > > void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException, IOException {
+	public < T extends RealType< T > & NativeType< T > > void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException, IOException, IllegalArgumentException, InterruptedException {
 		// If class not found, execute in Python TODO remove
 		executePythonProcessing(transformation);
 		try {
@@ -175,7 +179,7 @@ public class Processing {
 		executePythonProcessing(transformation);
 	}
 	
-	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation) throws IOException {
+	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation) throws IOException, IllegalArgumentException, InterruptedException {
 		checkPython(transformation);
 		try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
 			Tensor<T> javaTensor;
