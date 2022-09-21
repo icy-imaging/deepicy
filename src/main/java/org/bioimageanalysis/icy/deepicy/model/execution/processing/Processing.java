@@ -162,6 +162,8 @@ public class Processing {
 	 * @throws IOException if there is any issue initializing the Python interpreter
 	 */
 	public < T extends RealType< T > & NativeType< T > > void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException, IOException {
+		// If class not found, execute in Python TODO remove
+		executePythonProcessing(transformation);
 		try {
 			JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
 			inputsMap = preproc.execute(tensorSpec, inputsMap);
@@ -174,7 +176,7 @@ public class Processing {
 	}
 	
 	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation) throws IOException {
-		JepUtils.openPythonConfigurationIfPythonNotInstalled();
+		checkPython(transformation);
 		try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
 			Tensor<T> javaTensor;
 			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
@@ -204,6 +206,14 @@ public class Processing {
 		}
 	}
 	
+	private static void checkPython(String transformation) throws IOException {
+		if (!JepUtils.isJepConfigured()) {
+			JepUtils.openPythonConfigurationIfPythonNotInstalled();
+			throw new IOException("Transformation '" + transformation.toUpperCase() + "' seems to be only "
+					+ "avaialble in Python. And Python is not configured in your Icy installation. In order "
+					+ "to use it please configure Python using the Jep Plugin.");
+		}
+	}
 	/**
 	 * Identifies whether the processing transformation is developed
 	 * in Java or in Icy protocols
