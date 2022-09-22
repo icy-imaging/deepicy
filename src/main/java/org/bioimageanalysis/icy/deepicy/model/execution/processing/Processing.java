@@ -204,6 +204,7 @@ public class Processing {
 				throw new IllegalArgumentException("Every BioImage.io core transformation requires a Tensor, or at least a "
 						+ "Sequence as input.");
 			}
+			kwargs.put("tensor_name", tensorSpec.getName());
 			Map<String, Object> trans = new HashMap<String, Object>();
 			trans.put(TransformSpec.getTransformationNameKey(), transformation); trans.put(TransformSpec.getKwargsKey(), kwargs);
 			interp.applyTransformationToTensorInPython(trans, javaTensor);		
