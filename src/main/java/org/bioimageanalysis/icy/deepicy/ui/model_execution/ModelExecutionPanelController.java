@@ -445,6 +445,10 @@ public class ModelExecutionPanelController
         	modelExecutionResult = modelExecution.call();
             chronometers.addAll(modelExecutionResult.getChronometers());
         }
+        catch (Exception ex) {
+        	progressListener.notifyProgress(1, ex.getMessage());
+        	ex.printStackTrace();
+        }
         finally
         {
             modelExecution.removeProgressListener(progressListener);
