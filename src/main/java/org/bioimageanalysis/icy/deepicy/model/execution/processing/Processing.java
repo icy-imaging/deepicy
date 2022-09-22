@@ -63,6 +63,7 @@ public class Processing {
 	 * to comply with the rdf.yaml BioImage.io standards
 	 */
 	private static String protocolFileKey = "protocol_file";
+	private static BioImageIoPython interp;
 
 	/**
 	 * The object that is going to execute processing on the given image
@@ -181,7 +182,8 @@ public class Processing {
 	
 	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation) throws IOException, IllegalArgumentException, InterruptedException {
 		checkPython(transformation);
-		try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
+		interp = interp != null ? interp : BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance());
+		//try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
 			Tensor<T> javaTensor;
 			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
 				javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
@@ -207,7 +209,7 @@ public class Processing {
 			else
 				throw new IllegalArgumentException("Error finding the transformation '" + transformation + "' in the "
 						+ "list of transformations.");				
-		}
+		//}
 	}
 	
 	private static void checkPython(String transformation) throws IOException {
