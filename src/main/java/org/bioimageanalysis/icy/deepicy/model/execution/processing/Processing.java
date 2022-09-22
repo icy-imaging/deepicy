@@ -206,7 +206,7 @@ public class Processing {
 			}
 			Map<String, Object> trans = new HashMap<String, Object>();
 			trans.put(TransformSpec.getTransformationNameKey(), transformation); trans.put(TransformSpec.getKwargsKey(), kwargs);
-			interp.applyTransformationToTensorInPython((HashMap<String, Object>) trans, javaTensor);		
+			interp.applyTransformationToTensorInPython(trans, javaTensor);		
 		//}
 	}
 	
