@@ -67,7 +67,9 @@ public class Processing {
 	private static String protocolFileKey = "protocol_file";
 	private static BioImageIoPython interp;
 	private static String BIOIMAGEIO_PYTHON_TRANSFORMATIONS_WEB = 
-						"";
+						"https://github.com/bioimage-io/core-bioimage-io-python/blob/b0cea"
+						+ "c8fa5b412b1ea811c442697de2150fa1b90/bioimageio/core/prediction_pipeline"
+						+ "/_processing.py#L105";
 
 	/**
 	 * The object that is going to execute processing on the given image
@@ -185,7 +187,8 @@ public class Processing {
 	}
 	
 	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation, Map<String, Object> kwargs) throws IOException, IllegalArgumentException, InterruptedException {
-		Objects.requireNonNull(transformation, "The Python transformation needs to be a 'bioimageio.core' transformatio at " + );
+		Objects.requireNonNull(transformation, "The Python transformation needs to be a 'bioimageio.core' transformatio at " + BIOIMAGEIO_PYTHON_TRANSFORMATIONS_WEB);
+		Objects.requireNonNull(kwargs);
 		checkPython(transformation);
 		interp = interp != null ? interp : BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance());
 		//try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
