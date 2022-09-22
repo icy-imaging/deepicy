@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -65,6 +66,8 @@ public class Processing {
 	 */
 	private static String protocolFileKey = "protocol_file";
 	private static BioImageIoPython interp;
+	private static String BIOIMAGEIO_PYTHON_TRANSFORMATIONS_WEB = 
+						"";
 
 	/**
 	 * The object that is going to execute processing on the given image
@@ -169,7 +172,7 @@ public class Processing {
 	 */
 	public < T extends RealType< T > & NativeType< T > > void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException, IOException, IllegalArgumentException, InterruptedException {
 		// If class not found, execute in Python TODO remove
-		executePythonProcessing(transformation);
+		executePythonProcessing(transformation, kwargs);
 		try {
 			JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
 			inputsMap = preproc.execute(tensorSpec, inputsMap);
@@ -178,10 +181,11 @@ public class Processing {
 			System.out.println("Executing processing transformation '" + transformation + "' with Python.");
 		}
 		// If class not found, execute in Python
-		executePythonProcessing(transformation);
+		executePythonProcessing(transformation, kwargs);
 	}
 	
-	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation) throws IOException, IllegalArgumentException, InterruptedException {
+	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation, Map<String, Object> kwargs) throws IOException, IllegalArgumentException, InterruptedException {
+		Objects.requireNonNull(transformation, "The Python transformation needs to be a 'bioimageio.core' transformatio at " + );
 		checkPython(transformation);
 		interp = interp != null ? interp : BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance());
 		//try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
@@ -197,19 +201,9 @@ public class Processing {
 				throw new IllegalArgumentException("Every BioImage.io core transformation requires a Tensor, or at least a "
 						+ "Sequence as input.");
 			}
-			List<TransformSpec> listTransform = (tensorSpec.isInput()) ? tensorSpec.getPreprocessing() : tensorSpec.getPostprocessing();
-			TransformSpec selectTransform = null;
-			for (TransformSpec transform : listTransform) {
-				if (transform.getName().equals(transformation)) {
-					selectTransform = transform;
-					break;
-				}
-			}
-			if (selectTransform != null)
-				interp.applyTransformationToTensorInPython((LinkedHashMap<String, Object>) selectTransform.getSpecMap(), javaTensor);
-			else
-				throw new IllegalArgumentException("Error finding the transformation '" + transformation + "' in the "
-						+ "list of transformations.");				
+			Map<String, Object> trans = new HashMap<String, Object>();
+			trans.put(TransformSpec.getTransformationNameKey(), transformation); trans.put(TransformSpec.getKwargsKey(), kwargs);
+			interp.applyTransformationToTensorInPython((HashMap<String, Object>) trans, javaTensor);		
 		//}
 	}
 	

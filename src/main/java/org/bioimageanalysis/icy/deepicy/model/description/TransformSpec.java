@@ -17,6 +17,8 @@ public class TransformSpec
 	 * Whether the transformation represents a DIJ transformation or not
 	 */
 	private boolean isDIJ = false;
+	private static String kwargsKey = "kwargs";
+	private static String transformationNameKey = "name";
 	
     /**
      * Builds a transformation specification from the provided element map.
@@ -80,6 +82,14 @@ public class TransformSpec
     	transform.specMap = transformSpecs;
     	transform.isDIJ = true;
     	return transform;
+    }
+    
+    public static String getKwargsKey() {
+    	return kwargsKey;
+    }
+    
+    public static String getTransformationNameKey() {
+    	return transformationNameKey;
     }
 
     @Override
