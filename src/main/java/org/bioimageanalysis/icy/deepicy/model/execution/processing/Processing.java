@@ -2,6 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -205,7 +206,7 @@ public class Processing {
 				}
 			}
 			if (selectTransform != null)
-				interp.applyTransformationToTensorInPython((HashMap<String, Object>) selectTransform.getSpecMap(), javaTensor);
+				interp.applyTransformationToTensorInPython((LinkedHashMap<String, Object>) selectTransform.getSpecMap(), javaTensor);
 			else
 				throw new IllegalArgumentException("Error finding the transformation '" + transformation + "' in the "
 						+ "list of transformations.");				

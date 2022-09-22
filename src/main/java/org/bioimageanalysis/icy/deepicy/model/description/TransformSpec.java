@@ -1,6 +1,5 @@
 package org.bioimageanalysis.icy.deepicy.model.description;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
