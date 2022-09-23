@@ -2,10 +2,8 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.IOException;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Objects;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
@@ -15,7 +13,6 @@ import org.bioimageanalysis.icy.deeplearning.python.BioImageIoPython;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.bioimageanalysis.icy.jep.utils.JepUtils;
 
-import icy.gui.dialog.MessageDialog;
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
 import net.imglib2.RandomAccessibleInterval;
@@ -190,8 +187,10 @@ public class Processing {
 		Objects.requireNonNull(transformation, "The Python transformation needs to be a 'bioimageio.core' transformatio at " + BIOIMAGEIO_PYTHON_TRANSFORMATIONS_WEB);
 		Objects.requireNonNull(kwargs);
 		checkPython(transformation);
-		interp = interp != null ? interp : BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance());
-		//try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
+		if (interp != null)
+			interp.close();
+		//interp = interp != null ? interp : BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance());
+		try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
 			Tensor<T> javaTensor;
 			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
 				javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
@@ -208,7 +207,7 @@ public class Processing {
 			Map<String, Object> trans = new HashMap<String, Object>();
 			trans.put(TransformSpec.getTransformationNameKey(), transformation); trans.put(TransformSpec.getKwargsKey(), kwargs);
 			interp.applyTransformationToTensorInPython(trans, javaTensor);		
-		//}
+		}
 	}
 	
 	private static void checkPython(String transformation) throws IOException {
