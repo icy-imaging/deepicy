@@ -190,7 +190,7 @@ public class Processing {
 		if (interp != null)
 			interp.close();
 		//interp = interp != null ? interp : BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance());
-		try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance())){
+		try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.createNewPythonInstance())){
 			Tensor<T> javaTensor;
 			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
 				javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
