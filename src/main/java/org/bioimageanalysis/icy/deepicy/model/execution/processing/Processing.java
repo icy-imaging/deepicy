@@ -190,7 +190,7 @@ public class Processing {
 		if (interp != null)
 			interp.close();
 		//interp = interp != null ? interp : BioImageIoPython.activate(JepUtils.getInstance().getPythonInstance());
-		try (BioImageIoPython interp = BioImageIoPython.activate(JepUtils.createNewPythonInstance())){
+		try (BioImageIoPython python = BioImageIoPython.activate(JepUtils.createNewPythonInstance())){
 			Tensor<T> javaTensor;
 			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
 				javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
@@ -206,7 +206,7 @@ public class Processing {
 			kwargs.put("tensor_name", tensorSpec.getName());
 			Map<String, Object> trans = new HashMap<String, Object>();
 			trans.put(TransformSpec.getTransformationNameKey(), transformation); trans.put(TransformSpec.getKwargsKey(), kwargs);
-			interp.applyTransformationToTensorInPython(trans, javaTensor);		
+			python.applyTransformationToTensorInPython(trans, javaTensor);		
 		}
 	}
 	
