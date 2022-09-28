@@ -629,7 +629,7 @@ public class DeepLearningExecutionEnvironment
             // Check that the axes order is accepted by DeepIcy
             checkAxesOrder(kk.getAxesOrder());
             // Convert to 32 bits before creating the tensor
-            ndarray = RaiArrayUtils.createCopyOfRaiInWantedDataType(ndarray, new FloatType());
+            ndarray = (RandomAccessibleInterval<T>) Tensor.createCopyOfRaiInWantedDataType(ndarray, new FloatType());
             tt = Tensor.build(kk.getName(), kk.getAxesOrder(), ndarray);
             inputPatchesMap.put(kk.getName(), tt);
         }
@@ -1017,7 +1017,7 @@ public class DeepLearningExecutionEnvironment
      * @throws InterruptedException
      * @throws IllegalArgumentException
      */
-    private <T extends Type<T>> void convertToYAMLType(String name) throws IllegalArgumentException, InterruptedException
+    private < T extends RealType< T > & NativeType< T > > void convertToYAMLType(String name) throws IllegalArgumentException, InterruptedException
     {
     	TensorSpec t = this.modelDescriptor.findInputTensor(name);
         String type = "float32";
@@ -1029,9 +1029,9 @@ public class DeepLearningExecutionEnvironment
             inputValuesMap.put(name, SequenceUtils.convertToType((Sequence) input, type));
             ((Sequence) inputValuesMap.get(name)).setName(title);
         } else if (type != null && input instanceof RandomAccessibleInterval) {
-        	input = RaiArrayUtils.createCopyOfRaiInWantedDataType((RandomAccessibleInterval<T>) input, type);
+        	input = Tensor.createCopyOfRaiInWantedDataType((RandomAccessibleInterval<T>) input, new FloatType());
         } else if (type != null && input instanceof Tensor) {
-        	input = Tensor.createCopyOfTensorInWantedDataType(((Tensor<?>) input), type);
+        	input = Tensor.createCopyOfTensorInWantedDataType(((Tensor<?>) input), new FloatType());
         }
     }
 
