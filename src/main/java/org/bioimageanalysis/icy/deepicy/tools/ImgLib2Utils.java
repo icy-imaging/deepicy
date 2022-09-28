@@ -3,19 +3,13 @@ package org.bioimageanalysis.icy.deepicy.tools;
 import java.util.Arrays;
 import java.util.stream.IntStream;
 
-import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
-
-import ij.ImagePlus;
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
 import net.imglib2.RandomAccessible;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.Type;
-import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.IterableInterval;
-import net.imglib2.Point;
-import net.imglib2.img.Img;
 import net.imglib2.img.array.ArrayImg;
 import net.imglib2.img.array.ArrayImgs;
 import net.imglib2.img.basictypeaccess.array.FloatArray;

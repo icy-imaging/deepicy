@@ -24,10 +24,10 @@ import org.bioimageanalysis.icy.deepicy.model.execution.processing.DIJProcessing
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.Processing;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.ImgLib2Utils;
+import org.bioimageanalysis.icy.deepicy.tools.RaiArrayUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;
-import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.main.Icy;
@@ -358,8 +358,8 @@ public class DeepLearningExecutionEnvironment
         // Crop the needed patches from input images
         HashMap<String, Tensor> patchInputs = getPatchTensors(patchIndex);
         // Prepare tensors and run it
-        List<Tensor<T>> inputTensors = new ArrayList<Tensor<T>>();
-        List<Tensor<T>> outputTensors = new ArrayList<Tensor<T>>();
+        List<Tensor<?>> inputTensors = new ArrayList<Tensor<?>>();
+        List<Tensor<?>> outputTensors = new ArrayList<Tensor<?>>();
         try
         {
             for (String inputName : inputValuesMap.keySet())
@@ -405,7 +405,7 @@ public class DeepLearningExecutionEnvironment
             for (TensorSpec outTensorSpec : this.modelDescriptor.getOutputTensors())
             {
                 String tensorName = outTensorSpec.getName();
-                Tensor<T> outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
+                Tensor<?> outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
                 // Image tensors
                 if (Objects.equals(outTensorSpec.getType(), "image") && this.modelDescriptor.isTilingAllowed() && !this.modelDescriptor.isPyramidal())
                 {
@@ -1031,7 +1031,7 @@ public class DeepLearningExecutionEnvironment
         } else if (type != null && input instanceof RandomAccessibleInterval) {
         	input = RaiArrayUtils.createCopyOfRaiInWantedDataType((RandomAccessibleInterval<T>) input, type);
         } else if (type != null && input instanceof Tensor) {
-        	input = Tensor.createCopyOfTensorInWantedDataType(((Tensor) input), type);
+        	input = Tensor.createCopyOfTensorInWantedDataType(((Tensor<?>) input), type);
         }
     }
 
