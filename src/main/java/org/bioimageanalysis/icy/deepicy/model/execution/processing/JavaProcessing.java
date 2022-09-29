@@ -314,10 +314,10 @@ public class JavaProcessing {
 		Object instance = createInstanceWitArgs();
 
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(instance);
+			mm.invoke(instance, tensor);
 			resultsMap.put(tensorName, tensor);
 		} else {
-			Object returnObject = mm.invoke(instance);
+			Object returnObject = mm.invoke(instance, tensor);
 			// Depending on what the output is, do one thing or another
 			if ((returnObject instanceof HashMap) || (returnObject instanceof HashMap)) {
 				// If the output is a HashMap, assume the pre-processing already provides
@@ -354,7 +354,7 @@ public class JavaProcessing {
 	public Object createInstanceWitArgs() throws IllegalArgumentException, IllegalAccessException, InvocationTargetException, InstantiationException, NoSuchMethodException, SecurityException {
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(Tensor.class).newInstance(tensor);
+		Object transformationObject = transformationClass.newInstance();
 		for (String arg : this.args.keySet()) {
 			setArg(transformationObject, arg);
 		}
