@@ -2,7 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
 import java.util.Arrays;
 
-import org.bioimageanalysis.icy.deepicy.tools.RaiArrayUtils;
+import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.image.IcyBufferedImage;

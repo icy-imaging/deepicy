@@ -24,7 +24,6 @@ import org.bioimageanalysis.icy.deepicy.model.execution.processing.DIJProcessing
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.Processing;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.ImgLib2Utils;
-import org.bioimageanalysis.icy.deepicy.tools.RaiArrayUtils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deeplearning.exceptions.RunModelException;

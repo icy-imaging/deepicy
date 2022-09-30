@@ -3,6 +3,8 @@ package org.bioimageanalysis.icy.deepicy.tools;
 import java.util.Arrays;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
+
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
 import net.imglib2.RandomAccessible;
