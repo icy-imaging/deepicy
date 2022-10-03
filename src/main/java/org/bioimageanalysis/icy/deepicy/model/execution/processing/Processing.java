@@ -170,8 +170,6 @@ public class Processing {
 	 * @throws IllegalArgumentException 
 	 */
 	public < T extends RealType< T > & NativeType< T > > void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException, IOException, IllegalArgumentException, InterruptedException {
-		// If class not found, execute in Python TODO remove
-		executePythonProcessing(transformation, kwargs);
 		try {
 			JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
 			inputsMap = preproc.execute(tensorSpec, inputsMap);
