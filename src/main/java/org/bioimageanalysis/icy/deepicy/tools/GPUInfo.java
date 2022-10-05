@@ -537,8 +537,12 @@ public class GPUInfo {
 		String cudaPath = System.getenv("CUDA_PATH");
 		if (cudaPath == null || !(new File(cudaPath).exists()))
 			return cuda;
-		checkCuDNNInstalled(cudaPath);
-		checkCuDNNEnvironment(cudaPath);
+		try {
+			checkCuDNNInstalled(cudaPath);
+			checkCuDNNEnvironment(cudaPath);
+		} catch (IllegalArgumentException ex) {
+			return cuda;
+		}
 		cuda.add(new File(cudaPath).getName());
 		return cuda;
 	}
