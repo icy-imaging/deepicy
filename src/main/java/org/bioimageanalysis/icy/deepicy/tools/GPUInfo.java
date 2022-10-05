@@ -541,6 +541,7 @@ public class GPUInfo {
 			checkCuDNNInstalled(cudaPath);
 			checkCuDNNEnvironment(cudaPath);
 		} catch (IllegalArgumentException ex) {
+			ex.printStackTrace();
 			return cuda;
 		}
 		cuda.add(new File(cudaPath).getName());
