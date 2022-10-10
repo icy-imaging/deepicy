@@ -221,11 +221,16 @@ public class ModelWeight
     		}
     		String engine = weightsDic.get(entry.getKey()).getWeightsFormat();
     		String trainingVersion = weightsDic.get(entry.getKey()).getTrainingVersion();
-    		InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-        	List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
-    		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
-    		List<DeepLearningVersion> copiesOfVersion = installed.getDownloadedCompatibleEnginesForEngine(engine)
-    		.stream().filter(v -> v.getPythonVersion().equals(executionVersion)).collect(Collectors.toList());
+    		List<DeepLearningVersion> copiesOfVersion = new ArrayList<DeepLearningVersion>();
+			try {
+				InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
+				List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
+	    		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
+	    		copiesOfVersion = installed.getDownloadedCompatibleEnginesForEngine(engine)
+	    		.stream().filter(v -> v.getPythonVersion().equals(executionVersion)).collect(Collectors.toList());
+    		} catch (IOException e) {
+				e.printStackTrace();
+			}
     		for (DeepLearningVersion vv : copiesOfVersion) {
     			if (vv.getGPU() && !nSuffixes.keySet().contains(entry.getKey() + gpuSuffix))
     				nSuffixes.put(entry.getKey() + gpuSuffix, entry.getValue());
@@ -254,8 +259,13 @@ public class ModelWeight
     	} else if (!supported.contains(engine)) {
     		return notSupported;
     	}
-		InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-    	List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
+    	List<String> downloadedVersions = new ArrayList<String>();
+		try {
+			InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
+	    	downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
 		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
 			return missingVersion;

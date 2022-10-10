@@ -227,8 +227,9 @@ public class DeepLearningModel implements AutoCloseable
 	 * only one version is downloaded, the only one downloaded.
 	 * @param trainingVersion
 	 * 	the version used to train the model
+	 * @throws IOException if engines directory is not found
 	 */
-	private void getMostCompatibleEngineVersion() {
+	private void getMostCompatibleEngineVersion() throws IOException {
 		InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
 		List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
 		this.executionVersion = VersionManagement.getMostCompatibleEngineVersion(this.trainingVersion, downloadedVersions, this.engine);

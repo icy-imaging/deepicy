@@ -686,8 +686,14 @@ public class ModelSelectionPanelController
      * @return an informative String about the installed engines
      */
     private static String installedEngines() {
-    	InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-    	List<DeepLearningVersion> versions = installed.loadDownloadedCompatible();
+    	List<DeepLearningVersion> versions = new ArrayList<DeepLearningVersion>();
+		try {
+			InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
+	    	versions = installed.loadDownloadedCompatible();
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
     	String enginesInstalled = "Found the following Deep Learning engines installed in Icy:" + "<br>";
     	for (DeepLearningVersion vv : versions) {
     		enginesInstalled += " -" + vv.getEngine() + " " + vv.getPythonVersion()
