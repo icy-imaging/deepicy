@@ -458,6 +458,11 @@ public class DownloadableModel {
 	 * @throws MalformedURLException if any of the URLs for the files is incorrect
 	 */
 	private void createUniqueTrackerForAllModelFiles() throws MalformedURLException {
+		String msg = System.lineSeparator() + Log.getCurrentTime() + "Getting size"
+				+ " of the files to be downloaded." + System.lineSeparator()
+				+ "  If it takes too long maybe the connection is unstable. Try: "
+				+ System.lineSeparator() + "  " + getListOfLinks().get(0);
+		System.out.println(msg);
 		long totSize = 0;
 		for (String item : getListOfLinks()) {
 			URL website = new URL(item);
@@ -477,6 +482,11 @@ public class DownloadableModel {
 		Objects.requireNonNull(downloadURL);
 		Objects.requireNonNull(modelFolder);
 		String fileName = getFileNameFromURLString(downloadURL);
+		String msg = System.lineSeparator() + Log.getCurrentTime() + "Getting size"
+				+ " of the file to be downloaded." + System.lineSeparator()
+				+ "  If it takes too long maybe the connection is unstable. Try: "
+				+ System.lineSeparator() + downloadURL;
+		System.out.println(msg);
 		URL website = new URL(downloadURL);
 		setFileDownloaderTracker(new File(modelFolder, fileName).getAbsolutePath(), getFileSize(website));
 	}
@@ -513,6 +523,11 @@ public class DownloadableModel {
 	 * @throws MalformedURLException 
 	 */
 	public long getModelSizeToDownload() throws MalformedURLException {
+		String msg = System.lineSeparator() + Log.getCurrentTime() + "Getting size"
+				+ " of the files to be downloaded." + System.lineSeparator()
+				+ "  If it takes too long maybe the connection is unstable. Try: "
+				+ System.lineSeparator() + getListOfLinks().get(0);
+		System.out.println(msg);
 		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
 		if (downloadZip) {
 			String link = getListOfLinks().get(0);
@@ -536,13 +551,10 @@ public class DownloadableModel {
 		try {
 			conn = (HttpURLConnection) url.openConnection();
 			conn.setRequestMethod("HEAD");
+			conn.setConnectTimeout(10000);
 			return conn.getContentLengthLong();
 		} catch (IOException e) {
 			throw new RuntimeException(e);
-		} finally {
-			if (conn != null) {
-				conn.disconnect();
-			}
 		}
 	}
 	
