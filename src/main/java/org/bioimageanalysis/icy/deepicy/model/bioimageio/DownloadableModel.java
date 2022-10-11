@@ -458,7 +458,7 @@ public class DownloadableModel {
 	 * @throws MalformedURLException if any of the URLs for the files is incorrect
 	 */
 	private void createUniqueTrackerForAllModelFiles() throws MalformedURLException {
-		String msg = System.lineSeparator() + Log.getCurrentTime() + "Getting size"
+		String msg = System.lineSeparator() + Log.getCurrentTime() + " -- Getting size"
 				+ " of the files to be downloaded." + System.lineSeparator()
 				+ "  If it takes too long maybe the connection is unstable. Try: "
 				+ System.lineSeparator() + "  " + getListOfLinks().get(0);
@@ -482,10 +482,10 @@ public class DownloadableModel {
 		Objects.requireNonNull(downloadURL);
 		Objects.requireNonNull(modelFolder);
 		String fileName = getFileNameFromURLString(downloadURL);
-		String msg = System.lineSeparator() + Log.getCurrentTime() + "Getting size"
+		String msg = System.lineSeparator() + Log.getCurrentTime() + " -- Getting size"
 				+ " of the file to be downloaded." + System.lineSeparator()
 				+ "  If it takes too long maybe the connection is unstable. Try: "
-				+ System.lineSeparator() + downloadURL;
+				+ System.lineSeparator() + "  " +  downloadURL;
 		System.out.println(msg);
 		URL website = new URL(downloadURL);
 		setFileDownloaderTracker(new File(modelFolder, fileName).getAbsolutePath(), getFileSize(website));
@@ -523,10 +523,10 @@ public class DownloadableModel {
 	 * @throws MalformedURLException 
 	 */
 	public long getModelSizeToDownload() throws MalformedURLException {
-		String msg = System.lineSeparator() + Log.getCurrentTime() + "Getting size"
+		String msg = System.lineSeparator() + Log.getCurrentTime() + " -- Getting size"
 				+ " of the files to be downloaded." + System.lineSeparator()
 				+ "  If it takes too long maybe the connection is unstable. Try: "
-				+ System.lineSeparator() + getListOfLinks().get(0);
+				+ System.lineSeparator() + "  " +  getListOfLinks().get(0);
 		System.out.println(msg);
 		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
 		if (downloadZip) {
@@ -555,6 +555,11 @@ public class DownloadableModel {
 			return conn.getContentLengthLong();
 		} catch (IOException e) {
 			throw new RuntimeException(e);
+		} catch (Exception ex) {
+			ex.printStackTrace();
+			String msg = "Unable to connect to " + url.toString();
+			System.out.println(msg);
+			return 1;
 		}
 	}
 	
