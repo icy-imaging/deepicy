@@ -590,7 +590,10 @@ public class ModelDescriptor
     	for (Author author : this.authors)
     		auth += (author.getName() != null ? author.getName() : "null") + "; ";
     	// Remove the "; " characters at the end and add "]"
-    	auth = auth.substring(0, auth.length() - 2) + "]";
+    	if (auth.length() < 3)
+    		auth = "[]";
+    	else
+    		auth = auth.substring(0, auth.length() - 2) + "]";
     	// Display the authors
     	info += "&nbsp -Authors: " + auth + "<br>";
     	// Create the references String
