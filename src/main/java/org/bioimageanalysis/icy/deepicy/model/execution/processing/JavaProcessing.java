@@ -421,36 +421,14 @@ public class JavaProcessing {
 		}
 		if (possibleMethods.size() == 0)
 			getArgumentSetterName(argName);
-		List<String> possibleTypes = new ArrayList<String>();
 		for (Method mm : possibleMethods) {
 			Parameter[] pps = mm.getParameters();
 			if (pps.length != 1) {
 				continue;
 			}
-			Parameter pp = pps[0];
-			Class<?> paramClass = pp.getType();
-			possibleTypes.add(paramClass.toString());
-			 if (paramClass.isAssignableFrom(Integer.class) && (arg instanceof String)) {
-				this.args.put(argName, Integer.parseInt((String) arg));
-			} else if (paramClass.isAssignableFrom(Double.class) && (arg instanceof String)) {
-				this.args.put(argName, Double.parseDouble((String) arg));
-			} else if (paramClass.isAssignableFrom(Float.class) && (arg instanceof String)) {
-				this.args.put(argName, Float.parseFloat((String) arg));
-			} else if (paramClass.isAssignableFrom(Long.class) && (arg instanceof String)) {
-				this.args.put(argName, Long.parseLong((String) arg));
-			} else if (paramClass.isAssignableFrom(Short.class) && (arg instanceof String)) {
-				this.args.put(argName, Short.parseShort((String) arg));
-			} else if (paramClass.isAssignableFrom(Boolean.class) && (arg instanceof String)) {
-				this.args.put(argName, Boolean.parseBoolean((String) arg));
-			} else if (!paramClass.isAssignableFrom(arg.getClass())) {
-				continue;
-			}
-			 return mm;
+			if (pps[0].getType() == Object.class)
+				return mm;
 		}
-		throw new IllegalArgumentException("The type of the argument '" + argName 
-				+ "' provided in the rdf.yaml for the processing"
-				+ " of tensor '" + this.tensorName + "' is not correct. The tranformation "
-				+ "'" + this.rdfSpec + "' requires the argument to be among the following: " 
-				+ possibleTypes);
+		throw new IllegalArgumentException("Setter '" + mName + "' should have only one input parameter with type Object.class.");
 	}
 }
