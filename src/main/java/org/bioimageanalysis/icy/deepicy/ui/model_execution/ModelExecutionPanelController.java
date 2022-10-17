@@ -285,8 +285,10 @@ public class ModelExecutionPanelController
         }
         finally {
             chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
-            if (!success)
+            if (!success) {
             	notifyProgress(1, "Error loading the model");
+            	dlModel = null;
+            }
         }
     }
 
