@@ -3,7 +3,10 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
@@ -228,38 +231,37 @@ public class JavaProcessing {
 			 return runJavaTransformationWithArgs();
 			
 		} catch (ClassNotFoundException e) {
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' not found"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' not found"
 					+ " in the BioImage.io Java Core Transformations or in the Java Classpath: "
 					+ "https://github.com/bioimage-io/model-runner-java/tree/nd4j/src/main/java/org/bioimageanalysis/icy/deeplearning/transformations");
 		} catch (InstantiationException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " due to an error instantiating the class that defines the transformation ("
-					+ this.javaClassName + "). Remember that the class should always be instantiaded"
-					+ " with the input tensor. Go to the following link to see valid transformations:"
+					+ this.javaClassName + "). Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		} catch (IllegalAccessException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an IllegalAccessException."
 					+ " Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		} catch (InvocationTargetException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an InvocationTargetException."
 					+ " Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		} catch (NoSuchMethodException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " because the method needed to call the transformation (" + this.javaMethodName 
 					+ ") was not found in the transformation class ("
 					+ this.javaClassName + "). Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
 		} catch (SecurityException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an SecurityException."
 					+ " Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
@@ -412,42 +414,43 @@ public class JavaProcessing {
 	private Method checkArgType(String argName, String mName) throws IllegalArgumentException {
 		Object arg = this.args.get(argName);
 		Method[] methods = this.transformationClass.getMethods();
-		Method method = null;
+		List<Method> possibleMethods = new ArrayList<Method>();
 		for (Method mm : methods) {
-			if (mm.getName().equals(mName)) {
-				method = mm;
-				break;
-			}
+			if (mm.getName().equals(mName)) 
+				possibleMethods.add(mm);
 		}
-		if (method == null)
+		if (possibleMethods.size() == 0)
 			getArgumentSetterName(argName);
-		Parameter[] pps = method.getParameters();
-		if (pps.length != 1) {
-			throw new IllegalArgumentException("The method '" + mName + "' from the processing transformation class"
-					+ " '" + transformationClass + "' must have exactly one argument for the processing "
-					+ "argument '" + argName + "'.");
+		List<String> possibleTypes = new ArrayList<String>();
+		for (Method mm : possibleMethods) {
+			Parameter[] pps = mm.getParameters();
+			if (pps.length != 1) {
+				continue;
+			}
+			Parameter pp = pps[0];
+			Class<?> paramClass = pp.getType();
+			possibleTypes.add(paramClass.toString());
+			 if (paramClass.isAssignableFrom(Integer.class) && (arg instanceof String)) {
+				this.args.put(argName, Integer.parseInt((String) arg));
+			} else if (paramClass.isAssignableFrom(Double.class) && (arg instanceof String)) {
+				this.args.put(argName, Double.parseDouble((String) arg));
+			} else if (paramClass.isAssignableFrom(Float.class) && (arg instanceof String)) {
+				this.args.put(argName, Float.parseFloat((String) arg));
+			} else if (paramClass.isAssignableFrom(Long.class) && (arg instanceof String)) {
+				this.args.put(argName, Long.parseLong((String) arg));
+			} else if (paramClass.isAssignableFrom(Short.class) && (arg instanceof String)) {
+				this.args.put(argName, Short.parseShort((String) arg));
+			} else if (paramClass.isAssignableFrom(Boolean.class) && (arg instanceof String)) {
+				this.args.put(argName, Boolean.parseBoolean((String) arg));
+			} else if (!paramClass.isAssignableFrom(arg.getClass())) {
+				continue;
+			}
+			 return mm;
 		}
-		Parameter pp = pps[0];
-		Class<?> paramClass = pp.getType();
-		 if (paramClass.isAssignableFrom(Integer.class) && (arg instanceof String)) {
-			this.args.put(argName, Integer.parseInt((String) arg));
-		} else if (paramClass.isAssignableFrom(Double.class) && (arg instanceof String)) {
-			this.args.put(argName, Double.parseDouble((String) arg));
-		} else if (paramClass.isAssignableFrom(Float.class) && (arg instanceof String)) {
-			this.args.put(argName, Float.parseFloat((String) arg));
-		} else if (paramClass.isAssignableFrom(Long.class) && (arg instanceof String)) {
-			this.args.put(argName, Long.parseLong((String) arg));
-		} else if (paramClass.isAssignableFrom(Short.class) && (arg instanceof String)) {
-			this.args.put(argName, Short.parseShort((String) arg));
-		} else if (paramClass.isAssignableFrom(Boolean.class) && (arg instanceof String)) {
-			this.args.put(argName, Boolean.parseBoolean((String) arg));
-		} else if (!paramClass.isAssignableFrom(arg.getClass())) {
-			throw new IllegalArgumentException("The type of the argument '" + argName 
-					+ "' provided in the rdf.yaml for the pre-processing"
-					+ " of input tensor '" + this.tensorName + "' is not correct. The tranformation "
-					+ "'" + this.rdfSpec + "' requires the argument to be a " 
-					+ pp.getType().toString());
-		}
-		 return method;
+		throw new IllegalArgumentException("The type of the argument '" + argName 
+				+ "' provided in the rdf.yaml for the processing"
+				+ " of tensor '" + this.tensorName + "' is not correct. The tranformation "
+				+ "'" + this.rdfSpec + "' requires the argument to be among the following: " 
+				+ possibleTypes);
 	}
 }
