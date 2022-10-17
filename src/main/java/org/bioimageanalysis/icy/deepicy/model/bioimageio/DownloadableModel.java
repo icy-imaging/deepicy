@@ -136,7 +136,7 @@ public class DownloadableModel {
 	 */
 	private void retriveDownloadModelLinks() {
 		downloadableLinks = new HashMap<String, String>();
-		String downloadURL = descriptor.getDownload_url();
+		String downloadURL = descriptor.getDownloadUrl();
 		if (downloadURL != null && checkURL(downloadURL)) {
 			downloadableLinks.put(downloadURLKey, downloadURL);
 			return;
@@ -192,7 +192,7 @@ public class DownloadableModel {
 	 * Add the test inputs to the downloadable links
 	 */
 	private void addTestInputs() {
-		List<String> sampleInps = descriptor.getTest_inputs();
+		List<String> sampleInps = descriptor.getTestInputs();
 		if (sampleInps == null)
 			return;
 		int c = 0;
@@ -207,7 +207,7 @@ public class DownloadableModel {
 	 * Add the test outputs to the dowloadable links
 	 */
 	private void addTestOutputs() {
-		List<String> sampleOuts = descriptor.getTest_outputs();
+		List<String> sampleOuts = descriptor.getTestOutputs();
 		if (sampleOuts == null)
 			return;
 		int c = 0;
@@ -222,7 +222,7 @@ public class DownloadableModel {
 	 * Add the sample inputs to the dowloadable links
 	 */
 	private void addSampleInputs() {
-		List<SampleImage> sampleInps = descriptor.getSample_inputs();
+		List<SampleImage> sampleInps = descriptor.getSampleInputs();
 		if (sampleInps == null)
 			return;
 		int c = 0;
@@ -237,7 +237,7 @@ public class DownloadableModel {
 	 * Add the sample outputs to the dowloadable links
 	 */
 	private void addSampleOutputs() {
-		List<SampleImage> sampleOuts = descriptor.getSample_outputs();
+		List<SampleImage> sampleOuts = descriptor.getSampleOutputs();
 		if (sampleOuts == null)
 			return;
 		int c = 0;

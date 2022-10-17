@@ -865,7 +865,9 @@ public class ModelDescriptor
     /**
 	 * @return the sample_inputs
 	 */
-	public List<SampleImage> getSample_inputs() {
+	public List<SampleImage> getSampleInputs() {
+		if (sample_inputs == null) 
+			sample_inputs = new ArrayList<SampleImage>();
 		return sample_inputs;
 	}
 
@@ -889,7 +891,7 @@ public class ModelDescriptor
 	/**
 	 * @return the packaged_by
 	 */
-	public List<Author> getPackaged_by() {
+	public List<Author> getPackagedBy() {
 		return packaged_by;
 	}
 
@@ -897,27 +899,33 @@ public class ModelDescriptor
 	 * @return the badges
 	 */
 	public List<Badge> getBadges() {
+		if (badges == null) 
+			badges = new ArrayList<Badge>();
 		return badges;
 	}
 
 	/**
 	 * @return the sample_outputs
 	 */
-	public List<SampleImage> getSample_outputs() {
+	public List<SampleImage> getSampleOutputs() {
+		if (sample_outputs == null) 
+			sample_outputs = new ArrayList<SampleImage>();
 		return sample_outputs;
 	}
 
 	/**
 	 * @return the test_inputs
 	 */
-	public List<String> getTest_inputs() {
+	public List<String> getTestInputs() {
+		if (test_inputs == null) 
+			test_inputs = new ArrayList<String>();
 		return test_inputs;
 	}
 
 	/**
 	 * @return the test_outputs
 	 */
-	public List<String> getTest_outputs() {
+	public List<String> getTestOutputs() {
 		return test_outputs;
 	}
 
@@ -931,7 +939,7 @@ public class ModelDescriptor
 	/**
 	 * @return the download_url
 	 */
-	public String getDownload_url() {
+	public String getDownloadUrl() {
 		return download_url;
 	}
 
@@ -999,8 +1007,10 @@ public class ModelDescriptor
 					 + modelBasePath.toString() + "' does not exist in the computer.");
 		}
 		localModelPath = modelBasePath.toString();
-		this.sample_inputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
-		this.sample_outputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
+		if (sample_inputs != null)
+			sample_inputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
+		if (sample_outputs != null)
+			sample_outputs.stream().forEach(i -> i.addLocalModelPath(modelBasePath));
 	}
 	
 	/**

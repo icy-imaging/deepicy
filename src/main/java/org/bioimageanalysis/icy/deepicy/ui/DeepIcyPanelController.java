@@ -232,7 +232,7 @@ public class DeepIcyPanelController
      */
     private List<Path> getTestSamplePaths(){
     	modelDescriptor.addModelPath(modelBasePath);
-    	return modelDescriptor.getSample_inputs().stream()
+    	return modelDescriptor.getSampleInputs().stream()
     			.filter(i -> i.getPath() != null).map(i -> i.getPath()).collect(Collectors.toList());
     }
 
