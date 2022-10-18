@@ -233,38 +233,44 @@ public class JavaProcessing {
 		} catch (ClassNotFoundException e) {
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' not found"
 					+ " in the BioImage.io Java Core Transformations or in the Java Classpath: "
-					+ "https://github.com/bioimage-io/model-runner-java/tree/nd4j/src/main/java/org/bioimageanalysis/icy/deeplearning/transformations");
+					+ "https://github.com/bioimage-io/model-runner-java/tree/nd4j/src/main/java/org/bioimageanalysis/icy/deeplearning/transformations"
+					+ ". " + e.getMessage());
 		} catch (InstantiationException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " due to an error instantiating the class that defines the transformation ("
 					+ this.javaClassName + "). Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + e.getMessage());
 		} catch (IllegalAccessException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an IllegalAccessException."
 					+ " Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + e.getMessage());
 		} catch (InvocationTargetException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an InvocationTargetException."
 					+ " Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + e.getMessage());
 		} catch (NoSuchMethodException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " because the method needed to call the transformation (" + this.javaMethodName 
 					+ ") was not found in the transformation class ("
 					+ this.javaClassName + "). Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + e.getMessage());
 		} catch (SecurityException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an SecurityException."
 					+ " Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + e.getMessage());
 		}
 	}
 	
