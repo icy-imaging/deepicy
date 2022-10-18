@@ -1,16 +1,15 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
-import java.util.Arrays;
 import java.util.stream.IntStream;
-
-import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
 import net.imglib2.RandomAccessible;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.Type;
+import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.real.FloatType;
+import net.imglib2.util.Util;
 import net.imglib2.IterableInterval;
 import net.imglib2.img.array.ArrayImg;
 import net.imglib2.img.array.ArrayImgs;
@@ -21,6 +20,8 @@ import net.imglib2.img.basictypeaccess.array.FloatArray;
  * Utility class for {@link ImgLib2} objects.
  * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
+ * 
+ * TODO adopt imglib2
  */
 
 public final class ImgLib2Utils
@@ -62,8 +63,8 @@ public final class ImgLib2Utils
                         Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
                 .toArray();
 
-    	float[] sourceArr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) sourceNDArray);
-    	float[] targetArr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) targetNDArray);
+    	double[] sourceArr = Util.asDoubleArray((Iterable<? extends RealType<?>>) sourceNDArray); //RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) sourceNDArray);
+    	double[] targetArr = Util.asDoubleArray((Iterable<? extends RealType<?>>) targetNDArray); //RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) targetNDArray);
     	int[] sourceSize5D = to5DFillWith1(sourceSize);
     	int[] targetSize5D = to5DFillWith1(size);
         int[] internalSourceOffset5D = to5DFillWith0(internalSourceOffset);
@@ -93,7 +94,7 @@ public final class ImgLib2Utils
             }
         }
         if (!(targetNDArray instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) targetNDArray).update(null) instanceof FloatArray))
-        	targetNDArray = (RandomAccessibleInterval<T>) ArrayImgs.floats(targetArr, targetNDArray.dimensionsAsLongArray());
+        	targetNDArray = (RandomAccessibleInterval<T>) ArrayImgs.doubles(targetArr, targetNDArray.dimensionsAsLongArray());
     }
 
     /**
@@ -207,8 +208,8 @@ public final class ImgLib2Utils
      */
     private static <T extends Type<T>> void fillRaiFromOtherRai(RandomAccessibleInterval<T> patchNDArray, RandomAccessibleInterval<T> resultNDArray, int[] paddingFront5D,
     		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
-    	float[] sourceArr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) patchNDArray);
-    	float[] targetArr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) resultNDArray);
+    	double[] sourceArr = Util.asDoubleArray((Iterable<? extends RealType<?>>) patchNDArray);
+    	double[] targetArr = Util.asDoubleArray((Iterable<? extends RealType<?>>) resultNDArray);
         int[] sourcePos = new int[5];
         int[] targetPos = new int[5];
         for (sourcePos[0] = paddingFront5D[0]; sourcePos[0] < paddingFront5D[0] + areaOfInterestSize5D[0]; sourcePos[0]++)
@@ -251,7 +252,7 @@ public final class ImgLib2Utils
             }
         }
         if (!(resultNDArray instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) resultNDArray).update(null) instanceof FloatArray))
-            resultNDArray = (RandomAccessibleInterval<T>) ArrayImgs.floats(targetArr, resultNDArray.dimensionsAsLongArray());
+            resultNDArray = (RandomAccessibleInterval<T>) ArrayImgs.doubles(targetArr, resultNDArray.dimensionsAsLongArray());
     }
     
     /**
@@ -404,7 +405,7 @@ public final class ImgLib2Utils
     				int[] paddingFront, int[] paddingBack, int d) {
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
-    	float[] arr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) targetArr);
+    	double[] arr = Util.asDoubleArray((Iterable<? extends RealType<?>>) targetArr);
     	int[] dims = new int[5];
     	int[] dimM = new int[5];
     	
@@ -434,7 +435,7 @@ public final class ImgLib2Utils
     		}
     	}
         if (!(targetArr instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) targetArr).update(null) instanceof FloatArray))
-        	targetArr = (RandomAccessibleInterval<T>) ArrayImgs.floats(arr, targetArr.dimensionsAsLongArray());
+        	targetArr = (RandomAccessibleInterval<T>) ArrayImgs.doubles(arr, targetArr.dimensionsAsLongArray());
     }
 
     /**
@@ -456,7 +457,7 @@ public final class ImgLib2Utils
     			.map(i -> patchSize[i] - paddingBack[i]).toArray();
     	int[] arrayNoDim = IntStream.range(0, patchSize.length).filter(i -> i != d).toArray();
 
-    	float[] arr = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) targetArr);
+    	double[] arr = Util.asDoubleArray((Iterable<? extends RealType<?>>) targetArr);
     	int[] dims = new int[5];
     	int[] dimM = new int[5];
     	
@@ -486,7 +487,7 @@ public final class ImgLib2Utils
     		}
     	}
         if (!(targetArr instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) targetArr).update(null) instanceof FloatArray))
-        	targetArr = (RandomAccessibleInterval<T>) ArrayImgs.floats(arr, targetArr.dimensionsAsLongArray());
+        	targetArr = (RandomAccessibleInterval<T>) ArrayImgs.doubles(arr, targetArr.dimensionsAsLongArray());
     }
 
     /**
