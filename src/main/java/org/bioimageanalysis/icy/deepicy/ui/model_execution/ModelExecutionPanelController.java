@@ -215,14 +215,14 @@ public class ModelExecutionPanelController
                 showResults();
                 notifyExecutionFinished();
             }
-            catch (Throwable e)
+            catch (Exception e) // TODO remove(Throwable e)
             {
                 e.printStackTrace();
-                notifyError(e.getMessage());
+                notifyError(e.getMessage() == null ? e.getCause().toString() : e.getMessage());
             }
             finally
             {
-                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
+               chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
                SwingUtilities.invokeLater(() -> {
                     panel.resetProgress();
                     panel.getBtnStop().setEnabled(false);
@@ -584,7 +584,7 @@ public class ModelExecutionPanelController
 
     private void notifyError(String message)
     {
-        SwingUtilities.invokeLater(() -> panel.notifyError(message));
+        SwingUtilities.invokeLater(() -> panel.notifyError(message + System.lineSeparator()));
     }
 
     /**

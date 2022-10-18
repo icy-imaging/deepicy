@@ -234,28 +234,28 @@ public class JavaProcessing {
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' not found"
 					+ " in the BioImage.io Java Core Transformations or in the Java Classpath: "
 					+ "https://github.com/bioimage-io/model-runner-java/tree/nd4j/src/main/java/org/bioimageanalysis/icy/deeplearning/transformations"
-					+ ". " + e.getMessage());
+					+ ". " + System.lineSeparator() + e.getCause());
 		} catch (InstantiationException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " due to an error instantiating the class that defines the transformation ("
 					+ this.javaClassName + "). Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
-					+ ". " + e.getMessage());
+					+ ". " + System.lineSeparator() + e.getCause());
 		} catch (IllegalAccessException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an IllegalAccessException."
 					+ " Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
-					+ ". " + e.getMessage());
+					+ ". " + System.lineSeparator() + e.getCause());
 		} catch (InvocationTargetException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an InvocationTargetException."
 					+ " Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
-					+ ". " + e.getMessage());
+					+ ". " + System.lineSeparator() + System.lineSeparator() + e.getCause());
 		} catch (NoSuchMethodException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
@@ -263,14 +263,14 @@ public class JavaProcessing {
 					+ ") was not found in the transformation class ("
 					+ this.javaClassName + "). Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
-					+ ". " + e.getMessage());
+					+ ". " + System.lineSeparator() + e.getCause());
 		} catch (SecurityException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an SecurityException."
 					+ " Go to the following link to see valid transformations:"
 					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
-					+ ". " + e.getMessage());
+					+ ". " + System.lineSeparator() + e.getCause());
 		}
 	}
 	

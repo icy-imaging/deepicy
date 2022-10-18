@@ -218,6 +218,6 @@ public class ModelExecutionPanel extends JPanel
 
     public void notifyError(String message)
     {
-        textAreaLog.append("\nERROR: " + message);
+        textAreaLog.append(System.lineSeparator() + "ERROR: " + message);
     }
 }
