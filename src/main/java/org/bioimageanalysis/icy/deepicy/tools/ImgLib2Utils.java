@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
@@ -10,6 +11,8 @@ import net.imglib2.type.Type;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.util.Util;
+import net.imglib2.view.IntervalView;
+import net.imglib2.view.Views;
 import net.imglib2.IterableInterval;
 import net.imglib2.img.array.ArrayImg;
 import net.imglib2.img.array.ArrayImgs;
@@ -47,21 +50,25 @@ public final class ImgLib2Utils
      */
     public static <T extends Type<T>> void copyRaiData(RandomAccessibleInterval<T> sourceNDArray, RandomAccessibleInterval<T> targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight) {
-        int[] sourceSize = getRaiSizeArray(sourceNDArray);
-        int[] size = getRaiSizeArray(targetNDArray);
+        long[] sourceSize = sourceNDArray.dimensionsAsLongArray();
+        long[] size = targetNDArray.dimensionsAsLongArray();
         // Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
-        int[] newSourceOffset = IntStream.range(0, sourceOffset.length)
-        		.map(i -> Math.min(sourceOffset[i], sourceSize[i] + paddingBottomRight[i] - size[i]))
+        long[] newSourceOffset = LongStream.range(0, sourceOffset.length)
+        		.map(i -> Math.min(sourceOffset[(int) i], sourceSize[(int) i] + paddingBottomRight[(int) i] - size[(int) i]))
         		.toArray();
-        int[] internalSourceOffset = IntStream.range(0, sourceSize.length)
-                .map(i -> Math.min(sourceSize[i], Math.max(0, newSourceOffset[i])))
+        long[] internalSourceOffset = LongStream.range(0, sourceSize.length)
+                .map(i -> Math.min(sourceSize[(int) i], Math.max(0, newSourceOffset[(int) i])))
                 .toArray();
-        int[] internalSize = IntStream.range(0, sourceSize.length)
+        long[] internalSize = LongStream.range(0, sourceSize.length)
                 .map(i -> Math.max(0,
-                        Math.min(newSourceOffset[i] + size[i], sourceSize[i]) - internalSourceOffset[i]))
+                        Math.min(newSourceOffset[(int) i] + size[(int) i], sourceSize[(int) i]) - internalSourceOffset[(int) i]))
                 .toArray();
+        long[] targetRaiStart = LongStream.range(0, sourceSize.length)
+        			.map(i -> internalSourceOffset[(int) i] - newSourceOffset[(int) i]).toArray();
+        IntervalView<T> sourceTile = Views.offsetInterval( sourceNDArray, internalSourceOffset, internalSize );
+        IntervalView<T> targetTile = Views.offsetInterval( targetNDArray, targetRaiStart, internalSize );
 
     	double[] sourceArr = Util.asDoubleArray((Iterable<? extends RealType<?>>) sourceNDArray); //RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) sourceNDArray);
     	double[] targetArr = Util.asDoubleArray((Iterable<? extends RealType<?>>) targetNDArray); //RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) targetNDArray);
