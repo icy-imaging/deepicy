@@ -112,10 +112,10 @@ public final class ImgLib2Utils
         		.toArray();
         long[] paddingFront = LongStream.range(0, patchStart.length)
         						.map(i -> patchStart[(int) i] < 0 ? patchStart[(int) i] * -1 : 0).toArray();
-        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
+        // TODO check well the padding front and expand mirror parameters
         patchNDArr = Views.offsetInterval( Views.expandMirrorDouble(inputNDArr, paddingFront), 
         		patchStart, patchNDArr.dimensionsAsLongArray());
-        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
+        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
         
     }
 
