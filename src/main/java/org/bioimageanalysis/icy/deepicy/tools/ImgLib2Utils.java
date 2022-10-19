@@ -116,22 +116,39 @@ public final class ImgLib2Utils
     {
     	int[] sourceSize = getRaiSizeArray(patchNDArray);
     	int[] finalSize = getRaiSizeArray(resultNDArray);
-    	// Transform all the arrays into 5 dimensions to standarize them
-    	int[] sourceSize5D = to5DFillWith1(sourceSize);
-    	int[] finalSize5D = to5DFillWith1(finalSize);
-    	int[] resultOffset5D = to5DFillWith0(resultOffset);
-    	int[] areaOfInterestSize5D = to5DFillWith1(areaOfInterestSize);
-    	int[] paddingFront5D = to5DFillWith0(paddingFront);
     	// Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
-        int[] newPaddingFront = IntStream.range(0, resultOffset5D.length)
-        		.map(i -> Math.min(resultOffset5D[i], finalSize5D[i] - areaOfInterestSize5D[i]))
+        int[] newPaddingFront = IntStream.range(0, resultOffset.length)
+        		.map(i -> Math.min(resultOffset[i], finalSize[i] - areaOfInterestSize[i]))
         		.toArray();        
+        long[] startSource = LongStream.range(0, paddingFront.length)
+        		.map(i -> newPaddingFront[(int)i] < 0 ? -1 * newPaddingFront[(int)i] + paddingFront[(int)i]
+        												: paddingFront[(int)i]).toArray();
+        long[] startTarget = LongStream.range(0, paddingFront.length)
+        		.map(i -> Math.max(0, newPaddingFront[(int) i])).toArray();
+        long[] endTarget = LongStream.range(0, paddingFront.length)
+        		.map(i -> Math.min(finalSize[(int) i], newPaddingFront[(int) i] + areaOfInterestSize[(int) i]))
+        		.toArray();
+        long[] intervalSize = LongStream.range(0, paddingFront.length)
+        		.map(i -> endTarget[(int) i] - startTarget[(int) i] - 1).toArray();
+        
+        IntervalView<T> resultInterval = Views.offsetInterval(resultNDArray, startTarget, intervalSize);
+        IntervalView<T> patchInterval = Views.offsetInterval(patchNDArray, startSource, intervalSize);
+        LoopBuilder.setImages( patchInterval, resultInterval )
+							.multiThreaded()
+							.forEachPixel( (i, j) -> j.set( i ) );
 
         //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(resultNDArray, "bcyx"));
-        fillRaiFromOtherRai(patchNDArray, resultNDArray, paddingFront5D, newPaddingFront,
-        			areaOfInterestSize5D, sourceSize5D, finalSize5D);
+        /*long[] startSource = LongStream.range(0, paddingFront5D.length)
+        		.map(i -> newPaddingFront[(int)i] < 0 ? -1 * newPaddingFront[(int)i] + paddingFront5D[(int)i]
+        												: paddingFront5D[(int)i]).toArray();
+        long[] startTarget = LongStream.range(0, paddingFront5D.length)
+        		.map(i -> Math.max(0, newPaddingFront[(int) i])).toArray();
+        long[] endTarget = LongStream.range(0, paddingFront5D.length)
+        		.map(i -> Math.min(finalSize5D[(int) i], newPaddingFront[(int) i] + areaOfInterestSize5D[(int) i]))
+        		.toArray();
+        		*/
     } 
 	/**
 	 * Copy from a source that is just RandomAccessible to an IterableInterval. Latter one defines
