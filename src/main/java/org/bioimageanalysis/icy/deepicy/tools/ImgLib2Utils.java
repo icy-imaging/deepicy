@@ -1,27 +1,15 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
-import java.util.Arrays;
-import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
-
-import icy.main.Icy;
-import icy.sequence.Sequence;
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
 import net.imglib2.RandomAccessible;
 import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.img.Img;
-import net.imglib2.img.ImgFactory;
-import net.imglib2.img.cell.CellImgFactory;
 import net.imglib2.type.Type;
-import net.imglib2.type.numeric.real.FloatType;
-import net.imglib2.util.Util;
 import net.imglib2.view.IntervalView;
 import net.imglib2.view.Views;
 import net.imglib2.IterableInterval;
-import net.imglib2.IterableRealInterval;
 import net.imglib2.loops.LoopBuilder;
 
 /**
@@ -119,9 +107,6 @@ public final class ImgLib2Utils
     public static <T extends Type<T>> void fillRaiAt(RandomAccessibleInterval<T> resultNDArray, RandomAccessibleInterval<T> patchNDArray, int[] resultOffset,
             int[] paddingFront, int[] areaOfInterestSize)
     {
-        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArray, "bcyx"));
-        //IntervalView<T> test = Views.offsetInterval(patchNDArray, new long[] {0,0,0,0}, new long[] {1,2,512, 512});
-        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(test, "bcyx"));
         long[] finalSize = resultNDArray.dimensionsAsLongArray();
     	// Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
@@ -139,59 +124,11 @@ public final class ImgLib2Utils
         		.toArray();
         long[] intervalSize = LongStream.range(0, paddingFront.length)
         		.map(i -> endTarget[(int) i] - startTarget[(int) i]).toArray();
-
-        //final ImgFactory< T > factory = ((Img<T>) patchNDArray).factory();
-        //final ImgFactory< FloatType > factory = Util.getArrayOrCellImgFactory( patchNDArray, new FloatType() );
-        final ImgFactory< FloatType > factory = new CellImgFactory<>( new FloatType(), 5 );
-        final Img< T > outputImg = (Img<T>) factory.create( new long[] {1,2,512,512} );
-		/*
-		IntervalView<T> resultInterval = Views.offsetInterval(outputImg, startTarget, intervalSize);
+        IntervalView<T> resultInterval = Views.offsetInterval(resultNDArray, startTarget, intervalSize);
         IntervalView<T> patchInterval = Views.offsetInterval(patchNDArray, startSource, intervalSize);
-        Cursor<T> cursorInput = patchInterval.cursor();
-        Cursor<T> cursorOutput = resultInterval.cursor();
-    	System.out.println("patch" + Arrays.toString(cursorInput.positionAsDoubleArray()));
-    	System.out.println("result" + Arrays.toString(cursorOutput.positionAsDoubleArray()));
-
-		while ( cursorInput.hasNext() && cursorOutput.hasNext())
-		{
-        	// move both cursors forward by one pixel
-			cursorInput.fwd();
-        	cursorOutput.fwd();
-        	
-			// set the value of this pixel of the output image to the same as the input,
-			// every Type supports T.set( T type )
-        	
-        	cursorOutput.get().set( cursorInput.get() );
-		}
-        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(outputImg, "bcyx"));
         LoopBuilder.setImages( patchInterval, resultInterval )
-							.multiThreaded()
-							.forEachPixel( (i, j) -> {
-								j.set( i );
-							});
-        System.out.print(false);
-        */
-		int channelPos = 1;
-        int nChannels = (int) intervalSize[channelPos];
-        intervalSize[channelPos] = 1;
-    	startTarget[channelPos] = 0;
-    	startSource[channelPos] = 0;
-        for (int ii = 0; ii < nChannels; ii ++) {
-        	startTarget[channelPos] = ii;
-        	startSource[channelPos] = ii;
-            IntervalView<T> resultInterval = Views.offsetInterval(outputImg, startTarget, intervalSize);
-            IntervalView<T> patchInterval = Views.offsetInterval(patchNDArray, startSource, intervalSize);
-            LoopBuilder.setImages( patchInterval, resultInterval )
-    							.multiThreaded()
-    							.forEachPixel( (i, j) -> j.set( i ) );
-        	Sequence aa = ImgLib2ToSequence.build(resultInterval, "bcyx");
-        	aa.setName("result: " + ii);
-        	Sequence bb = ImgLib2ToSequence.build(patchInterval, "bcyx");
-        	bb.setName("patch: " + ii);
-            //Icy.getMainInterface().addSequence(aa);
-            //Icy.getMainInterface().addSequence(bb);
-        }
-        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(outputImg, "bcyx"));
+				.multiThreaded()
+				.forEachPixel( (i, j) -> j.set( i ));
     } 
 	/**
 	 * Copy from a source that is just RandomAccessible to an IterableInterval. Latter one defines

@@ -36,7 +36,9 @@ import icy.type.DataType;
 import io.minio.errors.InvalidArgumentException;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.Img;
+import net.imglib2.img.ImgFactory;
 import net.imglib2.img.array.ArrayImgFactory;
+import net.imglib2.img.cell.CellImgFactory;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
 import net.imglib2.type.numeric.RealType;
@@ -826,9 +828,7 @@ public class DeepLearningExecutionEnvironment
             outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize, outputTensorSpec.getAxesOrder());
         }
 
-        Img< T > seq = new ArrayImgFactory((NativeType) Util.getTypeFromInterval(outNDArray))
-                .create( outNDArraySize);
-        seq = ((Img<T>) outNDArray).factory().create( outNDArraySize);
+        Img< T > seq = ((Img<T>) outNDArray).factory().create( outNDArraySize);
         return seq;
     }
 
