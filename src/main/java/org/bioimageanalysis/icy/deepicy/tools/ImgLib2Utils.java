@@ -111,13 +111,12 @@ public final class ImgLib2Utils
     public static <T extends Type<T>> void fillRaiAt(RandomAccessibleInterval<T> resultNDArray, RandomAccessibleInterval<T> patchNDArray, int[] resultOffset,
             int[] paddingFront, int[] areaOfInterestSize)
     {
-    	int[] sourceSize = getRaiSizeArray(patchNDArray);
-    	int[] finalSize = getRaiSizeArray(resultNDArray);
+    	long[] finalSize = resultNDArray.dimensionsAsLongArray();
     	// Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
-        int[] newPaddingFront = IntStream.range(0, resultOffset.length)
-        		.map(i -> Math.min(resultOffset[i], finalSize[i] - areaOfInterestSize[i]))
+        long[] newPaddingFront = LongStream.range(0, resultOffset.length)
+        		.map(i -> Math.min(resultOffset[(int) i], finalSize[(int) i] - areaOfInterestSize[(int) i]))
         		.toArray();        
         long[] startSource = LongStream.range(0, paddingFront.length)
         		.map(i -> newPaddingFront[(int)i] < 0 ? -1 * newPaddingFront[(int)i] + paddingFront[(int)i]
@@ -131,11 +130,22 @@ public final class ImgLib2Utils
         		.map(i -> endTarget[(int) i] - startTarget[(int) i]).toArray();
 
         Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArray, "bcyx"));
-        IntervalView<T> resultInterval = Views.offsetInterval(resultNDArray, startTarget, intervalSize);
-        IntervalView<T> patchInterval = Views.offsetInterval(patchNDArray, startSource, intervalSize);
-        LoopBuilder.setImages( patchInterval, resultInterval )
-							.multiThreaded()
-							.forEachPixel( (i, j) -> j.set( i ) );
+        int channelPos = 1;
+        int nChannels = (int) intervalSize[channelPos];
+        intervalSize[channelPos] = 1;
+    	startTarget[channelPos] = 0;
+    	startSource[channelPos] = 0;
+        for (int ii = 0; ii < nChannels; ii ++) {
+            IntervalView<T> resultInterval = Views.offsetInterval(resultNDArray, startTarget, intervalSize);
+            IntervalView<T> patchInterval = Views.offsetInterval(patchNDArray, startSource, intervalSize);
+            LoopBuilder.setImages( patchInterval, resultInterval )
+    							.multiThreaded()
+    							.forEachPixel( (i, j) -> j.set( i ) );
+        	startTarget[channelPos] += 1;
+        	startSource[channelPos] += 1;
+        }
+        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(resultNDArray, "bcyx"));
+        System.out.print(false);
     } 
 	/**
 	 * Copy from a source that is just RandomAccessible to an IterableInterval. Latter one defines
