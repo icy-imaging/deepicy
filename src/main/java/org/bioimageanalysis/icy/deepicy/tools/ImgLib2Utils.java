@@ -2,14 +2,10 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.LongStream;
 
-import net.imglib2.Cursor;
-import net.imglib2.RandomAccess;
-import net.imglib2.RandomAccessible;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.Type;
 import net.imglib2.view.IntervalView;
 import net.imglib2.view.Views;
-import net.imglib2.IterableInterval;
 import net.imglib2.loops.LoopBuilder;
 
 /**
@@ -88,6 +84,40 @@ public final class ImgLib2Utils
     }
 
     /**
+     * Takes the {@code INDArray} and adds a mirror on the areas out of the patch (specified by patchStart and patchSize). Boundaries are checked with both
+     * the input and the patch sequences. The result is added to the {@code patchSequence}.</br>
+     * 
+     * @param inputNDArr
+     *        The INDArray the patch was taken from.
+     * @param patchNDArr
+     *        The patch extracted from the input INDArray.
+     * @param newPatchStart
+     *        The patch position in the input INDArray. First array start of the 
+     *        front padding and second array, start of the back.
+     * @param patchSize
+     *        The patch size without any padding (the output patch size).
+     */
+    public static <T extends Type<T>> void addMirrorToPatchRai(RandomAccessibleInterval<T> inputNDArr, RandomAccessibleInterval<T> patchNDArr,
+            int[] newPatchStart, int[][] padding) {
+    	long[] patchSize = patchNDArr.dimensionsAsLongArray();
+    	long[] imSize = inputNDArr.dimensionsAsLongArray();
+    	// Recalculate when the patch starts w.r.t. the source image for the case it is the last patch,
+        // so no extra memory is used during memory and only the halo has to be
+        // mirrored
+        long[] patchStart = LongStream.range(0, newPatchStart.length)
+        		.map(i -> Math.min(newPatchStart[(int) i], imSize[(int) i] + padding[1][(int) i] - patchSize[(int) i]))
+        		.toArray();
+        long[] paddingFront = LongStream.range(0, patchStart.length)
+        						.map(i -> patchStart[(int) i] < 0 ? patchStart[(int) i] * -1 : 0).toArray();
+        long[] startInterval = LongStream.range(0, patchStart.length)
+				.map(i -> -1 * paddingFront[(int) i]).toArray();
+        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
+        patchNDArr = Views.offsetInterval( Views.expandMirrorDouble(inputNDArr, paddingFront), 
+        									startInterval, patchNDArr.dimensionsAsLongArray());
+        
+    }
+
+    /**
      * Uses the {@code patchSequence} to fill the {@code resultSequence} at the {@code resultOffset} position. The copied interval in the patch is given by the
      * {@code patchOffset} and the {@code patchSize}.</br>
      * 
@@ -129,98 +159,6 @@ public final class ImgLib2Utils
         LoopBuilder.setImages( patchInterval, resultInterval )
 				.multiThreaded()
 				.forEachPixel( (i, j) -> j.set( i ));
-    } 
-	/**
-	 * Copy from a source that is just RandomAccessible to an IterableInterval. Latter one defines
-	 * size and location of the copy operation. It will query the same pixel locations of the
-	 * IterableInterval in the RandomAccessible. It is up to the developer to ensure that these
-	 * coordinates match.
-	 *
-	 * Note that both, input and output could be Views, Img or anything that implements
-	 * those interfaces.
-	 *
-	 * @param source - a RandomAccess as source that can be infinite
-	 * @param target - an IterableInterval as target
-	 */
-	public static < T extends Type< T > > void copy( final RandomAccessible< T > source,
-		final IterableInterval< T > target )
-	{
-		// create a cursor that automatically localizes itself on every move
-		Cursor< T > targetCursor = target.localizingCursor();
-		RandomAccess< T > sourceRandomAccess = source.randomAccess();
- 
-		// iterate over the input cursor
-		while ( targetCursor.hasNext())
-		{
-			// move input cursor forward
-			targetCursor.fwd();
- 
-			// set the output cursor to the position of the input cursor
-			sourceRandomAccess.setPosition( targetCursor );
- 
-			// set the value of this pixel of the output image, every Type supports T.set( T type )
-			targetCursor.get().set( sourceRandomAccess.get() );
-		}
-	}
-
-    /**
-     * Takes the {@code INDArray} and adds a mirror on the areas out of the patch (specified by patchStart and patchSize). Boundaries are checked with both
-     * the input and the patch sequences. The result is added to the {@code patchSequence}.</br>
-     * 
-     * @param inputNDArr
-     *        The INDArray the patch was taken from.
-     * @param patchNDArr
-     *        The patch extracted from the input INDArray.
-     * @param newPatchStart
-     *        The patch position in the input INDArray. First array start of the 
-     *        front padding and second array, start of the back.
-     * @param patchSize
-     *        The patch size without any padding (the output patch size).
-     */
-    public static <T extends Type<T>> void addMirrorToPatchRai(RandomAccessibleInterval<T> inputNDArr, RandomAccessibleInterval<T> patchNDArr,
-            int[] newPatchStart, int[][] padding) {
-    	long[] patchSize = patchNDArr.dimensionsAsLongArray();
-    	long[] imSize = inputNDArr.dimensionsAsLongArray();
-    	// Recalculate when the patch starts w.r.t. the source image for the case it is the last patch,
-        // so no extra memory is used during memory and only the halo has to be
-        // mirrored
-        long[] patchStart = LongStream.range(0, newPatchStart.length)
-        		.map(i -> Math.min(newPatchStart[(int) i], imSize[(int) i] + padding[1][(int) i] - patchSize[(int) i]))
-        		.toArray();
-        long[] paddingFront = LongStream.range(0, patchStart.length)
-        						.map(i -> patchStart[(int) i] < 0 ? patchStart[(int) i] * -1 : 0).toArray();
-        long[] startInterval = LongStream.range(0, patchStart.length)
-				.map(i -> -1 * paddingFront[(int) i]).toArray();
-        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
-        patchNDArr = Views.offsetInterval( Views.expandMirrorDouble(inputNDArr, paddingFront), 
-        									startInterval, patchNDArr.dimensionsAsLongArray());
-        
-    }
-    
-    /** TODO remove
-     * Method to obtain the index of a position in a flat array obtained from an NDArray
-     * @param d0
-     * 	the position along axis 0
-     * @param d1
-     * 	the position along axis 1
-     * @param d2
-     * 	the position along axis 2
-     * @param d3
-     * 	the position along axis 3
-     * @param d4
-     * 	the position along axis 4
-     * @param size
-     * 	the size of the NDArray per dimension
-     * @return the position on a flat array obtained from an NDArray
-     */
-    public static int getFlatPosOfArray(int d0, int d1, int d2, int d3, int d4, int[] size){
-    	int flatPos = 
-    			d0 * (size[1] * size[2] * size[3] * size[4])
-    			+ d1 * (size[2] * size[3] * size[4])
-    			+ d2 * (size[3] * size[4])
-    			+ d3 * (size[4])
-    			+ d4;
-    	return flatPos;
     }
 	
 	/**
