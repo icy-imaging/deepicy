@@ -78,7 +78,7 @@ public final class ImgLib2Utils
         LoopBuilder.setImages( sourceTile, targetTile )
 				.multiThreaded()
 				.forEachPixel( (i, j) -> j.set( i ) );
-        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(targetNDArray, "bcyx"));
+        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(targetNDArray, "bcyx"));
     }
 
     /**
@@ -191,7 +191,7 @@ public final class ImgLib2Utils
             //Icy.getMainInterface().addSequence(aa);
             //Icy.getMainInterface().addSequence(bb);
         }
-        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(outputImg, "bcyx"));
+        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(outputImg, "bcyx"));
     } 
 	/**
 	 * Copy from a source that is just RandomAccessible to an IterableInterval. Latter one defines
@@ -254,10 +254,9 @@ public final class ImgLib2Utils
         						.map(i -> patchStart[(int) i] < 0 ? patchStart[(int) i] * -1 : 0).toArray();
         long[] startInterval = LongStream.range(0, patchStart.length)
 				.map(i -> -1 * paddingFront[(int) i]).toArray();
-        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
+        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
         patchNDArr = Views.offsetInterval( Views.expandMirrorDouble(inputNDArr, paddingFront), 
         									startInterval, patchNDArr.dimensionsAsLongArray());
-        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
         
     }
     

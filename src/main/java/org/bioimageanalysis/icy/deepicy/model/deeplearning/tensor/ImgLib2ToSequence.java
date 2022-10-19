@@ -8,12 +8,15 @@ import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
+import net.imglib2.Cursor;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.img.Img;
 import net.imglib2.type.Type;
 import net.imglib2.type.numeric.integer.IntType;
 import net.imglib2.type.numeric.real.DoubleType;
 import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.util.Util;
+import net.imglib2.view.IntervalView;
 
 /**
  * Class that converts Icy Tensors {@link Tensor} into Icy Sequences
@@ -115,7 +118,6 @@ public class ImgLib2ToSequence {
 	 * @return image (Icy sequence) with all the data
 	 */
 	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<FloatType> rai) {
-		float[] flatImageArray = RaiArrayUtils.floatArray(rai);
         // Create result sequence
         Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -131,23 +133,30 @@ public class ImgLib2ToSequence {
         tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
         tensorShape[seqDimOrder[4]] = seqSize[4];
-		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			auxInd[0] = i0;
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				auxInd[1] = i1;
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					auxInd[2] = i2;
-					for (int i3 = 0; i3 < tensorShape[3]; i3 ++) {
-						auxInd[3] = i3;
-						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
-							auxInd[4] = i4;
-							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (float) flatImageArray[pos ++]);
-						}
-					}
-				}
-			}
+		Cursor<FloatType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<FloatType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<FloatType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+		int a= 0;
+		while (tensorCursor.hasNext()) {
+			a ++;
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxInd[i] = (int) cursorPos[i];
+        	}
+        	float val = tensorCursor.get().getRealFloat();
+        	// TODO remove
+        	int[] icyInd = {auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]]};
+
+			if (a % 150000 == 0)
+				a ++;
+        	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
