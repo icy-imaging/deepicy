@@ -2,6 +2,9 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.LongStream;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
+
+import icy.main.Icy;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.Type;
 import net.imglib2.view.IntervalView;
@@ -109,11 +112,10 @@ public final class ImgLib2Utils
         		.toArray();
         long[] paddingFront = LongStream.range(0, patchStart.length)
         						.map(i -> patchStart[(int) i] < 0 ? patchStart[(int) i] * -1 : 0).toArray();
-        long[] startInterval = LongStream.range(0, patchStart.length)
-				.map(i -> -1 * paddingFront[(int) i]).toArray();
-        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
+        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
         patchNDArr = Views.offsetInterval( Views.expandMirrorDouble(inputNDArr, paddingFront), 
-        									startInterval, patchNDArr.dimensionsAsLongArray());
+        		patchStart, patchNDArr.dimensionsAsLongArray());
+        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
         
     }
 
