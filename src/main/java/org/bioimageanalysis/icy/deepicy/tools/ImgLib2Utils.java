@@ -57,19 +57,19 @@ public final class ImgLib2Utils
     public static <T extends Type<T>> void copyRaiData(RandomAccessibleInterval<T> sourceNDArray, RandomAccessibleInterval<T> targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight) {
         long[] sourceSize = sourceNDArray.dimensionsAsLongArray();
-        long[] size = targetNDArray.dimensionsAsLongArray();
+        long[] targetSize = targetNDArray.dimensionsAsLongArray();
         // Recalculate the source offset for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
         long[] newSourceOffset = LongStream.range(0, sourceOffset.length)
-        		.map(i -> Math.min(sourceOffset[(int) i], sourceSize[(int) i] + paddingBottomRight[(int) i] - size[(int) i]))
+        		.map(i -> Math.min(sourceOffset[(int) i], sourceSize[(int) i] + paddingBottomRight[(int) i] - targetSize[(int) i]))
         		.toArray();
         long[] internalSourceOffset = LongStream.range(0, sourceSize.length)
                 .map(i -> Math.min(sourceSize[(int) i], Math.max(0, newSourceOffset[(int) i])))
                 .toArray();
         long[] internalSize = LongStream.range(0, sourceSize.length)
                 .map(i -> Math.max(0,
-                        Math.min(newSourceOffset[(int) i] + size[(int) i], sourceSize[(int) i]) - internalSourceOffset[(int) i]))
+                        Math.min(newSourceOffset[(int) i] + targetSize[(int) i], sourceSize[(int) i]) - internalSourceOffset[(int) i]))
                 .toArray();
         long[] targetRaiStart = LongStream.range(0, sourceSize.length)
         			.map(i -> internalSourceOffset[(int) i] - newSourceOffset[(int) i]).toArray();
@@ -78,6 +78,7 @@ public final class ImgLib2Utils
         LoopBuilder.setImages( sourceTile, targetTile )
 				.multiThreaded()
 				.forEachPixel( (i, j) -> j.set( i ) );
+        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(targetNDArray, "bcyx"));
     }
 
     /**
@@ -118,8 +119,8 @@ public final class ImgLib2Utils
     public static <T extends Type<T>> void fillRaiAt(RandomAccessibleInterval<T> resultNDArray, RandomAccessibleInterval<T> patchNDArray, int[] resultOffset,
             int[] paddingFront, int[] areaOfInterestSize)
     {
-        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArray, "bcyx"));
-        IntervalView<T> test = Views.offsetInterval(patchNDArray, new long[] {0,0,0,0}, new long[] {1,2,512, 512});
+        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArray, "bcyx"));
+        //IntervalView<T> test = Views.offsetInterval(patchNDArray, new long[] {0,0,0,0}, new long[] {1,2,512, 512});
         //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(test, "bcyx"));
         long[] finalSize = resultNDArray.dimensionsAsLongArray();
     	// Recalculate the source offset for the case it is the last patch,
@@ -190,7 +191,7 @@ public final class ImgLib2Utils
             //Icy.getMainInterface().addSequence(aa);
             //Icy.getMainInterface().addSequence(bb);
         }
-        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(outputImg, "bcyx"));
+        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(outputImg, "bcyx"));
     } 
 	/**
 	 * Copy from a source that is just RandomAccessible to an IterableInterval. Latter one defines
@@ -253,8 +254,11 @@ public final class ImgLib2Utils
         						.map(i -> patchStart[(int) i] < 0 ? patchStart[(int) i] * -1 : 0).toArray();
         long[] startInterval = LongStream.range(0, patchStart.length)
 				.map(i -> -1 * paddingFront[(int) i]).toArray();
+        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
         patchNDArr = Views.offsetInterval( Views.expandMirrorDouble(inputNDArr, paddingFront), 
         									startInterval, patchNDArr.dimensionsAsLongArray());
+        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
+        
     }
     
     /** TODO remove

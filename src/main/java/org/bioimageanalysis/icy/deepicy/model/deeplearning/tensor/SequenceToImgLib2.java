@@ -1,14 +1,18 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
 import java.util.HashMap;
+import java.util.stream.LongStream;
 
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import icy.type.DataType;
+import net.imglib2.Cursor;
 import net.imglib2.img.Img;
+import net.imglib2.img.ImgFactory;
 import net.imglib2.img.array.ArrayImgs;
+import net.imglib2.img.cell.CellImgFactory;
 import net.imglib2.type.numeric.NumericType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.integer.ByteType;
@@ -218,24 +222,22 @@ public class SequenceToImgLib2 {
 		// over the C
 		int[] auxCounter = new int[5];
 		int pos = 0;
-		for (int t0 = 0; t0 < tensorDims[0]; t0 ++) {
-			auxCounter[0] = t0;
-			for (int t1 = 0; t1 < tensorDims[1]; t1 ++) {
-				auxCounter[1] = t1;
-				for (int t2 = 0; t2 < tensorDims[2]; t2 ++) {	
-					auxCounter[2] = t2;
-					for (int t3 = 0; t3 < tensorDims[3]; t3 ++) {
-						auxCounter[3] = t3;
-						for (int t4 = 0; t4 < tensorDims[4]; t4 ++) {	
-							auxCounter[4] = t4;
-							matImage[pos ++] = (float) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
-						}
-					}	
-				}
-			}
-		}
-		Img<FloatType> tensor = ArrayImgs.floats(matImage, 
-				ImgLib2hapeUtils.fromSequence(sequence, tensorDimOrder));
+		final ImgFactory< FloatType > factory = new CellImgFactory<>( new FloatType(), 5 );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< FloatType > tensor = factory.create( tensorSize );
+        Cursor<FloatType> tensorCursor = tensor.cursor();
+        double aa = System.currentTimeMillis();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] position = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < position.length; i ++) {
+        		auxCounter[i] = (int) position[i];
+        	}
+        	// TODO remove
+        	int[] icyInd = {auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]};
+        	float val = (float) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	tensorCursor.get().set(val);
+        }
 		return tensor;
     }
 
