@@ -17,6 +17,7 @@ import net.imglib2.IterableInterval;
 import net.imglib2.img.array.ArrayImg;
 import net.imglib2.img.array.ArrayImgs;
 import net.imglib2.img.basictypeaccess.array.FloatArray;
+import net.imglib2.loops.LoopBuilder;
 
 /**
  * Class to handle {@link ImgLib2} operations, as mirroring or tiling
@@ -69,39 +70,9 @@ public final class ImgLib2Utils
         			.map(i -> internalSourceOffset[(int) i] - newSourceOffset[(int) i]).toArray();
         IntervalView<T> sourceTile = Views.offsetInterval( sourceNDArray, internalSourceOffset, internalSize );
         IntervalView<T> targetTile = Views.offsetInterval( targetNDArray, targetRaiStart, internalSize );
-
-    	double[] sourceArr = Util.asDoubleArray((Iterable<? extends RealType<?>>) sourceNDArray); //RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) sourceNDArray);
-    	double[] targetArr = Util.asDoubleArray((Iterable<? extends RealType<?>>) targetNDArray); //RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) targetNDArray);
-    	int[] sourceSize5D = to5DFillWith1(sourceSize);
-    	int[] targetSize5D = to5DFillWith1(size);
-        int[] internalSourceOffset5D = to5DFillWith0(internalSourceOffset);
-        int[] newSourceOffset5D = to5DFillWith0(newSourceOffset);
-        int[] internalSize5D = to5DFillWith1(internalSize);
-        int[] sourcePos = new int[5];
-        int[] targetPos = new int[5];
-        for (sourcePos[0] = internalSourceOffset5D[0]; sourcePos[0] < internalSourceOffset5D[0] + internalSize5D[0]; sourcePos[0]++)
-        {
-            for (sourcePos[1] = internalSourceOffset5D[1]; sourcePos[1] < internalSourceOffset5D[1] + internalSize5D[1]; sourcePos[1]++)
-            {
-                for (sourcePos[2] = internalSourceOffset5D[2]; sourcePos[2] < internalSourceOffset5D[2] + internalSize5D[2]; sourcePos[2]++)
-                {
-                    for (sourcePos[3] = internalSourceOffset5D[3]; sourcePos[3] < internalSourceOffset5D[3] + internalSize5D[3]; sourcePos[3]++)
-                    {
-                        for (sourcePos[4] = internalSourceOffset5D[4]; sourcePos[4] < internalSourceOffset5D[4] + internalSize5D[4]; sourcePos[4]++)
-                        {
-                        	for (int i = 0; i < sourcePos.length; i ++)
-                        		targetPos[i] = sourcePos[i] - newSourceOffset5D[i];
-
-                        	int flatSourcePos = multidimensionalIntoFlatIndex(sourcePos, sourceSize5D);
-                        	int flatTargetPos = multidimensionalIntoFlatIndex(targetPos, targetSize5D);
-                        	targetArr[flatTargetPos] = sourceArr[flatSourcePos];
-                        }
-                    }
-                }
-            }
-        }
-        if (!(targetNDArray instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) targetNDArray).update(null) instanceof FloatArray))
-        	targetNDArray = (RandomAccessibleInterval<T>) ArrayImgs.doubles(targetArr, targetNDArray.dimensionsAsLongArray());
+        LoopBuilder.setImages( sourceTile, targetTile )
+				.multiThreaded()
+				.forEachPixel( (i, j) -> j.set( i ) );
     }
 
     /**
@@ -260,86 +231,6 @@ public final class ImgLib2Utils
         }
         if (!(resultNDArray instanceof ArrayImg) && !(((ArrayImg<FloatType, ?>) resultNDArray).update(null) instanceof FloatArray))
             resultNDArray = (RandomAccessibleInterval<T>) ArrayImgs.doubles(targetArr, resultNDArray.dimensionsAsLongArray());
-    }
-    
-    /**
-     * Fill nd4j array with data from another array with the data type float32
-     * @param patchNDArray
-     * 	where the data is taken
-     * @param resultNDArray
-     * 	the object to be overwritten
-     * @param paddingFront5D
-     * 	data to know when to start copying
-     * @param newPaddingFront
-     * 	data to know when to start copying
-     * @param areaOfInterestSize5D
-     * 	the size to be copied
-     * @param sourceSize5D
-     * 	size of the source
-     * @param finalSize5D
-     * 	size of the target
-     */
-    private static <T extends Type<T>> void fillRaiFromOtherRai2(RandomAccessibleInterval<T> patchNDArray, RandomAccessibleInterval<T> resultNDArray, int[] paddingFront5D,
-    		int[] newPaddingFront, int[] areaOfInterestSize5D, int[] sourceSize5D, int[] finalSize5D) {
-        RandomAccess<T> sourceRA = patchNDArray.randomAccess();
-        RandomAccess<T> targetRA = resultNDArray.randomAccess();
-		//Cursor< T > targetCursor = ((IterableInterval< T >) resultNDArray).localizingCursor();
-        int[] sourcePos = new int[5];
-        int[] targetPos = new int[5];
-        final long[] spos = new long[ sourceRA.numDimensions() ];
-        final long[] tpos = new long[ sourceRA.numDimensions() ];
-        for (sourcePos[0] = paddingFront5D[0]; sourcePos[0] < paddingFront5D[0] + areaOfInterestSize5D[0]; sourcePos[0]++)
-        {
-        	targetPos[0] = newPaddingFront[0] + sourcePos[0] - paddingFront5D[0];
-            if (targetPos[0] >= 0 && targetPos[0] < finalSize5D[0])
-            {
-                for (sourcePos[1] = paddingFront5D[1]; sourcePos[1] < paddingFront5D[1] + areaOfInterestSize5D[1]; sourcePos[1]++)
-                {
-                	targetPos[1] = newPaddingFront[1] + sourcePos[1] - paddingFront5D[1];
-                    if (targetPos[1] >= 0 && targetPos[1] < finalSize5D[1])
-                    {
-                        for (sourcePos[2] = paddingFront5D[2]; sourcePos[2] < paddingFront5D[2] + areaOfInterestSize5D[2]; sourcePos[2]++)
-                        {
-                        	targetPos[2] = newPaddingFront[2] + sourcePos[2] - paddingFront5D[2];
-                            if (targetPos[2] >= 0 && targetPos[2] < finalSize5D[2])
-                            {
-                                for (sourcePos[3] = paddingFront5D[3]; sourcePos[3] < paddingFront5D[3] + areaOfInterestSize5D[3]; sourcePos[3]++)
-                                {
-                                	targetPos[3] = newPaddingFront[3] + sourcePos[3] - paddingFront5D[3];
-                                    if (targetPos[3] >= 0 && targetPos[3] < finalSize5D[3])
-                                    {
-                                        for (sourcePos[4] = paddingFront5D[4]; sourcePos[4] < paddingFront5D[4] + areaOfInterestSize5D[4]; sourcePos[4]++)
-                                        {
-                                        	targetPos[4] = newPaddingFront[4] + sourcePos[4] - paddingFront5D[4];
-                                            if (targetPos[4] >= 0 && targetPos[4] < finalSize5D[4])
-                                            {
-                                            	/*
-                                            	for (int dim = 0; dim < patchNDArray.dimensionsAsLongArray().length; dim ++) {
-                                            		sourceRA.setPosition(sourcePos[dim], dim);
-                                            		targetRA.setPosition(targetPos[dim], dim);
-                                            	}
-                                            	*/
-                                            	//System.out.println("Source " + Arrays.toString(sourceRA.positionAsLongArray()) + " -- Target " + Arrays.toString(targetRA.positionAsDoubleArray()));
-                                            	for (int dim = 0; dim < patchNDArray.dimensionsAsLongArray().length; dim ++) {
-                                            		spos[dim] = sourcePos[dim];
-                                            		tpos[dim] = targetPos[dim];
-                                            	}
-                                            	//System.out.println("Source pos: " + Arrays.toString(spos) + " -- Target pos: " + Arrays.toString(tpos));
-                                            	//sourceRA.setPosition(Point.wrap(tpos));
-                                            	//targetRA.setPosition(Point.wrap(tpos));
-                                            	T sPoint = sourceRA.setPositionAndGet(spos);
-                                        		T tPoint = targetRA.setPositionAndGet(tpos);
-                                        		tPoint.set(sPoint);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 
     /**
