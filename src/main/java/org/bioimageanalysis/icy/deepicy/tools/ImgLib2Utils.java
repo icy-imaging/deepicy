@@ -4,6 +4,9 @@ import java.util.Arrays;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
+
+import icy.main.Icy;
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccess;
 import net.imglib2.RandomAccessible;
@@ -126,23 +129,13 @@ public final class ImgLib2Utils
         		.toArray();
         long[] intervalSize = LongStream.range(0, paddingFront.length)
         		.map(i -> endTarget[(int) i] - startTarget[(int) i]).toArray();
-        
+
+        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArray, "bcyx"));
         IntervalView<T> resultInterval = Views.offsetInterval(resultNDArray, startTarget, intervalSize);
         IntervalView<T> patchInterval = Views.offsetInterval(patchNDArray, startSource, intervalSize);
         LoopBuilder.setImages( patchInterval, resultInterval )
 							.multiThreaded()
 							.forEachPixel( (i, j) -> j.set( i ) );
-
-        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(resultNDArray, "bcyx"));
-        /*long[] startSource = LongStream.range(0, paddingFront5D.length)
-        		.map(i -> newPaddingFront[(int)i] < 0 ? -1 * newPaddingFront[(int)i] + paddingFront5D[(int)i]
-        												: paddingFront5D[(int)i]).toArray();
-        long[] startTarget = LongStream.range(0, paddingFront5D.length)
-        		.map(i -> Math.max(0, newPaddingFront[(int) i])).toArray();
-        long[] endTarget = LongStream.range(0, paddingFront5D.length)
-        		.map(i -> Math.min(finalSize5D[(int) i], newPaddingFront[(int) i] + areaOfInterestSize5D[(int) i]))
-        		.toArray();
-        		*/
     } 
 	/**
 	 * Copy from a source that is just RandomAccessible to an IterableInterval. Latter one defines
@@ -203,9 +196,10 @@ public final class ImgLib2Utils
         		.toArray();
         long[] paddingFront = LongStream.range(0, patchStart.length)
         						.map(i -> patchStart[(int) i] < 0 ? patchStart[(int) i] * -1 : 0).toArray();
-        long[] finalIndicesInterval = Arrays.stream(patchNDArr.dimensionsAsLongArray()).map(i -> i - 1).toArray();
-        patchNDArr = Views.offsetInterval( Views.expandMirrorSingle(inputNDArr, paddingFront), 
-        					new long[patchNDArr.numDimensions()], finalIndicesInterval);
+        long[] startInterval = LongStream.range(0, patchStart.length)
+				.map(i -> -1 * paddingFront[(int) i]).toArray();
+        patchNDArr = Views.offsetInterval( Views.expandMirrorDouble(inputNDArr, paddingFront), 
+        									startInterval, patchNDArr.dimensionsAsLongArray());
     }
     
     /** TODO remove
