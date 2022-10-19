@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.tools;
 
+import java.util.Arrays;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
@@ -249,21 +250,19 @@ public final class ImgLib2Utils
      */
     public static <T extends Type<T>> void addMirrorToPatchRai(RandomAccessibleInterval<T> inputNDArr, RandomAccessibleInterval<T> patchNDArr,
             int[] newPatchStart, int[][] padding) {
-    	int[] patchSize = getRaiSizeArray(patchNDArr);
-    	int[] imSize = getRaiSizeArray(inputNDArr);
+    	long[] patchSize = patchNDArr.dimensionsAsLongArray();
+    	long[] imSize = inputNDArr.dimensionsAsLongArray();
     	// Recalculate when the patch starts w.r.t. the source image for the case it is the last patch,
         // so no extra memory is used during memory and only the halo has to be
         // mirrored
-        int[] patchStart = IntStream.range(0, newPatchStart.length)
-        		.map(i -> Math.min(newPatchStart[i], imSize[i] + padding[1][i] - patchSize[i]))
+        long[] patchStart = LongStream.range(0, newPatchStart.length)
+        		.map(i -> Math.min(newPatchStart[(int) i], imSize[(int) i] + padding[1][(int) i] - patchSize[(int) i]))
         		.toArray();
-        int[] paddingFront = IntStream.range(0, patchStart.length)
-        						.map(i -> patchStart[i] < 0 ? patchStart[i] * -1 : 0).toArray();
-        int[] paddingBack = IntStream.range(0, patchStart.length)
-							.map(i -> patchStart[i] + patchSize[i] > imSize[i] 
-											? patchStart[i] + patchSize[i] - imSize[i] : 0).toArray();
-        mirrorRai5D(patchNDArr, to5DFillWith1(patchSize),
-        		to5DFillWith0(paddingFront), to5DFillWith0(paddingBack));
+        long[] paddingFront = LongStream.range(0, patchStart.length)
+        						.map(i -> patchStart[(int) i] < 0 ? patchStart[(int) i] * -1 : 0).toArray();
+        long[] finalIndicesInterval = Arrays.stream(patchNDArr.dimensionsAsLongArray()).map(i -> i - 1).toArray();
+        patchNDArr = Views.offsetInterval( Views.expandMirrorSingle(inputNDArr, paddingFront), 
+        					new long[patchNDArr.numDimensions()], finalIndicesInterval);
     }
 
     /**
