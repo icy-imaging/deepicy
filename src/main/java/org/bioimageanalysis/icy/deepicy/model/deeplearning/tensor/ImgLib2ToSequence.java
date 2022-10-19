@@ -9,6 +9,7 @@ import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import net.imglib2.Cursor;
+import net.imglib2.Interval;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.Img;
 import net.imglib2.type.Type;
@@ -142,9 +143,7 @@ public class ImgLib2ToSequence {
 		else
 			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
 					+ " or " + IntervalView.class);
-		int a= 0;
 		while (tensorCursor.hasNext()) {
-			a ++;
 			tensorCursor.fwd();
 			long[] cursorPos = tensorCursor.positionAsLongArray();
         	for (int i = 0; i < cursorPos.length; i ++) {
@@ -153,9 +152,6 @@ public class ImgLib2ToSequence {
         	float val = tensorCursor.get().getRealFloat();
         	// TODO remove
         	int[] icyInd = {auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]]};
-
-			if (a % 150000 == 0)
-				a ++;
         	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
 		}
 		cursor.commitChanges();

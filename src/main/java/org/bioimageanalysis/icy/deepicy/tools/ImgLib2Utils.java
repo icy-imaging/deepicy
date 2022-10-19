@@ -191,7 +191,7 @@ public final class ImgLib2Utils
             //Icy.getMainInterface().addSequence(aa);
             //Icy.getMainInterface().addSequence(bb);
         }
-        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(outputImg, "bcyx"));
+        Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(outputImg, "bcyx"));
     } 
 	/**
 	 * Copy from a source that is just RandomAccessible to an IterableInterval. Latter one defines
