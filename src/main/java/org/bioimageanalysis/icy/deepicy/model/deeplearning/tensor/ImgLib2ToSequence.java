@@ -2,7 +2,6 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
 import java.util.Arrays;
 
-import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.image.IcyBufferedImage;
@@ -89,15 +88,15 @@ public class ImgLib2ToSequence {
         // TODO fix these datatypes
         if (dtype instanceof IntType)
         {
-            return buildFromTensorInt(icy.type.DataType.INT, seqSize, seqDimOrder, (RandomAccessibleInterval<IntType>) data);
+            return buildFromTensorInt(seqSize, seqDimOrder, (RandomAccessibleInterval<IntType>) data);
         }
         else if (dtype instanceof FloatType)
         {
-            return buildFromTensorFloat(icy.type.DataType.FLOAT, seqSize, seqDimOrder, (RandomAccessibleInterval<FloatType>) data);
+            return buildFromTensorFloat(seqSize, seqDimOrder, (RandomAccessibleInterval<FloatType>) data);
         }
         else if (dtype instanceof DoubleType)
         {
-            return buildFromTensorDouble(icy.type.DataType.DOUBLE, seqSize, seqDimOrder, (RandomAccessibleInterval<DoubleType>) data);
+            return buildFromTensorDouble(seqSize, seqDimOrder, (RandomAccessibleInterval<DoubleType>) data);
         } else {
             throw new IllegalArgumentException("Unsupported tensor type: " + dtype);
         }
@@ -118,9 +117,9 @@ public class ImgLib2ToSequence {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorFloat(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<FloatType> rai) {
+	private static Sequence buildFromTensorFloat(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<FloatType> rai) {
         // Create result sequence
-        Sequence sequence = createSequence(seqSize, dtype);// Fill the sequence with the NDArray data using cursors
+        Sequence sequence = createSequence(seqSize, icy.type.DataType.FLOAT);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
         SequenceCursor cursor = new SequenceCursor(sequence);	
         // Create an array with the shape of the tensor for every dimension in Icy
@@ -174,15 +173,12 @@ public class ImgLib2ToSequence {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorDouble(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<DoubleType> rai) {
-		
-		double[] flatImageArray = RaiArrayUtils.doubleArray(rai);
+	private static Sequence buildFromTensorDouble(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<DoubleType> rai) {
 		// Create result sequence
-        Sequence sequence = createSequence(seqSize, dtype);
+        Sequence sequence = createSequence(seqSize, icy.type.DataType.DOUBLE);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
-        // Fill the sequence with the NDArray data using cursors
-		SequenceCursor cursor = new SequenceCursor(sequence);
-		// Create an array with the shape of the tensor for every dimension in Icy
+        SequenceCursor cursor = new SequenceCursor(sequence);	
+        // Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [xyzbc] but in this plugin
         // to keep the convention with ImageJ and Fiji, we will always act as
         // they were [xyczb]. That is why in the following command, after
@@ -193,23 +189,25 @@ public class ImgLib2ToSequence {
         tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
         tensorShape[seqDimOrder[4]] = seqSize[4];
-		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			auxInd[0] = i0;
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				auxInd[1] = i1;
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					auxInd[2] = i2;
-					for (int i3 = 0; i3 < tensorShape[3]; i3 ++) {
-						auxInd[3] = i3;
-						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
-							auxInd[4] = i4;
-							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (double) flatImageArray[pos ++]);
-						}
-					}
-				}
-			}
+		Cursor<DoubleType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<DoubleType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<DoubleType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxInd[i] = (int) cursorPos[i];
+        	}
+        	double val = tensorCursor.get().getRealDouble();
+        	// TODO remove
+        	int[] icyInd = {auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]]};
+        	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
@@ -231,14 +229,12 @@ public class ImgLib2ToSequence {
 	 * 	tensor from where the info will be taken
 	 * @return image (Icy sequence) with all the data
 	 */
-	private static Sequence buildFromTensorInt(icy.type.DataType dtype, int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<IntType> rai) {
-		int[] flatImageArray = RaiArrayUtils.intArray(rai);
+	private static Sequence buildFromTensorInt(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<IntType> rai) {
 		// Create result sequence
-        Sequence sequence = createSequence(seqSize, dtype);
+        Sequence sequence = createSequence(seqSize, icy.type.DataType.INT);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
-        // Fill the sequence with the NDArray data using cursors
-		SequenceCursor cursor = new SequenceCursor(sequence);
-		// Create an array with the shape of the tensor for every dimension in Icy
+        SequenceCursor cursor = new SequenceCursor(sequence);	
+        // Create an array with the shape of the tensor for every dimension in Icy
         // REcall that Icy axes are organized as [xyzbc] but in this plugin
         // to keep the convention with ImageJ and Fiji, we will always act as
         // they were [xyczb]. That is why in the following command, after
@@ -249,23 +245,25 @@ public class ImgLib2ToSequence {
         tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
         tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
         tensorShape[seqDimOrder[4]] = seqSize[4];
-		int pos = 0;
 		int[] auxInd = {0, 0, 0, 0, 0};
-		for (int i0 = 0; i0 < tensorShape[0]; i0 ++) {
-			auxInd[0] = i0;
-			for (int i1 = 0; i1 < tensorShape[1]; i1 ++) {
-				auxInd[1] = i1;
-				for (int i2 = 0; i2 < tensorShape[2]; i2 ++) {
-					auxInd[2] = i2;
-					for (int i3 = 0; i3 < tensorShape[3]; i3 ++) {
-						auxInd[3] = i3;
-						for (int i4 = 0; i4 < tensorShape[4]; i4 ++) {
-							auxInd[4] = i4;
-							cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], (int) flatImageArray[pos ++]);
-						}
-					}
-				}
-			}
+		Cursor<IntType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<IntType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<IntType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxInd[i] = (int) cursorPos[i];
+        	}
+        	int val = tensorCursor.get().getInteger();
+        	// TODO remove
+        	int[] icyInd = {auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]]};
+        	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
