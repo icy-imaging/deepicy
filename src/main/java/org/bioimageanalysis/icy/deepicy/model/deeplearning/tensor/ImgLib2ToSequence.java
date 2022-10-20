@@ -8,7 +8,6 @@ import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import net.imglib2.Cursor;
-import net.imglib2.Interval;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.Img;
 import net.imglib2.type.Type;
@@ -205,8 +204,6 @@ public class ImgLib2ToSequence {
         		auxInd[i] = (int) cursorPos[i];
         	}
         	double val = tensorCursor.get().getRealDouble();
-        	// TODO remove
-        	int[] icyInd = {auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]]};
         	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
 		}
 		cursor.commitChanges();
@@ -261,8 +258,6 @@ public class ImgLib2ToSequence {
         		auxInd[i] = (int) cursorPos[i];
         	}
         	int val = tensorCursor.get().getInteger();
-        	// TODO remove
-        	int[] icyInd = {auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]]};
         	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
 		}
 		cursor.commitChanges();
