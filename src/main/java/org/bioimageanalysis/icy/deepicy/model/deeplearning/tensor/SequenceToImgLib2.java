@@ -11,7 +11,6 @@ import icy.type.DataType;
 import net.imglib2.Cursor;
 import net.imglib2.img.Img;
 import net.imglib2.img.ImgFactory;
-import net.imglib2.img.array.ArrayImgs;
 import net.imglib2.img.cell.CellImgFactory;
 import net.imglib2.type.numeric.NumericType;
 import net.imglib2.type.numeric.RealType;
@@ -99,7 +98,6 @@ public class SequenceToImgLib2 {
     {
         if (sequence.getDataType_() != DataType.BYTE && sequence.getDataType_() != DataType.UBYTE)
             throw new IllegalArgumentException("Image is not of byte type: " + sequence.getDataType_());
-
         // TODO allow different batch sizes
         // Create a cursor
         SequenceCursor cursor = new SequenceCursor(sequence);
@@ -107,32 +105,23 @@ public class SequenceToImgLib2 {
 		// Find the correspondence between the sequence axes order and
 		// the tensor axes order
 		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Create a float array of four dimensions out of an 
-		// ImagePlus object
-		byte[] matImage = new byte[tensorDims[0] * tensorDims[1] * tensorDims[2] * tensorDims[3] * tensorDims[4]];
 		// Make sure the array is written from last dimension to first dimension.
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[5];
-		int pos = 0;
-		for (int t0 = 0; t0 < tensorDims[0]; t0 ++) {
-			auxCounter[0] = t0;
-			for (int t1 = 0; t1 < tensorDims[1]; t1 ++) {
-				auxCounter[1] = t1;
-				for (int t2 = 0; t2 < tensorDims[2]; t2 ++) {	
-					auxCounter[2] = t2;
-					for (int t3 = 0; t3 < tensorDims[3]; t3 ++) {
-						auxCounter[3] = t3;
-						for (int t4 = 0; t4 < tensorDims[4]; t4 ++) {	
-							auxCounter[4] = t4;
-							matImage[pos ++] = (byte) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
-						}
-					}	
-				}
-			}
-		}
-		Img<ByteType> tensor = ArrayImgs.bytes(matImage, 
-				ImgLib2hapeUtils.fromSequence(sequence, tensorDimOrder));
+		final ImgFactory< ByteType > factory = new CellImgFactory<>( new ByteType(), 5 );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< ByteType > tensor = factory.create( tensorSize );
+        Cursor<ByteType> tensorCursor = tensor.cursor();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] position = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < position.length; i ++) {
+        		auxCounter[i] = (int) position[i];
+        	}
+        	byte val = (byte) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	tensorCursor.get().set(val);
+        }
 		return tensor;
     }
 
@@ -153,7 +142,6 @@ public class SequenceToImgLib2 {
         if (sequence.getDataType_() != DataType.SHORT && sequence.getDataType_() != DataType.USHORT
                 && sequence.getDataType_() != DataType.INT && sequence.getDataType_() != DataType.UINT)
             throw new IllegalArgumentException("Image is not of int type: " + sequence.getDataType_());
-
         // TODO allow different batch sizes
         // Create a cursor
         SequenceCursor cursor = new SequenceCursor(sequence);
@@ -161,32 +149,23 @@ public class SequenceToImgLib2 {
 		// Find the correspondence between the sequence axes order and
 		// the tensor axes order
 		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Create a float array of four dimensions out of an 
-		// ImagePlus object
-		int[] matImage = new int[tensorDims[0] * tensorDims[1] * tensorDims[2] * tensorDims[3] * tensorDims[4]];
 		// Make sure the array is written from last dimension to first dimension.
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[5];
-		int pos = 0;
-		for (int t0 = 0; t0 < tensorDims[0]; t0 ++) {
-			auxCounter[0] = t0;
-			for (int t1 = 0; t1 < tensorDims[1]; t1 ++) {
-				auxCounter[1] = t1;
-				for (int t2 = 0; t2 < tensorDims[2]; t2 ++) {	
-					auxCounter[2] = t2;
-					for (int t3 = 0; t3 < tensorDims[3]; t3 ++) {
-						auxCounter[3] = t3;
-						for (int t4 = 0; t4 < tensorDims[4]; t4 ++) {	
-							auxCounter[4] = t4;
-							matImage[pos ++] = (int) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
-						}
-					}	
-				}
-			}
-		}
-		Img<IntType> tensor = ArrayImgs.ints(matImage, 
-				ImgLib2hapeUtils.fromSequence(sequence, tensorDimOrder));
+		final ImgFactory< IntType > factory = new CellImgFactory<>( new IntType(), 5 );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< IntType > tensor = factory.create( tensorSize );
+        Cursor<IntType> tensorCursor = tensor.cursor();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] position = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < position.length; i ++) {
+        		auxCounter[i] = (int) position[i];
+        	}
+        	int val = (int) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	tensorCursor.get().set(val);
+        }
 		return tensor;
     }
 
@@ -206,7 +185,6 @@ public class SequenceToImgLib2 {
     {
         if (sequence.getDataType_() != DataType.FLOAT)
             throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
-
         // TODO allow different batch sizes
         // Create a cursor
         SequenceCursor cursor = new SequenceCursor(sequence);
@@ -214,19 +192,14 @@ public class SequenceToImgLib2 {
 		// Find the correspondence between the sequence axes order and
 		// the tensor axes order
 		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Create a float array of four dimensions out of an 
-		// ImagePlus object
-		float[] matImage = new float[tensorDims[0] * tensorDims[1] * tensorDims[2] * tensorDims[3] * tensorDims[4]];
 		// Make sure the array is written from last dimension to first dimension.
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[5];
-		int pos = 0;
 		final ImgFactory< FloatType > factory = new CellImgFactory<>( new FloatType(), 5 );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< FloatType > tensor = factory.create( tensorSize );
         Cursor<FloatType> tensorCursor = tensor.cursor();
-        double aa = System.currentTimeMillis();
         while (tensorCursor.hasNext()) {
         	tensorCursor.fwd();
         	long[] position = tensorCursor.positionAsLongArray();
@@ -265,32 +238,23 @@ public class SequenceToImgLib2 {
 		// Find the correspondence between the sequence axes order and
 		// the tensor axes order
 		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Create a float array of four dimensions out of an 
-		// ImagePlus object
-		double[] matImage = new double[tensorDims[0] * tensorDims[1] * tensorDims[2] * tensorDims[3] * tensorDims[4]];
 		// Make sure the array is written from last dimension to first dimension.
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[5];
-		int pos = 0;
-		for (int t0 = 0; t0 < tensorDims[0]; t0 ++) {
-			auxCounter[0] = t0;
-			for (int t1 = 0; t1 < tensorDims[1]; t1 ++) {
-				auxCounter[1] = t1;
-				for (int t2 = 0; t2 < tensorDims[2]; t2 ++) {	
-					auxCounter[2] = t2;
-					for (int t3 = 0; t3 < tensorDims[3]; t3 ++) {
-						auxCounter[3] = t3;
-						for (int t4 = 0; t4 < tensorDims[4]; t4 ++) {	
-							auxCounter[4] = t4;
-							matImage[pos ++] = (byte) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
-						}
-					}	
-				}
-			}
-		}
-		Img<DoubleType> tensor = ArrayImgs.doubles(matImage, 
-				ImgLib2hapeUtils.fromSequence(sequence, tensorDimOrder));
+		final ImgFactory< DoubleType > factory = new CellImgFactory<>( new DoubleType(), 5 );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< DoubleType > tensor = factory.create( tensorSize );
+        Cursor<DoubleType> tensorCursor = tensor.cursor();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] position = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < position.length; i ++) {
+        		auxCounter[i] = (int) position[i];
+        	}
+        	double val = cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	tensorCursor.get().set(val);
+        }
 		return tensor;
     }
 
