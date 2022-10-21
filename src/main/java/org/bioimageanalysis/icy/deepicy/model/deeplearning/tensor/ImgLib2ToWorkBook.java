@@ -26,7 +26,7 @@ import plugins.adufour.workbooks.Workbooks;
 /**
  * Class that converts Icy Tensors {@link Tensor} into Icy Workbook
  * @author Carlos Javier Garcia Lopez de Haro
- * TEST COMMIT
+ *
  */
 public class ImgLib2ToWorkBook {
     /**
