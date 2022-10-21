@@ -5,8 +5,11 @@ import java.util.stream.LongStream;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
 
 import icy.main.Icy;
+import icy.sequence.Sequence;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
+import net.imglib2.type.numeric.RealType;
 import net.imglib2.view.IntervalView;
 import net.imglib2.view.Views;
 import net.imglib2.loops.LoopBuilder;
@@ -40,7 +43,7 @@ public final class ImgLib2Utils
      *        the size of the padding at the bottom or right sides for the special case
      *        of the last patch at which some extra memory can be saved
      */
-    public static <T extends Type<T>> void copyRaiData(RandomAccessibleInterval<T> sourceNDArray, RandomAccessibleInterval<T> targetNDArray, int[] sourceOffset,
+    public static < T extends RealType< T > & NativeType< T > > void copyRaiData(RandomAccessibleInterval<T> sourceNDArray, RandomAccessibleInterval<T> targetNDArray, int[] sourceOffset,
             int[] paddingBottomRight) {
         long[] sourceSize = sourceNDArray.dimensionsAsLongArray();
         long[] targetSize = targetNDArray.dimensionsAsLongArray();
@@ -64,7 +67,8 @@ public final class ImgLib2Utils
         LoopBuilder.setImages( sourceTile, targetTile )
 				.multiThreaded()
 				.forEachPixel( (i, j) -> j.set( i ) );
-        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(targetNDArray, "bcyx"));
+        Sequence seq = ImgLib2ToSequence.build(targetNDArray, "bcyx");
+        Icy.getMainInterface().addSequence(seq);
     }
 
     /**
@@ -75,7 +79,7 @@ public final class ImgLib2Utils
      *        Target NDArray
      * @return int array with the shape of the NDArray
      */
-    public static <T extends Type<T>> int[] getRaiSizeArray(RandomAccessibleInterval<T> s)
+    public static < T extends RealType< T > & NativeType< T > > int[] getRaiSizeArray(RandomAccessibleInterval<T> s)
     {
     	long[] longShape = s.dimensionsAsLongArray();
     	int nDims = longShape.length;
@@ -135,7 +139,7 @@ public final class ImgLib2Utils
      *        This size only corresponds to the area of interest, the pixels
      *        corresponding to padding are left out
      */
-    public static <T extends Type<T>> void fillRaiAt(RandomAccessibleInterval<T> resultNDArray, RandomAccessibleInterval<T> patchNDArray, int[] resultOffset,
+    public static < T extends RealType< T > & NativeType< T > > void fillRaiAt(RandomAccessibleInterval<T> resultNDArray, RandomAccessibleInterval<T> patchNDArray, int[] resultOffset,
             int[] paddingFront, int[] areaOfInterestSize)
     {
         long[] finalSize = resultNDArray.dimensionsAsLongArray();

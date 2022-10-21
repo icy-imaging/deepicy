@@ -232,7 +232,7 @@ public class DeepLearningExecutionEnvironment
      * before inference are compatible with the patch selected and the rdf.yaml specs
      * @throws Exception if there is any incompatibility
      */
-    private <T extends Type<T>> void checkInputSizes() throws Exception {
+    private < T extends RealType< T > & NativeType< T > > void checkInputSizes() throws Exception {
     	for (TensorSpec tt : modelDescriptor.getInputTensors()) {
     		Object value = inputValuesMap.get(tt.getName());
     		if (value == null)
@@ -673,7 +673,7 @@ public class DeepLearningExecutionEnvironment
      *        index representing which patch goes now in each axis
      * @return the patch of interest
      */
-    private <T extends Type<T>> RandomAccessibleInterval<T> cutPatch(TensorSpec tensor, RandomAccessibleInterval<T> inputNDArray, int[] patchIndex)
+    private < T extends RealType< T > & NativeType< T > > RandomAccessibleInterval<T> cutPatch(TensorSpec tensor, RandomAccessibleInterval<T> inputNDArray, int[] patchIndex)
     {
         PatchSpec grid = PatchSpec.getPatchSpecFromListByName(gridSpecs, tensor.getName());
         // Convert the patch axes order (which are always "xyczb") into the tensor axes order
@@ -787,7 +787,7 @@ public class DeepLearningExecutionEnvironment
      *        the output sequence produced after processing a patch
      * @return an empty sequence with the dimensions required by the rdf.yaml (specs)
      */
-    private <T extends Type<T>> RandomAccessibleInterval<T> createResultObject(TensorSpec outputTensorSpec, RandomAccessibleInterval<T> outNDArray)
+    private < T extends RealType< T > & NativeType< T > > RandomAccessibleInterval<T> createResultObject(TensorSpec outputTensorSpec, RandomAccessibleInterval<T> outNDArray)
     {
         TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
         int[] outNDArraySize = ImgLib2Utils.getRaiSizeArray(outNDArray);
