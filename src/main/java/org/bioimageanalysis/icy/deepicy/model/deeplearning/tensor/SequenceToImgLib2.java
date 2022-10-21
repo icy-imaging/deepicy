@@ -66,9 +66,9 @@ public class SequenceToImgLib2 {
         switch (sequence.getDataType_())
         {
             case BYTE:
-            case UBYTE:
             	return (Img<T>) buildByte(sequence, tensorDimOrder);
             case SHORT: // TensorFlow has not dedicated short type, so shorts are converted to ints.
+            case UBYTE:
             case USHORT:
             case INT:
             case UINT:
@@ -140,7 +140,8 @@ public class SequenceToImgLib2 {
     private static Img<IntType> buildInt(Sequence sequence, int[] tensorDimOrder)
     {
         if (sequence.getDataType_() != DataType.SHORT && sequence.getDataType_() != DataType.USHORT
-                && sequence.getDataType_() != DataType.INT && sequence.getDataType_() != DataType.UINT)
+                && sequence.getDataType_() != DataType.INT && sequence.getDataType_() != DataType.UINT
+                && sequence.getDataType_() != DataType.UBYTE)
             throw new IllegalArgumentException("Image is not of int type: " + sequence.getDataType_());
         // TODO allow different batch sizes
         // Create a cursor

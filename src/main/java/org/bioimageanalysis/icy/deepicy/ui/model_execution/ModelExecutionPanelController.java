@@ -230,6 +230,7 @@ public class ModelExecutionPanelController
                     panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
                     panel.getBtnEditParameters().setEnabled(true);
                     panel.getBtnClose().setEnabled(true);
+                    modelExecution.removeAllProgressListeners();
                 });
             }
             return null;
@@ -437,7 +438,6 @@ public class ModelExecutionPanelController
     	modelExecutionResult = new DeepLearningExecutionResult();
     	modelExecutionResult = modelExecution.call();
         chronometers.addAll(modelExecutionResult.getChronometers());
-        modelExecution.removeAllProgressListeners();
         chronometers
         	.add(CollectionUtils.createEntry("Model execution (pre+predict+post)", executionChrono.getNanos()));
     }
