@@ -8,7 +8,6 @@ import icy.main.Icy;
 import icy.sequence.Sequence;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
-import net.imglib2.type.Type;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.view.IntervalView;
 import net.imglib2.view.Views;
@@ -67,7 +66,7 @@ public final class ImgLib2Utils
         LoopBuilder.setImages( sourceTile, targetTile )
 				.multiThreaded()
 				.forEachPixel( (i, j) -> j.set( i ) );
-        Sequence seq = ImgLib2ToSequence.build(targetNDArray, "bcyx");
+        Sequence seq = ImgLib2ToSequence.build(targetNDArray, "yxc");
         seq.setName("no_mirror_path");
         Icy.getMainInterface().addSequence(seq);
     }
@@ -101,7 +100,7 @@ public final class ImgLib2Utils
         // TODO check well the padding front and expand mirror parameters
         patchNDArr = Views.offsetInterval( Views.expandMirrorDouble(inputNDArr, paddingFront), 
         		patchStart, patchNDArr.dimensionsAsLongArray());
-        Sequence seq = ImgLib2ToSequence.build(patchNDArr, "bcyx");
+        Sequence seq = ImgLib2ToSequence.build(patchNDArr, "yxc");
         seq.setName("mirror_input_path");
         Icy.getMainInterface().addSequence(seq);
         
@@ -149,7 +148,7 @@ public final class ImgLib2Utils
         LoopBuilder.setImages( patchInterval, resultInterval )
 				.multiThreaded()
 				.forEachPixel( (i, j) -> j.set( i ));
-        Sequence seq = ImgLib2ToSequence.build(patchNDArray, "bcyx");
+        Sequence seq = ImgLib2ToSequence.build(patchNDArray, "byxc");
         seq.setName("output_result");
         Icy.getMainInterface().addSequence(seq);
     }
