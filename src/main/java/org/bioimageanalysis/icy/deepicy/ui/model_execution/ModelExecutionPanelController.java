@@ -81,10 +81,6 @@ public class ModelExecutionPanelController
      * Panel containing the GUI of the execution
      */
     private ModelExecutionPanel panel;
-    /**
-     * Listeners to the execution buttons
-     */
-    private List<ActionListener> modelExecutionFinishListeners;
 
     /**
      * Icy object that handles all the operations that a Deep Learning
@@ -139,17 +135,6 @@ public class ModelExecutionPanelController
     private ModelExecutionPanelController()
     {
     	gpuInfo = GPUInfo.build();
-        modelExecutionFinishListeners = new ArrayList<>();
-    }
-
-    public void addExecutionFinishedListener(ActionListener listener)
-    {
-        modelExecutionFinishListeners.add(listener);
-    }
-
-    public void removeExecutionFinishedListener(ActionListener listener)
-    {
-        modelExecutionFinishListeners.remove(listener);
     }
     
     /**
@@ -213,7 +198,6 @@ public class ModelExecutionPanelController
 	                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
             	}
                 showResults();
-                notifyExecutionFinished();
             }
             catch (Exception e) // TODO remove(Throwable e)
             {
@@ -224,15 +208,16 @@ public class ModelExecutionPanelController
             {
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
                 modelExecution.removeAllProgressListeners();
+                SwingUtilities.invokeLater(() -> {
+                	panel.resetProgress();
+                    modelExecution.removeAllProgressListeners();
+                    panel.getBtnStop().setEnabled(false);
+                    panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
+                    panel.getBtnEditParameters().setEnabled(true);
+                    panel.getBtnClose().setEnabled(true);
+                });
             }
             return null;
-        });
-        SwingUtilities.invokeLater(() -> {
-        	panel.resetProgress();
-            panel.getBtnStop().setEnabled(false);
-            panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
-            panel.getBtnEditParameters().setEnabled(true);
-            panel.getBtnClose().setEnabled(true);
         });
     }
 
@@ -521,39 +506,14 @@ public class ModelExecutionPanelController
     	
     }
 
-    /**
-     * Notify if the model execution has been finished
-     */
-    private void notifyExecutionFinished()
-    {
-        modelExecutionFinishListeners.forEach(l -> l.actionPerformed(null));
-    }
-
     private void onStopExecutionRequested(ActionEvent e)
     {
         panel.getBtnStop().setEnabled(false);
-        if (threadPool != null)
-        {
-            threadPool.shutdownNow();
-            try
-            {
-                threadPool.awaitTermination(3, TimeUnit.SECONDS);
-            }
-            catch (InterruptedException ex)
-            {
-                ex.printStackTrace();
-                panel.notifyError("Could not interrupt model execution" + ex.getMessage());
-                MessageDialog.showDialog("Error interrupting execution", ex.getMessage(), MessageDialog.ERROR_MESSAGE);
-            }
-            finally
-            {
-                threadPool = null;
-                panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
-                panel.resetProgress();
-                panel.getBtnEditParameters().setEnabled(true);
-                panel.getBtnClose().setEnabled(true);
-            }
-        }
+        notifyProgress(1, "Stopping the execution." + System.lineSeparator()
+        					+ "If the model is being loaded or run, "
+        					+ "you will have to wait until the end of the process.");
+        this.threadPool.shutdownNow();
+        this.threadPool.wa
     }
 
     private void notifyProgress(double progress, String message)

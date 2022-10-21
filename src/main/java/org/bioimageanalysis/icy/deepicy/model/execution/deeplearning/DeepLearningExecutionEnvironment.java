@@ -347,10 +347,10 @@ public class DeepLearningExecutionEnvironment
      * 
      * @param patchIndex
      *        index of the patch in each direction that is going to be executed
-     * @throws InterruptedException
-     *         if the execution is stopped
+     * @throws Exception 
+     * @throws RunModelException 
      */
-    private < T extends RealType< T > & NativeType< T > > void processPatch(int[] patchIndex) throws InterruptedException
+    private < T extends RealType< T > & NativeType< T > > void processPatch(int[] patchIndex) throws RunModelException, Exception
     {
         if (Thread.interrupted())
         {
@@ -362,43 +362,35 @@ public class DeepLearningExecutionEnvironment
         // Prepare tensors and run it
         List<Tensor<?>> inputTensors = new ArrayList<Tensor<?>>();
         List<Tensor<?>> outputTensors = new ArrayList<Tensor<?>>();
-        try
+        for (String inputName : inputValuesMap.keySet())
         {
-            for (String inputName : inputValuesMap.keySet())
+            if (patchInputs.keySet().contains(inputName))
             {
-                if (patchInputs.keySet().contains(inputName))
-                {
-                    inputTensors.add(patchInputs.get(inputName));
-                }
-                else if (inputValuesMap.get(inputName) instanceof Tensor)
-                {
-                    inputTensors.add((Tensor) inputValuesMap.get(inputName));
-                }
-                else
-                {
-                    throw new IllegalArgumentException("The input tensor '" + inputName + "' created duing the pre-processing should be of the type "
-                            + "org.bioimageanalysis.icy.deeplearning.Tensor and is " + "currently of the type " + inputValuesMap.get(inputName).getClass()
-                            + ".");
-                }
+                inputTensors.add(patchInputs.get(inputName));
             }
-            for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors())
+            else if (inputValuesMap.get(inputName) instanceof Tensor)
             {
-                outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
+                inputTensors.add((Tensor) inputValuesMap.get(inputName));
             }
-            // Check that all the tensors are float32
-            inputTensors.stream().forEach(tt -> tt = Tensor.createCopyOfTensorInWantedDataType(tt, new FloatType()));
-            // Run model
-            outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
+            else
+            {
+                throw new IllegalArgumentException("The input tensor '" + inputName + "' created duing the pre-processing should be of the type "
+                        + "org.bioimageanalysis.icy.deeplearning.Tensor and is " + "currently of the type " + inputValuesMap.get(inputName).getClass()
+                        + ".");
+            }
+        }
+        for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors())
+        {
+            outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
+        }
+        // Check that all the tensors are float32
+        inputTensors.stream().forEach(tt -> tt = Tensor.createCopyOfTensorInWantedDataType(tt, new FloatType()));
+        // Run model
+        outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
 
-        }
-        catch (RunModelException ex)
-        {
-            ex.printStackTrace();
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
+        if (Thread.interrupted())
+            throw new InterruptedException("Interrupted after "
+            		+ "processing patch " + Arrays.toString(patchIndex) + " (xyczt)");
 
         // Collect patch results
         try
