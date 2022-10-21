@@ -1,17 +1,15 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej;
 
-import java.nio.DoubleBuffer;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.bioimageanalysis.icy.deeplearning.tensor.RaiArrayUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import ij.measure.ResultsTable;
+import net.imglib2.Cursor;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.img.Img;
 import net.imglib2.type.Type;
 import net.imglib2.type.numeric.integer.ByteType;
 import net.imglib2.type.numeric.integer.IntType;
@@ -19,6 +17,7 @@ import net.imglib2.type.numeric.integer.UnsignedByteType;
 import net.imglib2.type.numeric.real.DoubleType;
 import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.util.Util;
+import net.imglib2.view.IntervalView;
 
 /**
  * Class to convert DeepImageJ result tables {@link ResultsTable} into {@link Tensor},
@@ -75,18 +74,21 @@ public class ImgLib2ToResultsTable {
        int[] seqSize = getListSize(seqDimOrder, completeTableSize(dataShape));
        // Create an Icy sequence of the same type of the tensor
        // TODO fix these datatypes
-       if (dtype instanceof IntType || dtype instanceof ByteType
-       		|| dtype instanceof UnsignedByteType)
+       if (dtype instanceof IntType || dtype instanceof UnsignedByteType)
        {
-           return buildFromTensorInt(seqSize, seqDimOrder, data);
+           return buildFromTensorInt(seqSize, seqDimOrder, (RandomAccessibleInterval<IntType>) data);
+       }
+       else if (dtype instanceof ByteType)
+       {
+           return buildFromTensorByte(seqSize, seqDimOrder, (RandomAccessibleInterval<ByteType>) data);
        }
        else if (dtype instanceof FloatType)
        {
-           return buildFromTensorFloat(seqSize, seqDimOrder, data);
+           return buildFromTensorFloat(seqSize, seqDimOrder, (RandomAccessibleInterval<FloatType>) data);
        }
        else if (dtype instanceof DoubleType)
        {
-           return buildFromTensorDouble(seqSize, seqDimOrder, data);
+           return buildFromTensorDouble(seqSize, seqDimOrder, (RandomAccessibleInterval<DoubleType>) data);
        } else {
            throw new IllegalArgumentException("Unsupported tensor type: " + dtype);
        }
@@ -105,28 +107,27 @@ public class ImgLib2ToResultsTable {
 	 * 	tensor from where the info will be taken
 	 * @return list (ResultsTable) with all the data
 	 */
-	private static <T extends Type<T>> ResultsTable buildFromTensorInt(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
-		int[] flatImageArray = RaiArrayUtils.intArray( (RandomAccessibleInterval<IntType>) rai);
-		IntBuffer intBuffer = IntBuffer.wrap(flatImageArray);
-        // Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [brc] 
-        int[] tensorShape = new int[3];
-        tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
-        tensorShape[listDimOrder[2]] = listSize[2];
-        // Create result List
+	private static ResultsTable buildFromTensorByte(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<ByteType> rai) {
+		int[] auxCounter = new int[3];
+		Cursor<ByteType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<ByteType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<ByteType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
         int numRows = listSize[1];
 		ResultsTable table = new ResultsTable(numRows);
-        int[] auxCounter = new int[3];
-		for (int batch = 0; batch < listSize[0]; batch ++) {
-			auxCounter[listDimOrder[0]] = batch;
-			for (int rows = 0; rows < listSize[1]; rows ++) {
-				auxCounter[listDimOrder[1]] = rows;
-				for (int cols = 0; cols < listSize[2]; cols ++) {
-					auxCounter[listDimOrder[2]] = cols;
-					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
-					table.setValue(cols, rows, (double) intBuffer.get(pos));
-				}
-			}
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxCounter[i] = (int) cursorPos[i];
+        	}
+        	byte val = tensorCursor.get().getByte();
+        	int[] icyInd = {auxCounter[listDimOrder[0]], auxCounter[listDimOrder[1]], auxCounter[listDimOrder[2]]};
+			table.setValue(icyInd[2], icyInd[1], val);
 		}
 		return table;
 	}
@@ -144,28 +145,65 @@ public class ImgLib2ToResultsTable {
 	 * 	tensor from where the info will be taken
 	 * @return list (ResultsTable) with all the data
 	 */
-	private static <T extends Type<T>> ResultsTable buildFromTensorFloat(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
-		float[] flatImageArray = RaiArrayUtils.floatArray((RandomAccessibleInterval<FloatType>) rai);
-		FloatBuffer floatBuffer = FloatBuffer.wrap(flatImageArray);
-        // Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [brc] 
-        int[] tensorShape = new int[3];
-        tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
-        tensorShape[listDimOrder[2]] = listSize[2];
-        // Create result List
+	private static ResultsTable buildFromTensorInt(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<IntType> rai) {
+		int[] auxCounter = new int[3];
+		Cursor<IntType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<IntType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<IntType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
         int numRows = listSize[1];
 		ResultsTable table = new ResultsTable(numRows);
-        int[] auxCounter = new int[3];
-		for (int batch = 0; batch < listSize[0]; batch ++) {
-			auxCounter[listDimOrder[0]] = batch;
-			for (int rows = 0; rows < listSize[1]; rows ++) {
-				auxCounter[listDimOrder[1]] = rows;
-				for (int cols = 0; cols < listSize[2]; cols ++) {
-					auxCounter[listDimOrder[2]] = cols;
-					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
-					table.setValue(cols, rows, (double) floatBuffer.get(pos));
-				}
-			}
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxCounter[i] = (int) cursorPos[i];
+        	}
+        	int val = tensorCursor.get().getInt();
+        	int[] icyInd = {auxCounter[listDimOrder[0]], auxCounter[listDimOrder[1]], auxCounter[listDimOrder[2]]};
+			table.setValue(icyInd[2], icyInd[1], val);
+		}
+		return table;
+	}
+
+	/**
+     * This method copies the information from a tensor (NDArray) to a float ResultsTable 
+     * NOTE: For the moment only works for batch size = 1
+	 * @param listSize
+	 * 	size of the tensor for every dimension existing in
+	 * a list
+	 * @param listDimOrder
+	 * 	oder of the tensor dimensions (axes) with respect to the
+	 * 	list order
+	 * @param tensor
+	 * 	tensor from where the info will be taken
+	 * @return list (ResultsTable) with all the data
+	 */
+	private static ResultsTable buildFromTensorFloat(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<FloatType> rai) {
+		int[] auxCounter = new int[3];
+		Cursor<FloatType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<FloatType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<FloatType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+        int numRows = listSize[1];
+		ResultsTable table = new ResultsTable(numRows);
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxCounter[i] = (int) cursorPos[i];
+        	}
+        	float val = tensorCursor.get().getRealFloat();
+        	int[] icyInd = {auxCounter[listDimOrder[0]], auxCounter[listDimOrder[1]], auxCounter[listDimOrder[2]]};
+			table.setValue(icyInd[2], icyInd[1], val);
 		}
 		return table;
 	}
@@ -183,28 +221,27 @@ public class ImgLib2ToResultsTable {
 	 * 	tensor from where the info will be taken
 	 * @return list (Icy Workbook) with all the data
 	 */
-	private static <T extends Type<T>> ResultsTable buildFromTensorDouble(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<T> rai) {
-		double[] flatImageArray = RaiArrayUtils.doubleArray( (RandomAccessibleInterval<DoubleType>) rai);
-		DoubleBuffer doubleBuffer = DoubleBuffer.wrap(flatImageArray);
-        // Create an array with the shape of the tensor for every dimension in Icy
-        // REcall that Icy axes are organized as [brc] 
-        int[] tensorShape = new int[3];
-        tensorShape[listDimOrder[0]] = listSize[0]; tensorShape[listDimOrder[1]] = listSize[1];
-        tensorShape[listDimOrder[2]] = listSize[2];
-        // Create result List
+	private static ResultsTable buildFromTensorDouble(int[] listSize, int[] listDimOrder, RandomAccessibleInterval<DoubleType> rai) {
+		int[] auxCounter = new int[3];
+		Cursor<DoubleType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<DoubleType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<DoubleType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
         int numRows = listSize[1];
 		ResultsTable table = new ResultsTable(numRows);
-        int[] auxCounter = new int[3];
-		for (int batch = 0; batch < listSize[0]; batch ++) {
-			auxCounter[listDimOrder[0]] = batch;
-			for (int rows = 0; rows < listSize[1]; rows ++) {
-				auxCounter[listDimOrder[1]] = rows;
-				for (int cols = 0; cols < listSize[2]; cols ++) {
-					auxCounter[listDimOrder[2]] = cols;
-					int pos = getFlatPosOfNDArray(auxCounter, tensorShape);
-					table.setValue(cols, rows, (double) doubleBuffer.get(pos));
-				}
-			}
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxCounter[i] = (int) cursorPos[i];
+        	}
+        	double val = tensorCursor.get().getRealDouble();
+        	int[] icyInd = {auxCounter[listDimOrder[0]], auxCounter[listDimOrder[1]], auxCounter[listDimOrder[2]]};
+			table.setValue(icyInd[2], icyInd[1], val);
 		}
 		return table;
 	}
@@ -293,7 +330,7 @@ public class ImgLib2ToResultsTable {
      * @return
      * 	axes order of a tensor with respect to ImageJ's axes order
      */
-    static int[] getTableDimOrder(int[] tensorDimOrder)
+    private static int[] getTableDimOrder(int[] tensorDimOrder)
     {
     	List<Integer> neededOrder = new ArrayList<Integer>();
     	neededOrder.add(4); neededOrder.add(3); neededOrder.add(2);
