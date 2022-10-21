@@ -314,7 +314,7 @@ public class ImgLib2ToResultsTable {
      * @return
      * 	axes order of a tensor with respect to ImageJ's axes order
      */
-    private static int[] getTableDimOrder(int[] tensorDimOrder)
+    static int[] getTableDimOrder(int[] tensorDimOrder)
     {
     	List<Integer> neededOrder = new ArrayList<Integer>();
     	neededOrder.add(4); neededOrder.add(3); neededOrder.add(2);

@@ -1,16 +1,17 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej;
 
 import java.util.HashMap;
+import java.util.stream.LongStream;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2hapeUtils;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.sequence.Sequence;
 import ij.measure.ResultsTable;
+import net.imglib2.Cursor;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.Img;
-import net.imglib2.img.array.ArrayImgs;
-import net.imglib2.type.Type;
+import net.imglib2.img.ImgFactory;
+import net.imglib2.img.cell.CellImgFactory;
 import net.imglib2.type.numeric.real.FloatType;
 
 /**
@@ -38,7 +39,7 @@ public class ResultsTableToImgLib2 {
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static <T extends Type<T>> RandomAccessibleInterval<T> build(ResultsTable table, String tensorDimOrder) {
+    public static RandomAccessibleInterval<FloatType> build(ResultsTable table, String tensorDimOrder) {
     	int[] tensorDimOrderArr = Tensor.convertToTensorDimOrder(tensorDimOrder);
     	return build(table, tensorDimOrderArr);
     }
@@ -55,7 +56,7 @@ public class ResultsTableToImgLib2 {
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    private static <T extends Type<T>> RandomAccessibleInterval<T> build(ResultsTable table, int[] tensorDimOrder)
+    private static RandomAccessibleInterval<FloatType> build(ResultsTable table, int[] tensorDimOrder)
     {
         return buildFloat(table, tensorDimOrder);
     }
@@ -72,35 +73,29 @@ public class ResultsTableToImgLib2 {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static <T extends Type<T>> RandomAccessibleInterval<T> buildFloat(ResultsTable table, int[] tensorDimOrder)
+    private static RandomAccessibleInterval<FloatType> buildFloat(ResultsTable table, int[] tensorDimOrder)
     {
         // TODO allow different batch sizes
         int[] tensorDims = getTensorCompleteTensorDimensions(table, tensorDimOrder);
 		// Find the correspondence between the sequence axes order and
 		// the tensor axes order
 		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Create a float array of four dimensions out of an 
-		// ImagePlus object
-		float[] matImage = new float[tensorDims[0] * tensorDims[1] * tensorDims[2]];
 		// Make sure the array is written from last dimension to first dimension.
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[3];
-		int pos = 0;
-		for (int batch = 0; batch < tensorDims[orderCorrespondence[0]]; batch ++) {
-			auxCounter[orderCorrespondence[0]] = batch;
-			for (int row = 0; row < tensorDims[orderCorrespondence[1]]; row ++) {
-				auxCounter[orderCorrespondence[1]] = row;
-				for (int col = 0; col < tensorDims[orderCorrespondence[2]]; col ++) {	
-					auxCounter[orderCorrespondence[2]] = col;
-					pos = ImgLib2ToResultsTable.getFlatPosOfNDArray(auxCounter, tensorDims);
-					matImage[pos] = (float) table.getValueAsDouble(col, row);
-				}
-			}
-		}
-		Img<FloatType> tensor = ArrayImgs.floats(matImage, 
-				ImgLib2hapeUtils.fromResultsTable(table, tensorDimOrder));
-		return (RandomAccessibleInterval<T>) tensor;
+		final ImgFactory< FloatType > factory = new CellImgFactory<>( new FloatType(), 5 );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< FloatType > tensor = factory.create( tensorSize );
+        Cursor<FloatType> tensorCursor = tensor.cursor();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] position = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < position.length; i ++) 
+        		auxCounter[i] = (int) position[i];
+        	tensorCursor.get().set((byte) table.getValueAsDouble(auxCounter[orderCorrespondence[2]], auxCounter[orderCorrespondence[1]]));
+        }
+        return tensor;
     }
 
 	/**
