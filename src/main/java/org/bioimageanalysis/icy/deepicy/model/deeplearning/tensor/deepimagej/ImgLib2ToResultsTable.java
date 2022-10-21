@@ -245,22 +245,6 @@ public class ImgLib2ToResultsTable {
 		}
 		return table;
 	}
-	
-    /**
-     * Method to obtain the index of a position in a flat array obtained from an NDArray
-     * @param pos
-     * 	array containing positions per axes
-     * @param size
-     * 	the size of the NDArray per dimension
-     * @return the position on a flat array obtained from an NDArray
-     */
-    static int getFlatPosOfNDArray(int[] pos, int[] size){
-    	int flatPos = 
-    			(int) (pos[0] * (size[1] * size[2])
-		+ pos[1] * (size[2])
-		+ pos[2]);
-    	return flatPos;
-    }
 
     /**
      * Get the size of each of the dimensions expressed in an array that

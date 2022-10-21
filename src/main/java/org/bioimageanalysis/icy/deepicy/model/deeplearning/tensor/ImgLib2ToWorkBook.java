@@ -295,22 +295,6 @@ public class ImgLib2ToWorkBook {
 		return wb;
 	}
 	
-    /**
-     * Method to obtain the index of a position in a flat array obtained from an NDArray
-     * @param pos
-     * 	array containing positions per axes
-     * @param size
-     * 	the size of the NDArray per dimension
-     * @return the position on a flat array obtained from an NDArray
-     */
-    public static int getFlatPosOfNDArray(int[] pos, int[] size){
-    	int flatPos = 
-    			(int) (pos[0] * (size[1] * size[2])
-		+ pos[1] * (size[2])
-		+ pos[2]);
-    	return flatPos;
-    }
-	
 	/**
 	 * Check that the dimensions order provided is compatible with
 	 * the output array given. If it is not, the method throws an exception,
