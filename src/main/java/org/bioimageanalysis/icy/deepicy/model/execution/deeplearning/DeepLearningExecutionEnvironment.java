@@ -180,9 +180,10 @@ public class DeepLearningExecutionEnvironment
      * @param listener
      *        The listener.
      */
-    public void removeProgressListener(MessageProgressListener listener)
+    public void removeAllProgressListeners()
     {
-        progressListeners.remove(listener);
+    	for (MessageProgressListener mpl : progressListeners)
+    		progressListeners.remove(mpl);
     }
 
     private void notifyProgress(double progress, String message)

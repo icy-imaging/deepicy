@@ -222,23 +222,15 @@ public class ModelExecutionPanelController
             }
             finally
             {
-               chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-               SwingUtilities.invokeLater(() -> {
-                    panel.resetProgress();
+            	modelExecution.removeAllProgressListeners();
+                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
+                SwingUtilities.invokeLater(() -> {
+                	panel.resetProgress();
                     panel.getBtnStop().setEnabled(false);
                     panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
                     panel.getBtnEditParameters().setEnabled(true);
                     panel.getBtnClose().setEnabled(true);
                 });
-                /**
-                 * SwingUtilities.invokeLater(() -> {
-                    panel.getBtnStop().setEnabled(false);
-                    panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
-                    panel.resetProgress();
-                    panel.getBtnEditParameters().setEnabled(true);
-                    panel.getBtnClose().setEnabled(true);
-                });
-                 */
             }
             return null;
         });
@@ -442,21 +434,12 @@ public class ModelExecutionPanelController
             return false;
         };
         modelExecution.addProgressListener(progressListener);
-        try
-        {
-        	modelExecutionResult = modelExecution.call();
-            chronometers.addAll(modelExecutionResult.getChronometers());
-        }
-        catch (Exception ex) {
-        	progressListener.notifyProgress(1, ex.getMessage());
-        	ex.printStackTrace();
-        }
-        finally
-        {
-            modelExecution.removeProgressListener(progressListener);
-            chronometers
-                    .add(CollectionUtils.createEntry("Model execution (pre+predict+post)", executionChrono.getNanos()));
-        }
+    	modelExecutionResult = new DeepLearningExecutionResult();
+    	modelExecutionResult = modelExecution.call();
+        chronometers.addAll(modelExecutionResult.getChronometers());
+        modelExecution.removeAllProgressListeners();
+        chronometers
+        	.add(CollectionUtils.createEntry("Model execution (pre+predict+post)", executionChrono.getNanos()));
     }
 
     /** TODO remove provisional
@@ -482,9 +465,6 @@ public class ModelExecutionPanelController
         	bioengineModelExecution.removeProgressListener(progressListener);
             chronometers
                     .add(CollectionUtils.createEntry("Model execution (pre+predict+post)", executionChrono.getNanos()));
-            threadPool = null;
-            panel.resetProgress();
-            panel.getBtnClose().setEnabled(true);
         }
     }
 

@@ -68,25 +68,8 @@ public final class ImgLib2Utils
 				.multiThreaded()
 				.forEachPixel( (i, j) -> j.set( i ) );
         Sequence seq = ImgLib2ToSequence.build(targetNDArray, "bcyx");
+        seq.setName("no_mirror_path");
         Icy.getMainInterface().addSequence(seq);
-    }
-
-    /**
-     * Creates an array containing the size of the given {@link NDArray}.
-     * It is the same as teh shape
-     * 
-     * @param s
-     *        Target NDArray
-     * @return int array with the shape of the NDArray
-     */
-    public static < T extends RealType< T > & NativeType< T > > int[] getRaiSizeArray(RandomAccessibleInterval<T> s)
-    {
-    	long[] longShape = s.dimensionsAsLongArray();
-    	int nDims = longShape.length;
-    	int[] intShape = new int[longShape.length];
-    	for (int i = 0; i < nDims; i ++)
-    		intShape[i] = (int) longShape[i];
-        return intShape;
     }
 
     /**
@@ -103,7 +86,7 @@ public final class ImgLib2Utils
      * @param patchSize
      *        The patch size without any padding (the output patch size).
      */
-    public static <T extends Type<T>> void addMirrorToPatchRai(RandomAccessibleInterval<T> inputNDArr, RandomAccessibleInterval<T> patchNDArr,
+    public static < T extends RealType< T > & NativeType< T > > void addMirrorToPatchRai(RandomAccessibleInterval<T> inputNDArr, RandomAccessibleInterval<T> patchNDArr,
             int[] newPatchStart, int[][] padding) {
     	long[] patchSize = patchNDArr.dimensionsAsLongArray();
     	long[] imSize = inputNDArr.dimensionsAsLongArray();
@@ -118,7 +101,9 @@ public final class ImgLib2Utils
         // TODO check well the padding front and expand mirror parameters
         patchNDArr = Views.offsetInterval( Views.expandMirrorDouble(inputNDArr, paddingFront), 
         		patchStart, patchNDArr.dimensionsAsLongArray());
-        //Icy.getMainInterface().addSequence(ImgLib2ToSequence.build(patchNDArr, "bcyx"));
+        Sequence seq = ImgLib2ToSequence.build(patchNDArr, "bcyx");
+        seq.setName("mirror_input_path");
+        Icy.getMainInterface().addSequence(seq);
         
     }
 
@@ -164,6 +149,9 @@ public final class ImgLib2Utils
         LoopBuilder.setImages( patchInterval, resultInterval )
 				.multiThreaded()
 				.forEachPixel( (i, j) -> j.set( i ));
+        Sequence seq = ImgLib2ToSequence.build(patchNDArray, "bcyx");
+        seq.setName("output_result");
+        Icy.getMainInterface().addSequence(seq);
     }
 	
 	/**
@@ -212,4 +200,22 @@ public final class ImgLib2Utils
 			nArr[i] = arr[i];
 		return nArr;
 	}
+
+    /**
+     * Creates an array containing the size of the given {@link NDArray}.
+     * It is the same as teh shape
+     * 
+     * @param s
+     *        Target NDArray
+     * @return int array with the shape of the NDArray
+     */
+    public static < T extends RealType< T > & NativeType< T > > int[] getRaiSizeArray(RandomAccessibleInterval<T> s)
+    {
+    	long[] longShape = s.dimensionsAsLongArray();
+    	int nDims = longShape.length;
+    	int[] intShape = new int[longShape.length];
+    	for (int i = 0; i < nDims; i ++)
+    		intShape[i] = (int) longShape[i];
+        return intShape;
+    }
 }
