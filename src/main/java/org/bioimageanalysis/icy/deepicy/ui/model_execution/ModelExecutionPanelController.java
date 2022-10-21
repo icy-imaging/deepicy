@@ -127,6 +127,10 @@ public class ModelExecutionPanelController
      * Class that contains the information relative to the GPU usage
      */
     private GPUInfo gpuInfo;
+    /**
+     * Action listener that changes the panel after execution
+     */
+    private ActionListener modelExecutionFinishListener;
 
     /**
      * Start the controller of the execution panel, which is basically
@@ -198,6 +202,7 @@ public class ModelExecutionPanelController
 	                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
             	}
                 showResults();
+                notifyExecutionFinished();
             }
             catch (Exception e) // TODO remove(Throwable e)
             {
@@ -512,8 +517,15 @@ public class ModelExecutionPanelController
         notifyProgress(1, "Stopping the execution." + System.lineSeparator()
         					+ "If the model is being loaded or run, "
         					+ "you will have to wait until the end of the process.");
+        SwingUtilities.invokeLater(() -> {
+        	panel.resetProgress();
+            modelExecution.removeAllProgressListeners();
+            panel.getBtnStop().setEnabled(false);
+            panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
+            panel.getBtnEditParameters().setEnabled(true);
+            panel.getBtnClose().setEnabled(true);
+        });
         this.threadPool.shutdownNow();
-        this.threadPool.wa
     }
 
     private void notifyProgress(double progress, String message)
@@ -553,6 +565,27 @@ public class ModelExecutionPanelController
         }
 
     }
+
+    /**
+     * Notify the panel that the model has been executed and the next interface can 
+     * be shown
+     */
+    private void notifyExecutionFinished()
+    {
+    	if (modelExecutionFinishListener != null)
+    		modelExecutionFinishListener.actionPerformed(null);
+    }
+
+    public void addExecutionFinishedListener(ActionListener listener)
+    {
+        modelExecutionFinishListener = listener;
+    }
+
+    public void removeExecutionFinishedListener()
+    {
+        modelExecutionFinishListener = null;
+    }
+
 
     /**
      * Reset the information displayed in the execution GUI
