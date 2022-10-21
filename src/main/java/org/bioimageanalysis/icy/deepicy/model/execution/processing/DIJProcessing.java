@@ -28,6 +28,7 @@ import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
 import net.imglib2.type.numeric.RealType;
+import net.imglib2.type.numeric.real.FloatType;
 
 /** TODO Using macros is quite unstable due to the Macro characteristics, they are
  * difficult to encapsulate
@@ -366,12 +367,12 @@ public class DIJProcessing {
 			} else if (entry.getValue() instanceof ResultsTable) {
 				ResultsTable table = (ResultsTable) entry.getValue();
 				if (ModelDescriptor.findTensorInList(entry.getKey(), tensors) != null) {
-					RandomAccessibleInterval<T> arr = ResultsTableToImgLib2.build(table, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
+					RandomAccessibleInterval<FloatType> arr = ResultsTableToImgLib2.build(table, ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder());
 					Tensor tt = Tensor.build(entry.getKey(), ModelDescriptor.findTensorInList(entry.getKey(), tensors).getAxesOrder(), arr);
 					tt.setIsImage(false);
 					entry.setValue(tt);
 				} else {
-					RandomAccessibleInterval<T> arr = ResultsTableToImgLib2.build(table, "brc");
+					RandomAccessibleInterval<FloatType> arr = ResultsTableToImgLib2.build(table, "brc");
 					Tensor tt = Tensor.build(entry.getKey(), "brc", arr);
 					tt.setIsImage(false);
 					entry.setValue(tt);

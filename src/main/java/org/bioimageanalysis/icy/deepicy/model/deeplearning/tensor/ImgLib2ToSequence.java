@@ -10,7 +10,9 @@ import icy.sequence.SequenceCursor;
 import net.imglib2.Cursor;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.Img;
+import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
+import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.integer.IntType;
 import net.imglib2.type.numeric.real.DoubleType;
 import net.imglib2.type.numeric.real.FloatType;
@@ -53,7 +55,7 @@ public class ImgLib2ToSequence {
      * @return an Icy sequence with the information of the tensor
      * @throws IllegalArgumentException
      */
-    public static < T extends Type< T > > Sequence build(RandomAccessibleInterval<T> data, String axesOrder) throws IllegalArgumentException
+    public static < T extends RealType< T > & NativeType< T > > Sequence build(RandomAccessibleInterval<T> data, String axesOrder) throws IllegalArgumentException
     {
     	return build(data, Tensor.convertToTensorDimOrder(axesOrder));
     }
