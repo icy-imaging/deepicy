@@ -208,12 +208,20 @@ public class ModelExecutionPanelController
             {
                 e.printStackTrace();
                 notifyError(e.getMessage() == null ? e.getCause().toString() : e.getMessage());
+                SwingUtilities.invokeAndWait(() -> {
+                	panel.resetProgress();
+                    modelExecution.removeAllProgressListeners();
+                    panel.getBtnStop().setEnabled(false);
+                    panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
+                    panel.getBtnEditParameters().setEnabled(true);
+                    panel.getBtnClose().setEnabled(true);
+                });
             }
             finally
             {
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-                modelExecution.removeAllProgressListeners();
-                SwingUtilities.invokeLater(() -> {
+                //modelExecution.removeAllProgressListeners();
+                SwingUtilities.invokeAndWait(() -> {
                 	panel.resetProgress();
                     modelExecution.removeAllProgressListeners();
                     panel.getBtnStop().setEnabled(false);
@@ -513,18 +521,13 @@ public class ModelExecutionPanelController
 
     private void onStopExecutionRequested(ActionEvent e)
     {
+    	if (!panel.getBtnStop().isEnabled())
+    			return;
         panel.getBtnStop().setEnabled(false);
+        panel.getBtnClose().setEnabled(false);
         notifyProgress(1, "Stopping the execution." + System.lineSeparator()
         					+ "If the model is being loaded or run, "
         					+ "you will have to wait until the end of the process.");
-        SwingUtilities.invokeLater(() -> {
-        	panel.resetProgress();
-            modelExecution.removeAllProgressListeners();
-            panel.getBtnStop().setEnabled(false);
-            panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
-            panel.getBtnEditParameters().setEnabled(true);
-            panel.getBtnClose().setEnabled(true);
-        });
         this.threadPool.shutdownNow();
     }
 
