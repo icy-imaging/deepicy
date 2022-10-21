@@ -222,18 +222,17 @@ public class ModelExecutionPanelController
             }
             finally
             {
-            	modelExecution.removeAllProgressListeners();
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-                SwingUtilities.invokeLater(() -> {
-                	panel.resetProgress();
-                    panel.getBtnStop().setEnabled(false);
-                    panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
-                    panel.getBtnEditParameters().setEnabled(true);
-                    panel.getBtnClose().setEnabled(true);
-                    modelExecution.removeAllProgressListeners();
-                });
+                modelExecution.removeAllProgressListeners();
             }
             return null;
+        });
+        SwingUtilities.invokeLater(() -> {
+        	panel.resetProgress();
+            panel.getBtnStop().setEnabled(false);
+            panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
+            panel.getBtnEditParameters().setEnabled(true);
+            panel.getBtnClose().setEnabled(true);
         });
     }
 
