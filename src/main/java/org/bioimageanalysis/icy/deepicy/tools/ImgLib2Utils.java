@@ -17,7 +17,6 @@ import net.imglib2.loops.LoopBuilder;
  * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando 
  * 
- * TODO adopt imglib2
  */
 
 public final class ImgLib2Utils
