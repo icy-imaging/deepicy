@@ -9,12 +9,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import javax.swing.SwingUtilities;
 
@@ -474,15 +476,20 @@ public class ModelExecutionPanelController
         {
             notifyProgress(0.99, "Displaying outputs");
             Set<String> outputs = modelExecutionResult.getAvailableObjectOutputs();
+            String inputNamesString = this.inputParameters.entrySet().stream()
+            	.map(i -> ((Sequence) i.getValue().get("sequence")).getName())
+            	.map(i -> i.contains(".") ? i.substring(0, i.lastIndexOf(".") - 1) : i)
+            	.collect(Collectors.toList()).toString();
+            inputNamesString = inputNamesString.substring(1, inputNamesString.length() - 1).replace(", ", "_");
             for (String outputName : outputs)
             {
                 Object object = modelExecutionResult.getResultObject(outputName);
                 if (object instanceof Sequence) {
-                	((Sequence) object).setName(modelDescriptor.getName() + "_" + outputName);
+                	((Sequence) object).setName(modelDescriptor.getName() + "_" + outputName + "_" + inputNamesString);
                     ((Sequence) object).updateChannelsBounds();
                     Icy.getMainInterface().addSequence((Sequence) object);
                 } else if(object instanceof Workbook) {
-                	Workbooks.show(((Workbook) object), modelDescriptor.getName() + "_" + outputName, false);
+                	Workbooks.show(((Workbook) object), modelDescriptor.getName() + "_" + outputName + "_" + inputNamesString, false);
                 }
             }
         }
