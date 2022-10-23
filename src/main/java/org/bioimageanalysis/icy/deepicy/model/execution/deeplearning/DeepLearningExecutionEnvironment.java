@@ -195,23 +195,29 @@ public class DeepLearningExecutionEnvironment
     {
         List<Map.Entry<String, Long>> chronometers = new ArrayList<>();
         notifyProgress(0.15, "Setting the TensorManager...\n");
+    	if (Thread.interrupted())
+            throw new InterruptedException("Interrupted before pre-processing");
         notifyProgress(0.15, "Executing pre-processing...\n");
         Chronometer timer = new Chronometer("pre-processing");
         executePreProcessing();
         chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
         notifyProgress(0.15, "Pre-processing done.\n");
+    	if (Thread.interrupted())
+            throw new InterruptedException("Interrupted after pre-processing");
         
         checkInputSizes();
-        
         timer = new Chronometer("Prediction");
         notifyProgress(0.15, "Computing patches...");
         computePatchGrid();
-
         processPatches(targetModel);
-
+    	if (Thread.interrupted())
+            throw new InterruptedException("Interrupted before post-processing");
         notifyProgress(0.95, "Executing post-processing...\n");
         timer = new Chronometer("post-processing");
         executePostProcessing();
+        notifyProgress(1, "Post-processing done.\n");
+    	if (Thread.interrupted())
+            throw new InterruptedException("Interrupted after post-processing");
         
         resultSequences.entrySet().stream().forEach(e -> e.getValue().endUpdate());
         resultSequences.entrySet().stream().forEach(e -> e.getValue().updateChannelsBounds());

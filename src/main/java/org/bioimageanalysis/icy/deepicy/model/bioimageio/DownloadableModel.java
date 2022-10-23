@@ -10,11 +10,13 @@ import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
@@ -343,6 +345,8 @@ public class DownloadableModel {
 		// Download the model
 		setFileDownloaderTracker(modelZipFile, getFileSize(new URL(zipURL)));
 		downloadFileFromInternet(zipURL, new File(modelZipFile));
+    	if (Thread.interrupted())
+            throw new InterruptedException("Interrupted before unzipping model.");
 		// Unzip the model
 		modelFolder = modelZipFile.substring(0, modelZipFile.lastIndexOf("."));
 		notifyProgress(0.08, "Unziping model...\n");
@@ -388,7 +392,12 @@ public class DownloadableModel {
 			throw new IOException("Unable to create model folder ->" + modelFolder);
 		if (asWhole)
 			createUniqueTrackerForAllModelFiles();
-		for (String item : getListOfLinks()) {
+		for (int i = 0; i < getListOfLinks().size(); i ++) {
+        	if (Thread.interrupted())
+                throw new InterruptedException("Interrupted before downloading the remaining files: "
+            		+ Arrays.toString(IntStream.range(i, getListOfLinks().size())
+            									.mapToObj(j -> getListOfLinks().get(j)).toArray()));
+			String item = getListOfLinks().get(i);
 			String fileName = getFileNameFromURLString(item);
 			if (!asWhole)
 				createSingleFileDownloaderTracker(item);

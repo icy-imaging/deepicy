@@ -197,6 +197,8 @@ public class ModelExecutionPanelController
             		runBioEngine(); // Uses pre-processed inputs to run the TF model in exec env.
             	} else {
 	            	downloadModel();
+	            	if (Thread.interrupted())
+	                    throw new InterruptedException("Interrupted before model loading");
 	                initModel();
 	                prepareModelExecution(); // Creates model execution environment
 	                setInputAndPreprocessing(); // Sets model input on execution environment
