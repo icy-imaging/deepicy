@@ -480,7 +480,7 @@ public class ModelExecutionPanelController
             	.map(i -> ((Sequence) i.getValue().get("sequence")).getName())
             	.map(i -> i.contains(".") ? i.substring(0, i.lastIndexOf(".")) : i)
             	.collect(Collectors.toList()).toString();
-            inputNamesString = inputNamesString.substring(1, inputNamesString.length()).replace(", ", "_");
+            inputNamesString = inputNamesString.substring(1, inputNamesString.length() - 1).replace(", ", "_");
             for (String outputName : outputs)
             {
                 Object object = modelExecutionResult.getResultObject(outputName);
