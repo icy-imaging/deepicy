@@ -478,18 +478,18 @@ public class ModelExecutionPanelController
             Set<String> outputs = modelExecutionResult.getAvailableObjectOutputs();
             String inputNamesString = this.inputParameters.entrySet().stream()
             	.map(i -> ((Sequence) i.getValue().get("sequence")).getName())
-            	.map(i -> i.contains(".") ? i.substring(0, i.lastIndexOf(".") - 1) : i)
+            	.map(i -> i.contains(".") ? i.substring(0, i.lastIndexOf(".")) : i)
             	.collect(Collectors.toList()).toString();
-            inputNamesString = inputNamesString.substring(1, inputNamesString.length() - 1).replace(", ", "_");
+            inputNamesString = inputNamesString.substring(1, inputNamesString.length()).replace(", ", "_");
             for (String outputName : outputs)
             {
                 Object object = modelExecutionResult.getResultObject(outputName);
                 if (object instanceof Sequence) {
-                	((Sequence) object).setName(modelDescriptor.getName() + "_" + outputName + "_" + inputNamesString);
+                	((Sequence) object).setName(modelDescriptor.getName() + "_" + outputName + "_of_" + inputNamesString);
                     ((Sequence) object).updateChannelsBounds();
                     Icy.getMainInterface().addSequence((Sequence) object);
                 } else if(object instanceof Workbook) {
-                	Workbooks.show(((Workbook) object), modelDescriptor.getName() + "_" + outputName + "_" + inputNamesString, false);
+                	Workbooks.show(((Workbook) object), modelDescriptor.getName() + "_" + outputName + "_of_" + inputNamesString, false);
                 }
             }
         }
