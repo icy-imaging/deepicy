@@ -181,9 +181,10 @@ public class ModelExecutionPanelController
      */
     public void startExecution()
     {
-        panel.getBtnEditParameters().setEnabled(false);
         panel.getBtnStop().addActionListener(this::onStopExecutionRequested);
         panel.getBtnStop().setEnabled(true);
+        panel.getBtnEditParameters().setEnabled(false);
+        panel.getBtnClose().setEnabled(false);
 
         chronometers = new ArrayList<>();
         threadPool = new ForkJoinPool(Runtime.getRuntime().availableProcessors());
@@ -209,30 +210,21 @@ public class ModelExecutionPanelController
                 showResults();
                 notifyExecutionFinished();
             }
-            catch (Exception e) // TODO remove(Throwable e)
+            catch (Exception e)
             {
                 e.printStackTrace();
                 notifyError(e.getMessage() == null ? e.getCause().toString() : e.getMessage());
-                SwingUtilities.invokeAndWait(() -> {
-                	panel.resetProgress();
-                    modelExecution.removeAllProgressListeners();
-                    panel.getBtnStop().setEnabled(false);
-                    panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
-                    panel.getBtnEditParameters().setEnabled(true);
-                    panel.getBtnClose().setEnabled(true);
-                });
             }
             finally
             {
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-                //modelExecution.removeAllProgressListeners();
                 SwingUtilities.invokeAndWait(() -> {
                 	panel.resetProgress();
-                    modelExecution.removeAllProgressListeners();
-                    panel.getBtnStop().setEnabled(false);
-                    panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
                     panel.getBtnEditParameters().setEnabled(true);
                     panel.getBtnClose().setEnabled(true);
+                    panel.getBtnStop().setEnabled(false);
+                    panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
+                    modelExecution.removeAllProgressListeners();
                 });
             }
             return null;
