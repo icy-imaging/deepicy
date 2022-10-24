@@ -35,6 +35,7 @@ import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearnin
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
+import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.gui.dialog.MessageDialog;
@@ -248,42 +249,29 @@ public class ModelExecutionPanelController
         notifyProgress(0.05, "Loading model...\n");
         Chronometer initChronometer = new Chronometer("Model loading");
         boolean success = false;
-        try
+        boolean loadModel = true;
+        if (isModelAlreadyLoaded() && !isModelEqualToLoadedModule(modelBasePath, modelDescriptor))
         {
-            boolean loadModel = false;
-            if (isModelAlreadyLoaded())
-            {
-                if (!isModelEqualToLoadedModule(modelBasePath, modelDescriptor))
-                {
-                    unloadDeepLearningModel();
-                    loadModel = true;
-                }
-                else
-                {
-                	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
-                    notifyProgress(0.1, "Model already loaded on the **" + gpuOrCpu + "**\n");
-                }
-            }
-            else
-            {
-                loadModel = true;
-            }
-
-            if (loadModel)
-            {
-                loadDeepLearningModel();
+                unloadDeepLearningModel();
+        } else if (isModelAlreadyLoaded()) {
             	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
-                notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**\n");
-            }
-        	success = true;
+                notifyProgress(0.1, "Model already loaded on the **" + gpuOrCpu + "**\n");
+                loadModel = false;
         }
-        finally {
-            chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
-            if (!success) {
-            	notifyProgress(1, "Error loading the model");
-            	dlModel = null;
-            }
+
+        if (loadModel)
+        {
+            loadDeepLearningModel();
+        	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
+            notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**\n");
         }
+    	success = true;
+        if (!success) {
+        	String msg = "Unable to load model: " + dlModel.getName();
+        	dlModel = null;
+        	throw new LoadModelException(msg);
+        }
+        chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
     }
 
     /** 
