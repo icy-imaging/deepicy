@@ -303,8 +303,9 @@ public class ModelExecutionPanelController
      */
     private void loadDeepLearningModel() throws Exception
     {
-    	dlModel = DeepLearningModel.define(modelBasePath.toString(), modelDescriptor);
-        dlModel.load();
+    	DeepLearningModel model = DeepLearningModel.define(modelBasePath.toString(), modelDescriptor);
+        model.load();
+        dlModel = model;
     }
 
     /**
