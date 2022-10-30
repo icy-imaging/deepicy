@@ -217,6 +217,7 @@ public class ModelExecutionPanelController
             }
             finally
             {
+                notifyProgress(1, "Stopped execution: " + modelDescriptor.getName() + "\n");
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
                 SwingUtilities.invokeAndWait(() -> {
                 	panel.resetProgress();
