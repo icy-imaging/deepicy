@@ -9,8 +9,7 @@ import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import org.bioimageanalysis.icy.deepicy.tools.ByteArrayUtils;
-
+import org.bioimageanalysis.icy.deeplearning.numpy.ByteArrayUtils;
 
 /**
  * Class that converts each of the particular output arrays produced by the BioEngine
@@ -399,15 +398,15 @@ public class BioEngineOutputArray {
 		if (unknownNumber instanceof Integer){
 			return (int) unknownNumber;
 		} else if (unknownNumber instanceof Double){
-			return new Double((double) unknownNumber).intValue();
+			return ((Double) unknownNumber).intValue();
 		} else if (unknownNumber instanceof Float){
-			return new Float((float) unknownNumber).intValue();
+			return ((Float) unknownNumber).intValue();
 		} else if (unknownNumber instanceof Short){
-			return new Short((short) unknownNumber).intValue();
+			return ((Short) unknownNumber).intValue();
 		} else if (unknownNumber instanceof Byte){
-			return new Byte((byte) unknownNumber).intValue();
+			return ((Byte) unknownNumber).intValue();
 		} else if (unknownNumber instanceof Long){
-			return new Long((long) unknownNumber).intValue();
+			return ((Long) unknownNumber).intValue();
 		} else if (unknownNumber instanceof Number){
 			return ((Number) unknownNumber).intValue();
 		} else {
