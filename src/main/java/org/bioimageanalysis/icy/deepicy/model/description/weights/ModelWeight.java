@@ -57,7 +57,8 @@ public class ModelWeight
     /**
      * List of all the not supported Deep Learning frameworks by DeepIcy
      */
-    private static ArrayList<String> supported = new ArrayList<String>(Arrays.asList(torchscriptIdentifier, tfIdentifier));
+    private static ArrayList<String> supported = 
+    		new ArrayList<String>(Arrays.asList(torchscriptIdentifier, tfIdentifier, onnxIdentifier));
     /**
      * Suffix added to the engine version when the engine version is not installed
      */
