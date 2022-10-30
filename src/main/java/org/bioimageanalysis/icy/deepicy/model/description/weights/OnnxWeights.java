@@ -56,6 +56,10 @@ public class OnnxWeights implements WeightFormatInterface {
 	                break;
 	        }
 		}
+		// TODO add fixed version if it is not shown because many models are missing
+		// the Pytorch version. Remove when they start appearing
+		if (trainingVersion == null)
+			trainingVersion = "17";
 	}
 
 	private String weightsFormat;
