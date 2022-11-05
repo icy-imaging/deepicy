@@ -174,10 +174,7 @@ public class Processing {
 			//JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
 			//inputsMap = preproc.execute(tensorSpec, inputsMap);
 			//return;
-			JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
-			inputsMap = preproc.execute(tensorSpec, inputsMap);
-			return;
-			//throw new ClassNotFoundException();
+			throw new ClassNotFoundException();
 		} catch (ClassNotFoundException ex) {
 			System.out.println("Executing processing transformation '" + transformation + "' with Python.");
 		}
