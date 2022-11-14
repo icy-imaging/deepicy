@@ -21,6 +21,7 @@ import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.integer.ByteType;
 import net.imglib2.type.numeric.integer.IntType;
 import net.imglib2.type.numeric.integer.LongType;
+import net.imglib2.type.numeric.integer.UnsignedByteType;
 import net.imglib2.type.numeric.real.DoubleType;
 import net.imglib2.type.numeric.real.FloatType;
 
@@ -70,9 +71,12 @@ public class BioEngineOutputToImgLib {
     {
         switch (array.getDType().toLowerCase())
         {
-        case "byte":
-        case "int8":
-            	return (Img<T>) buildByte(array, tensorDimOrder);
+	        case "byte":
+	        case "int8":
+	        	return (Img<T>) buildByte(array, tensorDimOrder);
+	        case "ubyte":
+	        case "uint8":
+	        	return (Img<T>) buildUByte(array, tensorDimOrder);
             case "int32":
             	return (Img<T>) buildInt(array, tensorDimOrder);
             case "float32":
@@ -117,6 +121,38 @@ public class BioEngineOutputToImgLib {
         	long[] cursorPos = tensorCursor.positionAsLongArray();
         	int flatPos = IndexingUtils.multidimensionalIntoFlatIndex(cursorPos, tensorSize);
         	byte val = flatArr.get(flatPos);
+        	tensorCursor.get().set(val);
+        }
+		return tensor;
+    }
+
+    /**
+     * Creates a unsigned byte-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * 
+     * @param sequence
+     *        The sequence to be converted.
+     * @param tensorDimOrder
+     *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
+     *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
+     * @return The INDArray created from the sequence.
+     * @throws IllegalArgumentException
+     *         If the image type is not supported.
+     */
+    private static Img< UnsignedByteType > buildUByte(BioEngineOutputArray array, int[] tensorDimOrder)
+    {
+        if (!array.getDType().toLowerCase().equals("ubyte") && !array.getDType().toLowerCase().equals("uint8"))
+            throw new IllegalArgumentException("Image is not of ubyte type: " + array.getDType());
+        IntBuffer flatArr = (IntBuffer) array.getArray();
+        int[] tensorDims = array.getShape();
+		final ImgFactory< UnsignedByteType > factory = new CellImgFactory<>( new UnsignedByteType(), 5 );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< UnsignedByteType > tensor = factory.create( tensorSize );
+        Cursor<UnsignedByteType> tensorCursor = tensor.cursor();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] cursorPos = tensorCursor.positionAsLongArray();
+        	int flatPos = IndexingUtils.multidimensionalIntoFlatIndex(cursorPos, tensorSize);
+        	int val = flatArr.get(flatPos);
         	tensorCursor.get().set(val);
         }
 		return tensor;
