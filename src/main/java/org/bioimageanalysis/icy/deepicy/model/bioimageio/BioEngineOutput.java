@@ -3,12 +3,9 @@ package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
-import org.apache.commons.collections4.map.LinkedMap;
 import org.apache.http.client.HttpResponseException;
 import org.msgpack.jackson.dataformat.MessagePackFactory;
 
@@ -17,7 +14,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.google.gson.internal.LinkedTreeMap;
 
 import icy.gui.dialog.MessageDialog;
 
@@ -222,7 +218,7 @@ public class BioEngineOutput {
 	private void createOutputBioImageIo(String outputName, HashMap<String, Object> output) {
 		Objects.requireNonNull(output);
 		if (output.get(successKey) == null || !((boolean) output.get(successKey)))
-				return;
+			return;
 		List<HashMap<String, Object>> outputList = (List<HashMap<String, Object>>) output.get(bioimageioResultKey);
 		Objects.requireNonNull(outputList);
 		createOutputsFromList(outputName, outputList);

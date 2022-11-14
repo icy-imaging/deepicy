@@ -105,6 +105,11 @@ public class BioEngineInput {
 	 */
 	private static String modelWeightsKey = "weight_format";
 	/**
+	 * Optional key to run a Bioimage.io model to specify in which weights
+	 * the model is going to run
+	 */
+	private static String rdfKey = "return_rdf";
+	/**
 	 * OPtional weights selected. If no weights are proposed the default weights
 	 * are selected
 	 */
@@ -199,6 +204,8 @@ public class BioEngineInput {
 			Map<String, Object> auxMap = new HashMap<String, Object>();
 			auxMap.put(inputsKey, inputs);
 			auxMap.put(modelIDKey, bioimageioModelId);
+			auxMap.put(modelIDKey, bioimageioModelId);
+			auxMap.put(rdfKey, true);
 			if (modelWeights != null)
 				auxMap.put(modelWeightsKey, modelWeights);
 			ArrayList<Object> auxList = new ArrayList<Object>();
