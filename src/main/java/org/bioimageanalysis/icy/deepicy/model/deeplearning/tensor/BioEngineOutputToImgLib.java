@@ -1,13 +1,17 @@
 package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
-import java.util.HashMap;
+import java.nio.ByteBuffer;
+import java.nio.DoubleBuffer;
+import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
+import java.nio.LongBuffer;
 import java.util.stream.LongStream;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineOutputArray;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.bioimageanalysis.icy.deeplearning.utils.IndexingUtils;
 
 import icy.sequence.Sequence;
-import icy.sequence.SequenceCursor;
-import icy.type.DataType;
 import net.imglib2.Cursor;
 import net.imglib2.img.Img;
 import net.imglib2.img.ImgFactory;
@@ -45,9 +49,9 @@ public class BioEngineOutputToImgLib {
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    public static < T extends NumericType< T > & RealType< T > > Img< T > build(Sequence sequence, String tensorDimOrder) {
+    public static < T extends NumericType< T > & RealType< T > > Img< T > build(BioEngineOutputArray array, String tensorDimOrder) {
     	int[] tensorDimOrderArr = Tensor.convertToTensorDimOrder(tensorDimOrder);
-    	return build(sequence, tensorDimOrderArr);
+    	return build(array, tensorDimOrderArr);
     }
 
     /**
@@ -62,26 +66,27 @@ public class BioEngineOutputToImgLib {
      * @throws IllegalArgumentException
      *         If the sequence type is not supported.
      */
-    private static < T extends NumericType< T > & RealType< T > > Img< T > build(Sequence sequence, int[] tensorDimOrder)
+    private static < T extends NumericType< T > & RealType< T > > Img< T > build(BioEngineOutputArray array, int[] tensorDimOrder)
     {
-        switch (sequence.getDataType_())
+        switch (array.getDType().toLowerCase())
         {
-            case BYTE:
-            	return (Img<T>) buildByte(sequence, tensorDimOrder);
-            case SHORT: // TensorFlow has not dedicated short type, so shorts are converted to ints.
-            case UBYTE:
-            case USHORT:
-            case INT:
-            	return (Img<T>) buildInt(sequence, tensorDimOrder);
-            case FLOAT:
-            	return (Img<T>) buildFloat(sequence, tensorDimOrder);
-            case DOUBLE:
-            	return (Img<T>) buildDouble(sequence, tensorDimOrder);
-            case UINT:
-            case LONG:
-            	return (Img<T>) buildLong(sequence, tensorDimOrder);
+        case "byte":
+        case "int8":
+            	return (Img<T>) buildByte(array, tensorDimOrder);
+            case "int32":
+            	return (Img<T>) buildInt(array, tensorDimOrder);
+            case "float32":
+            case "fp32":
+            	return (Img<T>) buildFloat(array, tensorDimOrder);
+            case "double":
+            case "float64":
+            case "fp64":
+            	return (Img<T>) buildDouble(array, tensorDimOrder);
+            case "long":
+            case "int64":
+            	return (Img<T>) buildLong(array, tensorDimOrder);
             default:
-                throw new IllegalArgumentException("The image has an unsupported type: " + sequence.getDataType_());
+                throw new IllegalArgumentException("The image has an unsupported type: " + array.getDType());
         }
     }
 
@@ -97,32 +102,21 @@ public class BioEngineOutputToImgLib {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static Img< ByteType > buildByte(Sequence sequence, int[] tensorDimOrder)
+    private static Img< ByteType > buildByte(BioEngineOutputArray array, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.BYTE && sequence.getDataType_() != DataType.UBYTE)
-            throw new IllegalArgumentException("Image is not of byte type: " + sequence.getDataType_());
-        // TODO allow different batch sizes
-        // Create a cursor
-        SequenceCursor cursor = new SequenceCursor(sequence);
-        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
-		// Find the correspondence between the sequence axes order and
-		// the tensor axes order
-		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Make sure the array is written from last dimension to first dimension.
-		// For example, for CYX we first iterate over all the X, then over the Y and then 
-		// over the C
-		int[] auxCounter = new int[5];
+        if (!array.getDType().toLowerCase().equals("byte") && !array.getDType().toLowerCase().equals("int8"))
+            throw new IllegalArgumentException("Image is not of byte type: " + array.getDType());
+        ByteBuffer flatArr = (ByteBuffer) array.getArray();
+        int[] tensorDims = array.getShape();
 		final ImgFactory< ByteType > factory = new CellImgFactory<>( new ByteType(), 5 );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< ByteType > tensor = factory.create( tensorSize );
         Cursor<ByteType> tensorCursor = tensor.cursor();
         while (tensorCursor.hasNext()) {
         	tensorCursor.fwd();
-        	long[] position = tensorCursor.positionAsLongArray();
-        	for (int i = 0; i < position.length; i ++) {
-        		auxCounter[i] = (int) position[i];
-        	}
-        	byte val = (byte) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	long[] cursorPos = tensorCursor.positionAsLongArray();
+        	int flatPos = IndexingUtils.multidimensionalIntoFlatIndex(cursorPos, tensorSize);
+        	byte val = flatArr.get(flatPos);
         	tensorCursor.get().set(val);
         }
 		return tensor;
@@ -140,33 +134,21 @@ public class BioEngineOutputToImgLib {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static Img<IntType> buildInt(Sequence sequence, int[] tensorDimOrder)
+    private static Img<IntType> buildInt(BioEngineOutputArray array, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.SHORT && sequence.getDataType_() != DataType.USHORT
-                && sequence.getDataType_() != DataType.INT && sequence.getDataType_() != DataType.UBYTE)
-            throw new IllegalArgumentException("Image is not of int type: " + sequence.getDataType_());
-        // TODO allow different batch sizes
-        // Create a cursor
-        SequenceCursor cursor = new SequenceCursor(sequence);
-        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
-		// Find the correspondence between the sequence axes order and
-		// the tensor axes order
-		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Make sure the array is written from last dimension to first dimension.
-		// For example, for CYX we first iterate over all the X, then over the Y and then 
-		// over the C
-		int[] auxCounter = new int[5];
+        if (!array.getDType().toLowerCase().equals("int32"))
+            throw new IllegalArgumentException("Image is not of int32 type: " + array.getDType());
+        IntBuffer flatArr = (IntBuffer) array.getArray();
+        int[] tensorDims = array.getShape();
 		final ImgFactory< IntType > factory = new CellImgFactory<>( new IntType(), 5 );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< IntType > tensor = factory.create( tensorSize );
         Cursor<IntType> tensorCursor = tensor.cursor();
         while (tensorCursor.hasNext()) {
         	tensorCursor.fwd();
-        	long[] position = tensorCursor.positionAsLongArray();
-        	for (int i = 0; i < position.length; i ++) {
-        		auxCounter[i] = (int) position[i];
-        	}
-        	int val = (int) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	long[] cursorPos = tensorCursor.positionAsLongArray();
+        	int flatPos = IndexingUtils.multidimensionalIntoFlatIndex(cursorPos, tensorSize);
+        	int val = flatArr.get(flatPos);
         	tensorCursor.get().set(val);
         }
 		return tensor;
@@ -184,32 +166,21 @@ public class BioEngineOutputToImgLib {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static Img<LongType> buildLong(Sequence sequence, int[] tensorDimOrder)
+    private static Img<LongType> buildLong(BioEngineOutputArray array, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.LONG && sequence.getDataType_() != DataType.UINT)
-            throw new IllegalArgumentException("Image is not of long type: " + sequence.getDataType_());
-        // TODO allow different batch sizes
-        // Create a cursor
-        SequenceCursor cursor = new SequenceCursor(sequence);
-        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
-		// Find the correspondence between the sequence axes order and
-		// the tensor axes order
-		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Make sure the array is written from last dimension to first dimension.
-		// For example, for CYX we first iterate over all the X, then over the Y and then 
-		// over the C
-		int[] auxCounter = new int[5];
+        if (!array.getDType().toLowerCase().equals("int64") && !array.getDType().toLowerCase().equals("long"))
+            throw new IllegalArgumentException("Image is not of long type: " + array.getDType());
+        LongBuffer flatArr = (LongBuffer) array.getArray();
+        int[] tensorDims = array.getShape();
 		final ImgFactory< LongType > factory = new CellImgFactory<>( new LongType(), 5 );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< LongType > tensor = factory.create( tensorSize );
         Cursor<LongType> tensorCursor = tensor.cursor();
         while (tensorCursor.hasNext()) {
         	tensorCursor.fwd();
-        	long[] position = tensorCursor.positionAsLongArray();
-        	for (int i = 0; i < position.length; i ++) {
-        		auxCounter[i] = (int) position[i];
-        	}
-        	long val = (int) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	long[] cursorPos = tensorCursor.positionAsLongArray();
+        	int flatPos = IndexingUtils.multidimensionalIntoFlatIndex(cursorPos, tensorSize);
+        	long val = flatArr.get(flatPos);
         	tensorCursor.get().set(val);
         }
 		return tensor;
@@ -218,8 +189,8 @@ public class BioEngineOutputToImgLib {
     /**
      * Creates a float-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
-     * @param sequence
-     *        The sequence to be converted.
+     * @param array
+     *        The array to be converted.
      * @param tensorDimOrder
      *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
      *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
@@ -227,34 +198,21 @@ public class BioEngineOutputToImgLib {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static Img<FloatType> buildFloat(Sequence sequence, int[] tensorDimOrder)
+    private static Img<FloatType> buildFloat(BioEngineOutputArray array, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.FLOAT)
-            throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
-        // TODO allow different batch sizes
-        // Create a cursor
-        SequenceCursor cursor = new SequenceCursor(sequence);
-        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
-		// Find the correspondence between the sequence axes order and
-		// the tensor axes order
-		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Make sure the array is written from last dimension to first dimension.
-		// For example, for CYX we first iterate over all the X, then over the Y and then 
-		// over the C
-		int[] auxCounter = new int[5];
+        if (!array.getDType().toLowerCase().equals("float32") && !array.getDType().toLowerCase().equals("fp32"))
+            throw new IllegalArgumentException("Image is not of float type: " + array.getDType());
+        FloatBuffer flatArr = (FloatBuffer) array.getArray();
+        int[] tensorDims = array.getShape();
 		final ImgFactory< FloatType > factory = new CellImgFactory<>( new FloatType(), 5 );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< FloatType > tensor = factory.create( tensorSize );
         Cursor<FloatType> tensorCursor = tensor.cursor();
         while (tensorCursor.hasNext()) {
         	tensorCursor.fwd();
-        	long[] position = tensorCursor.positionAsLongArray();
-        	for (int i = 0; i < position.length; i ++) {
-        		auxCounter[i] = (int) position[i];
-        	}
-        	// TODO remove
-        	int[] icyInd = {auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]};
-        	float val = (float) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	long[] cursorPos = tensorCursor.positionAsLongArray();
+        	int flatPos = IndexingUtils.multidimensionalIntoFlatIndex(cursorPos, tensorSize);
+        	float val = flatArr.get(flatPos);
         	tensorCursor.get().set(val);
         }
 		return tensor;
@@ -272,103 +230,24 @@ public class BioEngineOutputToImgLib {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
-    private static Img<DoubleType> buildDouble(Sequence sequence, int[] tensorDimOrder)
+    private static Img<DoubleType> buildDouble(BioEngineOutputArray array, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.DOUBLE)
-            throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
-
-        // TODO allow different batch sizes
-        // Create a cursor
-        SequenceCursor cursor = new SequenceCursor(sequence);
-        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
-		// Find the correspondence between the sequence axes order and
-		// the tensor axes order
-		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
-		// Make sure the array is written from last dimension to first dimension.
-		// For example, for CYX we first iterate over all the X, then over the Y and then 
-		// over the C
-		int[] auxCounter = new int[5];
+        if (!array.getDType().toLowerCase().equals("float64") && !array.getDType().toLowerCase().equals("fp64")
+        		&& !array.getDType().toLowerCase().equals("double"))
+            throw new IllegalArgumentException("Image is not of double type: " + array.getDType());
+        DoubleBuffer flatArr = (DoubleBuffer) array.getArray();
+        int[] tensorDims = array.getShape();
 		final ImgFactory< DoubleType > factory = new CellImgFactory<>( new DoubleType(), 5 );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< DoubleType > tensor = factory.create( tensorSize );
         Cursor<DoubleType> tensorCursor = tensor.cursor();
         while (tensorCursor.hasNext()) {
         	tensorCursor.fwd();
-        	long[] position = tensorCursor.positionAsLongArray();
-        	for (int i = 0; i < position.length; i ++) {
-        		auxCounter[i] = (int) position[i];
-        	}
-        	double val = cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	long[] cursorPos = tensorCursor.positionAsLongArray();
+        	int flatPos = IndexingUtils.multidimensionalIntoFlatIndex(cursorPos, tensorSize);
+        	double val = flatArr.get(flatPos);
         	tensorCursor.get().set(val);
         }
 		return tensor;
-    }
-
-	/**
-	 * Create an array where each position corresponds to the size 
-	 * of the tensor that will be created. The array has all the possible
-	 * dimensions of a sequence. For example for a sequence with X->255,
-	 * Y->256, C->3, Z->1, B->1, and axes order "BYXC" (which will be represented
-	 * by the variable 'arrayDimOrder' as [4, 1, 0, 2]), the resulting array
-	 * would be [1, 256, 256, 3, 1]
-	 * @param sequence: image from which the tensor will be created
-	 * @param arrayDimOrder: axes order of the tensor
-	 * @return array with the size of each tensor in the corresponding dimension
-	 */
-    private static int[] getTensorCompleteTensorDimensions(Sequence sequence, int[] arrayDimOrder)
-    {
-    	// Map the dimensions integer (ie x->0, y->1, c->2, z->3, t->4)
-		HashMap<Integer, Integer> dimsMap = new HashMap<Integer, Integer>();
-		dimsMap.put(0, sequence.getSizeX());
-		dimsMap.put(1, sequence.getSizeY());
-		dimsMap.put(2, sequence.getSizeC());
-		dimsMap.put(3, sequence.getSizeZ());
-		dimsMap.put(4, sequence.getSizeT());
-		int[] tensorDims = new int[] {1, 1, 1, 1, 1};
-		for (int i = 0; i < arrayDimOrder.length; i ++)
-			tensorDims[i] = dimsMap.get(arrayDimOrder[i]);
-    	return tensorDims;
-    }
-
-    /**
-     * Computes the sequence dimension order with respect to the tensor dimensions.
-     * 
-     * @param tensorDimOrder
-     *        The Tensor dimension order.
-     * @return The sequence dimension order.
-     */
-    private static int[] getSequenceDimOrder(int[] tensorDimOrder)
-    {
-    	tensorDimOrder = tensorDimOrderAllDims(tensorDimOrder);
-        int[] imgDimOrder = new int[] {-1, -1, -1, -1, -1};
-        for (int i = 0; i < tensorDimOrder.length; i++)
-        {
-            imgDimOrder[tensorDimOrder[i]] = i;
-        }
-        return imgDimOrder;
-    }
-    
-    /**
-     * Create a dimensions (axes) order array that contains all the possible dimensions,
-     * adding the ones missing from the tensor at the end of the array
-     * @param tensorDimOrder
-     * 	the tensor axes order in array form
-     * @return the tensor axes order but with all the possible dims
-     */
-    private static int[] tensorDimOrderAllDims(int[] tensorDimOrder) {
-    	int[] longDimOrder = new int[5];
-    	// Auxiliary array with dimensions ordered
-    	int[] auxArr = new int[] {0,1,2,3,4};
-    	int i;
-    	for (i = 0; i < tensorDimOrder.length; i ++) {
-    		longDimOrder[i] = tensorDimOrder[i];
-    		auxArr[tensorDimOrder[i]] = -1;
-    	}
-    	
-    	for (int aa : auxArr) {
-    		if (aa != -1) 
-    			longDimOrder[i ++] = aa;
-    	}
-    	return longDimOrder;
     }
 }
