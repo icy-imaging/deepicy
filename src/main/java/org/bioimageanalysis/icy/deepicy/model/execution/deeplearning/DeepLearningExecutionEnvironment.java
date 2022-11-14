@@ -1080,37 +1080,6 @@ public class DeepLearningExecutionEnvironment
             }	
 		}	
         this.inputValuesMap = results;
-        /*
-        // Execute DIj processing. It will only be executed if there is no standard pre-processing
-        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(this.modelDescriptor);
-        inputValuesMap = dijPre.execute(inputValuesMap);
-        // The image is converted into the rdf.yaml data type after non-standard (DIJ
-        //pre processing execution
-        convertToType();
-        Map<String, Object> processedInputs = new HashMap<String, Object>();
-        Map<String, Object> results = new HashMap<String, Object>();
-        for (TensorSpec tt : this.modelDescriptor.getInputTensors())
-        {
-            Processing preproc = Processing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
-            results = preproc.executeProcessing(tt.getPreprocessing());
-            // Add the results obtained in the pre-processing to the processed inputs map
-            for (String kk : results.keySet())
-            {
-                if (!processedInputs.keySet().contains(kk) && (results.get(kk) instanceof Tensor || results.get(kk) instanceof Sequence))
-                {
-                    processedInputs.put(kk, results.get(kk));
-                }
-                else if (processedInputs.keySet().contains(kk) && !processedInputs.get(kk).equals(results.get(kk))
-                        && (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor))
-                {
-                    // If there exists a pre-processing output repeated throw an exception
-                    throw new IllegalArgumentException("Pre-processing outputs of different tensors" + "cannot share the same name ('" + kk
-                            + "' in this case). Please review the name " + "given to the pre-processing outputs.");
-                }
-            }
-        }
-        this.inputValuesMap = results;
-        */
     }
 
     /**
@@ -1158,32 +1127,6 @@ public class DeepLearningExecutionEnvironment
                 }
             }	
 		}
-    	/**
-        Map<String, Object> processedOutputs = new HashMap<String, Object>();
-        for (TensorSpec tt : this.modelDescriptor.getOutputTensors())
-        {
-            Processing preproc = Processing.build(tt, results);
-            results = preproc.executeProcessing(tt.getPostprocessing());
-            // Add the results obtained in the pre-processing to the processed inputs map
-            for (String kk : results.keySet())
-            {
-                if (!processedOutputs.keySet().contains(kk) && (results.get(kk) instanceof Tensor || results.get(kk) instanceof Sequence))
-                {
-                    processedOutputs.put(kk, results.get(kk));
-                }
-                else if (processedOutputs.keySet().contains(kk) && !processedOutputs.get(kk).equals(results.get(kk))
-                        && (results.get(kk) instanceof Sequence || results.get(kk) instanceof Tensor))
-                {
-                    // If there exists a post-processing output repeated throw an exception
-                    throw new IllegalArgumentException("Post-processing outputs of different tensors" + "cannot share the same name ('" + kk
-                            + "' in this case). Please review the name " + "given to the pre-processing outputs.");
-                }
-            }
-        }
-        // Execute DIj processing. It will only be executed if there is no standard pre-processing
-        DIJProcessing dijPost = DIJProcessing.buildPostprocessing(this.modelDescriptor);
-        results = dijPost.execute(results);
-        */
         // Separate outputs into sequences and Tensors
         retrieveSequenceOutputs(results);
         retrieveTensorOutputs(results);
