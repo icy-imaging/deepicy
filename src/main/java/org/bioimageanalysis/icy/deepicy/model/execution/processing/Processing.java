@@ -171,10 +171,10 @@ public class Processing {
 	 */
 	public < T extends RealType< T > & NativeType< T > > void executeJavaProcessing(String transformation, Map<String, Object> kwargs) throws ClassNotFoundException, IOException, IllegalArgumentException, InterruptedException {
 		try {
-			//JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
-			//inputsMap = preproc.execute(tensorSpec, inputsMap);
-			//return;
-			throw new ClassNotFoundException();
+			JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
+			inputsMap = preproc.execute(tensorSpec, inputsMap);
+			return;
+			//throw new ClassNotFoundException();
 		} catch (ClassNotFoundException ex) {
 			System.out.println("Executing processing transformation '" + transformation + "' with Python.");
 		}
@@ -201,10 +201,12 @@ public class Processing {
 				throw new IllegalArgumentException("Every BioImage.io core transformation requires a Tensor, or at least a "
 						+ "Sequence as input.");
 			}
-			kwargs.put("tensor_name", tensorSpec.getName());
+			HashMap<String, Object> pythonKwargs = new HashMap<String, Object>();
+			pythonKwargs.put("tensor_name", tensorSpec.getName());
+			pythonKwargs.putAll(kwargs);
 			Map<String, Object> trans = new HashMap<String, Object>();
 			trans.put(TransformSpec.getTransformationNameKey(), transformation); 
-			trans.put(TransformSpec.getKwargsKey(), kwargs);
+			trans.put(TransformSpec.getKwargsKey(), pythonKwargs);
 			inputsMap.put(tensorSpec.getName(), 
 					python.applyTransformationToTensorInPython(trans, javaTensor));		
 		}
