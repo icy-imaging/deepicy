@@ -122,7 +122,7 @@ public class ModelSelectionPanel extends JPanel
     {
     	comboEngine = new ComboBoxSelector<String>();
         comboEngine.setTitle("Engine");
-    	btnDwnldEngines = new JButton("Download");
+    	btnDwnldEngines = new JButton("Install");
     	
     	GridBagLayout gblEngineSelect = new GridBagLayout();
         gblEngineSelect.columnWeights = new double[] {0.8, 0.2};
