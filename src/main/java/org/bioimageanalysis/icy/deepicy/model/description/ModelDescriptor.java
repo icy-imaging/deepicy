@@ -606,6 +606,10 @@ public class ModelDescriptor
     	refs = refs.length() > 2 ? refs.substring(0, refs.length() - 2) + "]" : "[]";
     	// Display the references
     	info += "&nbsp -References: " + refs + "<br>";
+    	// Add the model description
+    	if (this.getDescription() != null)
+    		info += "&nbsp -Description: " + this.getDescription() + "<br>";
+    	info += "<br>";
     	// Add the location of the model in the local machine if it exists
     	String location = localModelPath != null ? localModelPath : rdf_source;
     	if (location == null)
