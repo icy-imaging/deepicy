@@ -150,11 +150,11 @@ public class FileDownloaderTracker implements Runnable{
 			modelSizeGb = Math.round(modelSizeGb * 100) / 100;
 			msg = name + " size: " + modelSizeGb + " MB";
 		}
-		System.out.println("\n" + msg);
+		System.out.println(msg);
 		if (progressBarListeners.size() != 0) 
 			notifyProgress(progressBarStart);
 		else if (progressListeners.size() != 0) 
-			notifyProgress(progressBarStart, msg);
+			notifyProgress(progressBarStart, msg + System.lineSeparator());
     }
 
 	@Override
@@ -234,7 +234,7 @@ public class FileDownloaderTracker implements Runnable{
 			String name = new File(filename).getName();
 			// time in seconds with 3 decimals
 			double time = Math.round((System.nanoTime() - timer) / Math.pow(10, 6)) / Math.pow(10, 3);
-			String progressString = Math.round(currentFileSize / fileSize) + "%"
+			String progressString = progress + "%"
 					+ " (" + time + " s)\n";
 			notifyProgress(progressBarStart, name + ": " + progressString);
 		}

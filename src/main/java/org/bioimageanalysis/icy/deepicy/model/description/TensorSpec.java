@@ -188,7 +188,7 @@ public class TensorSpec {
      *  in the format: Minimum size: X=8, Y=8, C=0, Z=4   Step: X=8, Y=8, C=1, Z=4
      */
     public String getDisplayableStepMinConstraints() {
-    	String minStr = "MNIMUM SIZE: ";
+    	String minStr = "MINIMUM SIZE: ";
     	String stepStr = "STEP: ";
     	String[] axesArr = axes.toUpperCase().split("");
     	for (int i = 0; i < axesArr.length; i ++) {
