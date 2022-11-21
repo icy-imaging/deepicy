@@ -148,7 +148,7 @@ public class BioEngineAvailableModels {
 		return this.version;
 	}
 	
-	public String getDEscription() {
+	public String getDescription() {
 		return this.description;
 	}
 }
