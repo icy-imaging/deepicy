@@ -98,6 +98,18 @@ public class BioEngineAvailableModels {
     }
 	
 	/**
+	 * Creates empty BioEngineAvailableModels object that works with all its methods.
+	 * Created to avoid errors caused by {@link NullPointerException}
+	 * @return
+	 */
+	public static BioEngineAvailableModels createEmptyObject() {
+		BioEngineAvailableModels availableModels = new BioEngineAvailableModels();
+		availableModels.collection = new ArrayList<LinkedTreeMap<String, String>>();
+		availableModels.conversion_logs = new ArrayList<String>();
+		return availableModels;
+	}
+	
+	/**
 	 * Method that returns a list of the IDs corresponding to the models that are supported by 
 	 * the bioengine
 	 * @return

@@ -11,6 +11,7 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineAvailableModels;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.VersionManagement;
 import org.bioimageanalysis.icy.deeplearning.versionmanagement.DeepLearningVersion;
 import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
@@ -50,6 +51,10 @@ public class ModelWeight
     private static String torchscriptIdentifier = "torchscript";
     private static String bioengineIdentifier = "bioengine";
     private static String gpuSuffix = " (supports gpu)";
+    /**
+     * Object containing the infromation about which model is supported by the BioEngine
+     */
+    private static BioEngineAvailableModels BIOENGINE_MODELS;
     /**
      * The key for the weights that are going to be used in the BioEngine
      */
@@ -127,6 +132,8 @@ public class ModelWeight
      * @return true if the weights are BioEngine compatible, false otherwise
      */
     public boolean isBioEngineCompatible() {
+    	if (BIOENGINE_MODELS == null)
+    		BIOENGINE_MODELS = getBioEngAvailableModels();
     	for (Entry<String, WeightFormatInterface> entry : weightsDic.entrySet()) {
     		if (entry.getValue().getWeightsFormat().equals(kerasIdentifier)) {
     			bioEngineWeightsKey = kerasIdentifier;
@@ -142,6 +149,19 @@ public class ModelWeight
     	if (bioEngineWeightsKey != null)
     		return true;
     	return false;
+    }
+    
+    /**
+     * Get the information about the models supported by the BioEngine
+     * @return
+     */
+    public static BioEngineAvailableModels getBioEngAvailableModels() {
+    	try {
+    		return BioEngineAvailableModels.load();
+    	} catch (IOException ex) {
+    		ex.printStackTrace();
+    		return BioEngineAvailableModels.createEmptyObject();
+    	}
     }
     
     /**
