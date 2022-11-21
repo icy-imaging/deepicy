@@ -85,6 +85,7 @@ public class ModelSelectionPanelController
             panel.addDownloadEngineButtonActionListener(controller::onDownloadEngineButton);
             panel.getDownloadModelButton().addActionListener(controller::onDownloadModelButton);
             panel.getStopDownloadModelButton().addActionListener(controller::onStopDownloadButton);
+            panel.addCancelButtonListener(controller::onCancelButton);
             return controller;
         }
     }
@@ -123,6 +124,14 @@ public class ModelSelectionPanelController
      * Object containing all the info about the models in the Bioimage.io
      */
     private ModelRepo modelRepo;
+    /**
+     * Thread that handles retrieving models from the bioimage.io repo
+     */
+    private Thread threadBioimageio;
+    /**
+     * Thread that handles retrieving models from the local repo
+     */
+    private Thread threadLocal;
     private ForkJoinPool threadPool;
 
     /**
@@ -144,14 +153,14 @@ public class ModelSelectionPanelController
 		System.out.println(Log.getCurrentTime() + " -- LOADING MODELS\n");
 		modelRepo = ModelRepo.connect();
     	// Look for models in the local directory
-    	Thread threadLocal = new Thread(){
+    	threadLocal = new Thread(){
     		public void run(){
     	    	refreshAvailableLocalModels();
     	    }
     	};
     	threadLocal.start();
     	// Look for models in the Bioimage.io directory
-    	Thread threadBioimageio = new Thread(){
+    	threadBioimageio = new Thread(){
     		public void run(){
     			refreshAvailableBioimageioModels();
     	    }
@@ -352,7 +361,6 @@ public class ModelSelectionPanelController
     private void onDownloadModelButton(ActionEvent e)
     {
     	panel.prepareDownloadModelStart();
-        panel.addCancelButtonListener(this::onStopDownloadButton);
         threadPool = new ForkJoinPool(Runtime.getRuntime().availableProcessors());
         threadPool.submit(() -> {
         	ModelDescriptor modelDescriptor = getSelectedModel().getValue();
@@ -372,7 +380,6 @@ public class ModelSelectionPanelController
     			e1.printStackTrace();
     		} catch (InterruptedException e1) {
     		} finally {
-                panel.removeCancelButtonListener(this::onStopDownloadButton);
             	if (modelToDownload != null)
             		modelToDownload.removeProgressBarListener(progressListener);
             	panel.prepareDownloadModelEnd();
@@ -430,8 +437,21 @@ public class ModelSelectionPanelController
      * @param e
      */
     private void onStopDownloadButton(ActionEvent e) {
-    	if (threadPool != null)
+    	if (threadPool != null && !threadPool.isTerminated())
     		threadPool.shutdownNow();
+    }
+    
+    /**
+     * Close the plugin. Stop the download and threads that retrieve local
+     * and bioimage.io models if the button is clicked
+     * @param e
+     */
+    private void onCancelButton(ActionEvent e) {
+    	onStopDownloadButton(e);
+    	if (threadBioimageio != null && threadBioimageio.isAlive())
+    		threadBioimageio.interrupt();
+    	if (threadLocal != null && threadLocal.isAlive())
+    		threadLocal.interrupt();
     }
 
     /**

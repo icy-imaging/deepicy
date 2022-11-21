@@ -285,11 +285,11 @@ public class ModelSelectionPanel extends JPanel
     {
         btnDownloadModel = new JButton("Download model");
         btnDownloadModel.setEnabled(false);
-        GridBagConstraints gbc_btnCancel = new GridBagConstraints();
-        gbc_btnCancel.insets = new Insets(0, 0, 0, 5);
-        gbc_btnCancel.gridx = 1;
-        gbc_btnCancel.gridy = 0;
-        panelProcessButtons.add(btnDownloadModel, gbc_btnCancel);
+        GridBagConstraints gbc_btnDownload = new GridBagConstraints();
+        gbc_btnDownload.insets = new Insets(0, 0, 0, 5);
+        gbc_btnDownload.gridx = 1;
+        gbc_btnDownload.gridy = 0;
+        panelProcessButtons.add(btnDownloadModel, gbc_btnDownload);
     }
 
     /**
@@ -299,11 +299,11 @@ public class ModelSelectionPanel extends JPanel
     {
         btnTestModel = new JButton("Test on sample");
         btnTestModel.setEnabled(false);
-        GridBagConstraints gbc_btnCancel = new GridBagConstraints();
-        gbc_btnCancel.insets = new Insets(0, 0, 0, 5);
-        gbc_btnCancel.gridx = 2;
-        gbc_btnCancel.gridy = 0;
-        panelProcessButtons.add(btnTestModel, gbc_btnCancel);
+        GridBagConstraints gbc_btnTest = new GridBagConstraints();
+        gbc_btnTest.insets = new Insets(0, 0, 0, 5);
+        gbc_btnTest.gridx = 2;
+        gbc_btnTest.gridy = 0;
+        panelProcessButtons.add(btnTestModel, gbc_btnTest);
     }
 
     /**
