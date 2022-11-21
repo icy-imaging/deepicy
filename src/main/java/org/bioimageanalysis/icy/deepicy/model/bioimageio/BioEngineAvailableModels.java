@@ -18,7 +18,8 @@ import com.google.gson.internal.LinkedTreeMap;
 
 /**
  * Class to handle the JSON file that contains the information about the 
- * models supported by the Bioengine
+ * models supported by the Bioengine. The model is located at: 
+ * https://raw.githubusercontent.com/bioimage-io/bioengine-model-runner/gh-pages/manifest.bioengine.json
  * @author Carlos Garcia Lopez de Haro
  *
  */
