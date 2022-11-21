@@ -1080,6 +1080,13 @@ public class DeepLearningExecutionEnvironment
             }	
 		}	
         this.inputValuesMap = results;
+        for (Entry<String, Object> entry : results.entrySet()) {
+        	if (entry.getValue() instanceof Tensor == false || !((Tensor) entry.getValue()).isImage())
+        		continue;
+        	Sequence seq = ImgLib2ToSequence.build((Tensor) entry.getValue());
+        	seq.setName(this.modelDescriptor.getName() + "_python");
+        	Icy.getMainInterface().addSequence(seq);
+        }
     }
 
     /**
