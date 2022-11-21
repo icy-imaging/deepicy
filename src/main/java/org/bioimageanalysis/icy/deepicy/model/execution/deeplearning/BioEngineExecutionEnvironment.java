@@ -355,6 +355,38 @@ public class BioEngineExecutionEnvironment
     }
     
     /**
+     * TODO Ask Wei to add names to the tensors so they can be identified
+     * TODO
+     * TODO
+     * TODO REmove when the BioEngine is improved to display which output is which
+     * MEthod that finds which tensor among the specified ones in the rdf.yaml corresponds 
+     * to the BioEngine output of interest. The size constraints are checked, so it might
+     * not be completely perfect. 
+     * At the moment only check tensors that have fixed output size
+     * @param tensor
+     * @return
+     */
+    private int findTensorThatCorrespondsToBioEngineOutput(BioEngineOutputArray tensor) {
+    	int[] shape = tensor.getShape();
+    	if (this.modelDescriptor.getOutputTensors().size() == 1)
+    		return 0;
+    	int coincidences = 0;
+    	int ind = 0;
+    	for (int i = 0; i < this.modelDescriptor.getOutputTensors().size(); i ++) {
+    		TensorSpec tSpec = modelDescriptor.getOutputTensors().get(i);
+    		if (!tSpec.getShape().isFixedSize())
+    			continue;
+    		if (Arrays.equals(tSpec.getShape().getPatchMinimumSize(), shape)) {
+    			ind = i;
+    			coincidences ++;
+    		}
+    	}
+    	if (coincidences != 1)
+    		return -1;
+    	return ind;
+    }
+    
+    /**
      * TODO the ImJoy-Java-RPC should solve this. It is not good practice to have arbitrary limits
      * Display warning if the image is bigger than an arbitrary size.
      * @param seq
