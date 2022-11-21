@@ -78,6 +78,8 @@ public class ModelRepo {
 			return models;
 		}
 		for (Object resource : collections) {
+			if (Thread.interrupted())
+				break;
 			Path modelPath = null;
 			JsonObject jsonResource = (JsonObject) resource;
 			try {
