@@ -1,23 +1,27 @@
 package org.bioimageanalysis.icy.deepicy.model.bioimageio;
 
 import java.io.BufferedReader;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import javax.net.ssl.HttpsURLConnection;
 
-import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deeplearning.utils.Constants;
-import org.bioimageanalysis.icy.deeplearning.versionmanagement.AvailableDeepLearningVersions;
 
 import com.google.gson.Gson;
 import com.google.gson.internal.LinkedTreeMap;
 
+/**
+ * Class to handle the JSON file that contains the information about the 
+ * models supported by the Bioengine
+ * @author Carlos Garcia Lopez de Haro
+ *
+ */
 public class BioEngineAvailableModels {
 
 	/**
@@ -58,7 +62,11 @@ public class BioEngineAvailableModels {
 	 */
 	final private static String BIOENGINE_COMPATIBLE_JSON = 
 			"https://raw.githubusercontent.com/bioimage-io/bioengine-model-runner/gh-pages/manifest.bioengine.json";
-
+	/**
+	 * Key for the ID of the models supported by the bioengine in the collections object
+	 */
+	final private static String ID_KEY = "id";
+	
 	/**
 	 * Method that parses the json file that contains all the supported models by the BioEngine
 	 * @return obejct containing the spported models by the bioengine
@@ -87,4 +95,60 @@ public class BioEngineAvailableModels {
 					+ ex.getCause().toString());
 		}
     }
+	
+	/**
+	 * Method that returns a list of the IDs corresponding to the models that are supported by 
+	 * the bioengine
+	 * @return
+	 */
+	public List<String> getListOfSupportedIDs() {
+		return collection.stream().map(x -> x.get(ID_KEY)).collect(Collectors.toList());
+	}
+	
+	/**
+	 * Method that finds whether a model is supported by the Bioengine by looking if its
+	 * model ID is spedified in the JSON file that contains all valid models
+	 * @param modelID
+	 * 	ID of the model of interest
+	 * @return true if supported, false otherwise
+	 */
+	public boolean isModelSupportedByBioengine(String modelID) {
+		LinkedTreeMap<String, String> isFound = collection.stream()
+				.filter(x -> modelID.startsWith(x.get(ID_KEY)+ "/")).findFirst().orElse(null);
+		if (isFound == null)
+			return false;
+		return true;
+	}
+	
+	public ArrayList<LinkedTreeMap<String, String>> getCollection() {
+		return this.collection;
+	}
+	
+	public String getType() {
+		return this.type;
+	}
+	
+	public ArrayList<String> getConversionLogs() {
+		return this.conversion_logs;
+	}
+	
+	public ArrayList<String> getTags() {
+		return this.tags;
+	}
+	
+	public String getName() {
+		return this.name;
+	}
+	
+	public String getFormatVersion() {
+		return this.format_version;
+	}
+	
+	public String getVersion() {
+		return this.version;
+	}
+	
+	public String getDEscription() {
+		return this.description;
+	}
 }
