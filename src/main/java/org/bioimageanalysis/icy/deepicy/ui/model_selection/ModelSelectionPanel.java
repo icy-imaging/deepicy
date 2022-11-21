@@ -24,7 +24,6 @@ import icy.resource.ResourceUtil;
 import icy.resource.icon.IcyIcon;
 
 /**
- * TEST COMMIT
  * Panel allowing users to select an available trained deep learning model.
  * 
  * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
