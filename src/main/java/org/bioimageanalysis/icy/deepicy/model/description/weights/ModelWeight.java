@@ -52,10 +52,6 @@ public class ModelWeight
     private static String bioengineIdentifier = "bioengine";
     private static String gpuSuffix = " (supports gpu)";
     /**
-     * Object containing the infromation about which model is supported by the BioEngine
-     */
-    private static BioEngineAvailableModels BIOENGINE_MODELS;
-    /**
      * The key for the weights that are going to be used in the BioEngine
      */
     private String bioEngineWeightsKey;
@@ -122,33 +118,28 @@ public class ModelWeight
      * @throws MalformedURLException if the server String does not correspond to an existing URL
      */
     public void addBioEngine(String server) throws MalformedURLException {
+    	findBioEngineWeights();
     	BioEngineWeights weightsObject = new BioEngineWeights(server);
     	weightsDic.put(bioEngineName(server), weightsObject);
     }
     
     /**
-     * Check if the weights are compatible with the BioEngine. The BioEngine
+     * Identifies the weights that are compatible with the Bioengine. The BioEngine
      * canot run Tf 1 weights
-     * @return true if the weights are BioEngine compatible, false otherwise
      */
-    public boolean isBioEngineCompatible() {
-    	if (BIOENGINE_MODELS == null)
-    		BIOENGINE_MODELS = getBioEngAvailableModels();
+    public void findBioEngineWeights() {
     	for (Entry<String, WeightFormatInterface> entry : weightsDic.entrySet()) {
     		if (entry.getValue().getWeightsFormat().equals(kerasIdentifier)) {
     			bioEngineWeightsKey = kerasIdentifier;
-    			return true;
+    			return;
     		} else if (entry.getValue().getWeightsFormat().equals(onnxIdentifier)) {
     			bioEngineWeightsKey = onnxIdentifier;
-    			return true;
+    			return;
     		} else if (entry.getValue().getWeightsFormat().equals(torchscriptIdentifier)) {
     			bioEngineWeightsKey = torchscriptIdentifier;
-    			return true;
+    			return;
     		}
     	}
-    	if (bioEngineWeightsKey != null)
-    		return true;
-    	return false;
     }
     
     /**

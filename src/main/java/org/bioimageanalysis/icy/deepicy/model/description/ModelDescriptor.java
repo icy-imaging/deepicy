@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineAvailableModels;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
@@ -73,6 +74,10 @@ public class ModelDescriptor
     private static List<String> sampleBioengineModels = Arrays.asList(new String[] {"cell_pose"});//, "inception", "stardist"});
     private String modelID;
     private String localModelPath;
+    /**
+     * Object containing the infromation about which model is supported by the BioEngine
+     */
+    private static BioEngineAvailableModels BIOENGINE_MODELS;
 
     private ModelDescriptor()
     {
@@ -310,7 +315,9 @@ public class ModelDescriptor
     	List<String> modelIDs = ModelRepo.getModelIDs();
     	if (modelID == null)
     		modelID = getConfig().getID();
-    	if (modelID == null ||!this.weights.isBioEngineCompatible())
+    	if (BIOENGINE_MODELS == null)
+    		BIOENGINE_MODELS = ModelWeight.getBioEngAvailableModels();
+    	if (modelID == null || !BIOENGINE_MODELS.isModelSupportedByBioengine(modelID))
     		return;
     	for (String id : modelIDs) {
     		String auxID = id + "/";

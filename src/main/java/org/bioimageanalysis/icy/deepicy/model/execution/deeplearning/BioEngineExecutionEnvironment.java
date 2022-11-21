@@ -287,9 +287,11 @@ public class BioEngineExecutionEnvironment
 	    	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
 	    } else if (modelDescriptor.getName().equals("stardist")) {
 	    	inputs = BioEngineInput.buildNonBioimageioInput(modelDescriptor.getName());
-	    } else {
+	    } else if (this.modelDescriptor.getWeights().getBioEngineWeightsKey() != null){
 	    	inputs = BioEngineInput.buildBioimageioInput(modelDescriptor.getModelID());
 	    	inputs.setWeights(this.modelDescriptor.getWeights().getBioEngineWeightsKey());
+	    } else {
+	    	inputs = BioEngineInput.buildBioimageioInput(modelDescriptor.getModelID());
 	    }
         try  {
             for (String inputName : inputValuesMap.keySet()) {
