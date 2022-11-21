@@ -380,7 +380,7 @@ public class BioEngineExecutionEnvironment
     		TensorSpec tSpec = modelDescriptor.getOutputTensors().get(i);
     		if (!tSpec.getShape().isFixedSize())
     			continue;
-    		if (Arrays.equals(tSpec.getShape().getPatchMinimumSize(), shape)) {
+    		if (Arrays.equals(tSpec.getShape().getPatchRecomendedSize(), shape)) {
     			ind = i;
     			coincidences ++;
     		}
