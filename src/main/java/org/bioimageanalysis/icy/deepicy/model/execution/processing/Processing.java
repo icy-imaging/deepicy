@@ -186,14 +186,10 @@ public class Processing {
 	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation, Map<String, Object> kwargs) throws IOException, IllegalArgumentException, InterruptedException {
 		Objects.requireNonNull(transformation, "The Python transformation needs to be a 'bioimageio.core' transformatio at " + BIOIMAGEIO_PYTHON_TRANSFORMATIONS_WEB);
 		Objects.requireNonNull(kwargs);
-		long t0 = System.nanoTime();
 		PythonUtils pUtils = getPythonConfiguration(transformation);
-		System.out.println(System.nanoTime() - t0);
 		if (interp != null)
 			interp.close();
-		t0 = System.nanoTime();
 		try (BioImageIoPython python = BioImageIoPython.activate(JepUtils.createNewPythonInstance(pUtils))){
-			System.out.println(System.nanoTime() - t0);
 			Tensor<T> javaTensor;
 			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
 				javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
