@@ -217,7 +217,7 @@ public class ModelExecutionPanelController
             }
             finally
             {
-                notifyProgress(1, "Stopped execution: " + modelDescriptor.getName() + "\n");
+                notifyProgress(1, "Stopped execution: " + modelDescriptor.getName() + System.lineSeparator());
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
                 SwingUtilities.invokeAndWait(() -> {
                 	panel.resetProgress();
@@ -239,7 +239,7 @@ public class ModelExecutionPanelController
      */
     private void initModel() throws Exception
     {
-        notifyProgress(0.05, "Loading model...\n");
+        notifyProgress(0.05, "Loading model..." + System.lineSeparator());
         Chronometer initChronometer = new Chronometer("Model loading");
         boolean success = false;
         boolean loadModel = true;
@@ -248,7 +248,7 @@ public class ModelExecutionPanelController
                 unloadDeepLearningModel();
         } else if (isModelAlreadyLoaded()) {
             	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
-                notifyProgress(0.1, "Model already loaded on the **" + gpuOrCpu + "**\n");
+                notifyProgress(0.1, "Model already loaded on the **" + gpuOrCpu + "**" + System.lineSeparator());
                 loadModel = false;
         }
 
@@ -256,7 +256,7 @@ public class ModelExecutionPanelController
         {
             loadDeepLearningModel();
         	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
-            notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**\n");
+            notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**" + System.lineSeparator());
         }
     	success = true;
         if (!success) {
