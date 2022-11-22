@@ -12,6 +12,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deeplearning.python.BioImageIoPython;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 import org.bioimageanalysis.icy.jep.utils.JepUtils;
+import org.bioimageanalysis.icy.jep.utils.PythonUtils;
 
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
@@ -185,10 +186,14 @@ public class Processing {
 	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation, Map<String, Object> kwargs) throws IOException, IllegalArgumentException, InterruptedException {
 		Objects.requireNonNull(transformation, "The Python transformation needs to be a 'bioimageio.core' transformatio at " + BIOIMAGEIO_PYTHON_TRANSFORMATIONS_WEB);
 		Objects.requireNonNull(kwargs);
-		checkPython(transformation);
+		long t0 = System.nanoTime();
+		PythonUtils pUtils = getPythonConfiguration(transformation);
+		System.out.println(System.nanoTime() - t0);
 		if (interp != null)
 			interp.close();
-		try (BioImageIoPython python = BioImageIoPython.activate(JepUtils.createNewPythonInstance())){
+		t0 = System.nanoTime();
+		try (BioImageIoPython python = BioImageIoPython.activate(JepUtils.createNewPythonInstance(pUtils))){
+			System.out.println(System.nanoTime() - t0);
 			Tensor<T> javaTensor;
 			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
 				javaTensor = (Tensor<T>) inputsMap.get(tensorSpec.getName());
@@ -212,13 +217,15 @@ public class Processing {
 		}
 	}
 	
-	private static void checkPython(String transformation) throws IOException {
-		if (!JepUtils.isJepConfigured()) {
+	private static PythonUtils getPythonConfiguration(String transformation) throws IOException {
+		PythonUtils pythonUtils = JepUtils.getPythonJepConfiguration();
+		if (pythonUtils == null) {
 			JepUtils.openPythonConfigurationIfPythonNotInstalled();
 			throw new IOException("Transformation '" + transformation.toUpperCase() + "' seems to be only "
 					+ "avaialble in Python. And Python is not configured in your Icy installation. In order "
 					+ "to use it please configure Python using the Jep Plugin.");
 		}
+		return pythonUtils;
 	}
 	/**
 	 * Identifies whether the processing transformation is developed
