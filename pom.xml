@@ -34,17 +34,12 @@
         <dependency>
             <groupId>org.bioimageanalysis.icy</groupId>
             <artifactId>dl-model-runner</artifactId>
-            <version>1.0.1</version>
+            <version>1.0.0</version>
         </dependency>
         <dependency>
             <groupId>org.bioimageanalysis.icy</groupId>
             <artifactId>deep-learning-version-manager</artifactId>
-            <version>1.0.1</version>
-        </dependency>
-        <dependency>
-            <groupId>org.bioimageanalysis.icy</groupId>
-            <artifactId>google-gson</artifactId>
-            <version>2.9.0</version>
+            <version>1.0.0</version>
         </dependency>
         <dependency>
             <groupId>org.bioimageanalysis.icy</groupId>

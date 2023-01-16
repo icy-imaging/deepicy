@@ -144,7 +144,7 @@ public class BioEngineOutputArray {
 		} else if (this.dtype.toLowerCase().equals(int16Key)) {
 			this.dataBuffer = convertIntoSignedShort16(byteArray);
 		} else if (this.dtype.toLowerCase().equals(uint16Key)) {
-			this.dataBuffer = convertIntoUnignedIn16(byteArray);
+			this.dataBuffer = convertIntoUnsignedInt16(byteArray);
 		} else if (this.dtype.toLowerCase().equals(int8Key)) {
 			this.dataBuffer = convertIntoSignedInt8(byteArray);
 		} else if (this.dtype.toLowerCase().equals(uint8Key)) {
@@ -213,8 +213,8 @@ public class BioEngineOutputArray {
 	 * 	the byte array
 	 * @return an int buffer containing the wanted data
 	 */
-	public static IntBuffer convertIntoUnignedIn16(byte[] arr) {
-		return IntBuffer.wrap(ByteArrayUtils.convertIntoUnignedIn16(arr));
+	public static IntBuffer convertIntoUnsignedInt16(byte[] arr) {
+		return IntBuffer.wrap(ByteArrayUtils.convertIntoUnsignedIn16(arr));
 	}
 	
 	/**
