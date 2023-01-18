@@ -1,6 +1,7 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.Dimension;
+import java.util.EnumMap;
 
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
@@ -10,12 +11,43 @@ import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
+import plugins.adufour.blocks.lang.Block;
+import plugins.adufour.blocks.util.VarList;
+import plugins.adufour.ezplug.EzVarBoolean;
+import plugins.adufour.ezplug.EzVarDoubleArrayNative;
+import plugins.adufour.ezplug.EzVarEnum;
+import plugins.adufour.ezplug.EzVarText;
+import plugins.adufour.vars.lang.Var;
+import plugins.adufour.vars.util.VarListener;
 
 /**
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando
  */
-public class DeepIcy extends PluginActionable
+public class DeepIcy extends PluginActionable implements Block
 {
+
+    private EzVarText selectedModel;
+    private EzVarText engineSelected;
+    VarListener<String> listener = new VarListener<String>()
+    		{
+
+				@Override
+				public void valueChanged(Var<String> source, String oldValue, String newValue) {
+					// TODO Auto-generated method stub
+					
+				}
+
+				@Override
+				public void referenceChanged(Var<String> source, Var<? extends String> oldReference,
+						Var<? extends String> newReference) {
+					// TODO Auto-generated method stub
+					
+				}
+    		};
+	EzVarBoolean automaticSizeSelection;
+	EzVarDoubleArrayNative inputSizeSelection;
+	
+	
 
     @Override
     public void run()
@@ -57,4 +89,14 @@ public class DeepIcy extends PluginActionable
         Icy.main(args);
         PluginLauncher.start(PluginLoader.getPlugin(DeepIcy.class.getName()));
     }
+
+	@Override
+	public void declareInput(VarList inputMap) {
+		inputMap.add("modelSelector", null);
+	}
+
+	@Override
+	public void declareOutput(VarList outputMap) {
+		outputMap.add("", null);
+	}
 }
