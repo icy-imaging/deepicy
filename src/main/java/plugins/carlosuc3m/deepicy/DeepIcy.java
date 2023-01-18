@@ -1,7 +1,6 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.Dimension;
-import java.util.EnumMap;
 
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
@@ -15,7 +14,6 @@ import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarBoolean;
 import plugins.adufour.ezplug.EzVarDoubleArrayNative;
-import plugins.adufour.ezplug.EzVarEnum;
 import plugins.adufour.ezplug.EzVarText;
 import plugins.adufour.vars.lang.Var;
 import plugins.adufour.vars.util.VarListener;
@@ -26,24 +24,11 @@ import plugins.adufour.vars.util.VarListener;
 public class DeepIcy extends PluginActionable implements Block
 {
 
-    private EzVarText selectedModel;
-    private EzVarText engineSelected;
-    VarListener<String> listener = new VarListener<String>()
-    		{
-
-				@Override
-				public void valueChanged(Var<String> source, String oldValue, String newValue) {
-					// TODO Auto-generated method stub
-					
-				}
-
-				@Override
-				public void referenceChanged(Var<String> source, Var<? extends String> oldReference,
-						Var<? extends String> newReference) {
-					// TODO Auto-generated method stub
-					
-				}
-    		};
+	private String[] modelList;
+    private EzVarText selectModel;
+    private EzVarText selectEngine;
+    
+    VarListener<String> listener;
 	EzVarBoolean automaticSizeSelection;
 	EzVarDoubleArrayNative inputSizeSelection;
 	
@@ -62,7 +47,7 @@ public class DeepIcy extends PluginActionable implements Block
 
     private void prepareUI()
     {
-        pluginIcyFrame = new IcyFrame("Deep Icy", true, false);
+        pluginIcyFrame = new IcyFrame("DeepIcy", true, false);
         deepIcyPanel = new DeepIcyPanel();
         deepIcyPanelController = new DeepIcyPanelController.Builder(deepIcyPanel).build();
         
@@ -92,11 +77,35 @@ public class DeepIcy extends PluginActionable implements Block
 
 	@Override
 	public void declareInput(VarList inputMap) {
-		inputMap.add("modelSelector", null);
+		listener = new VarListener<String>()
+		{
+
+			@Override
+			public void valueChanged(Var<String> source, String oldValue, String newValue) {
+				selectEngine.getVariable().setValue("sua");
+			}
+
+			@Override
+			public void referenceChanged(Var<String> source, Var<? extends String> oldReference,
+					Var<? extends String> newReference) {
+			}
+		};
+		modelList = getListOfLocalModels();
+		selectModel = new EzVarText("Model", modelList, 0, false);
+		selectModel.getVariable().addListener(listener);
+		selectEngine = new EzVarText("Engine", new String[] {"pytorch", "tensorflow"}, 0, false);
+		//selectEngine.getVariable().setReference(selectModel.getVariable());
+		inputMap.add("modelSelector", selectModel.getVariable());
+		inputMap.add("engineSelector", selectEngine.getVariable());
 	}
 
 	@Override
 	public void declareOutput(VarList outputMap) {
-		outputMap.add("", null);
+		//outputMap.add("", null);
+	}
+	
+	private String[] getListOfLocalModels() {
+		// TODO
+		return new String[]{"model1", "model2", "model3"};
 	}
 }
