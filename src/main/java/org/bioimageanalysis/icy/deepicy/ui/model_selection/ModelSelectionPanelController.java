@@ -212,31 +212,33 @@ public class ModelSelectionPanelController
      */
     public void getLocalModels() {
     	// Get the date to be able to log with the time
-    	Path modelsDirectory = new File(MODELS_PATH).getAbsoluteFile().toPath();
-    	if (!modelsDirectory.toFile().isDirectory())
-    		modelsDirectory.toFile().mkdirs();
-        System.out.println(Log.getCurrentTime() + " -- LOCAL: Looking for models in " + modelsDirectory.toString());
-        List<Path> modelDirectories;
-        try
-        {
-            modelDirectories = Files.list(modelsDirectory)
-                    .filter(Files::isDirectory)
+    	Path modelsDirectory = getLocalModelsPath();
+        System.out.println(Log.getCurrentTime() + " -- LOCAL: Looking for models at " + modelsDirectory.toString());
+        availableLocalModels = retrieveLocalModelsAndInfo(modelsDirectory);
+        System.out.println(Log.getCurrentTime() + " -- LOCAL: Found " + availableLocalModels.size() + " model folders");
+        availableLocalModels.addAll(ModelDescriptor.addSampleBioEngineModels());
+    }
+    
+    /**
+     * Static method that returns a list of the local available models with their corresponding
+     * info
+     * @return
+     */
+    public static List<Entry<Path, ModelDescriptor>> retrieveLocalModelsAndInfo(Path modelsDirectory) {
+    	List<Path> modelDirectories = Collections.emptyList();
+        try {
+            modelDirectories = Files.list(modelsDirectory).filter(Files::isDirectory)
                     .filter(dir -> (Files.exists(dir.resolve("rdf.yaml")) || Files.exists(dir.resolve("model.yaml"))))
                     .collect(Collectors.toList());
-        }
-        catch (IOException e)
-        {
+        } catch (IOException e) {
             MessageDialog.showDialog("Error updating available models",
                     "Could not retrieve models directory at " + modelsDirectory, MessageDialog.ERROR_MESSAGE);
             e.printStackTrace();
-            modelDirectories = Collections.emptyList();
         }
-
-        System.out.println(Log.getCurrentTime() + " -- LOCAL: Found " + modelDirectories.size() + " model folders");
-        availableLocalModels = modelDirectories.stream()
+        
+        List<Entry<Path, ModelDescriptor>> modelsList = modelDirectories.stream()
                 .map(dir -> {
-                    try
-                    {
+                    try {
                     	if (Files.exists(dir.resolve("rdf.yaml"))) {
                     		return CollectionUtils.createEntry(dir, 
                     				ModelDescriptor.loadFromLocalFile(dir.resolve("rdf.yaml").toString()));
@@ -251,9 +253,8 @@ public class ModelSelectionPanelController
                         return null;
                     }
                 })
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-        availableLocalModels.addAll(ModelDescriptor.addSampleBioEngineModels());
+                .filter(Objects::nonNull).collect(Collectors.toList());
+        return modelsList;
     }
 
     /**
@@ -728,6 +729,13 @@ public class ModelSelectionPanelController
     		}
     	}
     	return enginesInstalled;
+    }
+    
+    public static Path getLocalModelsPath() {
+    	Path modelsDirectory = new File(MODELS_PATH).getAbsoluteFile().toPath();
+    	if (!modelsDirectory.toFile().isDirectory())
+    		modelsDirectory.toFile().mkdirs();
+    	return modelsDirectory;
     }
 
 }

@@ -1,20 +1,31 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.Dimension;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map.Entry;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
+import org.apache.commons.lang.ArrayUtils;
+import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
+import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
 
 import icy.gui.frame.IcyFrame;
 import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
+import icy.system.thread.ThreadUtil;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarBoolean;
 import plugins.adufour.ezplug.EzVarDoubleArrayNative;
 import plugins.adufour.ezplug.EzVarText;
+import plugins.adufour.vars.gui.model.ValueSelectionModel;
+import plugins.adufour.vars.gui.swing.ComboBox;
 import plugins.adufour.vars.lang.Var;
 import plugins.adufour.vars.util.VarListener;
 
@@ -28,9 +39,45 @@ public class DeepIcy extends PluginActionable implements Block
     private EzVarText selectModel;
     private EzVarText selectEngine;
     
-    VarListener<String> listener;
+    VarListener<String> listener = new VarListener<String>()
+		{
+
+			@Override
+			public void valueChanged(Var<String> source, String oldValue, String newValue) {
+				if (!oldValue.equals(newValue) && !newValue.equals(SELECT_MODEL_STR)) {
+					Entry<Path, ModelDescriptor> model = availableLocalModels.stream()
+							.filter(i -> i.getKey().getFileName().toString().equals(newValue))
+							.collect(Collectors.toList()).get(0);
+					List<String> weightList = model.getValue().getWeights().getEnginesListWithVersions();
+					String[] weightArray = new String[weightList.size() + 1];
+					weightArray[0] = SELECT_ENGINE_STR;
+					IntStream.range(1, weightArray.length).forEach(i -> weightArray[i] = weightList.get(i- 1));
+					ThreadUtil.invokeNow(new Runnable() {
+						@Override
+						public void run() {
+							selectEngine.getVariable().setDefaultEditorModel(new ValueSelectionModel<String>(weightArray, 0, false));
+						}
+					});
+					selectEngine.setDefaultValues(weightArray, 0, false);
+					//selectEngine = new EzVarText("Engine", weightArray, 0, false);
+					//selectEngine.getVariable().setDefaultEditorModel(new ValueSelectionModel<String>(weightArray, 0, false));
+				}
+			}
+	
+			@Override
+			public void referenceChanged(Var<String> source, Var<? extends String> oldReference,
+					Var<? extends String> newReference) {
+			}
+		};
+	
 	EzVarBoolean automaticSizeSelection;
 	EzVarDoubleArrayNative inputSizeSelection;
+
+	final private static String LOADING_MODELS_STR = "Loading models...";
+	final private static String SELECT_MODEL_STR = "Please select a model";
+	final private static String SELECT_ENGINE_STR = "Please select an engine";
+	
+	private List<Entry<Path, ModelDescriptor>> availableLocalModels;
 	
 	
 
@@ -77,35 +124,42 @@ public class DeepIcy extends PluginActionable implements Block
 
 	@Override
 	public void declareInput(VarList inputMap) {
-		listener = new VarListener<String>()
-		{
-
-			@Override
-			public void valueChanged(Var<String> source, String oldValue, String newValue) {
-				selectEngine.getVariable().setValue("sua");
-			}
-
-			@Override
-			public void referenceChanged(Var<String> source, Var<? extends String> oldReference,
-					Var<? extends String> newReference) {
-			}
-		};
-		modelList = getListOfLocalModels();
-		selectModel = new EzVarText("Model", modelList, 0, false);
+		initializeBlockVars();
 		selectModel.getVariable().addListener(listener);
-		selectEngine = new EzVarText("Engine", new String[] {"pytorch", "tensorflow"}, 0, false);
-		//selectEngine.getVariable().setReference(selectModel.getVariable());
 		inputMap.add("modelSelector", selectModel.getVariable());
 		inputMap.add("engineSelector", selectEngine.getVariable());
+	}
+	
+	
+	private void initializeBlockVars() {
+		selectModel = new EzVarText("Model", new String[] {LOADING_MODELS_STR}, 0, false);
+		selectEngine = new EzVarText("Engine", new String[] {"Please select an engine", 
+				"tensorflow_saved_model_bundle", "torchscript", "onnx"}, 0, false);
+		
+		Runnable findModelsRunnable = new Runnable() {
+			@Override
+			public void run() {
+				Path modelsPath = ModelSelectionPanelController.getLocalModelsPath();
+				availableLocalModels = ModelSelectionPanelController.retrieveLocalModelsAndInfo(modelsPath);
+			}
+		};
+		Thread t1 = new Thread(findModelsRunnable);
+		t1.start();
+		try {
+			t1.join();
+		} catch (InterruptedException e) {
+		}
+		String[] auxModelList = new String[availableLocalModels.size()];
+		modelList = new String[availableLocalModels.size() + 1];
+		availableLocalModels.stream().map(i -> i.getKey().getFileName().toString())
+				.collect(Collectors.toList()).toArray(auxModelList);
+		modelList[0] = SELECT_MODEL_STR;
+		IntStream.range(1, modelList.length).forEach(i -> modelList[i] = auxModelList[i - 1]);
+		selectModel.setDefaultValues(modelList, 0, false);
 	}
 
 	@Override
 	public void declareOutput(VarList outputMap) {
 		//outputMap.add("", null);
-	}
-	
-	private String[] getListOfLocalModels() {
-		// TODO
-		return new String[]{"model1", "model2", "model3"};
 	}
 }
