@@ -7,7 +7,6 @@ import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import org.apache.commons.lang.ArrayUtils;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
@@ -22,10 +21,8 @@ import icy.system.thread.ThreadUtil;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarBoolean;
-import plugins.adufour.ezplug.EzVarDoubleArrayNative;
 import plugins.adufour.ezplug.EzVarText;
 import plugins.adufour.vars.gui.model.ValueSelectionModel;
-import plugins.adufour.vars.gui.swing.ComboBox;
 import plugins.adufour.vars.lang.Var;
 import plugins.adufour.vars.util.VarListener;
 
@@ -36,7 +33,8 @@ public class DeepIcy extends PluginActionable implements Block
 {
 
 	private String[] modelList;
-    private EzVarText selectModel;
+    private EzVarText selectModelFolder;
+    private EzVarText selectModelName;
     private EzVarText selectEngine;
     
     VarListener<String> listener = new VarListener<String>()
@@ -48,19 +46,11 @@ public class DeepIcy extends PluginActionable implements Block
 					Entry<Path, ModelDescriptor> model = availableLocalModels.stream()
 							.filter(i -> i.getKey().getFileName().toString().equals(newValue))
 							.collect(Collectors.toList()).get(0);
-					List<String> weightList = model.getValue().getWeights().getEnginesListWithVersions();
-					String[] weightArray = new String[weightList.size() + 1];
-					weightArray[0] = SELECT_ENGINE_STR;
-					IntStream.range(1, weightArray.length).forEach(i -> weightArray[i] = weightList.get(i- 1));
-					ThreadUtil.invokeNow(new Runnable() {
-						@Override
-						public void run() {
-							selectEngine.getVariable().setDefaultEditorModel(new ValueSelectionModel<String>(weightArray, 0, false));
-						}
-					});
-					selectEngine.setDefaultValues(weightArray, 0, false);
-					//selectEngine = new EzVarText("Engine", weightArray, 0, false);
-					//selectEngine.getVariable().setDefaultEditorModel(new ValueSelectionModel<String>(weightArray, 0, false));
+					selectModelName.getVariable().setValue(model.getValue().getName());
+					selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
+				} else if (!oldValue.equals(newValue) && newValue.equals(SELECT_MODEL_STR)) {
+					selectModelName.getVariable().setValue("");
+					selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
 				}
 			}
 	
@@ -71,7 +61,8 @@ public class DeepIcy extends PluginActionable implements Block
 		};
 	
 	EzVarBoolean automaticSizeSelection;
-	EzVarDoubleArrayNative inputSizeSelection;
+	EzVarText inputSizeSelection;
+	EzVarText dimensionsInfo;
 
 	final private static String LOADING_MODELS_STR = "Loading models...";
 	final private static String SELECT_MODEL_STR = "Please select a model";
@@ -125,14 +116,19 @@ public class DeepIcy extends PluginActionable implements Block
 	@Override
 	public void declareInput(VarList inputMap) {
 		initializeBlockVars();
-		selectModel.getVariable().addListener(listener);
-		inputMap.add("modelSelector", selectModel.getVariable());
+		selectModelFolder.getVariable().addListener(listener);
+		inputMap.add("modelFolderSelector", selectModelFolder.getVariable());
+		inputMap.add("modelNameSelector", selectModelName.getVariable());
 		inputMap.add("engineSelector", selectEngine.getVariable());
+		inputMap.add("defaultDimensions", dimensionsInfo.getVariable());
+		inputMap.add("inputSizeSelector", inputSizeSelection.getVariable());
+		dimensionsInfo.getVariable().setEnabled(false);
+		selectModelName.getVariable().setEnabled(false);
 	}
 	
 	
 	private void initializeBlockVars() {
-		selectModel = new EzVarText("Model", new String[] {LOADING_MODELS_STR}, 0, false);
+		selectModelFolder = new EzVarText("Model folder", new String[] {LOADING_MODELS_STR}, 0, false);
 		selectEngine = new EzVarText("Engine", new String[] {"Please select an engine", 
 				"tensorflow_saved_model_bundle", "torchscript", "onnx"}, 0, false);
 		
@@ -155,7 +151,11 @@ public class DeepIcy extends PluginActionable implements Block
 				.collect(Collectors.toList()).toArray(auxModelList);
 		modelList[0] = SELECT_MODEL_STR;
 		IntStream.range(1, modelList.length).forEach(i -> modelList[i] = auxModelList[i - 1]);
-		selectModel.setDefaultValues(modelList, 0, false);
+		selectModelFolder.setDefaultValues(modelList, 0, false);
+
+		inputSizeSelection = new EzVarText("Tile size", "", 1);
+		dimensionsInfo = new EzVarText("Input axes", "", 1);
+		selectModelName = new EzVarText("Model name", "", 1);
 	}
 
 	@Override
