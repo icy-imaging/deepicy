@@ -17,16 +17,19 @@ import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
-import icy.system.thread.ThreadUtil;
+import icy.sequence.Sequence;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarBoolean;
+import plugins.adufour.ezplug.EzVarSequence;
 import plugins.adufour.ezplug.EzVarText;
-import plugins.adufour.vars.gui.model.ValueSelectionModel;
 import plugins.adufour.vars.lang.Var;
 import plugins.adufour.vars.util.VarListener;
 
 /**
+ * TODO ADAPT PROTOCOL BLOCK FOR SEVERAL INPUTS
+ * 
+ * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando
  */
 public class DeepIcy extends PluginActionable implements Block
@@ -36,21 +39,20 @@ public class DeepIcy extends PluginActionable implements Block
     private EzVarText selectModelFolder;
     private EzVarText selectModelName;
     private EzVarText selectEngine;
+    private EzVarSequence selectImage;
     
-    VarListener<String> listener = new VarListener<String>()
+    VarListener<String> modelListener = new VarListener<String>()
 		{
 
 			@Override
 			public void valueChanged(Var<String> source, String oldValue, String newValue) {
 				if (!oldValue.equals(newValue) && !newValue.equals(SELECT_MODEL_STR)) {
-					Entry<Path, ModelDescriptor> model = availableLocalModels.stream()
+					ModelDescriptor model = availableLocalModels.stream()
 							.filter(i -> i.getKey().getFileName().toString().equals(newValue))
-							.collect(Collectors.toList()).get(0);
-					selectModelName.getVariable().setValue(model.getValue().getName());
-					selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
+							.collect(Collectors.toList()).get(0).getValue();
+					updateBlockForModel(model);
 				} else if (!oldValue.equals(newValue) && newValue.equals(SELECT_MODEL_STR)) {
-					selectModelName.getVariable().setValue("");
-					selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
+					setDefaultBlock();
 				}
 			}
 	
@@ -59,6 +61,24 @@ public class DeepIcy extends PluginActionable implements Block
 					Var<? extends String> newReference) {
 			}
 		};
+	    
+	    VarListener<Sequence> imageListener = new VarListener<Sequence>()
+			{
+
+				@Override
+				public void valueChanged(Var<Sequence> source, Sequence oldValue, Sequence newValue) {
+					if (newValue != null && !oldValue.equals(newValue)) {
+						updateBlockForImage();
+					} else if (newValue == null && oldValue != null) {
+						setDefaultBlock();
+					}
+				}
+		
+				@Override
+				public void referenceChanged(Var<Sequence> source, Var<? extends Sequence> oldReference,
+						Var<? extends Sequence> newReference) {
+				}
+			};
 	
 	EzVarBoolean automaticSizeSelection;
 	EzVarText inputSizeSelection;
@@ -116,7 +136,9 @@ public class DeepIcy extends PluginActionable implements Block
 	@Override
 	public void declareInput(VarList inputMap) {
 		initializeBlockVars();
-		selectModelFolder.getVariable().addListener(listener);
+		selectImage.getVariable().addListener(imageListener);
+		selectModelFolder.getVariable().addListener(modelListener);
+		inputMap.add("inputImageSelector", selectImage.getVariable());
 		inputMap.add("modelFolderSelector", selectModelFolder.getVariable());
 		inputMap.add("modelNameSelector", selectModelName.getVariable());
 		inputMap.add("engineSelector", selectEngine.getVariable());
@@ -156,10 +178,72 @@ public class DeepIcy extends PluginActionable implements Block
 		inputSizeSelection = new EzVarText("Tile size", "", 1);
 		dimensionsInfo = new EzVarText("Input axes", "", 1);
 		selectModelName = new EzVarText("Model name", "", 1);
+		selectImage = new EzVarSequence("Input image");
 	}
 
 	@Override
 	public void declareOutput(VarList outputMap) {
 		//outputMap.add("", null);
+	}
+	
+	/**
+	 * Update the Protocol Block interface with info from the newly selected model
+	 * @param model
+	 * 	newly selected model
+	 */
+	private void updateBlockForModel(ModelDescriptor model) {
+		selectModelName.getVariable().setValue(model.getName());
+		selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
+		// TODO adapt for several inputs
+		dimensionsInfo.getVariable().setValue(model.getInputTensors().get(0).getDisplayableAxesOrder());
+		if (selectImage.getValue() != null)
+			inputSizeSelection.setValue(model.getInputTensors().get(0)
+					.getDisplayableOptimalPatch(selectImage.getValue()));
+	}
+	
+	/**
+	 * Update the Protocol Block interface to default when there is no model selected
+	 */
+	private void setDefaultBlock() {
+		selectModelName.getVariable().setValue("");
+		selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
+		dimensionsInfo.getVariable().setValue("");
+		inputSizeSelection.setValue("");
+	}
+	
+	/**
+	 * Update the Protocol Block interface when a new image is selected
+	 */
+	private void updateBlockForImage() {
+
+		ModelDescriptor model = availableLocalModels.stream()
+				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
+				.collect(Collectors.toList()).get(0).getValue();
+		inputSizeSelection
+		.setValue(model.getInputTensors().get(0).getDisplayableOptimalPatch(selectImage.getValue()));
+	}
+	
+	/**
+	 * Check if the introduced inputs to the block are correct
+	 * @return true if they are or false otherwise
+	 */
+	private boolean checkBlockInputs() {
+		
+	}
+	
+	/**
+	 * Check if the option selected for the engine is compatible with the model engines
+	 * @return true if compatible, false otherwise
+	 */
+	private boolean checkEngineBlockInput() {
+		
+	}
+	
+	/**
+	 * Check if the dimensions selected are compatible with the model specs
+	 * @return true if compatible, false otherwise
+	 */
+	private boolean checkDimsBlockInput() {
+		
 	}
 }
