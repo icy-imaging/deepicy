@@ -8,10 +8,15 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
+import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
+import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
+import icy.gui.dialog.MessageDialog;
 import icy.gui.frame.IcyFrame;
 import icy.main.Icy;
 import icy.plugin.PluginLauncher;
@@ -87,6 +92,14 @@ public class DeepIcy extends PluginActionable implements Block
 	final private static String LOADING_MODELS_STR = "Loading models...";
 	final private static String SELECT_MODEL_STR = "Please select a model";
 	final private static String SELECT_ENGINE_STR = "Please select an engine";
+
+	final private static String IMAGE_NOT_SELECTED_HEADER = "Please select an image";
+	final private static String IMAGE_NOT_SELECTED_MSG = "In order to run the Protocol, and image must be selected as input tensor";
+	
+	final private static String MODEL_NOT_SELECTED_HEADER = "Please select a model";
+	final private static String MODEL_NOT_SELECTED_MSG = "In order to run the Protocol, a model to apply must be selected";
+	
+	final private static String INVALID_SIZE_HEADER = "Error regarding the introduced 'tile size' parameter";
 	
 	private List<Entry<Path, ModelDescriptor>> availableLocalModels;
 	
@@ -175,7 +188,7 @@ public class DeepIcy extends PluginActionable implements Block
 		IntStream.range(1, modelList.length).forEach(i -> modelList[i] = auxModelList[i - 1]);
 		selectModelFolder.setDefaultValues(modelList, 0, false);
 
-		inputSizeSelection = new EzVarText("Tile size", "", 1);
+		inputSizeSelection = new EzVarText("Patch size", "", 1);
 		dimensionsInfo = new EzVarText("Input axes", "", 1);
 		selectModelName = new EzVarText("Model name", "", 1);
 		selectImage = new EzVarSequence("Input image");
@@ -228,7 +241,19 @@ public class DeepIcy extends PluginActionable implements Block
 	 * @return true if they are or false otherwise
 	 */
 	private boolean checkBlockInputs() {
-		
+		return checkImageIsSelected() && checkEngineBlockInput() && checkDimsBlockInput();
+	}
+	
+	/**
+	 * Method to check that there is an image selected for the protocol
+	 * @return true if there is an image selected and false otherwise
+	 */
+	private boolean checkImageIsSelected() {
+		if (this.selectImage.getValue() != null)
+			return true;
+		MessageDialog.showDialog(IMAGE_NOT_SELECTED_HEADER, IMAGE_NOT_SELECTED_MSG, 
+				MessageDialog.ERROR_MESSAGE);
+		return false;
 	}
 	
 	/**
@@ -240,10 +265,36 @@ public class DeepIcy extends PluginActionable implements Block
 	}
 	
 	/**
-	 * Check if the dimensions selected are compatible with the model specs
+	 * Check if the dimensions selected are compatible with the model specs.
+     * Method that validates if patching information has been introduced and that it 
+     * follows the tensor specifications
 	 * @return true if compatible, false otherwise
-	 */
-	private boolean checkDimsBlockInput() {
-		
-	}
+     * @throws Exception if no patch is introduced or if it is incorrect
+     */
+    private boolean checkDimsBlockInput() {
+    	try {
+	    	ModelDescriptor modelDescriptor = availableLocalModels.stream()
+					.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
+					.collect(Collectors.toList()).get(0).getValue();
+	    	TensorSpec tensor = modelDescriptor.getInputTensors().get(0);
+	    	String patch = inputSizeSelection.getValue();
+	        if (patch == null || patch.trim().equals(""))
+	        	throw new Exception("Please introduce a valid numeric axes size.");
+	        int[] patchArr = tensor.getPatchArrFromStr(patch);
+	        if (patchArr.length != tensor.getAxesOrder().length())
+	        	throw new Exception("Please introduce one value per dimension specified.");
+	        // Check if the patch is fine, if it is the method sets it for the tensor
+	        // For the BioEngine, check if the dimensions fulfil the yaml constraints, for local
+	        // execution this check is done right before inference after pre-processing
+	        if (modelDescriptor.getWeights().getSelectedWeightsIdentifier().equals(ModelWeight.getBioengineID())) {
+	        	Sequence sequence = selectImage.getValue();
+	        	tensor.validate(patchArr, sequence);
+	        }
+	        tensor.validate(patchArr);
+    	} catch (Exception ex) {
+    		MessageDialog.showDialog(INVALID_SIZE_HEADER, ex.getCause().toString(), MessageDialog.ERROR_MESSAGE);
+    		return false;
+    	}
+    	return true;
+    }
 }
