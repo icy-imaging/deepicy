@@ -1,7 +1,9 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.Dimension;
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
@@ -102,6 +104,7 @@ public class DeepIcy extends PluginActionable implements Block
 	final private static String ENGINE_ERROR_HEADER = "Error in the engine selection";
 	final private static String ENGINE_INCOMPATIBLE_MSG = "The selected Deep Learning framework is not compatible with this model."
 													+ System.lineSeparator() + "The compatible engines are:";
+	final private static String ENGINE_PROBLEMS_MSG = "The available weights for the engine selected encounter the following problems:";
 	
 	final private static String INVALID_SIZE_HEADER = "Error regarding the introduced 'tile size' parameter";
 	
@@ -265,10 +268,20 @@ public class DeepIcy extends PluginActionable implements Block
 	 * @return true if compatible, false otherwise
 	 */
 	private boolean checkEngineBlockInput() {
-		String selectedEngine = selectEngine.getValue();
 		ModelDescriptor model = availableLocalModels.stream()
 				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
 				.collect(Collectors.toList()).get(0).getValue();
+		return checkEngineCompatible(model) && checkEngineVersionReady(model);
+	}
+	
+	/**
+	 * Method that checks if the engine selected is compatible with the weights specified in the yaml file
+	 * @param model
+	 * 	the {@link ModelDecriptor} of the selected model
+	 * @return true if compatible, false otherwise
+	 */
+	private boolean checkEngineCompatible(ModelDescriptor model) {
+		String selectedEngine = selectEngine.getValue();
 		List<String> allowedEngines = model.getWeights().getSupportedDLFrameworks();
 		boolean compatibleEngine = allowedEngines.stream().anyMatch(i -> i.startsWith(selectedEngine));
 		
@@ -279,9 +292,49 @@ public class DeepIcy extends PluginActionable implements Block
 			MessageDialog.showDialog(ENGINE_ERROR_HEADER, errMsg, MessageDialog.ERROR_MESSAGE);
 			return false;
 		}
-		List<String> enginesWithVersions = model.getWeights().getEnginesListWithVersions();
-		List<String> selectedEngineWithVersion = enginesWithVersions.stream()
+		return true;
+	}
+	
+	/**
+	 * Check if the engine selected in the Block is supported by the OS and DeepIcy and if
+	 * the engine is installed
+	 * @param model
+	 * @return
+	 */
+	private boolean checkEngineVersionReady(ModelDescriptor model) {
+		String selectedEngine = selectEngine.getValue();
+		List<String> selectedEngineWithVersion = model.getWeights().getEnginesListWithVersions().stream()
 				.filter(i -> i.startsWith(selectedEngine)).collect(Collectors.toList());
+		List<String> listPossibleEngines = selectedEngineWithVersion.stream()
+				.filter(i -> !i.endsWith(ModelWeight.getNotSupportedEngineTag())
+						&& !i.endsWith(ModelWeight.getMissingEngineTag())
+						&& !i.endsWith(ModelWeight.getAlreadyLoadedEngineTag())).collect(Collectors.toList());
+		String errMsg = "";
+		for (int i = 0; i < listPossibleEngines.size(); i ++) {
+			try {
+				model.getWeights().setSelectedWeightsFormat(listPossibleEngines.get(i));
+				return true;
+			} catch (IOException e) {
+				errMsg += System.lineSeparator() + listPossibleEngines.get(i) + " -> " + e.getCause().toString();
+			}
+		}
+		for (int i = 0; i < selectedEngineWithVersion.size(); i ++) {
+			if (listPossibleEngines.contains(selectedEngineWithVersion.get(i)))
+				continue;
+			if (selectedEngineWithVersion.get(i).endsWith(ModelWeight.getMissingEngineTag())) {
+				errMsg += System.lineSeparator() + selectedEngineWithVersion.get(i) + " -> not installed";
+				continue;
+			} else if (selectedEngineWithVersion.get(i).endsWith(ModelWeight.getNotSupportedEngineTag())) {
+				errMsg += System.lineSeparator() + selectedEngineWithVersion.get(i) + " -> not supported by DeepIcy";
+				continue;
+			} else if (selectedEngineWithVersion.get(i).endsWith(ModelWeight.getAlreadyLoadedEngineTag())) {
+				errMsg += System.lineSeparator() + selectedEngineWithVersion.get(i) + " -> another version of the same engine was loaded, please restart Icy.";
+				continue;
+			}
+		}
+		errMsg = ENGINE_PROBLEMS_MSG + errMsg;
+		MessageDialog.showDialog(ENGINE_ERROR_HEADER, errMsg, MessageDialog.ERROR_MESSAGE);
+		return false;
 	}
 	
 	/**
