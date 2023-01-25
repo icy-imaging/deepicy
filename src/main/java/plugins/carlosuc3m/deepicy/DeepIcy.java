@@ -99,6 +99,10 @@ public class DeepIcy extends PluginActionable implements Block
 	final private static String MODEL_NOT_SELECTED_HEADER = "Please select a model";
 	final private static String MODEL_NOT_SELECTED_MSG = "In order to run the Protocol, a model to apply must be selected";
 	
+	final private static String ENGINE_ERROR_HEADER = "Error in the engine selection";
+	final private static String ENGINE_INCOMPATIBLE_MSG = "The selected Deep Learning framework is not compatible with this model."
+													+ System.lineSeparator() + "The compatible engines are:";
+	
 	final private static String INVALID_SIZE_HEADER = "Error regarding the introduced 'tile size' parameter";
 	
 	private List<Entry<Path, ModelDescriptor>> availableLocalModels;
@@ -261,7 +265,23 @@ public class DeepIcy extends PluginActionable implements Block
 	 * @return true if compatible, false otherwise
 	 */
 	private boolean checkEngineBlockInput() {
+		String selectedEngine = selectEngine.getValue();
+		ModelDescriptor model = availableLocalModels.stream()
+				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
+				.collect(Collectors.toList()).get(0).getValue();
+		List<String> allowedEngines = model.getWeights().getSupportedDLFrameworks();
+		boolean compatibleEngine = allowedEngines.stream().anyMatch(i -> i.startsWith(selectedEngine));
 		
+		if (!compatibleEngine) {
+			String errMsg = ENGINE_INCOMPATIBLE_MSG;
+			for (String ii : allowedEngines)
+				errMsg += System.lineSeparator() + ii;
+			MessageDialog.showDialog(ENGINE_ERROR_HEADER, errMsg, MessageDialog.ERROR_MESSAGE);
+			return false;
+		}
+		List<String> enginesWithVersions = model.getWeights().getEnginesListWithVersions();
+		List<String> selectedEngineWithVersion = enginesWithVersions.stream()
+				.filter(i -> i.startsWith(selectedEngine)).collect(Collectors.toList());
 	}
 	
 	/**
