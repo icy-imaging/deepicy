@@ -520,6 +520,7 @@ public class DeepIcy extends PluginActionable implements Block
         String server = model.getWeights().getSelectedWeights().getSource();
         BioEngineExecutionEnvironment bioengineModelExecution = new BioEngineExecutionEnvironment(BioEngineServer.build(server), model);
         modelExecutionResult = bioengineModelExecution.call();
+        retrieveResults();
     }
     
     /**
@@ -537,6 +538,7 @@ public class DeepIcy extends PluginActionable implements Block
         setOutputsAndPostprocessing(model); // Sets the outputs that the file is going to expect and the post-processing
         modelExecutionResult = new DeepLearningExecutionResult();
     	modelExecutionResult = modelExecution.call();
+    	retrieveResults();
     }
 
     /** 
@@ -613,19 +615,22 @@ public class DeepIcy extends PluginActionable implements Block
     }
 
     /**
-     * Show the results of the model inference
+     * TODO modify when the plugin is adapted for more than one output
+     * Method that sets the output of the model as the output of the protocol block
      */
     private void retrieveResults()
     {
     	ModelDescriptor model = availableLocalModels.stream()
 				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
 				.collect(Collectors.toList()).get(0).getValue();
+    	String inputName = model.getInputTensors().get(0).getName();
         if (!modelExecutionResult.getAvailableObjectOutputs().isEmpty())
         {
-            for (Object object : modelExecutionResult.getAvailableObjectOutputs())
+            for (String outName : modelExecutionResult.getAvailableObjectOutputs())
             {
+            	Object object = modelExecutionResult.getResultObject(outName);
                 if (object instanceof Sequence) {
-                	((Sequence) object).setName(model.getName() + "_" + outputName + "_of_" + inputNamesString);
+                	((Sequence) object).setName(model.getName() + "_" + outName + "_of_" + inputName);
                     ((Sequence) object).updateChannelsBounds();
                     Icy.getMainInterface().addSequence((Sequence) object);
                     outputImage.setValue(((Sequence) object));

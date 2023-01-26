@@ -72,25 +72,6 @@ public class DeepLearningExecutionResult
         return this.resultMap.keySet();
     }
 
-    /**
-     * Retrieves the tensor with the provided name and converts it into a {@link Sequence}.
-     * 
-     * @param name
-     *        The tensor name.
-     * @return A sequence made out of the tensor.
-     */
-    public Sequence getSequence(String name)
-    {/*
-        NDArray tensor = this.resultMap.get(name);
-        if (tensor == null)
-            throw new IllegalArgumentException("Tensor with name \"" + name + "\" is not present.");
-
-        Sequence outputSequence = SequenceBuilder.build(tensor,
-                convertToTensorDimOrder(model.getOutputTensorShape(name)));
-                */
-        return null;
-    }
-
     public Set<String> getAvailableObjectOutputs()
     {
         return this.resultObjectMap.keySet();
