@@ -1,6 +1,7 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.Dimension;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -9,13 +10,26 @@ import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
+import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.weights.BioEngineWeights;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.BioEngineExecutionEnvironment;
+import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
+import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
+import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
+import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
+import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
+import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
+import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
 import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.gui.dialog.MessageDialog;
@@ -25,6 +39,7 @@ import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
+import icy.system.profile.Chronometer;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarBoolean;
@@ -42,6 +57,12 @@ import plugins.adufour.vars.util.VarListener;
 public class DeepIcy extends PluginActionable implements Block
 {
 
+	private boolean isProtocolBlock = false;
+    /**
+     * Class that retrieves the results of the execution for the Protocol Block
+     */
+    private DeepLearningExecutionResult modelExecutionResult;
+    private DeepLearningExecutionEnvironment modelExecution;
 	private String[] modelList;
     private EzVarText selectModelFolder;
     private EzVarText selectModelName;
@@ -115,8 +136,12 @@ public class DeepIcy extends PluginActionable implements Block
     @Override
     public void run()
     {
-        prepareUI();
-        openUI();
+    	if (!isProtocolBlock) {
+	        prepareUI();
+	        openUI();
+    	} else {
+    		runProtocolBlock();
+    	}
     }
 
     private IcyFrame pluginIcyFrame;
@@ -171,8 +196,9 @@ public class DeepIcy extends PluginActionable implements Block
 	
 	private void initializeBlockVars() {
 		selectModelFolder = new EzVarText("Model folder", new String[] {LOADING_MODELS_STR}, 0, false);
-		selectEngine = new EzVarText("Engine", new String[] {"Please select an engine", 
-				"tensorflow_saved_model_bundle", "torchscript", "onnx"}, 0, false);
+		selectEngine = new EzVarText("Engine", new String[] {SELECT_ENGINE_STR, ModelWeight.getTensorflowID(),
+				ModelWeight.getTorchscriptID(), ModelWeight.getOnnxID(), 
+				ModelWeight.getBioengineID()}, 0, false);
 		
 		Runnable findModelsRunnable = new Runnable() {
 			@Override
@@ -207,6 +233,16 @@ public class DeepIcy extends PluginActionable implements Block
 	}
 	
 	/**
+	 * Update the Protocol Block interface to default when there is no model selected
+	 */
+	private void setDefaultBlock() {
+		selectModelName.getVariable().setValue("");
+		selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
+		dimensionsInfo.getVariable().setValue("");
+		inputSizeSelection.setValue("");
+	}
+	
+	/**
 	 * Update the Protocol Block interface with info from the newly selected model
 	 * @param model
 	 * 	newly selected model
@@ -219,16 +255,6 @@ public class DeepIcy extends PluginActionable implements Block
 		if (selectImage.getValue() != null)
 			inputSizeSelection.setValue(model.getInputTensors().get(0)
 					.getDisplayableOptimalPatch(selectImage.getValue()));
-	}
-	
-	/**
-	 * Update the Protocol Block interface to default when there is no model selected
-	 */
-	private void setDefaultBlock() {
-		selectModelName.getVariable().setValue("");
-		selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
-		dimensionsInfo.getVariable().setValue("");
-		inputSizeSelection.setValue("");
 	}
 	
 	/**
@@ -369,5 +395,86 @@ public class DeepIcy extends PluginActionable implements Block
     		return false;
     	}
     	return true;
+    }
+    
+    private void runProtocolBlock() {
+    	Entry<Path, ModelDescriptor> modelAndPath = availableLocalModels.stream()
+				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
+				.collect(Collectors.toList()).get(0);
+    	if (modelAndPath.getValue().getWeights().getSelectedWeights() instanceof BioEngineWeights) {
+    		runProtocolBlockModelOnTheBioengine(modelAndPath.getValue());
+    	} else {
+    		runProtocolBlockModelLocally(modelAndPath.getValue(), modelAndPath.getKey());
+    	}
+    }
+    
+    private void runProtocolBlockModelOnTheBioengine(ModelDescriptor model) throws Exception {
+        String server = model.getWeights().getSelectedWeights().getSource();
+        BioEngineExecutionEnvironment bioengineModelExecution = new BioEngineExecutionEnvironment(BioEngineServer.build(server), model);
+        modelExecutionResult = bioengineModelExecution.call();
+    }
+    
+    private void runProtocolBlockModelLocally(ModelDescriptor model, Path basePath) throws Exception {
+    	downloadModel(model);
+    	if (Thread.interrupted())
+            throw new InterruptedException("Interrupted before model loading");
+    	initModel(model, basePath);
+        setInputAndPreprocessing(); // Sets model input on execution environment
+        setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
+        modelExecutionResult = new DeepLearningExecutionResult();
+    	modelExecutionResult = modelExecution.call();
+    }
+
+    /** 
+     * Method that downloads the model if the model is not already installed
+     * @throws Exception if any error happens when downloading the model
+     */
+    private void downloadModel(ModelDescriptor model) throws Exception
+    {
+    	if (model.isModelInLocalRepo())
+    		return;
+        System.out.println("Downloading model...");
+        DownloadableModel modelToDownload = null;
+    	modelToDownload = DownloadableModel.build(model);
+    	modelToDownload.downloadModelAsFiles();
+    	Path modelBasePath = new File(modelToDownload.getModelFolder()).toPath();
+    	model.setDownloaded(true);
+    	model.addModelPath(modelBasePath);
+    	System.out.println("Model downloaded...");
+    }
+
+    /** 
+     * MEthod that calls the needed actions to load a model if necessary or to revocer it
+     * from memory if it is already loaded
+     * @throws Exception if any error happens when loading or unloading the model
+     */
+    private void initModel(ModelDescriptor model, Path basePath) throws Exception
+    {
+        System.out.println("Loading model...");
+        
+        DeepLearningModel dlModel = ModelExecutionPanelController.loadDeepLearningModel(basePath, model);
+    	String gpuOrCpu = dlModel.isGPU() && GPUInfo.build().isUsingGPU() ? "GPU" : "CPU";
+    	System.out.println("Model loaded on the **" + gpuOrCpu + "**");
+    	modelExecution = new DeepLearningExecutionEnvironment(dlModel, model);
+    }
+    
+    /**
+     * TODO adapt for several inputs and several pre-processings
+     * Method that prepares the model input images and their pre-processing
+     * @param model
+     * 	the specs of the model
+     */
+    private void setInputAndPreprocessing(ModelDescriptor model) {
+        String inputName = model.getInputTensors().get(0).getName();
+        modelExecution.addInput(inputName, selectImage.getValue());
+    	//modelExecution.addPreprocessing(t, (List<TransformSpec>) inputEntry.get("preprocessing"));
+    }
+    
+    /**
+     * TODO update for several outputs and several post-processings
+     * @param model
+     */
+    private void setOutputsAndPostprocessing(ModelDescriptor model) {
+    	
     }
 }
