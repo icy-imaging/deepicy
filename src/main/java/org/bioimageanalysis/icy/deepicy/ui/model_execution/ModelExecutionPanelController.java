@@ -279,7 +279,6 @@ public class ModelExecutionPanelController
         Chronometer initChronometer = new Chronometer("Model downloading");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
-            return false;
         };
         DownloadableModel modelToDownload = null;
         try
@@ -415,7 +414,6 @@ public class ModelExecutionPanelController
         Chronometer executionChrono = new Chronometer("Model execution");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
-            return false;
         };
         modelExecution.addProgressListener(progressListener);
     	modelExecutionResult = new DeepLearningExecutionResult();
@@ -435,7 +433,6 @@ public class ModelExecutionPanelController
         Chronometer executionChrono = new Chronometer("Model execution");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
-            return false;
         };
         bioengineModelExecution.addProgressListener(progressListener);
         try

@@ -9,8 +9,8 @@
         <version>1.0.6</version>
     </parent>
 
-    <artifactId>deep-icy</artifactId>
-    <version>1.0.1</version>
+    <artifactId>deepicy</artifactId>
+    <version>1.0.0</version>
 
     <name>DPLugin to run Deep Learning models in Icy</name>
     <description>This project holds the code allowing Icy to load and process pre-trained deep learning models.

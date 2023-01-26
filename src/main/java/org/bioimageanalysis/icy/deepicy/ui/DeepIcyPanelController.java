@@ -35,7 +35,7 @@ import icy.sequence.Sequence;
 
 /**
  * Controller associated to {@link DeepIcyPanel}s.
- * It controls the steps involved on the deep icy workflow (Select model, select parameters, execute and results).
+ * It controls the steps involved on the DeepIcy workflow (Select model, select parameters, execute and results).
  * According to the current step and the actions the UI is set accordingly.
  * 
  * @author Daniel Felipe Gonzalez Obando and Carlos Javier Garcia Lopez de Haro
@@ -60,7 +60,7 @@ public class DeepIcyPanelController
          */
         public Builder(DeepIcyPanel panel)
         {
-            Objects.requireNonNull(panel, "Deep Icy panel is null");
+            Objects.requireNonNull(panel, "DeepIcy panel is null");
             this.deepIcyPanel = panel;
         }
 
@@ -441,7 +441,7 @@ public class DeepIcyPanelController
     }
 
     /**
-     * Sets the currently active panel in the deep icy panel.
+     * Sets the currently active panel in the DeepIcy panel.
      * 
      * @param panel
      *        Panel to be set as active.
