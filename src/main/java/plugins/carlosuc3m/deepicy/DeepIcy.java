@@ -6,10 +6,12 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
@@ -44,6 +46,7 @@ import plugins.adufour.ezplug.EzVarText;
 import plugins.adufour.vars.lang.Var;
 import plugins.adufour.vars.lang.VarSequence;
 import plugins.adufour.vars.util.VarListener;
+import plugins.adufour.workbooks.Workbooks;
 
 /**
  * TODO ADAPT PROTOCOL BLOCK FOR SEVERAL INPUTS
@@ -607,5 +610,28 @@ public class DeepIcy extends PluginActionable implements Block
     	if (transformations.size() == 0 && dij != null && dij.getMacros().size() > 0)
     		transformations.add(TransformSpec.createTransformForDIJ(dij));    	
     	modelExecution.addPreprocessing(tensor.getName(), transformations);
+    }
+
+    /**
+     * Show the results of the model inference
+     */
+    private void retrieveResults()
+    {
+    	ModelDescriptor model = availableLocalModels.stream()
+				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
+				.collect(Collectors.toList()).get(0).getValue();
+        if (!modelExecutionResult.getAvailableObjectOutputs().isEmpty())
+        {
+            for (Object object : modelExecutionResult.getAvailableObjectOutputs())
+            {
+                if (object instanceof Sequence) {
+                	((Sequence) object).setName(model.getName() + "_" + outputName + "_of_" + inputNamesString);
+                    ((Sequence) object).updateChannelsBounds();
+                    Icy.getMainInterface().addSequence((Sequence) object);
+                    outputImage.setValue(((Sequence) object));
+                    return;
+                }
+            }
+        }
     }
 }
