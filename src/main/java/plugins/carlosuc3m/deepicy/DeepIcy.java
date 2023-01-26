@@ -42,6 +42,7 @@ import plugins.adufour.ezplug.EzVarBoolean;
 import plugins.adufour.ezplug.EzVarSequence;
 import plugins.adufour.ezplug.EzVarText;
 import plugins.adufour.vars.lang.Var;
+import plugins.adufour.vars.lang.VarSequence;
 import plugins.adufour.vars.util.VarListener;
 
 /**
@@ -111,6 +112,10 @@ public class DeepIcy extends PluginActionable implements Block
      * Protocol Block GUI component that allows the user select the input image to which the model is applied
      */
     private EzVarSequence selectImage;
+    /**
+     * Protocol Block GUI component that returns the output image
+     */
+    private VarSequence outputImage;
     /**
      * Protocol Block GUI button. When pressed, the {@link #inputSizeSelection} is updated with an
      * pre-calculated valid size
@@ -289,7 +294,9 @@ public class DeepIcy extends PluginActionable implements Block
 
 	@Override
 	public void declareOutput(VarList outputMap) {
-		//outputMap.add("", null);
+		// TODO is the next line correct??
+		outputImage = new VarSequence("Output image", null);
+		outputMap.add("outputImageSelector", outputImage);
 	}
 	
 	/**
