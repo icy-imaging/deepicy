@@ -53,19 +53,101 @@ import plugins.adufour.vars.util.VarListener;
  */
 public class DeepIcy extends PluginActionable implements Block
 {
-
+	/**
+	 * VARIABLES FOR THE ICY PLUGIN GIU
+	 */
+    /**
+     * Plugin frame for DeepIcy
+     */
+    private IcyFrame pluginIcyFrame;
+    /**
+     * Panel containing all teh DeepIcy possibilities
+     */
+    private DeepIcyPanel deepIcyPanel;
+    /**
+     * Controller of the DeepIcy GUI actions
+     */
+    private DeepIcyPanelController deepIcyPanelController;
+    
+    ///////////////////////////////////////////////////
+    
+    /**
+     * VARIABLES FOR THE DEEPICY PROTOCOL BLOCK
+     */
+    /**
+     * Differentiates whether the plugin is being executed in GUI mode or in Protocol Block mode
+     */
 	private boolean isProtocolBlock = false;
     /**
      * Class that retrieves the results of the execution for the Protocol Block
      */
     private DeepLearningExecutionResult modelExecutionResult;
+    /**
+     * Object that stores the info needed to execute the model
+     */
     private DeepLearningExecutionEnvironment modelExecution;
+	/**
+	 * Models that are downloaded locally with their corresponding path and specs
+	 */
+	private List<Entry<Path, ModelDescriptor>> availableLocalModels;
+	/**
+	 * List of models downloaded locally
+	 */
 	private String[] modelList;
+	
+	/**
+	 * Protocol Block GUI component that allows the user selecting the wanted model
+	 */
     private EzVarText selectModelFolder;
+    /**
+     * Protocol Block GUI component that displays the selected model
+     */
     private EzVarText selectModelName;
+    /**
+     * Protocol Block GUI component that allows the user selecting the wanted DL framework
+     */
     private EzVarText selectEngine;
+    /**
+     * Protocol Block GUI component that allows the user select the input image to which the model is applied
+     */
     private EzVarSequence selectImage;
+    /**
+     * Protocol Block GUI button. When pressed, the {@link #inputSizeSelection} is updated with an
+     * pre-calculated valid size
+     */
+	private EzVarBoolean automaticSizeSelection;
+	/**
+	 * Protocol Block GUI component where the user selects the wanted tile size to process the image
+	 */
+	private EzVarText inputSizeSelection;
+	/**
+	 * Protocol Block GUI component that displays the axes of the input tensor
+	 */
+	private EzVarText dimensionsInfo;
+
+	final private static String LOADING_MODELS_STR = "Loading models...";
+	final private static String SELECT_MODEL_STR = "Please select a model";
+	final private static String SELECT_ENGINE_STR = "Please select an engine";
+
+	final private static String IMAGE_NOT_SELECTED_HEADER = "Please select an image";
+	final private static String IMAGE_NOT_SELECTED_MSG = "In order to run the Protocol, and image must be selected as input tensor";
+	
+	final private static String MODEL_NOT_SELECTED_HEADER = "Please select a model";
+	final private static String MODEL_NOT_SELECTED_MSG = "In order to run the Protocol, a model to apply must be selected";
+	
+	final private static String ENGINE_ERROR_HEADER = "Error in the engine selection";
+	final private static String ENGINE_INCOMPATIBLE_MSG = "The selected Deep Learning framework is not compatible with this model."
+													+ System.lineSeparator() + "The compatible engines are:";
+	final private static String ENGINE_PROBLEMS_MSG = "The available weights for the engine selected encounter the following problems:";
+	
+	final private static String INVALID_SIZE_HEADER = "Error regarding the introduced 'tile size' parameter";
+	
+	final private static String MODEL_EXECUTION_HEADER = "Error during the execution of the model";
     
+	
+	/**
+	 * Listener that updates the Protocol Block when a model is selected
+	 */
     VarListener<String> modelListener = new VarListener<String>()
 		{
 
@@ -86,49 +168,26 @@ public class DeepIcy extends PluginActionable implements Block
 					Var<? extends String> newReference) {
 			}
 		};
-	    
-	    VarListener<Sequence> imageListener = new VarListener<Sequence>()
-			{
+	/**
+	 * Listener that updates the Protocol Block components when an image is selected
+	 */
+    VarListener<Sequence> imageListener = new VarListener<Sequence>()
+		{
 
-				@Override
-				public void valueChanged(Var<Sequence> source, Sequence oldValue, Sequence newValue) {
-					if (newValue != null && !oldValue.equals(newValue)) {
-						updateBlockForImage();
-					} else if (newValue == null && oldValue != null) {
-						setDefaultBlock();
-					}
+			@Override
+			public void valueChanged(Var<Sequence> source, Sequence oldValue, Sequence newValue) {
+				if (newValue != null && !oldValue.equals(newValue)) {
+					updateBlockForImage();
+				} else if (newValue == null && oldValue != null) {
+					setDefaultBlock();
 				}
-		
-				@Override
-				public void referenceChanged(Var<Sequence> source, Var<? extends Sequence> oldReference,
-						Var<? extends Sequence> newReference) {
-				}
-			};
+			}
 	
-	EzVarBoolean automaticSizeSelection;
-	EzVarText inputSizeSelection;
-	EzVarText dimensionsInfo;
-
-	final private static String LOADING_MODELS_STR = "Loading models...";
-	final private static String SELECT_MODEL_STR = "Please select a model";
-	final private static String SELECT_ENGINE_STR = "Please select an engine";
-
-	final private static String IMAGE_NOT_SELECTED_HEADER = "Please select an image";
-	final private static String IMAGE_NOT_SELECTED_MSG = "In order to run the Protocol, and image must be selected as input tensor";
-	
-	final private static String MODEL_NOT_SELECTED_HEADER = "Please select a model";
-	final private static String MODEL_NOT_SELECTED_MSG = "In order to run the Protocol, a model to apply must be selected";
-	
-	final private static String ENGINE_ERROR_HEADER = "Error in the engine selection";
-	final private static String ENGINE_INCOMPATIBLE_MSG = "The selected Deep Learning framework is not compatible with this model."
-													+ System.lineSeparator() + "The compatible engines are:";
-	final private static String ENGINE_PROBLEMS_MSG = "The available weights for the engine selected encounter the following problems:";
-	
-	final private static String INVALID_SIZE_HEADER = "Error regarding the introduced 'tile size' parameter";
-	
-	final private static String MODEL_EXECUTION_HEADER = "Error during the execution of the model";
-	
-	private List<Entry<Path, ModelDescriptor>> availableLocalModels;
+			@Override
+			public void referenceChanged(Var<Sequence> source, Var<? extends Sequence> oldReference,
+					Var<? extends Sequence> newReference) {
+			}
+		};
 	
 	
 
@@ -139,14 +198,15 @@ public class DeepIcy extends PluginActionable implements Block
 	        prepareUI();
 	        openUI();
     	} else {
+    		if (!checkBlockInputs())
+    			return;
     		runProtocolBlock();
     	}
     }
 
-    private IcyFrame pluginIcyFrame;
-    private DeepIcyPanel deepIcyPanel;
-    private DeepIcyPanelController deepIcyPanelController;
-
+    /**
+     * Method that prepares the GUI of the DeepIcy plugin
+     */
     private void prepareUI()
     {
         pluginIcyFrame = new IcyFrame("DeepIcy", true, false);
@@ -179,6 +239,7 @@ public class DeepIcy extends PluginActionable implements Block
 
 	@Override
 	public void declareInput(VarList inputMap) {
+		isProtocolBlock = true;
 		initializeBlockVars();
 		selectImage.getVariable().addListener(imageListener);
 		selectModelFolder.getVariable().addListener(modelListener);
@@ -273,24 +334,33 @@ public class DeepIcy extends PluginActionable implements Block
 	 * @return true if they are or false otherwise
 	 */
 	private boolean checkBlockInputs() {
-		return checkModelCompatible() &&checkImageIsSelected() 
+		return checkModelInputsAndOutputs() &&checkImageIsSelected() 
 				&& checkEngineBlockInput() && checkDimsBlockInput();
 	}
 	
-	private boolean checkModelCompatible() {
+	/**
+	 * TODO fix when the funciotnality is improved
+	 * Check if the model only has one image input and one image output. The rest of 
+	 * models are not supported at the moment.
+	 * @return true if compatible, false otherwise
+	 */
+	private boolean checkModelInputsAndOutputs() {
 		ModelDescriptor model = availableLocalModels.stream()
 				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
 				.collect(Collectors.toList()).get(0).getValue();
 		if (model.getInputTensors().size() != 1) {
-			MessageDialog.showDialog(ENGINE_ERROR_HEADER);
+			MessageDialog.showDialog(ENGINE_ERROR_HEADER, "The Protocol Block for DeepIcy only supports "
+					+ "models with one image input.", MessageDialog.ERROR_MESSAGE);
 			return false;
 		} else if (model.getOutputTensors().size() != 1) {
-			MessageDialog.showDialog(ENGINE_ERROR_HEADER);
+			MessageDialog.showDialog(ENGINE_ERROR_HEADER, "The Protocol Block for DeepIcy only supports "
+					+ "models with one image output.", MessageDialog.ERROR_MESSAGE);
 			return false;
 		}
 		boolean outputIsImage = model.getOutputTensors().get(0).getType().equals("image");
 		if (!outputIsImage) {
-			MessageDialog.showDialog(ENGINE_ERROR_HEADER);
+			MessageDialog.showDialog(ENGINE_ERROR_HEADER, "The Protocol Block for DeepIcy only supports "
+					+ "models with one image output.", MessageDialog.ERROR_MESSAGE);
 			return false;
 		}
 		return true;
