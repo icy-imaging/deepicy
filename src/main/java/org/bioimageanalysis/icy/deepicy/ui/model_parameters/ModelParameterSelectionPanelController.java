@@ -89,7 +89,7 @@ public class ModelParameterSelectionPanelController
     /**
      * String used when no pre-processing is found in the rd.yaml for a particular tensor
      */
-    private String noPreprocessingString = "no pre-processing";
+    public static final String NO_PREPROCESSING_STR = "no pre-processing";
     /**
      * String used when there are more than one pre-processing available
      * for a tensor
@@ -98,7 +98,7 @@ public class ModelParameterSelectionPanelController
     /**
      * String used when no pre-processing is found in the rd.yaml for a particular tensor
      */
-    private String noPostprocessingString = "no post-processing";
+    public static final String NO_POSTPROCESSING_STR = "no post-processing";
     /**
      * String used when there are more than one pre-processing available
      * for a tensor
@@ -220,8 +220,8 @@ public class ModelParameterSelectionPanelController
     		transformationsMap.put(Arrays.toString(transformationsArr), transformations);
     	}
     	if (transformations.size() == 0 || !isInput) {
-    		processingTransformations.add(isInput ? noPreprocessingString : noPostprocessingString);
-    		transformationsMap.put(isInput ? noPreprocessingString : noPostprocessingString, new ArrayList<TransformSpec>());
+    		processingTransformations.add(isInput ? NO_PREPROCESSING_STR : NO_POSTPROCESSING_STR);
+    		transformationsMap.put(isInput ? NO_PREPROCESSING_STR : NO_POSTPROCESSING_STR, new ArrayList<TransformSpec>());
     	}
     	if (isInput)
     		panel.setAvailablePreprocessing(processingTransformations, tensor.getName());
@@ -236,7 +236,17 @@ public class ModelParameterSelectionPanelController
      * @return the dij pre or post processing
      */
     private DeepImageJProcessing getDIJProcessingAsTransformSpec(boolean pre) {
-    	ExecutionConfig config = modelDescriptor.getConfig();
+    	return getDIJProcessingAsTransformSpec(pre, modelDescriptor);
+    }
+    
+    /**
+     * Return robustly the dij pre or post processing
+     * @param pre
+     * 	true to return pre processing and false for post processing
+     * @return the dij pre or post processing
+     */
+    public static DeepImageJProcessing getDIJProcessingAsTransformSpec(boolean pre, ModelDescriptor descriptor) {
+    	ExecutionConfig config = descriptor.getConfig();
     	if (config == null)
     		return null;
     	DeepImageJExecutionConfig dij = config.getDeepImageJ();

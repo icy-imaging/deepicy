@@ -16,21 +16,18 @@ import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+import org.bioimageanalysis.icy.deepicy.model.description.execution.DeepImageJProcessing;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.BioEngineWeights;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.BioEngineExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
-import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
-import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
-import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
+import org.bioimageanalysis.icy.deepicy.ui.model_parameters.ModelParameterSelectionPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
-import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
 
 import icy.gui.dialog.MessageDialog;
 import icy.gui.frame.IcyFrame;
@@ -39,7 +36,6 @@ import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
-import icy.system.profile.Chronometer;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarBoolean;
@@ -51,6 +47,7 @@ import plugins.adufour.vars.util.VarListener;
 /**
  * TODO ADAPT PROTOCOL BLOCK FOR SEVERAL INPUTS
  * 
+ * Class that launches the interface of DeepIcy and manages the Protocol Block
  * 
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando
  */
@@ -128,6 +125,8 @@ public class DeepIcy extends PluginActionable implements Block
 	final private static String ENGINE_PROBLEMS_MSG = "The available weights for the engine selected encounter the following problems:";
 	
 	final private static String INVALID_SIZE_HEADER = "Error regarding the introduced 'tile size' parameter";
+	
+	final private static String MODEL_EXECUTION_HEADER = "Error during the execution of the model";
 	
 	private List<Entry<Path, ModelDescriptor>> availableLocalModels;
 	
@@ -274,7 +273,27 @@ public class DeepIcy extends PluginActionable implements Block
 	 * @return true if they are or false otherwise
 	 */
 	private boolean checkBlockInputs() {
-		return checkImageIsSelected() && checkEngineBlockInput() && checkDimsBlockInput();
+		return checkModelCompatible() &&checkImageIsSelected() 
+				&& checkEngineBlockInput() && checkDimsBlockInput();
+	}
+	
+	private boolean checkModelCompatible() {
+		ModelDescriptor model = availableLocalModels.stream()
+				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
+				.collect(Collectors.toList()).get(0).getValue();
+		if (model.getInputTensors().size() != 1) {
+			MessageDialog.showDialog(ENGINE_ERROR_HEADER);
+			return false;
+		} else if (model.getOutputTensors().size() != 1) {
+			MessageDialog.showDialog(ENGINE_ERROR_HEADER);
+			return false;
+		}
+		boolean outputIsImage = model.getOutputTensors().get(0).getType().equals("image");
+		if (!outputIsImage) {
+			MessageDialog.showDialog(ENGINE_ERROR_HEADER);
+			return false;
+		}
+		return true;
 	}
 	
 	/**
@@ -401,26 +420,41 @@ public class DeepIcy extends PluginActionable implements Block
     	Entry<Path, ModelDescriptor> modelAndPath = availableLocalModels.stream()
 				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
 				.collect(Collectors.toList()).get(0);
-    	if (modelAndPath.getValue().getWeights().getSelectedWeights() instanceof BioEngineWeights) {
-    		runProtocolBlockModelOnTheBioengine(modelAndPath.getValue());
-    	} else {
-    		runProtocolBlockModelLocally(modelAndPath.getValue(), modelAndPath.getKey());
+    	try {
+	    	if (modelAndPath.getValue().getWeights().getSelectedWeights() instanceof BioEngineWeights)
+	    		runProtocolBlockModelOnTheBioengine(modelAndPath.getValue());
+	    	else 
+	    		runProtocolBlockModelLocally(modelAndPath.getValue(), modelAndPath.getKey());
+    	} catch(Exception ex) {
+    		MessageDialog.showDialog(MODEL_EXECUTION_HEADER, ex.getCause().toString(), MessageDialog.ERROR_MESSAGE);
     	}
     }
     
+    /**
+     * MEthod executed when the Protocol specifies that the model has to be run on the Bioengine server
+     * @param model
+     * 	specs of the model
+     * @throws Exception if any error happens during the execution of the model in the Bioengine
+     */
     private void runProtocolBlockModelOnTheBioengine(ModelDescriptor model) throws Exception {
         String server = model.getWeights().getSelectedWeights().getSource();
         BioEngineExecutionEnvironment bioengineModelExecution = new BioEngineExecutionEnvironment(BioEngineServer.build(server), model);
         modelExecutionResult = bioengineModelExecution.call();
     }
     
+    /**
+     * MEthod executed when the Protocol specifies that the model has to be run on locally
+     * @param model
+     * 	specs of the model
+     * @throws Exception if any error happens during the execution of the model locally
+     */
     private void runProtocolBlockModelLocally(ModelDescriptor model, Path basePath) throws Exception {
     	downloadModel(model);
     	if (Thread.interrupted())
             throw new InterruptedException("Interrupted before model loading");
     	initModel(model, basePath);
-        setInputAndPreprocessing(); // Sets model input on execution environment
-        setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
+        setInputAndPreprocessing(model); // Sets model input on execution environment
+        setOutputsAndPostprocessing(model); // Sets the outputs that the file is going to expect and the post-processing
         modelExecutionResult = new DeepLearningExecutionResult();
     	modelExecutionResult = modelExecution.call();
     }
@@ -467,7 +501,7 @@ public class DeepIcy extends PluginActionable implements Block
     private void setInputAndPreprocessing(ModelDescriptor model) {
         String inputName = model.getInputTensors().get(0).getName();
         modelExecution.addInput(inputName, selectImage.getValue());
-    	//modelExecution.addPreprocessing(t, (List<TransformSpec>) inputEntry.get("preprocessing"));
+        setProcessing(model.getInputTensors().get(0), true, model);
     }
     
     /**
@@ -475,6 +509,26 @@ public class DeepIcy extends PluginActionable implements Block
      * @param model
      */
     private void setOutputsAndPostprocessing(ModelDescriptor model) {
-    	
+        setProcessing(model.getOutputTensors().get(0), false, model);
+    }
+    
+    /**
+     * Set the processing to perform to execute the model
+     * @param tensor
+     * 	tensor to which the processing will be applied
+     * @param isInput
+     * 	whether the tensor is an input or not (output)
+     * @param model
+     * 	the specs of the model to find if there is any deepImageJ processing
+     */
+    public void setProcessing(TensorSpec tensor, boolean isInput, ModelDescriptor model) {
+    	// Create copy of the list to avoid modifying original list
+    	List<TransformSpec> transformations = 
+    			new ArrayList<TransformSpec>(isInput ? tensor.getPreprocessing() : tensor.getPostprocessing());
+    	DeepImageJProcessing dij = 
+    			ModelParameterSelectionPanelController.getDIJProcessingAsTransformSpec(isInput, model);
+    	if (transformations.size() == 0 && dij != null && dij.getMacros().size() > 0)
+    		transformations.add(TransformSpec.createTransformForDIJ(dij));    	
+    	modelExecution.addPreprocessing(tensor.getName(), transformations);
     }
 }
