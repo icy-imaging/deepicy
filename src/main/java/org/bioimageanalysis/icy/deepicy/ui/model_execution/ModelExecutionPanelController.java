@@ -275,7 +275,7 @@ public class ModelExecutionPanelController
     {
     	if (modelDescriptor.isModelInLocalRepo())
     		return;
-        notifyProgress(0, "Downloading model...\n");
+        notifyProgress(0, "Downloading model..." + System.lineSeparator());
         Chronometer initChronometer = new Chronometer("Model downloading");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
@@ -293,7 +293,7 @@ public class ModelExecutionPanelController
         	if (modelToDownload != null)
         		modelToDownload.removeProgressListener(progressListener);
             chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
-            notifyProgress(0.05, "Model downloaded...\n");
+            notifyProgress(0.05, "Model downloaded..." + System.lineSeparator());
         }
     }
 
@@ -303,9 +303,26 @@ public class ModelExecutionPanelController
      */
     private void loadDeepLearningModel() throws Exception
     {
-    	DeepLearningModel model = DeepLearningModel.define(modelBasePath.toString(), modelDescriptor);
+        dlModel = loadDeepLearningModel(modelBasePath, modelDescriptor);
+    }
+    
+    /**
+     * Method to create and load in memory a Deep Learning model located in the 
+     * provided path defined in the provided {@link ModelDescriptor}
+     * 
+     * @param modelPath
+     * 	path to the model folder
+     * @param descriptor
+     * 	decriptor containing the specs of the model
+     * @return loaded {@link DeepLearningModel}
+     * @throws Exception if there is any error in the path, the specs or the actual model that does
+     * not allow loading the model
+     */
+    public static DeepLearningModel loadDeepLearningModel(Path modelPath, 
+    		ModelDescriptor descriptor) throws Exception {
+    	DeepLearningModel model = DeepLearningModel.define(modelPath.toString(), descriptor);
         model.load();
-        dlModel = model;
+        return model;
     }
 
     /**
@@ -313,9 +330,19 @@ public class ModelExecutionPanelController
      */
     private void unloadDeepLearningModel()
     {
-    	if (dlModel != null) {
-	        dlModel.close();
-	        dlModel = null;
+    	unloadDeepLearningModel(dlModel);
+    }
+
+    /**
+     * Unload Deep Learning model
+     * @param model
+     * 	model to unload
+     */
+    public static void unloadDeepLearningModel(DeepLearningModel model)
+    {
+    	if (model != null) {
+	        model.close();
+	        model = null;
     	}
     }
 
