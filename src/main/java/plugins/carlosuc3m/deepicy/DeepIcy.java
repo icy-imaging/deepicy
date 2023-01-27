@@ -533,12 +533,18 @@ public class DeepIcy extends PluginActionable implements Block
     	downloadModel(model);
     	if (Thread.interrupted())
             throw new InterruptedException("Interrupted before model loading");
-    	initModel(model, basePath);
-        setInputAndPreprocessing(model); // Sets model input on execution environment
-        setOutputsAndPostprocessing(model); // Sets the outputs that the file is going to expect and the post-processing
-        modelExecutionResult = new DeepLearningExecutionResult();
-    	modelExecutionResult = modelExecution.call();
-    	retrieveResults();
+    	try {
+        	initModel(model, basePath);
+            setInputAndPreprocessing(model); // Sets model input on execution environment
+            setOutputsAndPostprocessing(model); // Sets the outputs that the file is going to expect and the post-processing
+            modelExecutionResult = new DeepLearningExecutionResult();
+        	modelExecutionResult = modelExecution.call();
+        	retrieveResults();
+    	} catch (Exception ex) {
+    		if (modelExecution != null && modelExecution.getModel() != null)
+    			modelExecution.getModel().close();
+    		throw ex;
+    	}
     }
 
     /** 

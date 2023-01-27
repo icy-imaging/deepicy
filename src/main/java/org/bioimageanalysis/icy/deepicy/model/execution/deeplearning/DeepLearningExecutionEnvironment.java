@@ -112,6 +112,14 @@ public class DeepLearningExecutionEnvironment
         this.progressListeners = new ArrayList<>();
         this.modelDescriptor = modelDescriptor;
     }
+    
+    /**
+     * This method returns the model used to make inference
+     * @return
+     */
+    public DeepLearningModel getModel() {
+    	return targetModel;
+    }
 
     /**
      * Adds an input element to this execution environment.
