@@ -389,7 +389,7 @@ public class DeepLearningExecutionEnvironment
         // Check that all the tensors are float32
         inputTensors.stream().forEach(tt -> tt = Tensor.createCopyOfTensorInWantedDataType(tt, new FloatType()));
         // Run model
-        outputTensors = this.targetModel.getModel().runModel(inputTensors, outputTensors);
+        this.targetModel.getModel().runModel(inputTensors, outputTensors);
 
         if (Thread.interrupted())
             throw new InterruptedException("Interrupted after "
