@@ -71,18 +71,19 @@ public class VersionManagement {
 		if (closestBiggerInd != -1 ) {
 			int possibleVersion = intVersionList.get(closestBiggerInd);
 			// Make sure that for Tensorflow, there is no interference between Tf1 and Tf2
-			if (engine.toLowerCase().contains(EngineInfo.getTfKey().toLowerCase()) && Math.floor(possibleVersion / 100) == Math.floor(intVersion / 100))
+			if (engine.toLowerCase().contains(EngineInfo.getTensorflowKey().toLowerCase()) && Math.floor(possibleVersion / 100) == Math.floor(intVersion / 100))
 				return versionList.get(closestBiggerInd);
-			else if (!engine.equals(EngineInfo.getTfKey()))
+			else if (!engine.equals(EngineInfo.getTensorflowKey()))
 				return versionList.get(closestBiggerInd);
 		}
 		int closestSmallerInd = indexOfSmallerClosestVersion(versionDists);
 		if (closestSmallerInd != -1 ) {
 			int possibleVersion = intVersionList.get(closestSmallerInd);
 			// Make sure that for Tensorflow, there is no interference between Tf1 and Tf2
-			if (engine.toLowerCase().contains(EngineInfo.getTfKey().toLowerCase()) && Math.floor(possibleVersion / 100) == Math.floor(intVersion / 100))
+			if (engine.toLowerCase().contains(EngineInfo.getTensorflowKey().toLowerCase()) 
+					&& Math.floor(possibleVersion / 100) == Math.floor(intVersion / 100))
 				return versionList.get(closestSmallerInd);
-			else if (!engine.equals(EngineInfo.getTfKey()))
+			else if (!engine.equals(EngineInfo.getTensorflowKey()))
 				return versionList.get(closestSmallerInd);
 		}
 		return null;
