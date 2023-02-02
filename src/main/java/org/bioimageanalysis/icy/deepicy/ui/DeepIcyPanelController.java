@@ -17,6 +17,7 @@ import javax.swing.SwingUtilities;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
@@ -73,6 +74,7 @@ public class DeepIcyPanelController
         {
             DeepIcyPanelController controller = new DeepIcyPanelController();
             controller.deepIcyPanel = deepIcyPanel;
+            GPU_INFO = GPUInfo.build();
             controller.setModelSelectionPanel();
             return controller;
         }
@@ -92,6 +94,7 @@ public class DeepIcyPanelController
         prepareModelResultsPanel();
     }
 
+    private static GPUInfo GPU_INFO;
     private ModelSelectionPanel modelSelectionPanel;
     private ModelSelectionPanelController modelSelectionPanelController;
 
@@ -328,6 +331,7 @@ public class DeepIcyPanelController
 
             modelExecutionPanel.getBtnEditParameters().addActionListener(this::onModelExecutionBack);
             modelExecutionPanelController.addExecutionFinishedListener(this::onModelExecutionFinished);
+            modelExecutionPanelController.setGPUInfo(GPU_INFO);
         }
     }
 
@@ -478,5 +482,13 @@ public class DeepIcyPanelController
     private void cleanReferences()
     {
         modelExecutionPanelController.cleanReferences();
+    }
+    
+    /**
+     * MEthod that returns the GPU information of teh system
+     * @return
+     */
+    public static GPUInfo getGPUInfo() {
+    	return GPU_INFO;
     }
 }

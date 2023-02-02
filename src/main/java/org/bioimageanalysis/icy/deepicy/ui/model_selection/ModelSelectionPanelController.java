@@ -31,6 +31,7 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
+import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deeplearning.versionmanagement.DeepLearningVersion;
 import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
@@ -690,7 +691,7 @@ public class ModelSelectionPanelController
      * @return an informative String about the installed CUDAs
      */
     private static String installedCUDAs() {
-    	List<String> installedCudas = GPUInfo.getInstalledCUDA();
+    	List<String> installedCudas = DeepIcyPanelController.getGPUInfo().getInstalledCUDA();
     	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU." + "<br>";
     	if (installedCudas.size() > 0) {
     		availableCUDA = "Found the following CUDA installations:" + "<br>";

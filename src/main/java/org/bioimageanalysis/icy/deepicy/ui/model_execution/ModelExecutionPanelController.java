@@ -141,7 +141,10 @@ public class ModelExecutionPanelController
      */
     private ModelExecutionPanelController()
     {
-    	gpuInfo = GPUInfo.build();
+    }
+    
+    public void setGPUInfo(GPUInfo gpuInfo) {
+    	this.gpuInfo = gpuInfo;
     }
     
     /**
@@ -331,6 +334,7 @@ public class ModelExecutionPanelController
     private void unloadDeepLearningModel()
     {
     	unloadDeepLearningModel(dlModel);
+    	dlModel = null;
     }
 
     /**
