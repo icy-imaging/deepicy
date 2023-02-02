@@ -10,9 +10,9 @@ import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
-import org.bioimageanalysis.icy.deeplearning.Model;
+import org.bioimageanalysis.icy.deeplearning.model.Model;
 import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
-import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
+import org.bioimageanalysis.icy.deeplearning.engine.EngineInfo;
 import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
 
 import icy.util.ZipUtil;

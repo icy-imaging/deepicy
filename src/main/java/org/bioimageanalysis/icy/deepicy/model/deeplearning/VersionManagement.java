@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.lang.NullArgumentException;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
-import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
+import org.bioimageanalysis.icy.deeplearning.engine.EngineInfo;
 import org.bioimageanalysis.icy.deeplearning.versionmanagement.AvailableDeepLearningVersions;
 
 /**
