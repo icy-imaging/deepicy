@@ -9,10 +9,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.Objects;
-import java.util.concurrent.Executors;
 
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
@@ -29,7 +27,6 @@ import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
 
 import icy.file.Loader;
-import icy.file.SequenceFileImporter;
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
@@ -74,7 +71,6 @@ public class DeepIcyPanelController
         {
             DeepIcyPanelController controller = new DeepIcyPanelController();
             controller.deepIcyPanel = deepIcyPanel;
-            GPU_INFO = GPUInfo.build();
             controller.setModelSelectionPanel();
             return controller;
         }
@@ -489,6 +485,8 @@ public class DeepIcyPanelController
      * @return
      */
     public static GPUInfo getGPUInfo() {
+    	if (GPU_INFO == null)
+            GPU_INFO = GPUInfo.build();
     	return GPU_INFO;
     }
 }
