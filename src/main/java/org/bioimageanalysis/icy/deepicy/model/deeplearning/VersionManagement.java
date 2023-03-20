@@ -9,8 +9,8 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.lang.NullArgumentException;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
-import org.bioimageanalysis.icy.deeplearning.engine.EngineInfo;
-import org.bioimageanalysis.icy.deeplearning.versionmanagement.AvailableDeepLearningVersions;
+import io.bioimage.modelrunner.engine.EngineInfo;
+import io.bioimage.modelrunner.versionmanagement.AvailableDeepLearningVersions;
 
 /**
  * Class that contains methods for version management. It has methods that identify the closest

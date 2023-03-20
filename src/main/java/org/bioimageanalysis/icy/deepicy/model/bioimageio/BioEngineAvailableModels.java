@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 
 import javax.net.ssl.HttpsURLConnection;
 
-import org.bioimageanalysis.icy.deeplearning.utils.Constants;
+import io.bioimage.modelrunner.utils.Constants;
 
 import com.google.gson.Gson;
 import com.google.gson.internal.LinkedTreeMap;

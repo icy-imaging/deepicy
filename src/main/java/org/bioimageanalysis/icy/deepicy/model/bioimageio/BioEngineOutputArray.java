@@ -9,7 +9,7 @@ import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import org.bioimageanalysis.icy.deeplearning.numpy.ByteArrayUtils;
+import io.bioimage.modelrunner.numpy.ByteArrayUtils;
 
 /**
  * Class that converts each of the particular output arrays produced by the BioEngine

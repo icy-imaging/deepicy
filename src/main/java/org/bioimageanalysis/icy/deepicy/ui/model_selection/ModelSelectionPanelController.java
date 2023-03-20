@@ -33,8 +33,8 @@ import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
-import org.bioimageanalysis.icy.deeplearning.versionmanagement.DeepLearningVersion;
-import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
+import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
+import io.bioimage.modelrunner.versionmanagement.InstalledDeepLearningVersions;
 
 import icy.gui.dialog.MessageDialog;
 import icy.plugin.PluginDescriptor;

@@ -35,8 +35,8 @@ import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearnin
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
-import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import io.bioimage.modelrunner.exceptions.LoadModelException;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;

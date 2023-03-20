@@ -3,7 +3,7 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej;
 import java.util.HashMap;
 import java.util.stream.LongStream;
 
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.sequence.Sequence;
 import ij.measure.ResultsTable;

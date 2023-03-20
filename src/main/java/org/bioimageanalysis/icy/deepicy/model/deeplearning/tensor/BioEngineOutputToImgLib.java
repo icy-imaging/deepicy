@@ -8,7 +8,7 @@ import java.nio.LongBuffer;
 import java.util.stream.LongStream;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineOutputArray;
-import org.bioimageanalysis.icy.deeplearning.utils.IndexingUtils;
+import io.bioimage.modelrunner.utils.IndexingUtils;
 
 import icy.sequence.Sequence;
 import net.imglib2.Cursor;
