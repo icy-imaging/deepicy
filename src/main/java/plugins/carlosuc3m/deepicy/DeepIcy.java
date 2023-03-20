@@ -184,7 +184,9 @@ public class DeepIcy extends PluginActionable implements Block
 
 			@Override
 			public void valueChanged(Var<Sequence> source, Sequence oldValue, Sequence newValue) {
-				if (newValue != null && !oldValue.equals(newValue)) {
+				if (newValue != null && oldValue != null && !oldValue.equals(newValue)) {
+					updateBlockForImage();
+				} else if (newValue != null && oldValue == null) {
 					updateBlockForImage();
 				} else if (newValue == null && oldValue != null) {
 					setDefaultBlock();
