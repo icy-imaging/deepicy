@@ -501,14 +501,14 @@ public class DeepIcy extends PluginActionable implements Block
     private void runProtocolBlock() {
     	Entry<Path, ModelDescriptor> modelAndPath = availableLocalModels.stream()
 				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
-				.collect(Collectors.toList()).get(0);
+				.findFirst().orElse(null);
     	try {
 	    	if (modelAndPath.getValue().getWeights().getSelectedWeights() instanceof BioEngineWeights)
 	    		runProtocolBlockModelOnTheBioengine(modelAndPath.getValue());
 	    	else 
 	    		runProtocolBlockModelLocally(modelAndPath.getValue(), modelAndPath.getKey());
     	} catch(Exception ex) {
-    		MessageDialog.showDialog(MODEL_EXECUTION_HEADER, ex.getCause().toString(), MessageDialog.ERROR_MESSAGE);
+    		MessageDialog.showDialog(MODEL_EXECUTION_HEADER, ex.toString(), MessageDialog.ERROR_MESSAGE);
     	}
     }
     
@@ -577,7 +577,10 @@ public class DeepIcy extends PluginActionable implements Block
         System.out.println("Loading model...");
         
         DeepLearningModel dlModel = ModelExecutionPanelController.loadDeepLearningModel(basePath, model);
-    	String gpuOrCpu = dlModel.isGPU() && GPUInfo.build().isUsingGPU() ? "GPU" : "CPU";
+        GPUInfo gpuInfo = GPUInfo.build();
+        gpuInfo.manageGPU(model.getWeights().getSelectedWeights().getWeightsFormat(), 
+        		model.getWeights().getSelectedWeights().getTrainingVersion());
+    	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
     	System.out.println("Model loaded on the **" + gpuOrCpu + "**");
     	modelExecution = new DeepLearningExecutionEnvironment(dlModel, model);
     }
