@@ -14,7 +14,7 @@ import io.bioimage.modelrunner.model.Model;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.engine.EngineInfo;
 import io.bioimage.modelrunner.versionmanagement.InstalledDeepLearningVersions;
-
+import io.bioimage.modelrunner.versionmanagement.VersionManagement;
 import icy.util.ZipUtil;
 
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -164,6 +164,8 @@ public class DeepLearningModel implements AutoCloseable
     private void setEngineInfo() {
     	EngineInfo.setStaticJarsDirectory(ENGINES_PATH);
     	boolean gpu = descriptor.getWeights().getSelectedWeights().isSupportGPU();
+    	// TODO
+    	gpu = true;
     	this.engineInfo = EngineInfo.defineDLEngine(this.engine, this.executionVersion, gpu);
     }
     

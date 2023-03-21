@@ -12,9 +12,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineAvailableModels;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.VersionManagement;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
 import io.bioimage.modelrunner.versionmanagement.InstalledDeepLearningVersions;
+import io.bioimage.modelrunner.versionmanagement.VersionManagement;
 
 /**
  * The model weights information for the current model.
