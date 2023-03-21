@@ -621,8 +621,11 @@ public class DeepIcy extends PluginActionable implements Block
     	DeepImageJProcessing dij = 
     			ModelParameterSelectionPanelController.getDIJProcessingAsTransformSpec(isInput, model);
     	if (transformations.size() == 0 && dij != null && dij.getMacros().size() > 0)
-    		transformations.add(TransformSpec.createTransformForDIJ(dij));    	
-    	modelExecution.addPreprocessing(tensor.getName(), transformations);
+    		transformations.add(TransformSpec.createTransformForDIJ(dij));
+    	if (isInput)
+    		modelExecution.addPreprocessing(tensor.getName(), transformations);
+    	else
+    		modelExecution.addPostprocessing(tensor.getName(), transformations);
     }
 
     /**
