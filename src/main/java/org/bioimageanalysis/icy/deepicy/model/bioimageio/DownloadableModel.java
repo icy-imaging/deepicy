@@ -21,7 +21,6 @@ import java.util.stream.IntStream;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
-import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloaderTracker;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
@@ -30,6 +29,7 @@ import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import icy.gui.dialog.MessageDialog;
 import icy.util.ZipUtil;
+import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
 
 /**
  * Class to manage the downloading of models from the BioImage.io
@@ -179,7 +179,7 @@ public class DownloadableModel {
 		int c = 0;
 		for (String ww : weights.getEnginesListWithVersions()) {
 			try {
-				WeightFormatInterface w = weights.getWeightsByIdentifier(ww);
+				WeightFormat w = weights.getWeightsByIdentifier(ww);
 				if (w.getSource() != null && checkURL(w.getSource())) {
 					downloadableLinks.put(weightsKey + "_" + c ++, w.getSource());
 				}
