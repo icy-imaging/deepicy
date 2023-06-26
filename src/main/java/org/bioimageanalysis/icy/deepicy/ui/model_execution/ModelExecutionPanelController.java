@@ -28,13 +28,14 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.BioEngineWeights;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
-import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.BioEngineExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
+
+import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.tensor.Tensor;
 
@@ -158,7 +159,7 @@ public class ModelExecutionPanelController
     {
         this.modelBasePath = modelBasePath;
         this.modelDescriptor = modelDescriptor;
-        WeightFormatInterface selectedWeights = modelDescriptor.getWeights().getSelectedWeights();
+        WeightFormat selectedWeights = modelDescriptor.getWeights().getSelectedWeights();
         gpuInfo.manageGPU(selectedWeights.getWeightsFormat(), selectedWeights.getTrainingVersion());
     }
 
