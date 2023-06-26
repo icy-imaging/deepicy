@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
+
 /** TODO make more stable. Talk to Wei to define it better
  * Class that contains the information for the Bioengine weights.
  * For more information about the parameters go to:
@@ -16,7 +18,7 @@ import java.util.Set;
  * @author Carlos Garcia Lopez de Haro
  *
  */
-public class BioEngineWeights implements WeightFormatInterface{
+public class BioEngineWeights implements WeightFormat{
 
 	/**
 	 * Crate an object that specifies BioEngine weights
