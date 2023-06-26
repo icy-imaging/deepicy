@@ -13,8 +13,8 @@ import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineAvailableModels;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
-import io.bioimage.modelrunner.versionmanagement.InstalledDeepLearningVersions;
-import io.bioimage.modelrunner.versionmanagement.VersionManagement;
+import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
+import io.bioimage.modelrunner.versionmanagement.VersionStringUtils;
 
 /**
  * The model weights information for the current model.
@@ -233,10 +233,10 @@ public class ModelWeight
     		String trainingVersion = weightsDic.get(entry.getKey()).getTrainingVersion();
     		List<DeepLearningVersion> copiesOfVersion = new ArrayList<DeepLearningVersion>();
 			try {
-				InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-				List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
-	    		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
-	    		copiesOfVersion = installed.getDownloadedCompatibleEnginesForEngine(engine)
+				InstalledEngines installed = InstalledEngines.buildEnginesFinder();
+				List<String> downloadedVersions = installed.getDownloadedPythonVersionsForEngine(engine);
+	    		String executionVersion = VersionStringUtils.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
+	    		copiesOfVersion = installed.getDownloadedForEngine(engine)
 	    		.stream().filter(v -> v.getPythonVersion().equals(executionVersion)).collect(Collectors.toList());
     		} catch (IOException e) {
 				e.printStackTrace();
@@ -271,20 +271,20 @@ public class ModelWeight
     	}
     	List<String> downloadedVersions = new ArrayList<String>();
 		try {
-			InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-	    	downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
+			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
+	    	downloadedVersions = installed.getDownloadedPythonVersionsForEngine(engine);
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
-		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
+		String executionVersion = VersionStringUtils.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
 			return missingVersion;
 		// TODO consider if the version needs to be exactly the same or is it enough to share version and subversion (1.15.1 ~= 1.15.3)
 		// TODO else if (!VersionManagement.areTheyTheSameVersion(executionVersion, trainingVersion)) 
-		else if (!VersionManagement.areTheyTheSameVersionUntilPoint(executionVersion, trainingVersion, 2)) 
+		else if (!VersionStringUtils.areTheyTheSameVersionUntilPoint(executionVersion, trainingVersion, 2)) 
 			return missingVersion;
 		else if (loadedWeights.get(engine) != null && 
-			!VersionManagement.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), trainingVersion, 2))
+			!VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), trainingVersion, 2))
 			return alreadyLoaded;
 		else
 			return "";
