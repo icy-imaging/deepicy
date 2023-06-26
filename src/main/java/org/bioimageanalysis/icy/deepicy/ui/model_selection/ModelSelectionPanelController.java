@@ -34,7 +34,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
-import io.bioimage.modelrunner.versionmanagement.InstalledDeepLearningVersions;
+import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
 
 import icy.gui.dialog.MessageDialog;
 import icy.plugin.PluginDescriptor;
@@ -710,8 +710,8 @@ public class ModelSelectionPanelController
     private static String installedEngines() {
     	List<DeepLearningVersion> versions = new ArrayList<DeepLearningVersion>();
 		try {
-			InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-	    	versions = installed.loadDownloadedCompatible();
+			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
+	    	versions = installed.getDownloadedForOS();
 		} catch (IOException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
