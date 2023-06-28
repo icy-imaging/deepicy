@@ -64,7 +64,7 @@ public class JavaProcessing {
 	/**
 	 * Package where the BioImage.io transformations are.
 	 */
-	private static String bioimageIoTransformationsPackage = "org.bioimageanalysis.icy.deeplearning.transformations.";
+	private static String bioimageIoTransformationsPackage = "io.bioimage.modelrunner.transformations.";
 	/**
 	 * Name of the standard method used by the BioImage.io transformations to call the 
 	 * pre-processing routine
