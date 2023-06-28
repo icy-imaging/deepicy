@@ -50,10 +50,6 @@ public class DownloadableModel {
 	 */
 	private String modelFolder;
 	/**
-	 * Key for the map that contains the download URL of the model 
-	 */
-	private static String downloadURLKey = "download_url";
-	/**
 	 * Key for the map that contains the attachments of the model 
 	 */
 	private static String attachmentsKey = "attachments";
@@ -138,11 +134,6 @@ public class DownloadableModel {
 	 */
 	private void retriveDownloadModelLinks() {
 		downloadableLinks = new HashMap<String, String>();
-		String downloadURL = descriptor.getDownloadUrl();
-		if (downloadURL != null && checkURL(downloadURL)) {
-			downloadableLinks.put(downloadURLKey, downloadURL);
-			return;
-		}
 		addAttachments();
 		addRDF();
 		addSampleInputs();
@@ -310,12 +301,7 @@ public class DownloadableModel {
 	 * @throws InterruptedException if the thread was stopped by the user
 	 */
 	public void downloadModelAsFiles() throws IOException, InterruptedException {
-		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
-		if (downloadZip) {
-			downloadZipModel();
-		} else {
-			downloadModelFileByFile(false);
-		}
+		downloadModelFileByFile(false);
 	}
 	
 	/**
@@ -324,12 +310,7 @@ public class DownloadableModel {
 	 * @throws InterruptedException if the thread was stopped by the user
 	 */
 	public void downloadModelAsWhole() throws IOException, InterruptedException {
-		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
-		if (downloadZip) {
-			downloadZipModel();
-		} else {
-			downloadModelFileByFile(true);
-		}
+		downloadModelFileByFile(true);
 	}
 	
 	/**
@@ -537,16 +518,10 @@ public class DownloadableModel {
 				+ "  If it takes too long maybe the connection is unstable. Try: "
 				+ System.lineSeparator() + "  " +  getListOfLinks().get(0);
 		System.out.println(msg);
-		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
-		if (downloadZip) {
-			String link = getListOfLinks().get(0);
-			return getFileSize(new URL(link));
-		} else {
-			long fileSize = 0;
-			for (String link : getListOfLinks())
-				fileSize += getFileSize(new URL(link));
-			return fileSize;
-		}
+		long fileSize = 0;
+		for (String link : getListOfLinks())
+			fileSize += getFileSize(new URL(link));
+		return fileSize;
 	}
 
 	/**
