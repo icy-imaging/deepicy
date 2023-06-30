@@ -3,15 +3,14 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 import java.util.HashMap;
 import java.util.stream.LongStream;
 
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
 import icy.type.DataType;
 import net.imglib2.Cursor;
 import net.imglib2.img.Img;
-import net.imglib2.img.ImgFactory;
-import net.imglib2.img.cell.CellImgFactory;
+import net.imglib2.img.array.ArrayImgFactory;
 import net.imglib2.type.numeric.NumericType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.integer.ByteType;
@@ -112,7 +111,7 @@ public class SequenceToImgLib2 {
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[5];
-		final ImgFactory< ByteType > factory = new CellImgFactory<>( new ByteType(), 5 );
+		final ArrayImgFactory< ByteType > factory = new ArrayImgFactory<>( new ByteType() );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< ByteType > tensor = factory.create( tensorSize );
         Cursor<ByteType> tensorCursor = tensor.cursor();
@@ -156,7 +155,7 @@ public class SequenceToImgLib2 {
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[5];
-		final ImgFactory< IntType > factory = new CellImgFactory<>( new IntType(), 5 );
+		final ArrayImgFactory< IntType > factory = new ArrayImgFactory<>( new IntType() );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< IntType > tensor = factory.create( tensorSize );
         Cursor<IntType> tensorCursor = tensor.cursor();
@@ -199,7 +198,7 @@ public class SequenceToImgLib2 {
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[5];
-		final ImgFactory< LongType > factory = new CellImgFactory<>( new LongType(), 5 );
+		final ArrayImgFactory< LongType > factory = new ArrayImgFactory<>( new LongType() );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< LongType > tensor = factory.create( tensorSize );
         Cursor<LongType> tensorCursor = tensor.cursor();
@@ -242,7 +241,7 @@ public class SequenceToImgLib2 {
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[5];
-		final ImgFactory< FloatType > factory = new CellImgFactory<>( new FloatType(), 5 );
+		final ArrayImgFactory< FloatType > factory = new ArrayImgFactory<>( new FloatType() );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< FloatType > tensor = factory.create( tensorSize );
         Cursor<FloatType> tensorCursor = tensor.cursor();
@@ -288,7 +287,7 @@ public class SequenceToImgLib2 {
 		// For example, for CYX we first iterate over all the X, then over the Y and then 
 		// over the C
 		int[] auxCounter = new int[5];
-		final ImgFactory< DoubleType > factory = new CellImgFactory<>( new DoubleType(), 5 );
+		final ArrayImgFactory< DoubleType > factory = new ArrayImgFactory<>( new DoubleType() );
 		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
         final Img< DoubleType > tensor = factory.create( tensorSize );
         Cursor<DoubleType> tensorCursor = tensor.cursor();

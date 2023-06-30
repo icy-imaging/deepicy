@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import ij.measure.ResultsTable;
 import net.imglib2.Cursor;

@@ -7,7 +7,7 @@ import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 import java.util.Arrays;
 
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;

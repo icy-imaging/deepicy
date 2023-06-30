@@ -21,7 +21,6 @@ import java.util.stream.IntStream;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
-import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloaderTracker;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
@@ -30,6 +29,7 @@ import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import icy.gui.dialog.MessageDialog;
 import icy.util.ZipUtil;
+import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
 
 /**
  * Class to manage the downloading of models from the BioImage.io
@@ -49,10 +49,6 @@ public class DownloadableModel {
 	 * String path to the folder where the model has been downloaded
 	 */
 	private String modelFolder;
-	/**
-	 * Key for the map that contains the download URL of the model 
-	 */
-	private static String downloadURLKey = "download_url";
 	/**
 	 * Key for the map that contains the attachments of the model 
 	 */
@@ -138,11 +134,6 @@ public class DownloadableModel {
 	 */
 	private void retriveDownloadModelLinks() {
 		downloadableLinks = new HashMap<String, String>();
-		String downloadURL = descriptor.getDownloadUrl();
-		if (downloadURL != null && checkURL(downloadURL)) {
-			downloadableLinks.put(downloadURLKey, downloadURL);
-			return;
-		}
 		addAttachments();
 		addRDF();
 		addSampleInputs();
@@ -179,7 +170,7 @@ public class DownloadableModel {
 		int c = 0;
 		for (String ww : weights.getEnginesListWithVersions()) {
 			try {
-				WeightFormatInterface w = weights.getWeightsByIdentifier(ww);
+				WeightFormat w = weights.getWeightsByIdentifier(ww);
 				if (w.getSource() != null && checkURL(w.getSource())) {
 					downloadableLinks.put(weightsKey + "_" + c ++, w.getSource());
 				}
@@ -310,12 +301,7 @@ public class DownloadableModel {
 	 * @throws InterruptedException if the thread was stopped by the user
 	 */
 	public void downloadModelAsFiles() throws IOException, InterruptedException {
-		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
-		if (downloadZip) {
-			downloadZipModel();
-		} else {
-			downloadModelFileByFile(false);
-		}
+		downloadModelFileByFile(false);
 	}
 	
 	/**
@@ -324,12 +310,7 @@ public class DownloadableModel {
 	 * @throws InterruptedException if the thread was stopped by the user
 	 */
 	public void downloadModelAsWhole() throws IOException, InterruptedException {
-		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
-		if (downloadZip) {
-			downloadZipModel();
-		} else {
-			downloadModelFileByFile(true);
-		}
+		downloadModelFileByFile(true);
 	}
 	
 	/**
@@ -537,16 +518,10 @@ public class DownloadableModel {
 				+ "  If it takes too long maybe the connection is unstable. Try: "
 				+ System.lineSeparator() + "  " +  getListOfLinks().get(0);
 		System.out.println(msg);
-		boolean downloadZip = downloadableLinks.keySet().contains(downloadURLKey);
-		if (downloadZip) {
-			String link = getListOfLinks().get(0);
-			return getFileSize(new URL(link));
-		} else {
-			long fileSize = 0;
-			for (String link : getListOfLinks())
-				fileSize += getFileSize(new URL(link));
-			return fileSize;
-		}
+		long fileSize = 0;
+		for (String link : getListOfLinks())
+			fileSize += getFileSize(new URL(link));
+		return fileSize;
 	}
 
 	/**

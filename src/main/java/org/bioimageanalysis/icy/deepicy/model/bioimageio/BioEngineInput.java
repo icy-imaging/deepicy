@@ -13,7 +13,7 @@ import java.util.zip.GZIPOutputStream;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import io.bioimage.modelrunner.tensor.Tensor;
 import org.msgpack.jackson.dataformat.MessagePackFactory;
 
 import com.fasterxml.jackson.core.JsonProcessingException;

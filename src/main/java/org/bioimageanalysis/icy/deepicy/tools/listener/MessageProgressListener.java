@@ -11,7 +11,6 @@ public interface MessageProgressListener
      *        Progress position between 0 and 1.
      * @param message
      *        Message to be displayed.
-     * @return Not used.
      */
-    public boolean notifyProgress(double position, String message);
+    public void notifyProgress(double position, String message);
 }

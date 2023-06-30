@@ -2,7 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
 
 import java.util.Arrays;
 
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
@@ -74,7 +74,7 @@ public class ImgLib2ToSequence {
      */
     public static < T extends Type< T > > Sequence build(RandomAccessibleInterval<T> data, int[] axesOrder) throws IllegalArgumentException
     {
-    	 Type<T> dtype = Util.getTypeFromInterval(data);
+    	Type<T> dtype = Util.getTypeFromInterval(data);
 		// TODO adapt to several batch sizes
     	long[] dataShape = data.dimensionsAsLongArray();
 		// Check if the axes order is valid

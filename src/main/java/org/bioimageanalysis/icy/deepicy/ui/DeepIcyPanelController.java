@@ -9,14 +9,13 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.Objects;
-import java.util.concurrent.Executors;
 
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
@@ -28,14 +27,13 @@ import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
 
 import icy.file.Loader;
-import icy.file.SequenceFileImporter;
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
 
 /**
  * Controller associated to {@link DeepIcyPanel}s.
- * It controls the steps involved on the deep icy workflow (Select model, select parameters, execute and results).
+ * It controls the steps involved on the DeepIcy workflow (Select model, select parameters, execute and results).
  * According to the current step and the actions the UI is set accordingly.
  * 
  * @author Daniel Felipe Gonzalez Obando and Carlos Javier Garcia Lopez de Haro
@@ -60,7 +58,7 @@ public class DeepIcyPanelController
          */
         public Builder(DeepIcyPanel panel)
         {
-            Objects.requireNonNull(panel, "Deep Icy panel is null");
+            Objects.requireNonNull(panel, "DeepIcy panel is null");
             this.deepIcyPanel = panel;
         }
 
@@ -92,6 +90,7 @@ public class DeepIcyPanelController
         prepareModelResultsPanel();
     }
 
+    private static GPUInfo GPU_INFO;
     private ModelSelectionPanel modelSelectionPanel;
     private ModelSelectionPanelController modelSelectionPanelController;
 
@@ -328,6 +327,7 @@ public class DeepIcyPanelController
 
             modelExecutionPanel.getBtnEditParameters().addActionListener(this::onModelExecutionBack);
             modelExecutionPanelController.addExecutionFinishedListener(this::onModelExecutionFinished);
+            modelExecutionPanelController.setGPUInfo(GPU_INFO);
         }
     }
 
@@ -441,7 +441,7 @@ public class DeepIcyPanelController
     }
 
     /**
-     * Sets the currently active panel in the deep icy panel.
+     * Sets the currently active panel in the DeepIcy panel.
      * 
      * @param panel
      *        Panel to be set as active.
@@ -478,5 +478,15 @@ public class DeepIcyPanelController
     private void cleanReferences()
     {
         modelExecutionPanelController.cleanReferences();
+    }
+    
+    /**
+     * MEthod that returns the GPU information of teh system
+     * @return
+     */
+    public static GPUInfo getGPUInfo() {
+    	if (GPU_INFO == null)
+            GPU_INFO = GPUInfo.build();
+    	return GPU_INFO;
     }
 }

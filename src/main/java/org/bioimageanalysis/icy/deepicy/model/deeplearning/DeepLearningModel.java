@@ -10,11 +10,11 @@ import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
-import org.bioimageanalysis.icy.deeplearning.Model;
-import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
-import org.bioimageanalysis.icy.deeplearning.utils.EngineInfo;
-import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
-
+import io.bioimage.modelrunner.model.Model;
+import io.bioimage.modelrunner.exceptions.LoadModelException;
+import io.bioimage.modelrunner.engine.EngineInfo;
+import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
+import io.bioimage.modelrunner.versionmanagement.VersionStringUtils;
 import icy.util.ZipUtil;
 
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
@@ -225,14 +225,10 @@ public class DeepLearningModel implements AutoCloseable
 	 * the version specified in the yaml file. The most convenient is either the 
 	 * actual training version, the closest higher version existing or in the case 
 	 * only one version is downloaded, the only one downloaded.
-	 * @param trainingVersion
-	 * 	the version used to train the model
 	 * @throws IOException if engines directory is not found
 	 */
 	private void getMostCompatibleEngineVersion() throws IOException {
-		InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-		List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
-		this.executionVersion = VersionManagement.getMostCompatibleEngineVersion(this.trainingVersion, downloadedVersions, this.engine);
+		executionVersion = InstalledEngines.buildEnginesFinder().getMostCompatibleVersionForEngine(engine, trainingVersion);
 	}
     
     public String getModelSource() throws IOException

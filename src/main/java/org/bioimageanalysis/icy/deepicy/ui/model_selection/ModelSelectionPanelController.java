@@ -31,9 +31,10 @@ import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
+import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
-import org.bioimageanalysis.icy.deeplearning.versionmanagement.DeepLearningVersion;
-import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
+import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
+import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
 
 import icy.gui.dialog.MessageDialog;
 import icy.plugin.PluginDescriptor;
@@ -212,31 +213,33 @@ public class ModelSelectionPanelController
      */
     public void getLocalModels() {
     	// Get the date to be able to log with the time
-    	Path modelsDirectory = new File(MODELS_PATH).getAbsoluteFile().toPath();
-    	if (!modelsDirectory.toFile().isDirectory())
-    		modelsDirectory.toFile().mkdirs();
-        System.out.println(Log.getCurrentTime() + " -- LOCAL: Looking for models in " + modelsDirectory.toString());
-        List<Path> modelDirectories;
-        try
-        {
-            modelDirectories = Files.list(modelsDirectory)
-                    .filter(Files::isDirectory)
+    	Path modelsDirectory = getLocalModelsPath();
+        System.out.println(Log.getCurrentTime() + " -- LOCAL: Looking for models at " + modelsDirectory.toString());
+        availableLocalModels = retrieveLocalModelsAndInfo(modelsDirectory);
+        System.out.println(Log.getCurrentTime() + " -- LOCAL: Found " + availableLocalModels.size() + " model folders");
+        availableLocalModels.addAll(ModelDescriptor.addSampleBioEngineModels());
+    }
+    
+    /**
+     * Static method that returns a list of the local available models with their corresponding
+     * info
+     * @return
+     */
+    public static List<Entry<Path, ModelDescriptor>> retrieveLocalModelsAndInfo(Path modelsDirectory) {
+    	List<Path> modelDirectories = Collections.emptyList();
+        try {
+            modelDirectories = Files.list(modelsDirectory).filter(Files::isDirectory)
                     .filter(dir -> (Files.exists(dir.resolve("rdf.yaml")) || Files.exists(dir.resolve("model.yaml"))))
                     .collect(Collectors.toList());
-        }
-        catch (IOException e)
-        {
+        } catch (IOException e) {
             MessageDialog.showDialog("Error updating available models",
                     "Could not retrieve models directory at " + modelsDirectory, MessageDialog.ERROR_MESSAGE);
             e.printStackTrace();
-            modelDirectories = Collections.emptyList();
         }
-
-        System.out.println(Log.getCurrentTime() + " -- LOCAL: Found " + modelDirectories.size() + " model folders");
-        availableLocalModels = modelDirectories.stream()
+        
+        List<Entry<Path, ModelDescriptor>> modelsList = modelDirectories.stream()
                 .map(dir -> {
-                    try
-                    {
+                    try {
                     	if (Files.exists(dir.resolve("rdf.yaml"))) {
                     		return CollectionUtils.createEntry(dir, 
                     				ModelDescriptor.loadFromLocalFile(dir.resolve("rdf.yaml").toString()));
@@ -251,9 +254,8 @@ public class ModelSelectionPanelController
                         return null;
                     }
                 })
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-        availableLocalModels.addAll(ModelDescriptor.addSampleBioEngineModels());
+                .filter(Objects::nonNull).collect(Collectors.toList());
+        return modelsList;
     }
 
     /**
@@ -689,7 +691,7 @@ public class ModelSelectionPanelController
      * @return an informative String about the installed CUDAs
      */
     private static String installedCUDAs() {
-    	List<String> installedCudas = GPUInfo.getInstalledCUDA();
+    	List<String> installedCudas = DeepIcyPanelController.getGPUInfo().getInstalledCUDA();
     	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU." + "<br>";
     	if (installedCudas.size() > 0) {
     		availableCUDA = "Found the following CUDA installations:" + "<br>";
@@ -708,8 +710,8 @@ public class ModelSelectionPanelController
     private static String installedEngines() {
     	List<DeepLearningVersion> versions = new ArrayList<DeepLearningVersion>();
 		try {
-			InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-	    	versions = installed.loadDownloadedCompatible();
+			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
+	    	versions = installed.getDownloadedForOS();
 		} catch (IOException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
@@ -728,6 +730,13 @@ public class ModelSelectionPanelController
     		}
     	}
     	return enginesInstalled;
+    }
+    
+    public static Path getLocalModelsPath() {
+    	Path modelsDirectory = new File(MODELS_PATH).getAbsoluteFile().toPath();
+    	if (!modelsDirectory.toFile().isDirectory())
+    		modelsDirectory.toFile().mkdirs();
+    	return modelsDirectory;
     }
 
 }

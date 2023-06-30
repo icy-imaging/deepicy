@@ -4,19 +4,12 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
-import org.bioimageanalysis.icy.deeplearning.python.BioImageIoPython;
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.bioimageanalysis.icy.jep.utils.JepUtils;
-import org.bioimageanalysis.icy.jep.utils.PythonUtils;
 
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;
-import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 
@@ -63,7 +56,8 @@ public class Processing {
 	 * to comply with the rdf.yaml BioImage.io standards
 	 */
 	private static String protocolFileKey = "protocol_file";
-	private static BioImageIoPython interp;
+	// TODO when adding python
+	//private static BioImageIoPython interp;
 	private static String BIOIMAGEIO_PYTHON_TRANSFORMATIONS_WEB = 
 						"https://github.com/bioimage-io/core-bioimage-io-python/blob/b0cea"
 						+ "c8fa5b412b1ea811c442697de2150fa1b90/bioimageio/core/prediction_pipeline"
@@ -175,20 +169,22 @@ public class Processing {
 			JavaProcessing preproc = JavaProcessing.definePreprocessing(transformation, kwargs);
 			inputsMap = preproc.execute(tensorSpec, inputsMap);
 			return;
-			//throw new ClassNotFoundException();
 		} catch (ClassNotFoundException ex) {
-			System.out.println("Executing processing transformation '" + transformation + "' with Python.");
+			// TODO when adding python
+			//System.out.println("Executing processing transformation '" + transformation + "' with Python.");
+			throw new IOException("Error running processing transformation: " + transformation);
 		}
 		// If class not found, execute in Python
-		executePythonProcessing(transformation, kwargs);
+		// TODO when adding python
+		//executePythonProcessing(transformation, kwargs);
 	}
 	
-	public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation, Map<String, Object> kwargs) throws IOException, IllegalArgumentException, InterruptedException {
+	// TODO when adding python
+	/**
+	 public < T extends RealType< T > & NativeType< T > > void executePythonProcessing(String transformation, Map<String, Object> kwargs) throws IOException, IllegalArgumentException, InterruptedException {
 		Objects.requireNonNull(transformation, "The Python transformation needs to be a 'bioimageio.core' transformatio at " + BIOIMAGEIO_PYTHON_TRANSFORMATIONS_WEB);
 		Objects.requireNonNull(kwargs);
 		PythonUtils pUtils = getPythonConfiguration(transformation);
-		if (interp != null)
-			interp.close();
 		try (BioImageIoPython python = BioImageIoPython.activate(JepUtils.createNewPythonInstance(pUtils))){
 			Tensor<T> javaTensor;
 			if (inputsMap.get(tensorSpec.getName()) instanceof Tensor) {
@@ -223,6 +219,8 @@ public class Processing {
 		}
 		return pythonUtils;
 	}
+	*/
+	
 	/**
 	 * Identifies whether the processing transformation is developed
 	 * in Java or in Icy protocols

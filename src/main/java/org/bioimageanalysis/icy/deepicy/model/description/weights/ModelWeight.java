@@ -12,9 +12,17 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineAvailableModels;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.VersionManagement;
-import org.bioimageanalysis.icy.deeplearning.versionmanagement.DeepLearningVersion;
-import org.bioimageanalysis.icy.deeplearning.versionmanagement.InstalledDeepLearningVersions;
+
+import io.bioimage.modelrunner.bioimageio.description.weights.KerasWeights;
+import io.bioimage.modelrunner.bioimageio.description.weights.OnnxWeights;
+import io.bioimage.modelrunner.bioimageio.description.weights.PytorchWeights;
+import io.bioimage.modelrunner.bioimageio.description.weights.TfJsWeights;
+import io.bioimage.modelrunner.bioimageio.description.weights.TfWeights;
+import io.bioimage.modelrunner.bioimageio.description.weights.TorchscriptWeights;
+import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
+import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
+import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
+import io.bioimage.modelrunner.versionmanagement.VersionStringUtils;
 
 /**
  * The model weights information for the current model.
@@ -34,15 +42,15 @@ public class ModelWeight
 	/**
 	 * Object containing the information about the weights selected
 	 */
-    private WeightFormatInterface selectedWeights;
+    private WeightFormat selectedWeights;
 	/**
 	 * Object containing the information about the weights loaded
 	 */
-    private static Map<String, WeightFormatInterface> loadedWeights = new HashMap<String, WeightFormatInterface>();
+    private static Map<String, WeightFormat> loadedWeights = new HashMap<String, WeightFormat>();
 	/**
 	 * Map with all the engines defined in the rdf.yaml
 	 */
-    private HashMap<String, WeightFormatInterface> weightsDic; 
+    private HashMap<String, WeightFormat> weightsDic; 
     private static String kerasIdentifier = "keras_hdf5";
     private static String onnxIdentifier = "onnx";
     private static String torchIdentifier = "pytorch_state_dict";
@@ -85,7 +93,7 @@ public class ModelWeight
         ModelWeight model = new ModelWeight();
         Set<String> weightsFormats = yamlFieldElements.keySet();
         // Reset the list with the inlcuded frameworks
-        model.weightsDic = new HashMap<String, WeightFormatInterface>();
+        model.weightsDic = new HashMap<String, WeightFormat>();
         for (String ww : weightsFormats) {
         	Map<String, Object> weights = (Map<String, Object>) yamlFieldElements.get(ww);
 	        if (ww.contentEquals(kerasIdentifier)) {
@@ -128,7 +136,7 @@ public class ModelWeight
      * canot run Tf 1 weights
      */
     public void findBioEngineWeights() {
-    	for (Entry<String, WeightFormatInterface> entry : weightsDic.entrySet()) {
+    	for (Entry<String, WeightFormat> entry : weightsDic.entrySet()) {
     		if (entry.getValue().getWeightsFormat().equals(kerasIdentifier)) {
     			bioEngineWeightsKey = kerasIdentifier;
     			return;
@@ -168,9 +176,9 @@ public class ModelWeight
      * @return the corresponding weight format.
      * @throws Exception if the set of wanted weights is not present
      */
-    public WeightFormatInterface getWeightsByIdentifier(String weightsFormat) throws IOException
+    public WeightFormat getWeightsByIdentifier(String weightsFormat) throws IOException
     {
-    	WeightFormatInterface ww = weightsDic.get(weightsFormat);
+    	WeightFormat ww = weightsDic.get(weightsFormat);
     	
     	if (ww == null) {
     		throw new IOException("The selected model does not contain "
@@ -233,10 +241,10 @@ public class ModelWeight
     		String trainingVersion = weightsDic.get(entry.getKey()).getTrainingVersion();
     		List<DeepLearningVersion> copiesOfVersion = new ArrayList<DeepLearningVersion>();
 			try {
-				InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-				List<String> downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
-	    		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
-	    		copiesOfVersion = installed.getDownloadedCompatibleEnginesForEngine(engine)
+				InstalledEngines installed = InstalledEngines.buildEnginesFinder();
+				List<String> downloadedVersions = installed.getDownloadedPythonVersionsForEngine(engine);
+	    		String executionVersion = VersionStringUtils.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
+	    		copiesOfVersion = installed.getDownloadedForEngine(engine)
 	    		.stream().filter(v -> v.getPythonVersion().equals(executionVersion)).collect(Collectors.toList());
     		} catch (IOException e) {
 				e.printStackTrace();
@@ -271,20 +279,20 @@ public class ModelWeight
     	}
     	List<String> downloadedVersions = new ArrayList<String>();
 		try {
-			InstalledDeepLearningVersions installed = InstalledDeepLearningVersions.buildEnginesFinder();
-	    	downloadedVersions = installed.getDownloadedCompatiblePythonVersionsForEngine(engine);
+			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
+	    	downloadedVersions = installed.getDownloadedPythonVersionsForEngine(engine);
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
-		String executionVersion = VersionManagement.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
+		String executionVersion = VersionStringUtils.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
 		if (executionVersion == null)
 			return missingVersion;
 		// TODO consider if the version needs to be exactly the same or is it enough to share version and subversion (1.15.1 ~= 1.15.3)
 		// TODO else if (!VersionManagement.areTheyTheSameVersion(executionVersion, trainingVersion)) 
-		else if (!VersionManagement.areTheyTheSameVersionUntilPoint(executionVersion, trainingVersion, 2)) 
+		else if (!VersionStringUtils.areTheyTheSameVersionUntilPoint(executionVersion, trainingVersion, 2)) 
 			return missingVersion;
 		else if (loadedWeights.get(engine) != null && 
-			!VersionManagement.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), trainingVersion, 2))
+			!VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), trainingVersion, 2))
 			return alreadyLoaded;
 		else
 			return "";
@@ -315,7 +323,7 @@ public class ModelWeight
 	 * Return the object containing the information about the selected weights
 	 * @return the yaml information about the selected weights
 	 */
-	public WeightFormatInterface getSelectedWeights() {
+	public WeightFormat getSelectedWeights() {
 		return this.selectedWeights;
 	}
 

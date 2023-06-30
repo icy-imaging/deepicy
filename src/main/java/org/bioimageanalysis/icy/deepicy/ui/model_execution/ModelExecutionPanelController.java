@@ -28,15 +28,16 @@ import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.BioEngineWeights;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
-import org.bioimageanalysis.icy.deepicy.model.description.weights.WeightFormatInterface;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.BioEngineExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
-import org.bioimageanalysis.icy.deeplearning.exceptions.LoadModelException;
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+
+import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
+import io.bioimage.modelrunner.exceptions.LoadModelException;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
@@ -141,7 +142,10 @@ public class ModelExecutionPanelController
      */
     private ModelExecutionPanelController()
     {
-    	gpuInfo = GPUInfo.build();
+    }
+    
+    public void setGPUInfo(GPUInfo gpuInfo) {
+    	this.gpuInfo = gpuInfo;
     }
     
     /**
@@ -155,7 +159,7 @@ public class ModelExecutionPanelController
     {
         this.modelBasePath = modelBasePath;
         this.modelDescriptor = modelDescriptor;
-        WeightFormatInterface selectedWeights = modelDescriptor.getWeights().getSelectedWeights();
+        WeightFormat selectedWeights = modelDescriptor.getWeights().getSelectedWeights();
         gpuInfo.manageGPU(selectedWeights.getWeightsFormat(), selectedWeights.getTrainingVersion());
     }
 
@@ -275,11 +279,10 @@ public class ModelExecutionPanelController
     {
     	if (modelDescriptor.isModelInLocalRepo())
     		return;
-        notifyProgress(0, "Downloading model...\n");
+        notifyProgress(0, "Downloading model..." + System.lineSeparator());
         Chronometer initChronometer = new Chronometer("Model downloading");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
-            return false;
         };
         DownloadableModel modelToDownload = null;
         try
@@ -294,7 +297,7 @@ public class ModelExecutionPanelController
         	if (modelToDownload != null)
         		modelToDownload.removeProgressListener(progressListener);
             chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
-            notifyProgress(0.05, "Model downloaded...\n");
+            notifyProgress(0.05, "Model downloaded..." + System.lineSeparator());
         }
     }
 
@@ -304,9 +307,26 @@ public class ModelExecutionPanelController
      */
     private void loadDeepLearningModel() throws Exception
     {
-    	DeepLearningModel model = DeepLearningModel.define(modelBasePath.toString(), modelDescriptor);
+        dlModel = loadDeepLearningModel(modelBasePath, modelDescriptor);
+    }
+    
+    /**
+     * Method to create and load in memory a Deep Learning model located in the 
+     * provided path defined in the provided {@link ModelDescriptor}
+     * 
+     * @param modelPath
+     * 	path to the model folder
+     * @param descriptor
+     * 	decriptor containing the specs of the model
+     * @return loaded {@link DeepLearningModel}
+     * @throws Exception if there is any error in the path, the specs or the actual model that does
+     * not allow loading the model
+     */
+    public static DeepLearningModel loadDeepLearningModel(Path modelPath, 
+    		ModelDescriptor descriptor) throws Exception {
+    	DeepLearningModel model = DeepLearningModel.define(modelPath.toString(), descriptor);
         model.load();
-        dlModel = model;
+        return model;
     }
 
     /**
@@ -314,9 +334,20 @@ public class ModelExecutionPanelController
      */
     private void unloadDeepLearningModel()
     {
-    	if (dlModel != null) {
-	        dlModel.close();
-	        dlModel = null;
+    	unloadDeepLearningModel(dlModel);
+    	dlModel = null;
+    }
+
+    /**
+     * Unload Deep Learning model
+     * @param model
+     * 	model to unload
+     */
+    public static void unloadDeepLearningModel(DeepLearningModel model)
+    {
+    	if (model != null) {
+	        model.close();
+	        model = null;
     	}
     }
 
@@ -415,7 +446,6 @@ public class ModelExecutionPanelController
         Chronometer executionChrono = new Chronometer("Model execution");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
-            return false;
         };
         modelExecution.addProgressListener(progressListener);
     	modelExecutionResult = new DeepLearningExecutionResult();
@@ -435,7 +465,6 @@ public class ModelExecutionPanelController
         Chronometer executionChrono = new Chronometer("Model execution");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
-            return false;
         };
         bioengineModelExecution.addProgressListener(progressListener);
         try

@@ -4,14 +4,13 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.sequence.Sequence;
 import net.imglib2.RandomAccessibleInterval;
@@ -65,7 +64,7 @@ public class JavaProcessing {
 	/**
 	 * Package where the BioImage.io transformations are.
 	 */
-	private static String bioimageIoTransformationsPackage = "org.bioimageanalysis.icy.deeplearning.transformations.";
+	private static String bioimageIoTransformationsPackage = "io.bioimage.modelrunner.transformations.";
 	/**
 	 * Name of the standard method used by the BioImage.io transformations to call the 
 	 * pre-processing routine

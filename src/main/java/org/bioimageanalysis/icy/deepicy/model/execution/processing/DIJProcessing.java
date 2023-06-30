@@ -15,7 +15,7 @@ import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.Img
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ResultsTableToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.imagej.ImageJUtil;
 import icy.sequence.Sequence;
