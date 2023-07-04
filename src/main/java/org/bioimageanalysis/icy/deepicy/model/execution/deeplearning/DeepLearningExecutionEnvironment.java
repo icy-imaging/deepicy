@@ -38,6 +38,7 @@ import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.Img;
 import net.imglib2.img.array.ArrayImgFactory;
 import net.imglib2.type.NativeType;
+import net.imglib2.type.Type;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.util.Util;
@@ -609,8 +610,8 @@ public class DeepLearningExecutionEnvironment
             if (inputValuesMap.get(kk.getName()) == null)
                 throw new NullPointerException("Input tensor '" + kk.getName() + "' is missing.");
 
-            RandomAccessibleInterval<T> ndarray = null;
-            Tensor<T> tt;
+            RandomAccessibleInterval ndarray = null;
+            Tensor tt;
             if (this.inputValuesMap.get(kk.getName()) instanceof Sequence)
             {
                 Sequence sequenceInputPatch = cutPatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
