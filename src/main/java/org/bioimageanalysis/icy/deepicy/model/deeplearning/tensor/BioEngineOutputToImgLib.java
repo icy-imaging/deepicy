@@ -56,22 +56,22 @@ public class BioEngineOutputToImgLib {
         {
 	        case "byte":
 	        case "int8":
-	        	return (Img<T>) buildByte(array);
+	        	return (Img) buildByte(array);
 	        case "ubyte":
 	        case "uint8":
-	        	return (Img<T>) buildUByte(array);
+	        	return (Img) buildUByte(array);
             case "int32":
-            	return (Img<T>) buildInt(array);
+            	return (Img) buildInt(array);
             case "float32":
             case "fp32":
-            	return (Img<T>) buildFloat(array);
+            	return (Img) buildFloat(array);
             case "double":
             case "float64":
             case "fp64":
-            	return (Img<T>) buildDouble(array);
+            	return (Img) buildDouble(array);
             case "long":
             case "int64":
-            	return (Img<T>) buildLong(array);
+            	return (Img) buildLong(array);
             default:
                 throw new IllegalArgumentException("The image has an unsupported type: " + array.getDType());
         }
