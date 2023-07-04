@@ -77,7 +77,7 @@ public class ImgLib2ToWorkBook {
      * @return an Icy Workbook with the information of the tensor
      * @throws IllegalArgumentException
      */
-    public static <T extends RealType< T > & NativeType< T >> Workbook build(RandomAccessibleInterval<T> data, int[] axesOrder) throws IllegalArgumentException
+    public static <T extends Type< T >> Workbook build(RandomAccessibleInterval<T> data, int[] axesOrder) throws IllegalArgumentException
     {
     	 T dtype = Util.getTypeFromInterval(data);
 		// TODO adapt to several batch sizes

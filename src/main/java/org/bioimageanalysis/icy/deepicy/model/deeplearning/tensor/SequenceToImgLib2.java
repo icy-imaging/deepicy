@@ -66,19 +66,19 @@ public class SequenceToImgLib2 {
         switch (sequence.getDataType_())
         {
             case BYTE:
-            	return (Img<T>) buildByte(sequence, tensorDimOrder);
+            	return (Img) buildByte(sequence, tensorDimOrder);
             case SHORT: // TensorFlow has not dedicated short type, so shorts are converted to ints.
             case UBYTE:
             case USHORT:
             case INT:
-            	return (Img<T>) buildInt(sequence, tensorDimOrder);
+            	return (Img) buildInt(sequence, tensorDimOrder);
             case FLOAT:
-            	return (Img<T>) buildFloat(sequence, tensorDimOrder);
+            	return (Img) buildFloat(sequence, tensorDimOrder);
             case DOUBLE:
-            	return (Img<T>) buildDouble(sequence, tensorDimOrder);
+            	return (Img) buildDouble(sequence, tensorDimOrder);
             case UINT:
             case LONG:
-            	return (Img<T>) buildLong(sequence, tensorDimOrder);
+            	return (Img) buildLong(sequence, tensorDimOrder);
             default:
                 throw new IllegalArgumentException("The image has an unsupported type: " + sequence.getDataType_());
         }
