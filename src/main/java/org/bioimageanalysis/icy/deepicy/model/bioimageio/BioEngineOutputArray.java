@@ -214,7 +214,7 @@ public class BioEngineOutputArray {
 	 * @return an int buffer containing the wanted data
 	 */
 	public static IntBuffer convertIntoUnsignedInt16(byte[] arr) {
-		return IntBuffer.wrap(ByteArrayUtils.convertIntoUnsignedIn16(arr));
+		return IntBuffer.wrap(ByteArrayUtils.convertIntoUnsignedInt16(arr));
 	}
 	
 	/**
