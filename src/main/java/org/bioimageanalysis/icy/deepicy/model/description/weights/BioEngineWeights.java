@@ -220,4 +220,9 @@ public class BioEngineWeights implements WeightFormat{
 	public boolean isSupportGPU() {
 		return true;
 	}
+
+	@Override
+	public String getJDLLCompatibleToTrainingVersion() {
+		return trainingVersion;
+	}
 }
