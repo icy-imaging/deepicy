@@ -215,8 +215,7 @@ public class ModelWeight
     public Map<String, String> getDownloadedEnginesMap(){
 		// Find the suffixes for each of the needed engines
     	Map<String, String> suffixes = weightsDic.keySet().stream()
-    			.collect(Collectors.toMap(i -> i + findLocalEngine(i, weightsDic.get(i).getTrainingVersion()), 
-    					i -> i));
+    			.collect(Collectors.toMap(i -> i + findLocalEngine(i), i -> i));
     	return addCpuOrGpu(suffixes);
     }
     
@@ -266,36 +265,68 @@ public class ModelWeight
      * the engine is found
      * @param version
      * 	the name of the version of the DL engine
-     * @param trainingVersion
-     * 	the training version number of the corresponding engine
      * @return the corresponding String depending on the presence of the engine or not
      */
-    private String findLocalEngine(String version, String trainingVersion) {
-    	String engine = weightsDic.get(version).getWeightsFormat();
+    private String findLocalEngine(String version) {
+    	return findLocalEngine(version, true);
+    }
+    
+    /**
+     * REturn a String depending on if the engine is found in the local repo or not.
+     * Returns an empty String "" if the engine is found, " (another version available)"
+     * if the engine is found but using another version and " (missing)" if no version of
+     * the engine is found
+     * @param version
+     * 	the name of the version of the DL engine
+     * @param redirect
+     * 	whether to iterate again and look for the version in the supported versions
+     * @return the corresponding String depending on the presence of the engine or not
+     */
+    private String findLocalEngine(String version, boolean redirect) {
+    	WeightFormat format = weightsDic.get(version);
+    	String engine = format.getWeightsFormat();
+    	String trainingVersion = format.getTrainingVersion(); 
     	if (engine.startsWith(bioengineIdentifier)) {
     		return "";
     	} else if (!supported.contains(engine)) {
     		return notSupported;
     	}
+    	return findEngineModifier(format);
+    }
+    
+    /**
+     * Find the moifier to add to the engine string in the model selection panel
+     * If there is no issue, there will be no modifier, if the engine needs to be installed
+     * the modifier {@link ModelWeight#missingVersion} will be shown next to the version.
+     * If the engine is not supported {@link ModelWeight#notSupported} will be written 
+     * @param ww
+     * 	the weight format object
+     * @return the modifier of the weights if it is required
+     */
+    private String findEngineModifier(WeightFormat ww) {
+    	String engine = ww.getWeightsFormat();
+    	String trainV = ww.getTrainingVersion();
+    	String compat = ww.getJDLLCompatibleToTrainingVersion();
     	List<String> downloadedVersions = new ArrayList<String>();
 		try {
 			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
-	    	downloadedVersions = installed.getDownloadedPythonVersionsForEngine(engine);
+	    	downloadedVersions = installed.getDownloadedPythonVersionsForEngine(ww.getWeightsFormat());
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
-		String executionVersion = VersionStringUtils.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
-		if (executionVersion == null)
-			return missingVersion;
-		// TODO consider if the version needs to be exactly the same or is it enough to share version and subversion (1.15.1 ~= 1.15.3)
-		// TODO else if (!VersionManagement.areTheyTheSameVersion(executionVersion, trainingVersion)) 
-		else if (!VersionStringUtils.areTheyTheSameVersionUntilPoint(executionVersion, trainingVersion, 2)) 
-			return missingVersion;
+		String executionVersion = VersionStringUtils.getMostCompatibleEngineVersion(trainV, downloadedVersions, engine);
+		String executionVersion2 = VersionStringUtils.getMostCompatibleEngineVersion(compat, downloadedVersions, engine);
+		String modifier = "";
+		if (executionVersion == null && executionVersion2 == null)
+			modifier = missingVersion;
+		else if (!VersionStringUtils.areTheyTheSameVersionUntilPoint(executionVersion, trainV, 2)
+				&& !VersionStringUtils.areTheyTheSameVersionUntilPoint(executionVersion2, compat, 2)) 
+			modifier = missingVersion;
 		else if (loadedWeights.get(engine) != null && 
-			!VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), trainingVersion, 2))
-			return alreadyLoaded;
-		else
-			return "";
+			!VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), trainV, 2)
+			&& !VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), compat, 2))
+			modifier = alreadyLoaded;
+		return modifier;
     }
 
 	/**
