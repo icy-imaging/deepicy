@@ -325,8 +325,36 @@ public class ModelWeight
 		else if (loadedWeights.get(engine) != null && 
 			!VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), trainV, 2)
 			&& !VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), compat, 2))
+			// TODO check that the new version that we want to load is not equivalent
+			ss
 			modifier = alreadyLoaded;
 		return modifier;
+    }
+    
+    /**
+     * Find the moifier to add to the engine string in the model selection panel
+     * If there is no issue, there will be no modifier, if the engine needs to be installed
+     * the modifier {@link ModelWeight#missingVersion} will be shown next to the version.
+     * If the engine is not supported {@link ModelWeight#notSupported} will be written 
+     * @param ww
+     * 	the weight format object
+     * @return the modifier of the weights if it is required
+     */
+    private String findEngineModifierWithinJava(WeightFormat ww) {
+    	String engine = ww.getWeightsFormat();
+    	String trainV = ww.getTrainingVersion();
+    	String compat = ww.getJDLLCompatibleToTrainingVersion();
+    	List<String> downloadedVersions = new ArrayList<String>();
+		try {
+			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
+	    	downloadedVersions = installed.getDownloadedForEngine(engine).stream()
+	    			.map(DeepLearningVersion::getVersion).collect(Collectors.toList());
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
+		if (!downloadedVersions.contains(compat))
+			return missingVersion;
+		return "";
     }
 
 	/**
