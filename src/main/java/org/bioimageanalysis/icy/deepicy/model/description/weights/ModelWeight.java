@@ -318,9 +318,10 @@ public class ModelWeight
 		String modifier = "";
 		if (executionVersion == null)
 			modifier = findEngineModifierWithinJava(ww);
-		else if (!VersionStringUtils.areTheyTheSameVersionUntilPoint(executionVersion, trainV, 2)) 
+		else if (!VersionStringUtils.areTheyTheSameVersionUntilPoint(executionVersion, trainV, 2)
+				&& SupportedVersions.getJavaVersionForPythonVersion(engine, executionVersion)
+					!= SupportedVersions.getJavaVersionForPythonVersion(engine, trainV)) 
 			modifier = missingVersion;
-		ss
 		if (loadedWeights.get(engine) != null && 
 			!VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), executionVersion, 2)
 			&& SupportedVersions.getJavaVersionForPythonVersion(ww.getWeightsFormat(), executionVersion)
