@@ -307,25 +307,22 @@ public class ModelWeight
     private String findEngineModifier(WeightFormat ww) {
     	String engine = ww.getWeightsFormat();
     	String trainV = ww.getTrainingVersion();
-    	List<String> downloadedVersions = new ArrayList<String>();
+    	List<String> dwnldPyV = new ArrayList<String>();
 		try {
 			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
-	    	downloadedVersions = installed.getDownloadedPythonVersionsForEngine(ww.getWeightsFormat());
+	    	dwnldPyV = installed.getDownloadedPythonVersionsForEngine(ww.getWeightsFormat());
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
-		String executionVersion = VersionStringUtils.getMostCompatibleEngineVersion(trainV, downloadedVersions, engine);
+		String executionVersion = VersionStringUtils.getMostCompatibleEngineVersion(trainV, dwnldPyV, engine);
 		String modifier = "";
-		if (executionVersion == null)
-			modifier = findEngineModifierWithinJava(ww);
-		else if (!VersionStringUtils.areTheyTheSameVersionUntilPoint(executionVersion, trainV, 2)
-				&& SupportedVersions.getJavaVersionForPythonVersion(engine, executionVersion)
-					!= SupportedVersions.getJavaVersionForPythonVersion(engine, trainV)) 
+		if (executionVersion == null || !VersionStringUtils.areTheyTheSameVersionUntilPoint(executionVersion, trainV, 2))
 			modifier = missingVersion;
-		if (loadedWeights.get(engine) != null && 
-			!VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), executionVersion, 2)
-			&& SupportedVersions.getJavaVersionForPythonVersion(ww.getWeightsFormat(), executionVersion)
-				!= SupportedVersions.getJavaVersionForPythonVersion(ww.getWeightsFormat(), loadedWeights.get(engine).getTrainingVersion()))
+		if (!modifier.equals(""))
+			modifier = findEngineModifierWithinJava(ww);
+		if (modifier.equals("") && loadedWeights.get(engine) != null && engine.equals(tfIdentifier)
+			&& !VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), executionVersion, 2)
+			&& ww.getJDLLCompatibleToTrainingVersion().equals(loadedWeights.get(engine).getJDLLCompatibleToTrainingVersion()))
 			modifier = alreadyLoaded;
 		return modifier;
     }
@@ -342,6 +339,8 @@ public class ModelWeight
     private String findEngineModifierWithinJava(WeightFormat ww) {
     	String engine = ww.getWeightsFormat();
     	String compat = ww.getJDLLCompatibleToTrainingVersion();
+    	if (compat == null)
+			return notSupported;
     	List<String> downloadedVersions = new ArrayList<String>();
 		try {
 			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
