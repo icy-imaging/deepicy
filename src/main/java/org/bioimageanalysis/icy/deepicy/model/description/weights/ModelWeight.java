@@ -286,7 +286,6 @@ public class ModelWeight
     private String findLocalEngine(String version, boolean redirect) {
     	WeightFormat format = weightsDic.get(version);
     	String engine = format.getWeightsFormat();
-    	String trainingVersion = format.getTrainingVersion(); 
     	if (engine.startsWith(bioengineIdentifier)) {
     		return "";
     	} else if (!supported.contains(engine)) {
@@ -322,7 +321,7 @@ public class ModelWeight
 			modifier = findEngineModifierWithinJava(ww);
 		if (modifier.equals("") && loadedWeights.get(engine) != null && engine.equals(tfIdentifier)
 			&& !VersionStringUtils.areTheyTheSameVersionUntilPoint(loadedWeights.get(engine).getTrainingVersion(), executionVersion, 2)
-			&& ww.getJDLLCompatibleToTrainingVersion().equals(loadedWeights.get(engine).getJDLLCompatibleToTrainingVersion()))
+			&& ww.getJavaTrainingVersion().equals(loadedWeights.get(engine).getJavaTrainingVersion()))
 			modifier = alreadyLoaded;
 		return modifier;
     }
@@ -338,7 +337,7 @@ public class ModelWeight
      */
     private String findEngineModifierWithinJava(WeightFormat ww) {
     	String engine = ww.getWeightsFormat();
-    	String compat = ww.getJDLLCompatibleToTrainingVersion();
+    	String compat = ww.getJavaTrainingVersion();
     	if (compat == null)
 			return notSupported;
     	List<String> downloadedVersions = new ArrayList<String>();
@@ -522,7 +521,8 @@ public class ModelWeight
      */
 	private String onnxEngineName(OnnxWeights ww) {
     	String name = onnxIdentifier + "_v";
-    	String suffix = ww.getTrainingVersion();
+    	String suffix = SupportedVersions
+    			.getClosestSupportedPythonVersion(onnxIdentifier, ww.getTrainingVersion());
     	if (suffix == null) {
     		boolean exist = true;
     		suffix = "Unknown";
@@ -547,7 +547,8 @@ public class ModelWeight
      */
 	private String tfEngineName(TfWeights ww) {
     	String name = tfIdentifier + "_v";
-    	String suffix = ww.getTrainingVersion();
+    	String suffix = SupportedVersions
+    			.getClosestSupportedPythonVersion(tfIdentifier, ww.getTrainingVersion());
     	if (suffix == null) {
     		boolean exist = true;
     		suffix = "Unknown";
@@ -572,7 +573,8 @@ public class ModelWeight
      */
 	private String torchEngineName(PytorchWeights ww) {
     	String name = torchIdentifier + "_v";
-    	String suffix = ww.getTrainingVersion();
+    	String suffix = SupportedVersions
+    			.getClosestSupportedPythonVersion(torchIdentifier, ww.getTrainingVersion());
     	if (suffix == null) {
     		boolean exist = true;
     		suffix = "Unknown";
