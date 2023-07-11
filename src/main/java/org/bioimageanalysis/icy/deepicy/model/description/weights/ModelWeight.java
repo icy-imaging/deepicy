@@ -523,6 +523,7 @@ public class ModelWeight
     	String name = onnxIdentifier + "_v";
     	String suffix = SupportedVersions
     			.getClosestSupportedPythonVersion(onnxIdentifier, ww.getTrainingVersion());
+    	if (suffix == null) suffix = ww.getTrainingVersion();
     	if (suffix == null) {
     		boolean exist = true;
     		suffix = "Unknown";
@@ -549,6 +550,7 @@ public class ModelWeight
     	String name = tfIdentifier + "_v";
     	String suffix = SupportedVersions
     			.getClosestSupportedPythonVersion(tfIdentifier, ww.getTrainingVersion());
+    	if (suffix == null) suffix = ww.getTrainingVersion();
     	if (suffix == null) {
     		boolean exist = true;
     		suffix = "Unknown";
@@ -575,6 +577,7 @@ public class ModelWeight
     	String name = torchIdentifier + "_v";
     	String suffix = SupportedVersions
     			.getClosestSupportedPythonVersion(torchIdentifier, ww.getTrainingVersion());
+    	if (suffix == null) suffix = ww.getTrainingVersion();
     	if (suffix == null) {
     		boolean exist = true;
     		suffix = "Unknown";
