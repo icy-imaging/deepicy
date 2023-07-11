@@ -293,7 +293,7 @@ public class ModelSelectionPanel extends JPanel
     }
 
     /**
-     * Adds the cancel button on the button area.
+     * Adds the test button on the button area.
      */
     private void addProcessTestModelButton()
     {

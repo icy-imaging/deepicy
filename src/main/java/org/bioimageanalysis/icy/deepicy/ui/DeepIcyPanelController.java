@@ -190,6 +190,8 @@ public class DeepIcyPanelController
         			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
         	return;
         } else {
+        	// TODO here
+        	ss
         	for (Path pp : samplesList) {
             	seq = Loader.loadSequence(pp.toString(), 0, false);
             	Icy.getMainInterface().addSequence(seq);

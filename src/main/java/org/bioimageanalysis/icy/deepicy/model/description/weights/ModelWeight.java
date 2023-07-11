@@ -101,6 +101,8 @@ public class ModelWeight
 	        	KerasWeights weightsObject = new KerasWeights(weights);
 	        	model.weightsDic.put(model.kerasEngineName(weightsObject), weightsObject);
 	    	} else if (ww.contentEquals(onnxIdentifier)) {
+	    		// TODO use the version compatible from the JDLL
+	    		s
 	    		OnnxWeights weightsObject = new OnnxWeights(weights);
 	    		model.weightsDic.put(model.onnxEngineName(weightsObject), weightsObject);
 	    	} else if (ww.contentEquals(torchIdentifier)) {
