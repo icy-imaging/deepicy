@@ -5,8 +5,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
+import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 
 import icy.sequence.Sequence;
 import io.minio.errors.InvalidArgumentException;

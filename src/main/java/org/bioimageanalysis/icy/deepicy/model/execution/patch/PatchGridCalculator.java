@@ -9,8 +9,9 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.sequence.Sequence;

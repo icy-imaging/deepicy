@@ -14,10 +14,14 @@ import java.util.stream.IntStream;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.bioimageanalysis.icy.deepicy.model.description.ShapeSpec;
-import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deepicy.model.description.TransformSpec;
+
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.ShapeSpec;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
+import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
+import io.bioimage.modelrunner.exceptions.RunModelException;
+import io.bioimage.modelrunner.tensor.Tensor;
+
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
 import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.DIJProcessing;
@@ -26,8 +30,6 @@ import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.ImgLib2Utils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
-import io.bioimage.modelrunner.exceptions.RunModelException;
-import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.main.Icy;
 import icy.sequence.Sequence;

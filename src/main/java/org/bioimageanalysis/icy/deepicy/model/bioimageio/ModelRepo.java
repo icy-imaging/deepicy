@@ -14,13 +14,14 @@ import java.util.Map;
 
 import javax.net.ssl.HttpsURLConnection;
 
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 
 
 
@@ -67,7 +68,7 @@ public class ModelRepo {
 	/**
 	 * Method that connects to the BioImage.io API and retrieves the models available
 	 * at the Bioimage.io model repository
-	 * @return an object containing the zip location of the model as key and the {@link ModelDescriptor}
+	 * @return an object containing the zip location of the model as key and the {@link ModelDescriptor_trash}
 	 * 	with the yaml file information in the value
 	 */
 	public List<Map.Entry<Path, ModelDescriptor>> listAllModels() {
@@ -87,7 +88,7 @@ public class ModelRepo {
 					continue;
 				String stringRDF = getJSONFromUrl(jsonResource.get("rdf_source").getAsString());
 				modelPath = createPathFromURLString(jsonResource.get("rdf_source").getAsString());
-				ModelDescriptor descriptor = ModelDescriptor.loadFromYamlTextString(stringRDF);
+				ModelDescriptor descriptor = ModelDescriptor.readFromYamlTextString(stringRDF);
 				models.add(CollectionUtils.createEntry(modelPath, descriptor));
 			} catch (Exception ex) {
 				// TODO Maybe add some error message? This should be responsibility of the BioImage.io user

@@ -8,16 +8,14 @@ import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.model.Model;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.engine.EngineInfo;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
-import io.bioimage.modelrunner.versionmanagement.VersionStringUtils;
 import icy.util.ZipUtil;
-
-import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 
 /**
  * Represents a deep learning model, that is created and loaded in memory using {@link #load(String, ModelDescriptor)}. From here, you can recover the loaded

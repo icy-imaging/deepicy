@@ -12,9 +12,10 @@ import java.util.Objects;
 
 import javax.swing.JPanel;
 
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
-import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.SampleImage;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
+
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
@@ -30,6 +31,7 @@ import icy.file.Loader;
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
+import io.bioimage.modelrunner.bioimageio.description.TestArtifact;
 
 /**
  * Controller associated to {@link DeepIcyPanel}s.
@@ -182,22 +184,23 @@ public class DeepIcyPanelController
         List<Path> samplesList = getTestSamplePaths();
         List<Path> npyList = getTestNpyPaths();
         Sequence seq = null;
-        if (samplesList.size() == 0) {
-        	MessageDialog.showDialog("The model folder does not contain the sample input needed to"
-        			+ " test the model\n"
-        			+ "Either those sample inputs do not come with the model or are not defined\n"
-        			+ "in the rdf.yaml model specs file or have been deleted or are not in any of the \n"
-        			+ "supported formats (" + SampleImage.getAllowedExtensions().toString() + ").\n"
+        if (samplesList.size() == 0 && npyList.size() == 0) {
+        	MessageDialog.showDialog("The model folder does not contain the sample or test inputs needed to"
+        			+ " test the model" + System.lineSeparator()
+        			+ "Either those files do not come with the model or are not defined\n"
+        			+ "in the rdf.yaml model specs file or have been deleted or are not in any of the" + System.lineSeparator()
+        			+ "supported formats (" + SampleImage.getAllowedExtensions().toString() + " or "
+        			+  TestArtifact.getAllowedExtensions() + ")." + System.lineSeparator()
         			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
         	return;
-        } else {
-        	// TODO here
-        	ss
-        	for (Path pp : samplesList) {
-            	seq = Loader.loadSequence(pp.toString(), 0, false);
-            	Icy.getMainInterface().addSequence(seq);
-        	}
         }
+    	// TODO here
+    	ss
+    	for (Path pp : samplesList) {
+        	seq = Loader.loadSequence(pp.toString(), 0, false);
+        	Icy.getMainInterface().addSequence(seq);
+    	}
+        	
         if (seq == null || !createTestingModelParameterSelectionPanel(seq))
         	return;
         	

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
-import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.sequence.Sequence;

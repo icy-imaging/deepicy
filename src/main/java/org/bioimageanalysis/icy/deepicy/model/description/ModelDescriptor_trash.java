@@ -36,7 +36,7 @@ import com.google.gson.reflect.TypeToken;
  * 
  * @author Daniel Felipe Gonzalez Obando and Carlos Garcia Lopez de Haro
  */
-public class ModelDescriptor
+public class ModelDescriptor_trash
 {
     private String format_version;
     private String name;
@@ -79,12 +79,12 @@ public class ModelDescriptor
      */
     private static BioEngineAvailableModels BIOENGINE_MODELS;
 
-    private ModelDescriptor()
+    private ModelDescriptor_trash()
     {
     }
     /**
      * <p>
-     * Opens the provided file and builds an instance of {@link ModelDescriptor} from it.
+     * Opens the provided file and builds an instance of {@link ModelDescriptor_trash} from it.
      * </p>
      * <p>
      * <b>Note:</b>
@@ -97,7 +97,7 @@ public class ModelDescriptor
      * @return The instance of the model descriptor.
      * @throws Exception if some parameter is not well defined
      */
-    public static ModelDescriptor loadFromLocalFile(String modelFile) throws Exception
+    public static ModelDescriptor_trash loadFromLocalFile(String modelFile) throws Exception
     {
     	// Get the date to be able to log with the time
     	System.out.println(Log.getCurrentTime() + " -- LOCAL: Searching model at " + new File(modelFile).getParent());
@@ -108,7 +108,7 @@ public class ModelDescriptor
     }
     /**
      * <p>
-     * Reads a yaml text String and builds an instance of {@link ModelDescriptor} from it.
+     * Reads a yaml text String and builds an instance of {@link ModelDescriptor_trash} from it.
      * </p>
      * <p>
      * <b>Note:</b>
@@ -121,7 +121,7 @@ public class ModelDescriptor
      * @return The instance of the model descriptor.
      * @throws Exception if some parameter is not well defined
      */
-    public static ModelDescriptor loadFromYamlTextString(String yamlText) throws Exception
+    public static ModelDescriptor_trash loadFromYamlTextString(String yamlText) throws Exception
     {
     	// Convert the String of text that contains the yaml file into Map
     	Map<String,Object> yamlElements = YAMLUtils.loadFromString(yamlText);
@@ -136,7 +136,7 @@ public class ModelDescriptor
     }
     /**
      * <p>
-     * Reads a JSon text String and builds an instance of {@link ModelDescriptor} from it.
+     * Reads a JSon text String and builds an instance of {@link ModelDescriptor_trash} from it.
      * </p>
      * <p>
      * <b>Note:</b>
@@ -149,7 +149,7 @@ public class ModelDescriptor
      * @return The instance of the model descriptor.
      * @throws Exception if some parameter is not well defined
      */
-    public static ModelDescriptor loadFromJsonTextString(String yamlText) throws Exception
+    public static ModelDescriptor_trash loadFromJsonTextString(String yamlText) throws Exception
     {
     	// Convert the String of text that contains the yaml file into Map
     	Map<String,Object> yamlElements = new Gson().fromJson(yamlText, new TypeToken<Map<String, Object>>(){}.getType());
@@ -164,9 +164,9 @@ public class ModelDescriptor
     }
 
     @SuppressWarnings("unchecked")
-    private static ModelDescriptor buildModelDescription(Map<String, Object> yamlElements) throws Exception
+    private static ModelDescriptor_trash buildModelDescription(Map<String, Object> yamlElements) throws Exception
     {
-        ModelDescriptor modelDescription = new ModelDescriptor();
+        ModelDescriptor_trash modelDescription = new ModelDescriptor_trash();
 
         String[] requiredFields = new String[] {"format_version", "name", "timestamp",
         		"description", "authors", "cite", "tags", "license",
@@ -334,11 +334,11 @@ public class ModelDescriptor
      * Method that retrieves the sample BioEngine models that Icy provides as an example
      * to test the BioEngine
      */
-    public static ArrayList<Entry<Path, ModelDescriptor>> addSampleBioEngineModels() {
-    	ArrayList<Entry<Path, ModelDescriptor>> sampleModels = new ArrayList<Entry<Path, ModelDescriptor>>();
+    public static ArrayList<Entry<Path, ModelDescriptor_trash>> addSampleBioEngineModels() {
+    	ArrayList<Entry<Path, ModelDescriptor_trash>> sampleModels = new ArrayList<Entry<Path, ModelDescriptor_trash>>();
     	for (String sample : sampleBioengineModels) {
 			 try {
-	        	InputStream inputStream = ModelDescriptor.class.getClassLoader()
+	        	InputStream inputStream = ModelDescriptor_trash.class.getClassLoader()
 	        												.getResourceAsStream(sample + ".yaml");
 	        	ByteArrayOutputStream result = new ByteArrayOutputStream();
 				 byte[] buffer = new byte[1024];

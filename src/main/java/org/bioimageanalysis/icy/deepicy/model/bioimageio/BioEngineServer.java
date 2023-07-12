@@ -18,7 +18,7 @@ import java.util.Scanner;
 import java.util.zip.GZIPOutputStream;
 
 import org.apache.commons.io.IOUtils;
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
+import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor_trash;
 import org.msgpack.jackson.dataformat.MessagePackFactory;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -69,7 +69,7 @@ public class BioEngineServer {
 	}
 	
 	/**
-	 * Gets the {@link ModelDescriptor} of the model of interest by reading
+	 * Gets the {@link ModelDescriptor_trash} of the model of interest by reading
 	 * the model rdf.yaml from the BioEngine server
 	 * @param modelName
 	 * 	model of interest
@@ -77,9 +77,9 @@ public class BioEngineServer {
 	 * @throws Exception if the rdf.yaml of the model does not exist or 
 	 * 	cannot be read properly
 	 */
-	public ModelDescriptor getModelDescriptor(String modelName) throws Exception {
+	public ModelDescriptor_trash getModelDescriptor(String modelName) throws Exception {
 		this.modelName = modelName;
-		return ModelDescriptor.loadFromJsonTextString(getConfigStr());
+		return ModelDescriptor_trash.loadFromJsonTextString(getConfigStr());
 	}
 	
 	/**

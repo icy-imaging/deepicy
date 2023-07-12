@@ -222,7 +222,7 @@ public class BioEngineWeights implements WeightFormat{
 	}
 
 	@Override
-	public String getJDLLCompatibleToTrainingVersion() {
+	public String getJavaTrainingVersion() {
 		return trainingVersion;
 	}
 }

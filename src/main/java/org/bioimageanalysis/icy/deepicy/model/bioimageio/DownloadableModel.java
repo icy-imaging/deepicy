@@ -18,8 +18,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.IntStream;
 
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.bioimageanalysis.icy.deepicy.model.description.SampleImage;
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.SampleImage;
+import io.bioimage.modelrunner.bioimageio.description.TestArtifact;
+
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloader;
 import org.bioimageanalysis.icy.deepicy.tools.FileDownloaderTracker;
@@ -166,7 +168,7 @@ public class DownloadableModel {
 	 * Add weight links to the downloadable links
 	 */
 	private void addWeights() {
-		ModelWeight weights = descriptor.getWeights();
+		io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight weights = descriptor.getWeights();
 		int c = 0;
 		for (String ww : weights.getEnginesListWithVersions()) {
 			try {
@@ -185,13 +187,13 @@ public class DownloadableModel {
 	 * Add the test inputs to the downloadable links
 	 */
 	private void addTestInputs() {
-		List<String> sampleInps = descriptor.getTestInputs();
+		List<TestArtifact> sampleInps = descriptor.getTestInputs();
 		if (sampleInps == null)
 			return;
 		int c = 0;
-		for (String ss : sampleInps) {
-			if (ss != null && checkURL(ss)) {
-				downloadableLinks.put(testInputsKey + "_" + c ++, ss);
+		for (TestArtifact ss : sampleInps) {
+			if (ss != null && ss.getUrl() != null) {
+				downloadableLinks.put(testInputsKey + "_" + c ++, ss.getString());
 			}
 		}
 	}
@@ -200,13 +202,13 @@ public class DownloadableModel {
 	 * Add the test outputs to the dowloadable links
 	 */
 	private void addTestOutputs() {
-		List<String> sampleOuts = descriptor.getTestOutputs();
+		List<TestArtifact> sampleOuts = descriptor.getTestOutputs();
 		if (sampleOuts == null)
 			return;
 		int c = 0;
-		for (String ss : sampleOuts) {
-			if (ss != null && checkURL(ss)) {
-				downloadableLinks.put(testOutputsKey + "_" + c ++, ss);
+		for (TestArtifact ss : sampleOuts) {
+			if (ss != null && ss.getUrl() != null) {
+				downloadableLinks.put(testOutputsKey + "_" + c ++, ss.getString());
 			}
 		}
 	}

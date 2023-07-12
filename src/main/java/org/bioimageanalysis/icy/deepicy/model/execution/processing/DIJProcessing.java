@@ -13,8 +13,8 @@ import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSeque
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ImgLib2ToResultsTable;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.deepimagej.ResultsTableToImgLib2;
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.imagej.ImageJUtil;

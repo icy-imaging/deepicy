@@ -26,13 +26,14 @@ import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
+
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
 
@@ -242,10 +243,10 @@ public class ModelSelectionPanelController
                     try {
                     	if (Files.exists(dir.resolve("rdf.yaml"))) {
                     		return CollectionUtils.createEntry(dir, 
-                    				ModelDescriptor.loadFromLocalFile(dir.resolve("rdf.yaml").toString()));
+                    				ModelDescriptor.readFromLocalFile(dir.resolve("rdf.yaml").toString()));
                     	} else if (Files.exists(dir.resolve("model.yaml"))) {
                     		return CollectionUtils.createEntry(dir, 
-                    				ModelDescriptor.loadFromLocalFile(dir.resolve("model.yaml").toString()));
+                    				ModelDescriptor.readFromLocalFile(dir.resolve("model.yaml").toString()));
                     	}
                     	return null;
                     } catch (Exception e) {
