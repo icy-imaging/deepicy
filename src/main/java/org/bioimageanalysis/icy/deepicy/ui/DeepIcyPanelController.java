@@ -180,6 +180,7 @@ public class DeepIcyPanelController
 		}
         modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
         List<Path> samplesList = getTestSamplePaths();
+        List<Path> npyList = getTestNpyPaths();
         Sequence seq = null;
         if (samplesList.size() == 0) {
         	MessageDialog.showDialog("The model folder does not contain the sample input needed to"
@@ -234,6 +235,16 @@ public class DeepIcyPanelController
     private List<Path> getTestSamplePaths(){
     	modelDescriptor.addModelPath(modelBasePath);
     	return modelDescriptor.getSampleInputs().stream()
+    			.filter(i -> i.getPath() != null).map(i -> i.getPath()).collect(Collectors.toList());
+    }
+    
+    /**
+     * return a list with the paths to the npy inputs
+     * @return
+     */
+    private List<Path> getTestNpyPaths() {
+    	modelDescriptor.addModelPath(modelBasePath);
+    	return modelDescriptor.getTestInputs().stream()
     			.filter(i -> i.getPath() != null).map(i -> i.getPath()).collect(Collectors.toList());
     }
 
