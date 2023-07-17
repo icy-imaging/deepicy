@@ -102,7 +102,6 @@ public class ModelWeight
 	        	model.weightsDic.put(model.kerasEngineName(weightsObject), weightsObject);
 	    	} else if (ww.contentEquals(onnxIdentifier)) {
 	    		// TODO use the version compatible from the JDLL
-	    		s
 	    		OnnxWeights weightsObject = new OnnxWeights(weights);
 	    		model.weightsDic.put(model.onnxEngineName(weightsObject), weightsObject);
 	    	} else if (ww.contentEquals(torchIdentifier)) {
@@ -120,37 +119,6 @@ public class ModelWeight
 	    	}
         }
         return model;
-    }
-    
-    /**
-     * Method to add the possibility to run a model in the BioEngine
-     * @param server
-     * 	server where the model is going to be run
-     * @throws MalformedURLException if the server String does not correspond to an existing URL
-     */
-    public void addBioEngine(String server) throws MalformedURLException {
-    	findBioEngineWeights();
-    	BioEngineWeights weightsObject = new BioEngineWeights(server);
-    	weightsDic.put(bioEngineName(server), weightsObject);
-    }
-    
-    /**
-     * Identifies the weights that are compatible with the Bioengine. The BioEngine
-     * canot run Tf 1 weights
-     */
-    public void findBioEngineWeights() {
-    	for (Entry<String, WeightFormat> entry : weightsDic.entrySet()) {
-    		if (entry.getValue().getWeightsFormat().equals(kerasIdentifier)) {
-    			bioEngineWeightsKey = kerasIdentifier;
-    			return;
-    		} else if (entry.getValue().getWeightsFormat().equals(onnxIdentifier)) {
-    			bioEngineWeightsKey = onnxIdentifier;
-    			return;
-    		} else if (entry.getValue().getWeightsFormat().equals(torchscriptIdentifier)) {
-    			bioEngineWeightsKey = torchscriptIdentifier;
-    			return;
-    		}
-    	}
     }
     
     /**
