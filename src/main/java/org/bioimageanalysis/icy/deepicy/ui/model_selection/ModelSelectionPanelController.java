@@ -25,7 +25,6 @@ import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
@@ -33,6 +32,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
+import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
@@ -101,7 +101,7 @@ public class ModelSelectionPanelController
      * List of all Bioimage.io models available in the Bioimage.io
      * and compatible with DeepIcy
      */
-    private List<Map.Entry<Path, ModelDescriptor>> availableBioimageioModels;
+    private List<Entry<Path, ModelDescriptor>> availableBioimageioModels;
     /**
      * Auxiliary String in the combo box that encourages users to select a local model
      */
@@ -125,7 +125,7 @@ public class ModelSelectionPanelController
     /**
      * Object containing all the info about the models in the Bioimage.io
      */
-    private ModelRepo modelRepo;
+    private BioimageioRepo modelRepo;
     /**
      * Thread that handles retrieving models from the bioimage.io repo
      */
@@ -153,7 +153,7 @@ public class ModelSelectionPanelController
     public void refreshAvailableModels() {
     	// Get the date to be able to log with the time
 		System.out.println(Log.getCurrentTime() + " -- LOADING MODELS\n");
-		modelRepo = ModelRepo.connect();
+		modelRepo = BioimageioRepo.connect();
     	// Look for models in the local directory
     	threadLocal = new Thread(){
     		public void run(){
@@ -201,7 +201,7 @@ public class ModelSelectionPanelController
     public void refreshAvailableBioimageioModels()
     {
     	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Looking for models in the Bioimage.io model Zoo");
-    	availableBioimageioModels = modelRepo.listAllModels();
+    	availableBioimageioModels = modelRepo.listAllModels().entrySet().stream().collect(Collectors.toList());;
         // Activate the download button once the models are loaded
         panel.setBioimageioButtonEnabled(true);
         

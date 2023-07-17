@@ -4,6 +4,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -32,6 +33,7 @@ import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.bioimageio.description.TestArtifact;
+import io.bioimage.modelrunner.numpy.DecodeNumpy;
 
 /**
  * Controller associated to {@link DeepIcyPanel}s.
@@ -183,7 +185,7 @@ public class DeepIcyPanelController
         modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
         List<Path> samplesList = getTestSamplePaths();
         List<Path> npyList = getTestNpyPaths();
-        Sequence seq = null;
+        List<Sequence> seq = new ArrayList<Sequence>();
         if (samplesList.size() == 0 && npyList.size() == 0) {
         	MessageDialog.showDialog("The model folder does not contain the sample or test inputs needed to"
         			+ " test the model" + System.lineSeparator()
@@ -195,13 +197,23 @@ public class DeepIcyPanelController
         	return;
         }
     	// TODO here
-    	ss
-    	for (Path pp : samplesList) {
-        	seq = Loader.loadSequence(pp.toString(), 0, false);
-        	Icy.getMainInterface().addSequence(seq);
+    	for (int i = 0; i < samplesList.size(); i ++) {
+        	seq.add(Loader.loadSequence(samplesList.get(i).toString(), 0, false));
+        	Icy.getMainInterface().addSequence(seq.get(i));
+    	}
+    	if (samplesList.size() == 0) {
+	    	for (int i = 0; i < npyList.size(); i ++) {
+	    		try {
+					DecodeNumpy.retrieveImgLib2FromNpy(npyList.get(i).toString());
+		        	Icy.getMainInterface().addSequence(seq.get(i));
+				} catch (IOException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+	    	}
     	}
         	
-        if (seq == null || !createTestingModelParameterSelectionPanel(seq))
+        if (seq.size() == 0 || !createTestingModelParameterSelectionPanel(seq))
         	return;
         	
         getParamsAndRunModel();
@@ -214,13 +226,14 @@ public class DeepIcyPanelController
      * 	sequence for which panel will be prepared
      * @return true if the panel was correctly prepared or false otherwise
      */
-    public boolean createTestingModelParameterSelectionPanel(Sequence seq) {
+    public boolean createTestingModelParameterSelectionPanel(List<Sequence> seq) {
     	try {
             prepareModelParameterSelectionPanel();
-            modelParameterSelectionPanel.addSequenceToSelectors(seq);
-	    	for (TensorSpec tt : modelDescriptor.getInputTensors()) {
-	        	modelParameterSelectionPanelController.setOptimalPatch(seq, tt.getName());
-	        	modelParameterSelectionPanelController.setProcessing(tt, true);
+	    	List<TensorSpec> specs = modelDescriptor.getInputTensors();
+	    	for (int i = 0; i < specs.size(); i ++) {
+	            modelParameterSelectionPanel.addSequenceToSelector(seq.get(i), specs.get(i).getName());
+	        	modelParameterSelectionPanelController.setOptimalPatch(seq.get(i), specs.get(i).getName());
+	        	modelParameterSelectionPanelController.setProcessing(specs.get(i), true);
 	    	}
 	    	for (TensorSpec tt : modelDescriptor.getOutputTensors()) {
 	        	modelParameterSelectionPanelController.setProcessing(tt, false);
