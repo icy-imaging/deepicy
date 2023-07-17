@@ -324,9 +324,13 @@ public class DeepIcy extends PluginActionable implements Block
 		selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
 		// TODO adapt for several inputs
 		dimensionsInfo.getVariable().setValue(model.getInputTensors().get(0).getDisplayableAxesOrder());
-		if (selectImage.getValue() != null)
+		if (selectImage.getValue() != null) {
+			Sequence seq = selectImage.getValue();
+			int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
+        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
 			inputSizeSelection.setValue(model.getInputTensors().get(0)
-					.getDisplayableOptimalPatch(selectImage.getValue()));
+					.getDisplayableOptimalPatch(seqSize));
+		}
 	}
 	
 	/**
@@ -337,8 +341,11 @@ public class DeepIcy extends PluginActionable implements Block
 		ModelDescriptor model = availableLocalModels.stream()
 				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
 				.collect(Collectors.toList()).get(0).getValue();
-		inputSizeSelection
-		.setValue(model.getInputTensors().get(0).getDisplayableOptimalPatch(selectImage.getValue()));
+		Sequence seq = selectImage.getValue();
+		int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
+    			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
+		inputSizeSelection.setValue(
+				model.getInputTensors().get(0).getDisplayableOptimalPatch(seqSize));
 	}
 	
 	/**
@@ -487,8 +494,10 @@ public class DeepIcy extends PluginActionable implements Block
 	        // For the BioEngine, check if the dimensions fulfil the yaml constraints, for local
 	        // execution this check is done right before inference after pre-processing
 	        if (modelDescriptor.getWeights().getSelectedWeightsIdentifier().equals(ModelWeight.getBioengineID())) {
-	        	Sequence sequence = selectImage.getValue();
-	        	tensor.validate(patchArr, sequence);
+	        	Sequence seq = selectImage.getValue();
+	        	int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
+	        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
+	        	tensor.validate(patchArr, seqSize);
 	        }
 	        tensor.validate(patchArr);
     	} catch (Exception ex) {

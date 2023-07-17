@@ -391,8 +391,10 @@ public class ModelParameterSelectionPanelController
         // For the BioEngine, check if the dimensions fulfil the yaml constraints, for local
         // execution this check is done right before inference after pre-processing
         if (modelDescriptor.getWeights().getSelectedWeightsIdentifier().equals(ModelWeight.getBioengineID())) {
-        	Sequence sequence = selector.getSequenceChooser().getSelectedSequence();
-        	tensor.validate(patchArr, sequence);
+        	Sequence seq = selector.getSequenceChooser().getSelectedSequence();
+        	int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
+        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
+        	tensor.validate(patchArr, seqSize);
         }
         tensor.validate(patchArr);
     }
@@ -492,10 +494,12 @@ public class ModelParameterSelectionPanelController
         	return;
         TensorSpec tensorSpecs = modelDescriptor.findInputTensor(tensorName);
         try {
+        	int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
+        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
         	// Set the SequenceSelector axes size to the optimal patch size
 			((SequenceSelector) panel.getInpSelectorList().getSelectorByName(tensorName))
 														.getAxesSizeTextBox()
-														.setText(tensorSpecs.getDisplayableOptimalPatch(seq));
+														.setText(tensorSpecs.getDisplayableOptimalPatch(seqSize));
 		} catch (Exception e1) {
 			// If the tensor selected by name is not present do not update anything
 		}
