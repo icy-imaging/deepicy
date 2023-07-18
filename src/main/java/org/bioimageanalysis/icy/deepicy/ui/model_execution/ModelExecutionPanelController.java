@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -406,7 +407,7 @@ public class ModelExecutionPanelController
     {
     	inputParameters.keySet().stream().forEach(t -> {
             Map<String, Object> inputEntry =
-                    inputParameters.getOrDefault(t, new HashMap<String, Object>());
+                    inputParameters.getOrDefault(t, new LinkedHashMap<String, Object>());
             modelExecution.addInput(t, inputEntry.get("sequence"));
         	modelExecution.addPreprocessing(t, (List<TransformSpec>) inputEntry.get("preprocessing"));
         });

@@ -6,12 +6,10 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import org.apache.poi.ss.usermodel.Workbook;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
@@ -376,7 +374,7 @@ public class DeepIcy extends PluginActionable implements Block
 					+ "models with one image output.", MessageDialog.ERROR_MESSAGE);
 			return false;
 		}
-		boolean outputIsImage = model.getOutputTensors().get(0).getType().equals("image");
+		boolean outputIsImage = model.getOutputTensors().get(0).isImage();
 		if (!outputIsImage) {
 			MessageDialog.showDialog(ENGINE_ERROR_HEADER, "The Protocol Block for DeepIcy only supports "
 					+ "models with one image output.", MessageDialog.ERROR_MESSAGE);

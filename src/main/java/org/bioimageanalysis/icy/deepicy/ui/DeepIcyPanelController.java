@@ -17,6 +17,7 @@ import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.SampleImage;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
@@ -34,6 +35,9 @@ import icy.main.Icy;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.bioimageio.description.TestArtifact;
 import io.bioimage.modelrunner.numpy.DecodeNumpy;
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.NativeType;
+import net.imglib2.type.numeric.RealType;
 
 /**
  * Controller associated to {@link DeepIcyPanel}s.
@@ -159,7 +163,8 @@ public class DeepIcyPanelController
      *        Not used.
      * @throws  
      */
-    private void onTestModel(ActionEvent event)
+    private < T extends RealType< T > & NativeType< T > >
+    		void onTestModel(ActionEvent event)
     {
     	if (modelSelectionPanel.getSelectedModelIndex() == 0) {
         	MessageDialog.showDialog("Please select a model first.", MessageDialog.ERROR_MESSAGE);
@@ -202,9 +207,12 @@ public class DeepIcyPanelController
         	Icy.getMainInterface().addSequence(seq.get(i));
     	}
     	if (samplesList.size() == 0) {
+    		List<TensorSpec> specs = modelDescriptor.getInputTensors();
 	    	for (int i = 0; i < npyList.size(); i ++) {
 	    		try {
-					DecodeNumpy.retrieveImgLib2FromNpy(npyList.get(i).toString());
+					seq.add(ImgLib2ToSequence.build(
+							(RandomAccessibleInterval<T>) DecodeNumpy.retrieveImgLib2FromNpy(npyList.get(i).toString()), 
+							specs.get(i).getAxesOrder()));
 		        	Icy.getMainInterface().addSequence(seq.get(i));
 				} catch (IOException e) {
 					// TODO Auto-generated catch block
@@ -249,9 +257,8 @@ public class DeepIcyPanelController
      * @return
      */
     private List<Path> getTestSamplePaths(){
-    	modelDescriptor.addModelPath(modelBasePath);
     	return modelDescriptor.getSampleInputs().stream()
-    			.filter(i -> i.getPath() != null).map(i -> i.getPath()).collect(Collectors.toList());
+    			.filter(i -> i.getLocalPath() != null).map(i -> i.getLocalPath()).collect(Collectors.toList());
     }
     
     /**
@@ -259,9 +266,8 @@ public class DeepIcyPanelController
      * @return
      */
     private List<Path> getTestNpyPaths() {
-    	modelDescriptor.addModelPath(modelBasePath);
     	return modelDescriptor.getTestInputs().stream()
-    			.filter(i -> i.getPath() != null).map(i -> i.getPath()).collect(Collectors.toList());
+    			.filter(i -> i.getLocalPath() != null).map(i -> i.getLocalPath()).collect(Collectors.toList());
     }
 
     private ModelParameterSelectionPanel modelParameterSelectionPanel;

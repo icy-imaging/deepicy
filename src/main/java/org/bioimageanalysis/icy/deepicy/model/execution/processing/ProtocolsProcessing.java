@@ -2,6 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.File;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 import org.w3c.dom.Document;
@@ -82,10 +83,10 @@ public class ProtocolsProcessing {
 	 * 	sequence containing the information about the tensor
 	 * @return a Map with the resulting image after processing and the corresponding name
 	 */
-	public HashMap<String, Object> execute(String tensorName, Sequence seq) {
+	public LinkedHashMap<String, Object> execute(String tensorName, Sequence seq) {
 		this.tensorName = tensorName;
 		this.seq = seq;
-		HashMap<String, Object> outDic = runProcessing();
+		LinkedHashMap<String, Object> outDic = runProcessing();
 		return outDic;
 	}
 	
@@ -95,8 +96,8 @@ public class ProtocolsProcessing {
 	 * @return HashMap with the output of the protocol processing defined by 
 	 * its tensor name
 	 */
-	private HashMap<String, Object> runProcessing() {
-		HashMap<String, Object> outs = new HashMap<String, Object>();
+	private LinkedHashMap<String, Object> runProcessing() {
+		LinkedHashMap<String, Object> outs = new LinkedHashMap<String, Object>();
         if (this.workFlow != null)
         {
             System.out.println("Input variables: " + tensorName);

@@ -4,6 +4,7 @@ import java.awt.Frame;
 import java.awt.Window;
 import java.io.File;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -129,7 +130,7 @@ public class DIJProcessing {
 	 * @throws Exception if the model needs Java processing whihc is not supported at the moment
 	 * 	or if there is any error applying the macros
 	 */
-	public Map<String, Object> execute(Map<String, Object> inputMap) throws Exception {
+	public LinkedHashMap<String, Object> execute(LinkedHashMap<String, Object> inputMap) throws Exception {
 		if (this.isOtherProcessing || this.getMacrosList().size() == 0)
 			return inputMap;
 		if ((pre && this.descriptor.getConfig().getDeepImageJ().getPreprocesing().containsJava())
@@ -147,14 +148,14 @@ public class DIJProcessing {
 	 * @return a map with the outputs of the processing
 	 * @throws Exception if there is an error running the macros
 	 */
-	private Map<String, Object> runMacroProcessing() throws Exception {
+	private LinkedHashMap<String, Object> runMacroProcessing() throws Exception {
 		List<TensorSpec> tensors = getTensorsForProcessing();
 		List<String> macroList = getMacrosList();
-		Map<String, Object> map = new HashMap<String, Object>();
+		LinkedHashMap<String, Object> map = new LinkedHashMap<String, Object>();
 		ImagePlus im = null;
 		for (TensorSpec tt : tensors) {
 			if (inputMap.get(tt.getName()) == null || !(inputMap.get(tt.getName())  instanceof ImagePlus)
-					|| !tt.getType().equals("image"))
+					|| !tt.isImage())
 				continue;
 			im = (ImagePlus) inputMap.get(tt.getName());
 			if (im != null)
@@ -192,7 +193,7 @@ public class DIJProcessing {
 				entry.setValue(table);
 			} else if (entry.getValue() instanceof RandomAccessibleInterval
 					 && descriptor.findOutputTensor((String) entry.getKey()) != null
-					 && descriptor.findOutputTensor((String) entry.getKey()).getType().equals("image")) {
+					 && descriptor.findOutputTensor((String) entry.getKey()).isImage()) {
 				Sequence seq =
 						ImgLib2ToSequence.build((RandomAccessibleInterval) entry.getValue(), 
 								descriptor.findInputTensor((String) entry.getKey()).getAxesOrder());
@@ -201,7 +202,7 @@ public class DIJProcessing {
 				entry.setValue(imPlus);
 			} else if (entry.getValue() instanceof RandomAccessibleInterval
 					 && descriptor.findOutputTensor((String) entry.getKey()) != null
-					 && !descriptor.findOutputTensor((String) entry.getKey()).getType().equals("image")) {
+					 && !descriptor.findOutputTensor((String) entry.getKey()).isImage()) {
 				ResultsTable table =
 						ImgLib2ToResultsTable.build((RandomAccessibleInterval) entry.getValue(), 
 								descriptor.findInputTensor((String) entry.getKey()).getAxesOrder());
@@ -257,17 +258,17 @@ public class DIJProcessing {
 	 * 	output image of the last processing
 	 * @return map with the outputs of processing
 	 */
-	private Map<String, Object> manageOutputs(Map<String, Object> map, ImagePlus im) {
+	private LinkedHashMap<String, Object> manageOutputs(LinkedHashMap<String, Object> map, ImagePlus im) {
 		List<TensorSpec> tts = pre ? this.descriptor.getInputTensors() : this.descriptor.getOutputTensors();
 		for (TensorSpec tt : tts) {
-			if (tt.getType().contentEquals("image")) {
+			if (tt.isImage()) {
 				ImagePlus inputImage = WindowManager.getImage(tt.getName());
 				if (inputImage != null) {
 					map.put(tt.getName(), inputImage);
 		        } else if (map.get(tt.getName()) == null && im != null) {
 					map.put(tt.getName(), im);
 		        }
-			} else if (!tt.getType().contentEquals("image")) {
+			} else if (!tt.isImage()) {
 				Frame f = WindowManager.getFrame(tt.getName());
 		        if (f!=null && (f instanceof TextWindow)) {
 		        	 ResultsTable inputTable = ((TextWindow)f).getResultsTable();
@@ -292,10 +293,10 @@ public class DIJProcessing {
 	 * 	output image of the last processing
 	 * @return map with the outputs of processing
 	 */
-	private Map<String, Object> fillMissingOutputs(Map<String, Object> map, ImagePlus im) {
+	private LinkedHashMap<String, Object> fillMissingOutputs(LinkedHashMap<String, Object> map, ImagePlus im) {
 		List<TensorSpec> tts = this.getTensorsForProcessing();
 		for (TensorSpec tt : tts) {
-			if (tt.getType().contentEquals("image")) {
+			if (tt.isImage()) {
 				if (map.get(tt.getName()) == null && im == null && inputMap.get(tt.getName()) != null) {
 		        	map.put(tt.getName(), inputMap.get(tt.getName()));
 		        } else if (map.get(tt.getName()) == null && im == null) {
@@ -305,7 +306,7 @@ public class DIJProcessing {
 		        	}
 					map.put(tt.getName(), im);
 		        }
-			} else if (!tt.getType().contentEquals("image")) {
+			} else if (!tt.isImage()) {
 				if (map.get(tt.getName()) == null && inputMap.get(tt.getName()) != null) {
 		        	map.put(tt.getName(), inputMap.get(tt.getName()));
 		        } else if (map.get(tt.getName()) == null){

@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -416,7 +417,7 @@ public class ModelParameterSelectionPanelController
      */
     public Map<String, Map<String, Object>> getInputTensorsParameters()
     {
-    	Map<String, Map<String, Object>> inputs = new HashMap<String, Map<String, Object>>();
+    	Map<String, Map<String, Object>> inputs = new LinkedHashMap<String, Map<String, Object>>();
     	for (Selector ss : panel.getInpSelectorList().getSelectors()) {
     		SequenceSelector seqS = (SequenceSelector) ss;
     		inputs.put(seqS.getTitle(), getInputSelectorParams(seqS));
@@ -426,7 +427,7 @@ public class ModelParameterSelectionPanelController
 
     public Map<String, Map<String, Object>> getOutputTensorsParameters()
     {
-    	Map<String, Map<String, Object>> outputs = new HashMap<String, Map<String, Object>>();
+    	Map<String, Map<String, Object>> outputs = new LinkedHashMap<String, Map<String, Object>>();
     	for (Selector ss : panel.getOutSelectorList().getSelectors()) {
     		outputs.put(ss.getTitle(), getOutputSelectorParams((ComboBoxSelector<String>) ss));
     	}

@@ -2,6 +2,7 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -28,7 +29,7 @@ public class Processing {
 	 * Map containing all the needed input objects to make the processing.
 	 * It has to contain the tensor of interest.
 	 */
-	private Map<String, Object> inputsMap;
+	private LinkedHashMap<String, Object> inputsMap;
 	/**
 	 * List containing the names of the processings that need to be applied
 	 * to the tensor image
@@ -72,7 +73,7 @@ public class Processing {
 	 */
 	private Processing(TensorSpec tensorSpec, Sequence seq) {
 		this.tensorSpec = tensorSpec;
-		this.inputsMap = new HashMap<String, Object>();
+		this.inputsMap = new LinkedHashMap<String, Object>();
 		inputsMap.put(tensorSpec.getName(), seq);
 	}
 	/**
@@ -84,7 +85,7 @@ public class Processing {
 	 * 	NDArrays are the data structure used for JAva pre- and post-processing and the backend
 	 * 	of Icy Tensors
 	 */
-	private Processing(TensorSpec tensorSpec, Map<String, Object> map) {
+	private Processing(TensorSpec tensorSpec, LinkedHashMap<String, Object> map) {
 		this.tensorSpec = tensorSpec;
 		this.inputsMap = map;
 	}
@@ -109,7 +110,7 @@ public class Processing {
 	 * 	map containing all the objects that will be needed for processing
 	 * @return the object for processing
 	 */
-	public static Processing build(TensorSpec tensorSpec, Map<String, Object> map) {
+	public static Processing build(TensorSpec tensorSpec, LinkedHashMap<String, Object> map) {
 		return new Processing(tensorSpec, map);
 	}
 	
@@ -124,7 +125,7 @@ public class Processing {
 	 * @throws InterruptedException 
 	 * @throws IllegalArgumentException 
 	 */
-	public Map<String, Object> executeProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException, IOException, IllegalArgumentException, InterruptedException {
+	public LinkedHashMap<String, Object> executeProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException, IOException, IllegalArgumentException, InterruptedException {
 		this.processing = transformations;
 		int c = 0;
 		for (TransformSpec pp : this.processing) {

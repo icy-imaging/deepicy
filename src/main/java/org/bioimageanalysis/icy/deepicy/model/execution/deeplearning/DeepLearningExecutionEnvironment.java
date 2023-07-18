@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -66,15 +67,15 @@ public class DeepLearningExecutionEnvironment
     /**
      * Map containing the input tensor associated to the corresponding Icy object
      */
-    private Map<String, Object> inputValuesMap;
+    private LinkedHashMap<String, Object> inputValuesMap;
     /**
      * Map containing the pre-processing transformations associated to each tensor
      */
-    private HashMap<String, List<TransformSpec>> preprocessingTransformations;
+    private LinkedHashMap<String, List<TransformSpec>> preprocessingTransformations;
     /**
      * Map containing the post-processing transformations associated to each tensor
      */
-    private HashMap<String, List<TransformSpec>> postprocessingTransformations;
+    private LinkedHashMap<String, List<TransformSpec>> postprocessingTransformations;
     /**
      * List of {@link MessageProgressListener} that notidy the progress to the main GUI
      */
@@ -90,11 +91,11 @@ public class DeepLearningExecutionEnvironment
     /**
      * Map containing the result sequences associated to their name
      */
-    private Map<String, Sequence> resultSequences = new HashMap<>();
+    private LinkedHashMap<String, Sequence> resultSequences = new LinkedHashMap<>();
     /**
      * Map containing the result Tensor associated to their name
      */
-    private Map<String, Tensor> resultTensors = new HashMap<>();
+    private LinkedHashMap<String, Tensor> resultTensors = new LinkedHashMap<>();
 
     /**
      * Creates an execution instance for the target model.
@@ -109,9 +110,9 @@ public class DeepLearningExecutionEnvironment
     public DeepLearningExecutionEnvironment(DeepLearningModel targetModel, ModelDescriptor modelDescriptor)
     {
         this.targetModel = targetModel;
-        this.inputValuesMap = new HashMap<>();
-        this.preprocessingTransformations = new HashMap<String, List<TransformSpec>>();
-        this.postprocessingTransformations = new HashMap<String, List<TransformSpec>>();
+        this.inputValuesMap = new LinkedHashMap<>();
+        this.preprocessingTransformations = new LinkedHashMap<String, List<TransformSpec>>();
+        this.postprocessingTransformations = new LinkedHashMap<String, List<TransformSpec>>();
         this.progressListeners = new ArrayList<>();
         this.modelDescriptor = modelDescriptor;
     }
@@ -415,13 +416,13 @@ public class DeepLearningExecutionEnvironment
                 String tensorName = outTensorSpec.getName();
                 Tensor<?> outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
                 // Image tensors
-                if (Objects.equals(outTensorSpec.getType(), "image") && this.modelDescriptor.isTilingAllowed() && !this.modelDescriptor.isPyramidal())
+                if (outTensorSpec.isImage() && this.modelDescriptor.isTilingAllowed() && !this.modelDescriptor.isPyramidal())
                 {
                     // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
                     addPatchToResultsMap(outputTensor, outTensorSpec, patchIndex);
                     outputTensors.get(count).close();
                 }
-                else if (Objects.equals(outTensorSpec.getType(), "image") && (this.modelDescriptor.isPyramidal() || !this.modelDescriptor.isTilingAllowed()))
+                else if (outTensorSpec.isImage() && (this.modelDescriptor.isPyramidal() || !this.modelDescriptor.isTilingAllowed()))
                 {
                     // TODO Sequence outputPatchSequence = NDArrayToSequence.build(outputTensor);
                     // TODO outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
@@ -658,6 +659,8 @@ public class DeepLearningExecutionEnvironment
     private Sequence cutPatch(TensorSpec tensor, Sequence inputSequence, int[] patchIndex)
     {
         PatchSpec grid = PatchSpec.getPatchSpecFromListByName(gridSpecs, tensor.getName());
+        if (grid == null && !tensor.isImage())
+        	return inputSequence;
         int[] patchSize = grid.getPatchInputSize();
         int[][] padSize = grid.getPatchPaddingSize();
         int[] roiSize = IntStream.range(0, patchSize.length).map(i -> patchSize[i] - padSize[0][i] - padSize[1][i]).toArray();
@@ -683,6 +686,8 @@ public class DeepLearningExecutionEnvironment
     private < T extends RealType< T > & NativeType< T > > RandomAccessibleInterval<T> cutPatch(TensorSpec tensor, RandomAccessibleInterval<T> inputNDArray, int[] patchIndex)
     {
         PatchSpec grid = PatchSpec.getPatchSpecFromListByName(gridSpecs, tensor.getName());
+        if (grid == null && !tensor.isImage())
+        	return inputNDArray;
         // Convert the patch axes order (which are always "xyczb") into the tensor axes order
         String patchAxesOrder = "xyczb";
         int[] patchSize = grid.getPatchInputSize();
@@ -900,7 +905,7 @@ public class DeepLearningExecutionEnvironment
         String selectedRef = null;
         for (TensorSpec tt : this.modelDescriptor.getInputTensors())
         {
-            if (tt.getType().toLowerCase().equals("image") && tt.getTiling())
+            if (tt.isImage() && tt.getTiling())
             {
                 selectedRef = tt.getName();
                 break;
@@ -1057,8 +1062,8 @@ public class DeepLearningExecutionEnvironment
     private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException, 
     					IllegalArgumentException, InterruptedException, Exception
     {
-        Map<String, Object> processedInputs = new HashMap<String, Object>();
-        Map<String, Object> results = new HashMap<String, Object>();
+    	LinkedHashMap<String, Object> processedInputs = new LinkedHashMap<String, Object>();
+        Map<String, Object> results = new LinkedHashMap<String, Object>();
     	for (Entry<String, List<TransformSpec>> entry : preprocessingTransformations.entrySet()) {
     		String tensorname = entry.getKey();
     		TensorSpec tt = this.modelDescriptor.findInputTensor(tensorname);
@@ -1090,8 +1095,8 @@ public class DeepLearningExecutionEnvironment
                 }
             }	
 		}	
-        this.inputValuesMap = results;
-        for (Entry<String, Object> entry : results.entrySet()) {
+        this.inputValuesMap = processedInputs;
+        for (Entry<String, Object> entry : processedInputs.entrySet()) {
         	if (entry.getValue() instanceof Tensor == false || !((Tensor) entry.getValue()).isImage())
         		continue;
         	//Sequence seq = ImgLib2ToSequence.build((Tensor) entry.getValue());
@@ -1116,8 +1121,8 @@ public class DeepLearningExecutionEnvironment
     private void executePostProcessing() throws InvalidArgumentException, ClassNotFoundException, 
     					IllegalArgumentException, InterruptedException, Exception
     {
-        Map<String, Object> results = getOutputsMap();
-        Map<String, Object> processedOutputs = new HashMap<String, Object>();
+    	LinkedHashMap<String, Object> results = getOutputsMap();
+        Map<String, Object> processedOutputs = new LinkedHashMap<String, Object>();
     	for (Entry<String, List<TransformSpec>> entry : postprocessingTransformations.entrySet()) {
     		String tensorname = entry.getKey();
     		TensorSpec tt = this.modelDescriptor.findOutputTensor(tensorname);
@@ -1146,8 +1151,8 @@ public class DeepLearningExecutionEnvironment
             }	
 		}
         // Separate outputs into sequences and Tensors
-        retrieveSequenceOutputs(results);
-        retrieveTensorOutputs(results);
+        retrieveSequenceOutputs(processedOutputs);
+        retrieveTensorOutputs(processedOutputs);
     }
 
     /**
@@ -1196,9 +1201,9 @@ public class DeepLearningExecutionEnvironment
      * 
      * @return a map with all the outputs together
      */
-    private Map<String, Object> getOutputsMap()
+    private LinkedHashMap<String, Object> getOutputsMap()
     {
-        Map<String, Object> results = new HashMap<String, Object>();
+    	LinkedHashMap<String, Object> results = new LinkedHashMap<String, Object>();
         results.putAll(resultSequences);
         results.putAll(resultTensors);
         if (results.keySet().size() != (resultSequences.keySet().size() + resultTensors.keySet().size()))

@@ -45,31 +45,31 @@ public class BioEngineInputTensor {
 	 * String key corresponding to the type of the array in the
 	 * {@link #inputs} map
 	 */
-	private static String typeKey = "_rtype";
+	private final static String typeKey = "_rtype";
 	/**
 	 * Value corresponding to the type of the array in the
 	 * {@link #inputs} map
 	 */
-	private String ndarrayVal = "ndarray";
+	private static final String ndarrayVal = "ndarray";
 	/**
 	 * Value corresponding to a parameter
 	 */
-	private String paramVal = "parameter";
+	private static final String paramVal = "parameter";
 	/**
 	 * String key corresponding to the value of the array in the
 	 * {@link #inputs} map
 	 */
-	private String valKey = "_rvalue";
+	private static final String valKey = "_rvalue";
 	/**
 	 * String key corresponding to the shape of the array in the
 	 * {@link #inputs} map
 	 */
-	private String shapeKey = "_rshape";
+	private static final String shapeKey = "_rshape";
 	/**
 	 * String key corresponding to the dtype of the array in the
 	 * {@link #inputs} map
 	 */
-	private String dtypeKey = "_rdtype";
+	private static final String dtypeKey = "_rdtype";
 	/**
 	 * String corresponding to the dtype of the array in the
 	 * {@link #inputs} map
@@ -82,23 +82,23 @@ public class BioEngineInputTensor {
 	/**
 	 * String used as tag for the int32 np dtype
 	 */
-	private static String int32Str = "int32";
+	private static final String int32Str = "int32";
 	/**
 	 * String used as tag for the float32 np dtype
 	 */
-	private static String float32Str = "float32";
+	private static final String float32Str = "float32";
 	/**
 	 * String used as tag for the float64 np dtype
 	 */
-	private static String float64Str = "float64";
+	private static final String float64Str = "float64";
 	/**
 	 * String used as tag for the byte or int8 np dtype
 	 */
-	private static String byteStr = "int8";
+	private static final String byteStr = "int8";
 	/**
 	 * String used as tag for the byte or int16 np dtype
 	 */
-	private static String int16Str = "int16";
+	private static final String int16Str = "int16";
 	
 	/**
 	 * Create the BioEngine input 

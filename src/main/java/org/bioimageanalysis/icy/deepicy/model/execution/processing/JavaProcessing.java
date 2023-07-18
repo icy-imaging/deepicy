@@ -5,6 +5,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -109,13 +110,13 @@ public class JavaProcessing {
 	 * 	the inputs provided in the input map too.
 	 * @throws IllegalArgumentException if the tensor that the pre-processing refers to is not found
 	 */
-	public Map<String, Object> execute(TensorSpec tensorSpec, Map<String, Object> inputMap)
+	public LinkedHashMap<String, Object> execute(TensorSpec tensorSpec, Map<String, Object> inputMap)
 			 throws IllegalArgumentException {
 		this.tensorSpec = tensorSpec;
 		this.tensorName = tensorSpec.getName();
 		addTensorToInputs(inputMap);
 		fillArgs(inputMap);
-		Map<String, Object> resultsMap = executeJavaTransformation();
+		LinkedHashMap<String, Object> resultsMap = executeJavaTransformation();
 		for (String kk : inputMap.keySet()) {
 			if (!resultsMap.keySet().contains(kk))
 				resultsMap.put(kk, inputMap.get(kk));
@@ -225,7 +226,7 @@ public class JavaProcessing {
 	 * @throws IllegalArgumentException if the transformation is not correctly defined,
 	 * 	does not exist or is missing any argument
 	 */
-	private Map<String, Object> executeJavaTransformation() throws IllegalArgumentException {
+	private LinkedHashMap<String, Object> executeJavaTransformation() throws IllegalArgumentException {
 		try {
 			 return runJavaTransformationWithArgs();
 			
@@ -283,7 +284,7 @@ public class JavaProcessing {
 	 * @throws NoSuchMethodException if the method tried to run does not exist
 	 * @throws ClassNotFoundException if the class referenced for the transformation does not exist
 	 */
-	private Map<String, Object> runJavaTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, ClassNotFoundException {
+	private LinkedHashMap<String, Object> runJavaTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, ClassNotFoundException {
 		this.transformationClass = getClass().getClassLoader().loadClass(this.javaClassName);
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
@@ -311,13 +312,13 @@ public class JavaProcessing {
 	 * @throws SecurityException if there is any security violation
 	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
-	private <T extends Type<T>> Map<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
+	private <T extends Type<T>> LinkedHashMap<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
 																	IllegalAccessException, 
 																	IllegalArgumentException, 
 																	InvocationTargetException, NoSuchMethodException, SecurityException {
 		
 		
-		Map<String, Object> resultsMap = new HashMap<String, Object>();
+		LinkedHashMap<String, Object> resultsMap = new LinkedHashMap<String, Object>();
 		Object instance = createInstanceWitArgs();
 
 		if (mm.getReturnType().equals(Void.TYPE)) {
@@ -329,7 +330,7 @@ public class JavaProcessing {
 			if ((returnObject instanceof HashMap) || (returnObject instanceof HashMap)) {
 				// If the output is a HashMap, assume the pre-processing already provides
 				// the inputs map of the model
-				resultsMap = (Map<String, Object>) returnObject;
+				resultsMap = (LinkedHashMap<String, Object>) returnObject;
 			} else if (returnObject instanceof Sequence) {
 				resultsMap.put(this.tensorName, returnObject);
 			} else if (returnObject instanceof RandomAccessibleInterval) {
