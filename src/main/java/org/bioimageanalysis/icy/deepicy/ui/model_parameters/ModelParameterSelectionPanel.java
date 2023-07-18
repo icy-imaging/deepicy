@@ -210,12 +210,10 @@ public class ModelParameterSelectionPanel extends JPanel
      * 	the sequence to add
      * @param name
      * 	name of the selector
+     * @throws Exception 
      */
-    public void addSequenceToSelector(Sequence seq, String name) {
-    	SequenceSelector selector = (SequenceSelector) this.inpSelectorList.getSelectors().stream()
-    		.filter(i -> ((SequenceSelector) i).getName().equals(name)).findFirst().orElse(null);
-    	if (selector == null)
-    		return;
+    public void addSequenceToSelector(Sequence seq, String name) throws Exception {
+    	SequenceSelector selector = (SequenceSelector) this.inpSelectorList.getSelectorByName(name);
     	selector.getSequenceChooser().addItem(seq);
     	selector.getSequenceChooser().setSelectedSequence(seq);
     }

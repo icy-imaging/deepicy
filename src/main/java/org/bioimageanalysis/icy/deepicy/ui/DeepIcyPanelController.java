@@ -213,6 +213,7 @@ public class DeepIcyPanelController
 					seq.add(ImgLib2ToSequence.build(
 							(RandomAccessibleInterval<T>) DecodeNumpy.retrieveImgLib2FromNpy(npyList.get(i).toString()), 
 							specs.get(i).getAxesOrder()));
+		        	seq.get(i).setName(npyList.get(i).getFileName().toString());
 		        	Icy.getMainInterface().addSequence(seq.get(i));
 				} catch (IOException e) {
 					// TODO Auto-generated catch block
@@ -237,14 +238,19 @@ public class DeepIcyPanelController
     public boolean createTestingModelParameterSelectionPanel(List<Sequence> seq) {
     	try {
             prepareModelParameterSelectionPanel();
+            modelParameterSelectionPanel.clearInputParameterSelectors();
+            modelParameterSelectionPanel.clearOutputParameterSelectors();
 	    	List<TensorSpec> specs = modelDescriptor.getInputTensors();
 	    	for (int i = 0; i < specs.size(); i ++) {
+	    		modelParameterSelectionPanel.addInputSequenceSelector(specs.get(i));
 	            modelParameterSelectionPanel.addSequenceToSelector(seq.get(i), specs.get(i).getName());
 	        	modelParameterSelectionPanelController.setOptimalPatch(seq.get(i), specs.get(i).getName());
 	        	modelParameterSelectionPanelController.setProcessing(specs.get(i), true);
 	    	}
-	    	for (TensorSpec tt : modelDescriptor.getOutputTensors()) {
-	        	modelParameterSelectionPanelController.setProcessing(tt, false);
+	    	List<TensorSpec> outSpecs = modelDescriptor.getOutputTensors();
+	    	for (int i = 0; i < outSpecs.size(); i ++) {
+	    		modelParameterSelectionPanel.addOutputSelector(outSpecs.get(i));
+	        	modelParameterSelectionPanelController.setProcessing(outSpecs.get(i), false);
 	    	}
     	} catch (Exception ex) {
     		return false;
