@@ -16,6 +16,10 @@ import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.integer.ByteType;
 import net.imglib2.type.numeric.integer.IntType;
 import net.imglib2.type.numeric.integer.LongType;
+import net.imglib2.type.numeric.integer.ShortType;
+import net.imglib2.type.numeric.integer.UnsignedByteType;
+import net.imglib2.type.numeric.integer.UnsignedIntType;
+import net.imglib2.type.numeric.integer.UnsignedShortType;
 import net.imglib2.type.numeric.real.DoubleType;
 import net.imglib2.type.numeric.real.FloatType;
 
@@ -67,16 +71,20 @@ public class SequenceToImgLib2 {
         {
             case BYTE:
             	return (Img) buildByte(sequence, tensorDimOrder);
-            case SHORT: // TensorFlow has not dedicated short type, so shorts are converted to ints.
             case UBYTE:
+            	return (Img) buildUByte(sequence, tensorDimOrder);
+            case SHORT:
+            	return (Img) buildShort(sequence, tensorDimOrder);
             case USHORT:
+            	return (Img) buildUShort(sequence, tensorDimOrder);
             case INT:
             	return (Img) buildInt(sequence, tensorDimOrder);
+            case UINT:
+            	return (Img) buildUInt(sequence, tensorDimOrder);
             case FLOAT:
             	return (Img) buildFloat(sequence, tensorDimOrder);
             case DOUBLE:
             	return (Img) buildDouble(sequence, tensorDimOrder);
-            case UINT:
             case LONG:
             	return (Img) buildLong(sequence, tensorDimOrder);
             default:
@@ -98,7 +106,7 @@ public class SequenceToImgLib2 {
      */
     private static Img< ByteType > buildByte(Sequence sequence, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.BYTE && sequence.getDataType_() != DataType.UBYTE)
+        if (sequence.getDataType_() != DataType.BYTE)
             throw new IllegalArgumentException("Image is not of byte type: " + sequence.getDataType_());
         // TODO allow different batch sizes
         // Create a cursor
@@ -128,6 +136,135 @@ public class SequenceToImgLib2 {
     }
 
     /**
+     * Creates a unsigned byte-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * 
+     * @param sequence
+     *        The sequence to be converted.
+     * @param tensorDimOrder
+     *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
+     *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
+     * @return The INDArray created from the sequence.
+     * @throws IllegalArgumentException
+     *         If the image type is not supported.
+     */
+    private static Img< UnsignedByteType > buildUByte(Sequence sequence, int[] tensorDimOrder)
+    {
+        if (sequence.getDataType_() != DataType.UBYTE)
+            throw new IllegalArgumentException("Image is not of ubyte type: " + sequence.getDataType_());
+        // TODO allow different batch sizes
+        // Create a cursor
+        SequenceCursor cursor = new SequenceCursor(sequence);
+        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
+		// Find the correspondence between the sequence axes order and
+		// the tensor axes order
+		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
+		// Make sure the array is written from last dimension to first dimension.
+		// For example, for CYX we first iterate over all the X, then over the Y and then 
+		// over the C
+		int[] auxCounter = new int[5];
+		final ArrayImgFactory< UnsignedByteType > factory = new ArrayImgFactory<>( new UnsignedByteType() );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< UnsignedByteType > tensor = factory.create( tensorSize );
+        Cursor<UnsignedByteType> tensorCursor = tensor.cursor();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] position = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < position.length; i ++) {
+        		auxCounter[i] = (int) position[i];
+        	}
+        	double val = cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	tensorCursor.get().set((int) val);
+        }
+		return tensor;
+    }
+
+    /**
+     * Creates a unsigned byte-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * 
+     * @param sequence
+     *        The sequence to be converted.
+     * @param tensorDimOrder
+     *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
+     *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
+     * @return The INDArray created from the sequence.
+     * @throws IllegalArgumentException
+     *         If the image type is not supported.
+     */
+    private static Img< ShortType > buildShort(Sequence sequence, int[] tensorDimOrder)
+    {
+        if (sequence.getDataType_() != DataType.SHORT)
+            throw new IllegalArgumentException("Image is not of short type: " + sequence.getDataType_());
+        // TODO allow different batch sizes
+        // Create a cursor
+        SequenceCursor cursor = new SequenceCursor(sequence);
+        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
+		// Find the correspondence between the sequence axes order and
+		// the tensor axes order
+		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
+		// Make sure the array is written from last dimension to first dimension.
+		// For example, for CYX we first iterate over all the X, then over the Y and then 
+		// over the C
+		int[] auxCounter = new int[5];
+		final ArrayImgFactory< ShortType > factory = new ArrayImgFactory<>( new ShortType() );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< ShortType > tensor = factory.create( tensorSize );
+        Cursor<ShortType> tensorCursor = tensor.cursor();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] position = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < position.length; i ++) {
+        		auxCounter[i] = (int) position[i];
+        	}
+        	byte val = (byte) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	tensorCursor.get().set(val);
+        }
+		return tensor;
+    }
+
+    /**
+     * Creates a unsigned byte-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * 
+     * @param sequence
+     *        The sequence to be converted.
+     * @param tensorDimOrder
+     *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
+     *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
+     * @return The INDArray created from the sequence.
+     * @throws IllegalArgumentException
+     *         If the image type is not supported.
+     */
+    private static Img< UnsignedShortType > buildUShort(Sequence sequence, int[] tensorDimOrder)
+    {
+        if (sequence.getDataType_() != DataType.USHORT)
+            throw new IllegalArgumentException("Image is not of ushort type: " + sequence.getDataType_());
+        // TODO allow different batch sizes
+        // Create a cursor
+        SequenceCursor cursor = new SequenceCursor(sequence);
+        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
+		// Find the correspondence between the sequence axes order and
+		// the tensor axes order
+		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
+		// Make sure the array is written from last dimension to first dimension.
+		// For example, for CYX we first iterate over all the X, then over the Y and then 
+		// over the C
+		int[] auxCounter = new int[5];
+		final ArrayImgFactory< UnsignedShortType > factory = new ArrayImgFactory<>( new UnsignedShortType() );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< UnsignedShortType > tensor = factory.create( tensorSize );
+        Cursor<UnsignedShortType> tensorCursor = tensor.cursor();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] position = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < position.length; i ++) {
+        		auxCounter[i] = (int) position[i];
+        	}
+        	double val = cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	tensorCursor.get().set((int) val);
+        }
+		return tensor;
+    }
+
+    /**
      * Creates a integer-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
      * 
      * @param sequence
@@ -141,8 +278,7 @@ public class SequenceToImgLib2 {
      */
     private static Img<IntType> buildInt(Sequence sequence, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.SHORT && sequence.getDataType_() != DataType.USHORT
-                && sequence.getDataType_() != DataType.INT && sequence.getDataType_() != DataType.UBYTE)
+        if (sequence.getDataType_() != DataType.INT)
             throw new IllegalArgumentException("Image is not of int type: " + sequence.getDataType_());
         // TODO allow different batch sizes
         // Create a cursor
@@ -183,9 +319,52 @@ public class SequenceToImgLib2 {
      * @throws IllegalArgumentException
      *         If the image type is not supported.
      */
+    private static Img<UnsignedIntType> buildUInt(Sequence sequence, int[] tensorDimOrder)
+    {
+        if (sequence.getDataType_() != DataType.UINT)
+            throw new IllegalArgumentException("Image is not of uint type: " + sequence.getDataType_());
+        // TODO allow different batch sizes
+        // Create a cursor
+        SequenceCursor cursor = new SequenceCursor(sequence);
+        int[] tensorDims = getTensorCompleteTensorDimensions(sequence, tensorDimOrder);
+		// Find the correspondence between the sequence axes order and
+		// the tensor axes order
+		int[] orderCorrespondence = getSequenceDimOrder(tensorDimOrder);
+		// Make sure the array is written from last dimension to first dimension.
+		// For example, for CYX we first iterate over all the X, then over the Y and then 
+		// over the C
+		int[] auxCounter = new int[5];
+		final ArrayImgFactory< UnsignedIntType > factory = new ArrayImgFactory<>( new UnsignedIntType() );
+		long[] tensorSize = LongStream.range(0, tensorDimOrder.length).map(i -> tensorDims[(int) i]).toArray();
+        final Img< UnsignedIntType > tensor = factory.create( tensorSize );
+        Cursor<UnsignedIntType> tensorCursor = tensor.cursor();
+        while (tensorCursor.hasNext()) {
+        	tensorCursor.fwd();
+        	long[] position = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < position.length; i ++) {
+        		auxCounter[i] = (int) position[i];
+        	}
+        	double val = cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
+        	tensorCursor.get().set((long) val);
+        }
+		return tensor;
+    }
+
+    /**
+     * Creates a integer-typed {@link Img} based on the provided {@link Sequence} and the desired dimension order for the resulting tensor.
+     * 
+     * @param sequence
+     *        The sequence to be converted.
+     * @param tensorDimOrder
+     *        The resulting tensor dimension order. e.g. [2,0,1] = the first tensor axis with be associated to the channel dimension of the sequence (2), the
+     *        second axis to the x dimension of the sequence (0), and the third tensor axis will be associated to the y dimension of the sequence (1).
+     * @return The INDArray created from the sequence.
+     * @throws IllegalArgumentException
+     *         If the image type is not supported.
+     */
     private static Img<LongType> buildLong(Sequence sequence, int[] tensorDimOrder)
     {
-        if (sequence.getDataType_() != DataType.LONG && sequence.getDataType_() != DataType.UINT)
+        if (sequence.getDataType_() != DataType.LONG)
             throw new IllegalArgumentException("Image is not of long type: " + sequence.getDataType_());
         // TODO allow different batch sizes
         // Create a cursor
@@ -251,8 +430,6 @@ public class SequenceToImgLib2 {
         	for (int i = 0; i < position.length; i ++) {
         		auxCounter[i] = (int) position[i];
         	}
-        	// TODO remove
-        	int[] icyInd = {auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]};
         	float val = (float) cursor.get(auxCounter[orderCorrespondence[0]], auxCounter[orderCorrespondence[1]], auxCounter[orderCorrespondence[3]], auxCounter[orderCorrespondence[4]], auxCounter[orderCorrespondence[2]]);
         	tensorCursor.get().set(val);
         }
@@ -274,7 +451,7 @@ public class SequenceToImgLib2 {
     private static Img<DoubleType> buildDouble(Sequence sequence, int[] tensorDimOrder)
     {
         if (sequence.getDataType_() != DataType.DOUBLE)
-            throw new IllegalArgumentException("Image is not of float type: " + sequence.getDataType_());
+            throw new IllegalArgumentException("Image is not of double type: " + sequence.getDataType_());
 
         // TODO allow different batch sizes
         // Create a cursor
