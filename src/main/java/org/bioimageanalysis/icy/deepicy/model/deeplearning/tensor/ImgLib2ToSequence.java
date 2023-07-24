@@ -15,6 +15,11 @@ import net.imglib2.type.Type;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.integer.ByteType;
 import net.imglib2.type.numeric.integer.IntType;
+import net.imglib2.type.numeric.integer.LongType;
+import net.imglib2.type.numeric.integer.ShortType;
+import net.imglib2.type.numeric.integer.UnsignedByteType;
+import net.imglib2.type.numeric.integer.UnsignedIntType;
+import net.imglib2.type.numeric.integer.UnsignedShortType;
 import net.imglib2.type.numeric.real.DoubleType;
 import net.imglib2.type.numeric.real.FloatType;
 import net.imglib2.util.Util;
@@ -92,9 +97,29 @@ public class ImgLib2ToSequence {
         {
             return buildFromTensorInt(seqSize, seqDimOrder, (RandomAccessibleInterval<IntType>) data);
         }
+        else if (dtype instanceof UnsignedIntType)
+        {
+            return buildFromTensorUInt(seqSize, seqDimOrder, (RandomAccessibleInterval<UnsignedIntType>) data);
+        }
         else if (dtype instanceof ByteType)
         {
             return buildFromTensorByte(seqSize, seqDimOrder, (RandomAccessibleInterval<ByteType>) data);
+        }
+        else if (dtype instanceof UnsignedByteType)
+        {
+            return buildFromTensorUByte(seqSize, seqDimOrder, (RandomAccessibleInterval<UnsignedByteType>) data);
+        }
+        else if (dtype instanceof ShortType)
+        {
+            return buildFromTensorShort(seqSize, seqDimOrder, (RandomAccessibleInterval<ShortType>) data);
+        }
+        else if (dtype instanceof UnsignedShortType)
+        {
+            return buildFromTensorUShort(seqSize, seqDimOrder, (RandomAccessibleInterval<UnsignedShortType>) data);
+        }
+        else if (dtype instanceof LongType)
+        {
+            return buildFromTensorLong(seqSize, seqDimOrder, (RandomAccessibleInterval<LongType>) data);
         }
         else if (dtype instanceof FloatType)
         {
@@ -311,6 +336,276 @@ public class ImgLib2ToSequence {
 			tensorCursor = ((IntervalView<IntType>) rai).cursor();
 		else if (rai instanceof Img)
 			tensorCursor = ((Img<IntType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxInd[i] = (int) cursorPos[i];
+        	}
+        	int val = tensorCursor.get().getInteger();
+        	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
+		}
+		cursor.commitChanges();
+		sequence.endUpdate();
+		return sequence;
+	}
+
+	/**
+     * This method copies the information from a tensor (NDArray) to a float Icy Sequence. 
+     * NOTE: For the moment only works for batch size = 1
+	 * @param dtype
+	 * 	data type of the icy image to be created
+	 * @param tensorSize
+	 * 	size of the tensor for every dimension existing in
+	 * a sequence
+	 * @param seqDimOrder
+	 * 	oder of the tensor dimensions (axes) with respect to the
+	 * 	sequence order
+	 * @param tensor
+	 * 	tensor from where the info will be taken
+	 * @return image (Icy sequence) with all the data
+	 */
+	private static Sequence buildFromTensorUByte(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<UnsignedByteType> rai) {
+		// Create result sequence
+        Sequence sequence = createSequence(seqSize, icy.type.DataType.INT);// Fill the sequence with the NDArray data using cursors
+        sequence.beginUpdate();
+        SequenceCursor cursor = new SequenceCursor(sequence);	
+        // Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [xyzbc] but in this plugin
+        // to keep the convention with ImageJ and Fiji, we will always act as
+        // they were [xyczb]. That is why in the following command, after
+        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
+        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
+        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
+		int[] auxInd = {0, 0, 0, 0, 0};
+		Cursor<UnsignedByteType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<UnsignedByteType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<UnsignedByteType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxInd[i] = (int) cursorPos[i];
+        	}
+        	int val = tensorCursor.get().get();
+        	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
+		}
+		cursor.commitChanges();
+		sequence.endUpdate();
+		return sequence;
+	}
+
+	/**
+     * This method copies the information from a tensor (NDArray) to a float Icy Sequence. 
+     * NOTE: For the moment only works for batch size = 1
+	 * @param dtype
+	 * 	data type of the icy image to be created
+	 * @param tensorSize
+	 * 	size of the tensor for every dimension existing in
+	 * a sequence
+	 * @param seqDimOrder
+	 * 	oder of the tensor dimensions (axes) with respect to the
+	 * 	sequence order
+	 * @param tensor
+	 * 	tensor from where the info will be taken
+	 * @return image (Icy sequence) with all the data
+	 */
+	private static Sequence buildFromTensorLong(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<LongType> rai) {
+		// Create result sequence
+        Sequence sequence = createSequence(seqSize, icy.type.DataType.LONG);// Fill the sequence with the NDArray data using cursors
+        sequence.beginUpdate();
+        SequenceCursor cursor = new SequenceCursor(sequence);	
+        // Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [xyzbc] but in this plugin
+        // to keep the convention with ImageJ and Fiji, we will always act as
+        // they were [xyczb]. That is why in the following command, after
+        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
+        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
+        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
+		int[] auxInd = {0, 0, 0, 0, 0};
+		Cursor<LongType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<LongType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<LongType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxInd[i] = (int) cursorPos[i];
+        	}
+        	long val = tensorCursor.get().get();
+        	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
+		}
+		cursor.commitChanges();
+		sequence.endUpdate();
+		return sequence;
+	}
+
+	/**
+     * This method copies the information from a tensor (NDArray) to a float Icy Sequence. 
+     * NOTE: For the moment only works for batch size = 1
+	 * @param dtype
+	 * 	data type of the icy image to be created
+	 * @param tensorSize
+	 * 	size of the tensor for every dimension existing in
+	 * a sequence
+	 * @param seqDimOrder
+	 * 	oder of the tensor dimensions (axes) with respect to the
+	 * 	sequence order
+	 * @param tensor
+	 * 	tensor from where the info will be taken
+	 * @return image (Icy sequence) with all the data
+	 */
+	private static Sequence buildFromTensorUInt(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<UnsignedIntType> rai) {
+		// Create result sequence
+        Sequence sequence = createSequence(seqSize, icy.type.DataType.UINT);// Fill the sequence with the NDArray data using cursors
+        sequence.beginUpdate();
+        SequenceCursor cursor = new SequenceCursor(sequence);	
+        // Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [xyzbc] but in this plugin
+        // to keep the convention with ImageJ and Fiji, we will always act as
+        // they were [xyczb]. That is why in the following command, after
+        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
+        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
+        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
+		int[] auxInd = {0, 0, 0, 0, 0};
+		Cursor<UnsignedIntType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<UnsignedIntType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<UnsignedIntType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxInd[i] = (int) cursorPos[i];
+        	}
+        	long val = tensorCursor.get().get();
+        	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
+		}
+		cursor.commitChanges();
+		sequence.endUpdate();
+		return sequence;
+	}
+
+	/**
+     * This method copies the information from a tensor (NDArray) to a float Icy Sequence. 
+     * NOTE: For the moment only works for batch size = 1
+	 * @param dtype
+	 * 	data type of the icy image to be created
+	 * @param tensorSize
+	 * 	size of the tensor for every dimension existing in
+	 * a sequence
+	 * @param seqDimOrder
+	 * 	oder of the tensor dimensions (axes) with respect to the
+	 * 	sequence order
+	 * @param tensor
+	 * 	tensor from where the info will be taken
+	 * @return image (Icy sequence) with all the data
+	 */
+	private static Sequence buildFromTensorUShort(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<UnsignedShortType> rai) {
+		// Create result sequence
+        Sequence sequence = createSequence(seqSize, icy.type.DataType.USHORT);// Fill the sequence with the NDArray data using cursors
+        sequence.beginUpdate();
+        SequenceCursor cursor = new SequenceCursor(sequence);	
+        // Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [xyzbc] but in this plugin
+        // to keep the convention with ImageJ and Fiji, we will always act as
+        // they were [xyczb]. That is why in the following command, after
+        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
+        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
+        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
+		int[] auxInd = {0, 0, 0, 0, 0};
+		Cursor<UnsignedShortType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<UnsignedShortType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<UnsignedShortType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxInd[i] = (int) cursorPos[i];
+        	}
+        	int val = tensorCursor.get().getInteger();
+        	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
+		}
+		cursor.commitChanges();
+		sequence.endUpdate();
+		return sequence;
+	}
+
+	/**
+     * This method copies the information from a tensor (NDArray) to a float Icy Sequence. 
+     * NOTE: For the moment only works for batch size = 1
+	 * @param dtype
+	 * 	data type of the icy image to be created
+	 * @param tensorSize
+	 * 	size of the tensor for every dimension existing in
+	 * a sequence
+	 * @param seqDimOrder
+	 * 	oder of the tensor dimensions (axes) with respect to the
+	 * 	sequence order
+	 * @param tensor
+	 * 	tensor from where the info will be taken
+	 * @return image (Icy sequence) with all the data
+	 */
+	private static Sequence buildFromTensorShort(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<ShortType> rai) {
+		// Create result sequence
+        Sequence sequence = createSequence(seqSize, icy.type.DataType.SHORT);// Fill the sequence with the NDArray data using cursors
+        sequence.beginUpdate();
+        SequenceCursor cursor = new SequenceCursor(sequence);	
+        // Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [xyzbc] but in this plugin
+        // to keep the convention with ImageJ and Fiji, we will always act as
+        // they were [xyczb]. That is why in the following command, after
+        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
+        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
+        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
+		int[] auxInd = {0, 0, 0, 0, 0};
+		Cursor<ShortType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<ShortType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<ShortType>) rai).cursor();
 		else
 			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
 					+ " or " + IntervalView.class);
