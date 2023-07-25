@@ -70,6 +70,12 @@ public class DeepLearningModel implements AutoCloseable
     private EngineInfo engineInfo;
     
     /**
+     * EMpty constructor to create a Deep LEarning model usable by Icy
+     */
+    private DeepLearningModel() {
+    }
+    
+    /**
      * Create Icy Deep Learning model
      * 
      * @param descriptor
@@ -118,6 +124,34 @@ public class DeepLearningModel implements AutoCloseable
     {
         // Create the Icy model
         DeepLearningModel model = new DeepLearningModel(descriptor, modelBasePath);
+        return model;
+    }
+
+	/**
+     * Load a model defined at the given path remotely using a server where the 
+     * Bioengine is hosted.
+     * 
+     * @param modelBasePath
+     *        Model base path (where the YAML file is located)
+     * @param server
+     *        server where the Bioengine is hosted
+     * @return The loaded model ready to be used.
+	 * @throws Exception if there is an error loading the Deep Learning framework
+	 * 	from the JARs or if there is an error loading the model or if the engine
+     * 	of the selected model is not among the supported ones
+     */
+    public static DeepLearningModel defineBioengine(String modelBasePath, String server) throws Exception
+    {
+        // Create the Icy model
+    	ModelDescriptor descriptor = ModelDescriptor.readFromLocalFile(modelBasePath);
+        DeepLearningModel model = new DeepLearningModel();
+        model.engine = ModelWeight.getBioengineID();
+        model.basePath = modelBasePath;
+        model.descriptor = descriptor;
+        model.name = descriptor.getName();
+        Model mm = Model.createBioimageioModelForBioengine(modelBasePath, server);
+        model.model = mm;
+        model.engineInfo = mm.getEngineInfo();
         return model;
     }
 

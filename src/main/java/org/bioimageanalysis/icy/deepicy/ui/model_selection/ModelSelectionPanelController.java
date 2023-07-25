@@ -608,6 +608,7 @@ public class ModelSelectionPanelController
     	Map<String, String> engines = selectedModel.getValue().getWeights().getDownloadedEnginesMap();
         List<String> enginesList = engines.keySet().stream().collect(Collectors.toList());
         enginesList.add(0, selectEngineDefault);
+        enginesList.add(ModelWeight.getBioengineID());
         panel.setAvailableEngines(enginesList);
     }
 

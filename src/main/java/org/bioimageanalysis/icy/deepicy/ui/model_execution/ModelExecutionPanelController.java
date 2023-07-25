@@ -9,7 +9,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,17 +21,15 @@ import java.util.stream.Collectors;
 import javax.swing.SwingUtilities;
 
 import org.apache.poi.ss.usermodel.Workbook;
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
-import org.bioimageanalysis.icy.deepicy.model.description.weights.BioEngineWeights;
-import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.BioEngineExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 
+import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
@@ -44,7 +41,6 @@ import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
-import net.imglib2.RandomAccessible;
 import net.imglib2.RandomAccessibleInterval;
 import plugins.adufour.workbooks.Workbooks;
 /**
@@ -120,10 +116,6 @@ public class ModelExecutionPanelController
      * Environment used to execute the model
      */
     private DeepLearningExecutionEnvironment modelExecution;
-    /** TODO remove as it is provisional
-     * Environment used to execute the model
-     */
-    private BioEngineExecutionEnvironment bioengineModelExecution;
     /**
      * Class that retrieves the results of the execution
      */
@@ -198,20 +190,14 @@ public class ModelExecutionPanelController
             try
             {
                 notifyProgress(0, "Running inference with: " + modelDescriptor.getName() + "\n");
-            	if (modelDescriptor.getWeights().getSelectedWeights() instanceof BioEngineWeights) {
-            		prepareBioEngineExecution();
-            		setBioengineInputAndPreprocessing(); // Sets model input on execution environment
-            		runBioEngine(); // Uses pre-processed inputs to run the TF model in exec env.
-            	} else {
-	            	downloadModel();
-	            	if (Thread.interrupted())
-	                    throw new InterruptedException("Interrupted before model loading");
-	                initModel();
-	                prepareModelExecution(); // Creates model execution environment
-	                setInputAndPreprocessing(); // Sets model input on execution environment
-	                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
-	                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
-            	}
+            	downloadModel();
+            	if (Thread.interrupted())
+                    throw new InterruptedException("Interrupted before model loading");
+                initModel();
+                prepareModelExecution(); // Creates model execution environment
+                setInputAndPreprocessing(); // Sets model input on execution environment
+                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
+                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
                 showResults();
                 notifyExecutionFinished();
             }
@@ -278,7 +264,7 @@ public class ModelExecutionPanelController
      */
     private void downloadModel() throws Exception
     {
-    	if (modelDescriptor.isModelInLocalRepo())
+    	if (modelDescriptor.isModelInLocalRepo() || modelDescriptor.getWeights().getSelectedWeights() == null)
     		return;
         notifyProgress(0, "Downloading model..." + System.lineSeparator());
         Chronometer initChronometer = new Chronometer("Model downloading");
@@ -325,7 +311,11 @@ public class ModelExecutionPanelController
      */
     public static DeepLearningModel loadDeepLearningModel(Path modelPath, 
     		ModelDescriptor descriptor) throws Exception {
-    	DeepLearningModel model = DeepLearningModel.define(modelPath.toString(), descriptor);
+    	DeepLearningModel model;
+    	if (descriptor.getWeights().getSelectedWeights() != null)
+    		model = DeepLearningModel.define(modelPath.toString(), descriptor);
+    	else
+    		model = DeepLearningModel.defineBioengine(modelPath.toString(), BioEngineAvailableModels.PUBLIC_BIOENGINE_SERVER);
         model.load();
         return model;
     }
@@ -389,17 +379,6 @@ public class ModelExecutionPanelController
         modelExecution = new DeepLearningExecutionEnvironment(dlModel, modelDescriptor);
     }
 
-    /** TODO remove
-     * Prepare DeepIcy to execute a model
-     */
-    private void prepareBioEngineExecution()
-    {
-        Chronometer prepostChronometer = new Chronometer("Creating the execution environment");
-        String server = modelDescriptor.getWeights().getSelectedWeights().getSource();
-        bioengineModelExecution = new BioEngineExecutionEnvironment(BioEngineServer.build(server), modelDescriptor);
-        chronometers.add(CollectionUtils.createEntry("Execution environment created", prepostChronometer.getNanos()));
-    }
-
     /**
      * Prepare the inputs for the model execution
      */
@@ -410,18 +389,6 @@ public class ModelExecutionPanelController
                     inputParameters.getOrDefault(t, new LinkedHashMap<String, Object>());
             modelExecution.addInput(t, inputEntry.get("sequence"));
         	modelExecution.addPreprocessing(t, (List<TransformSpec>) inputEntry.get("preprocessing"));
-        });
-    }
-
-    /** TOD remove provisional
-     * Prepare the inputs for the model execution
-     */
-    private void setBioengineInputAndPreprocessing()
-    {
-    	inputParameters.keySet().stream().forEach(t -> {
-            Map<String, Object> inputEntry =
-                    inputParameters.getOrDefault(t, new HashMap<String, Object>());
-            bioengineModelExecution.addInput(t, inputEntry.get("sequence"));
         });
     }
 
@@ -454,31 +421,6 @@ public class ModelExecutionPanelController
         chronometers.addAll(modelExecutionResult.getChronometers());
         chronometers
         	.add(CollectionUtils.createEntry("Model execution (pre+predict+post)", executionChrono.getNanos()));
-    }
-
-    /** TODO remove provisional
-     * Run a Deep Learning model on the inputs selected
-     * @throws Exception if there is any error running the model
-     */
-    private void runBioEngine() throws Exception
-    {
-        notifyProgress(0.1, "Execution started.\n");
-        Chronometer executionChrono = new Chronometer("Model execution");
-        MessageProgressListener progressListener = (p, m) -> {
-            notifyProgress(p, m);
-        };
-        bioengineModelExecution.addProgressListener(progressListener);
-        try
-        {
-        	modelExecutionResult = bioengineModelExecution.call();
-            chronometers.addAll(modelExecutionResult.getChronometers());
-        }
-        finally
-        {
-        	bioengineModelExecution.removeProgressListener(progressListener);
-            chronometers
-                    .add(CollectionUtils.createEntry("Model execution (pre+predict+post)", executionChrono.getNanos()));
-        }
     }
 
     /**
@@ -524,20 +466,7 @@ public class ModelExecutionPanelController
 	    			i = null;
 	    		}
 	    	});
-    	}
-    	if (bioengineModelExecution != null) {
-    		bioengineModelExecution.getInputMap().entrySet().forEach(i -> {
-	    		if (i.getValue() instanceof Tensor) {
-	    			((Tensor) i.getValue()).close();
-	    			i = null;
-	    		} else if (i.getValue() instanceof RandomAccessibleInterval) {
-	    			i = null;
-	    		} else if (i.getValue() instanceof Sequence) {
-	    			i = null;
-	    		}
-	    	});
-    	}
-    	
+    	}    	
     }
 
     private void onStopExecutionRequested(ActionEvent e)
