@@ -393,8 +393,8 @@ public class ModelParameterSelectionPanelController
         // execution this check is done right before inference after pre-processing
         if (modelDescriptor.getWeights().getSelectedWeightsIdentifier().equals(ModelWeight.getBioengineID())) {
         	Sequence seq = selector.getSequenceChooser().getSelectedSequence();
-        	int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
-        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
+        	int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(),
+        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT, seq.getDimension5D().sizeC};
         	tensor.validate(patchArr, seqSize);
         }
         tensor.validate(patchArr);
