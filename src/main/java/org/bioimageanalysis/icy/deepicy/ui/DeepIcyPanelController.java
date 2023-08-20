@@ -522,7 +522,7 @@ public class DeepIcyPanelController
     }
     
     /**
-     * MEthod that returns the GPU information of teh system
+     * MEthod that returns the GPU information of the system
      * @return
      */
     public static GPUInfo getGPUInfo() {

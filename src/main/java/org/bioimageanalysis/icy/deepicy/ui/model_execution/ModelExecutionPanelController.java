@@ -153,7 +153,8 @@ public class ModelExecutionPanelController
         this.modelBasePath = modelBasePath;
         this.modelDescriptor = modelDescriptor;
         WeightFormat selectedWeights = modelDescriptor.getWeights().getSelectedWeights();
-        gpuInfo.manageGPU(selectedWeights.getWeightsFormat(), selectedWeights.getTrainingVersion());
+        if (selectedWeights != null)
+        	gpuInfo.manageGPU(selectedWeights.getWeightsFormat(), selectedWeights.getTrainingVersion());
     }
 
     /**
@@ -246,7 +247,11 @@ public class ModelExecutionPanelController
         if (loadModel)
         {
             loadDeepLearningModel();
-        	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
+            String gpuOrCpu;
+            if (!dlModel.getModel().isBioengine())
+            	gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
+            else 
+            	gpuOrCpu = ModelWeight.getBioengineID() + " (" + dlModel.getModel().getEngineInfo().getServer() + ")";
             notifyProgress(0.1, "Model loaded on the **" + gpuOrCpu + "**" + System.lineSeparator());
         }
     	success = true;
@@ -348,6 +353,8 @@ public class ModelExecutionPanelController
      */
     private boolean isModelAlreadyLoaded()
     {
+    	if (dlModel != null && dlModel.getModel().isBioengine())
+    		dlModel = null;
         return dlModel != null;
     }
 
@@ -455,6 +462,8 @@ public class ModelExecutionPanelController
      * Method to empty inputs map
      */
     public void emptyInputsMap() {
+    	this.inputParameters = null;
+    	this.outputParameters = null;
     	if (modelExecution != null) {
     		modelExecution.getInputMap().entrySet().forEach(i -> {
 	    		if (i.getValue() instanceof Tensor) {
@@ -466,7 +475,8 @@ public class ModelExecutionPanelController
 	    			i = null;
 	    		}
 	    	});
-    	}    	
+    	}
+    	System.gc();
     }
 
     private void onStopExecutionRequested(ActionEvent e)
