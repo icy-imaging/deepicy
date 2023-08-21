@@ -12,6 +12,7 @@ import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.Img;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.Type;
+import net.imglib2.type.logic.NativeBoolType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.integer.ByteType;
 import net.imglib2.type.numeric.integer.IntType;
@@ -128,6 +129,10 @@ public class ImgLib2ToSequence {
         else if (dtype instanceof DoubleType)
         {
             return buildFromTensorDouble(seqSize, seqDimOrder, (RandomAccessibleInterval<DoubleType>) data);
+        }
+        else if (dtype instanceof NativeBoolType)
+        {
+            return buildFromTensorBoolean(seqSize, seqDimOrder, (RandomAccessibleInterval<NativeBoolType>) data);
         } else {
             throw new IllegalArgumentException("Unsupported tensor type: " + dtype);
         }
@@ -606,6 +611,60 @@ public class ImgLib2ToSequence {
 			tensorCursor = ((IntervalView<ShortType>) rai).cursor();
 		else if (rai instanceof Img)
 			tensorCursor = ((Img<ShortType>) rai).cursor();
+		else
+			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
+					+ " or " + IntervalView.class);
+		while (tensorCursor.hasNext()) {
+			tensorCursor.fwd();
+			long[] cursorPos = tensorCursor.positionAsLongArray();
+        	for (int i = 0; i < cursorPos.length; i ++) {
+        		auxInd[i] = (int) cursorPos[i];
+        	}
+        	int val = tensorCursor.get().getInteger();
+        	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
+		}
+		cursor.commitChanges();
+		sequence.endUpdate();
+		return sequence;
+	}
+
+	/**
+     * This method copies the information from a tensor (NDArray) to a boolean Icy Sequence. 
+     * NOTE: For the moment only works for batch size = 1
+	 * @param dtype
+	 * 	data type of the icy image to be created
+	 * @param tensorSize
+	 * 	size of the tensor for every dimension existing in
+	 * a sequence
+	 * @param seqDimOrder
+	 * 	oder of the tensor dimensions (axes) with respect to the
+	 * 	sequence order
+	 * @param tensor
+	 * 	tensor from where the info will be taken
+	 * @return image (Icy sequence) with all the data
+	 */
+	private static Sequence buildFromTensorBoolean(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<NativeBoolType> rai) {
+		// Create result sequence
+        Sequence sequence = createSequence(seqSize, icy.type.DataType.BYTE);// Fill the sequence with the NDArray data using cursors
+        sequence.beginUpdate();
+        SequenceCursor cursor = new SequenceCursor(sequence);	
+        // Create an array with the shape of the tensor for every dimension in Icy
+        // REcall that Icy axes are organized as [xyzbc] but in this plugin
+        // to keep the convention with ImageJ and Fiji, we will always act as
+        // they were [xyczb]. That is why in the following command, after
+        // tensorSize[seqDimOrder[1]], it goes tensorSize[seqDimOrder[4]],
+        // instead of tensorSize[seqDimOrder[2]], because seqSize uses 
+        // Icy axes, but seqDimOrder refers to the tensor from ImageJ axes
+        int[] tensorShape = new int[5];
+        tensorShape[seqDimOrder[0]] = seqSize[0]; tensorShape[seqDimOrder[1]] = seqSize[1];
+        tensorShape[seqDimOrder[2]] = seqSize[2]; tensorShape[seqDimOrder[3]] = seqSize[3];
+        tensorShape[seqDimOrder[4]] = seqSize[4];
+		int[] auxInd = {0, 0, 0, 0, 0};
+		Cursor<NativeBoolType> tensorCursor;
+		if (rai instanceof IntervalView)
+			tensorCursor = ((IntervalView<NativeBoolType>) rai).cursor();
+		else if (rai instanceof Img)
+			tensorCursor = ((Img<NativeBoolType>) rai).cursor();
 		else
 			throw new IllegalArgumentException("Fourth parameter has to be an instance of " + Img.class 
 					+ " or " + IntervalView.class);
