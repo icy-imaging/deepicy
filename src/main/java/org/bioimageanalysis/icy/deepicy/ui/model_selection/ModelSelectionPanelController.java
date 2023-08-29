@@ -33,6 +33,7 @@ import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
+import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
@@ -289,6 +290,8 @@ public class ModelSelectionPanelController
     	if (selection.equals(selectEngineDefault)) {
     		throw new IllegalArgumentException("No Deep Learning engine was selected. Please,"
     				+ " select a valid one.");
+    	} else if (selection.equals(ModelWeight.getBioengineID())) {
+    		return selection;
     	}
     	String engineV;
     	int modelIndex = panel.getSelectedModelIndex() - 1;
@@ -608,7 +611,8 @@ public class ModelSelectionPanelController
     	Map<String, String> engines = selectedModel.getValue().getWeights().getDownloadedEnginesMap();
         List<String> enginesList = engines.keySet().stream().collect(Collectors.toList());
         enginesList.add(0, selectEngineDefault);
-        enginesList.add(ModelWeight.getBioengineID());
+        if (selectedModel.getValue().canRunOnBioengine())
+        	enginesList.add(ModelWeight.getBioengineID());
         panel.setAvailableEngines(enginesList);
     }
 
