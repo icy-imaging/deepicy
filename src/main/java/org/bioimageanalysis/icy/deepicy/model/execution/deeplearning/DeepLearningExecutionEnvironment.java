@@ -22,9 +22,9 @@ import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.tensor.Tensor;
+import io.bioimage.modelrunner.tiling.PatchGridCalculator;
+import io.bioimage.modelrunner.tiling.PatchSpec;
 
-import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchGridCalculator;
-import org.bioimageanalysis.icy.deepicy.model.execution.patch.PatchSpec;
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.DIJProcessing;
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.Processing;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
@@ -208,7 +208,7 @@ public class DeepLearningExecutionEnvironment
             throw new InterruptedException("Interrupted before pre-processing");
         notifyProgress(0.15, "Executing pre-processing...\n");
         Chronometer timer = new Chronometer("pre-processing");
-        executePreProcessing();
+        executePreProcessingAndCovertToImgLib2();
         chronometers.add(CollectionUtils.createEntry("Pre-processing", timer.getNanos()));
         notifyProgress(0.15, "Pre-processing done.\n");
     	if (Thread.interrupted())
@@ -266,77 +266,6 @@ public class DeepLearningExecutionEnvironment
     }
 
     /**
-     * Calculate the specs needed to make patching correctly
-     * 
-     * @throws RuntimeException
-     */
-    private void computePatchGrid() throws RuntimeException
-    {
-        PatchGridCalculator gridCalculator = PatchGridCalculator.build(this.targetModel, this.inputValuesMap);
-        gridSpecs = gridCalculator.call();
-    }
-
-    /**
-     * Scaffold for the patching strategy.
-     * 
-     * @param model
-     *        the model
-     * @throws InterruptedException
-     *         if the execution was interrupted manually
-     */
-    private void processPatches(DeepLearningModel model) throws InterruptedException
-    {
-        int[] patch = PatchSpec.getGridSize(gridSpecs);
-        long patchCount = Arrays.stream(patch).asLongStream().reduce(1, (a, b) -> a * b);
-        notifyProgress(0.15, "Total patch count to be processed = " + patchCount + "\n");
-        long patchProcessed = 0;
-
-        checkAllInputTensorsPresent();
-
-        int[] patchIndex = new int[5];
-        for (int patchT = 0; patchT < patch[4]; patchT++)
-        {
-            patchIndex[4] = patchT;
-            for (int patchZ = 0; patchZ < patch[3]; patchZ++)
-            {
-                patchIndex[3] = patchZ;
-                for (int patchC = 0; patchC < patch[2]; patchC++)
-                {
-                    patchIndex[2] = patchC;
-                    for (int patchY = 0; patchY < patch[1]; patchY++)
-                    {
-                        patchIndex[1] = patchY;
-                        for (int patchX = 0; patchX < patch[0]; patchX++)
-                        {
-                            patchIndex[0] = patchX;
-                            long patchTimeStart = System.currentTimeMillis();
-                            notifyProgress((patchProcessed / (double) patchCount) * 0.8 + 0.15,
-                                    "Processing patch " + (patchProcessed + 1) + "/" + patchCount + "...");
-
-                            try
-                            {
-                                processPatch(patchIndex);
-                            }
-                            catch (InterruptedException e)
-                            {
-                                throw e;
-                            }
-                            catch (Exception e)
-                            {
-                                throw new RuntimeException(e.getMessage() + "\n" + "Error processing patch #" + patchProcessed + "(" + (patchX++) + ","
-                                        + (patchY++) + "," + (patchC++) + "," + (patchZ++) + "," + (patchT++) + ")", e);
-                            }
-                            long patchTimeEnd = System.currentTimeMillis();
-                            patchProcessed++;
-                            notifyProgress((patchProcessed / (double) patchCount) * 0.8 + 0.15, " Done in " + (patchTimeEnd - patchTimeStart) + " msecs\n");
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
      * Check that all the model inputs are present
      * 
      * @throws NoSuchElementException
@@ -352,362 +281,6 @@ public class DeepLearningExecutionEnvironment
                 throw new NoSuchElementException("Input tensor '" + tt.getName() + "' is not found among the model" + " inputs after the pre-processing.");
             }
         }
-    }
-
-    /**
-     * TODO
-     * TODO
-     * TODO HAndle errors when the run fails
-     * Creates the corresponding patches from the images and executes the model on them
-     * 
-     * @param patchIndex
-     *        index of the patch in each direction that is going to be executed
-     * @throws Exception 
-     * @throws RunModelException 
-     */
-    private < T extends RealType< T > & NativeType< T > > void processPatch(int[] patchIndex) throws RunModelException, Exception
-    {
-        if (Thread.interrupted())
-        {
-            throw new InterruptedException("Interrupted before processing patch " + Arrays.toString(patchIndex) + " (xyczt)");
-        }
-
-        // Crop the needed patches from input images
-        HashMap<String, Tensor> patchInputs = getPatchTensors(patchIndex);
-        // Prepare tensors and run it
-        List<Tensor<?>> inputTensors = new ArrayList<Tensor<?>>();
-        List<Tensor<?>> outputTensors = new ArrayList<Tensor<?>>();
-        for (String inputName : inputValuesMap.keySet())
-        {
-            if (patchInputs.keySet().contains(inputName))
-            {
-                inputTensors.add(patchInputs.get(inputName));
-            }
-            else if (inputValuesMap.get(inputName) instanceof Tensor)
-            {
-                inputTensors.add((Tensor) inputValuesMap.get(inputName));
-            }
-            else
-            {
-                throw new IllegalArgumentException("The input tensor '" + inputName + "' created duing the pre-processing should be of the type "
-                        + "org.bioimageanalysis.icy.deeplearning.Tensor and is " + "currently of the type " + inputValuesMap.get(inputName).getClass()
-                        + ".");
-            }
-        }
-        for (TensorSpec outputTensorSpec : modelDescriptor.getOutputTensors())
-        {
-            outputTensors.add(Tensor.buildEmptyTensor(outputTensorSpec.getName(), outputTensorSpec.getAxesOrder()));
-        }
-        // Check that all the tensors are float32
-        inputTensors.stream().forEach(tt -> tt = Tensor.createCopyOfTensorInWantedDataType(tt, new FloatType()));
-        // Run model
-        this.targetModel.getModel().runModel(inputTensors, outputTensors);
-
-        if (Thread.interrupted())
-            throw new InterruptedException("Interrupted after "
-            		+ "processing patch " + Arrays.toString(patchIndex) + " (xyczt)");
-
-        // Collect patch results
-        try
-        {
-            int count = 0;
-            for (TensorSpec outTensorSpec : this.modelDescriptor.getOutputTensors())
-            {
-                String tensorName = outTensorSpec.getName();
-                Tensor<?> outputTensor = Tensor.getTensorByNameFromList(outputTensors, tensorName);
-                // Image tensors
-                if (outTensorSpec.isImage() && this.modelDescriptor.isTilingAllowed() && !this.modelDescriptor.isPyramidal())
-                {
-                    // If Result image is tiled, the result sequence will be generated later. Just hold the patch.
-                    addPatchToResultsMap(outputTensor, outTensorSpec, patchIndex);
-                    outputTensors.get(count).close();
-                }
-                else if (outTensorSpec.isImage() && (this.modelDescriptor.isPyramidal() || !this.modelDescriptor.isTilingAllowed()))
-                {
-                    // TODO Sequence outputPatchSequence = NDArrayToSequence.build(outputTensor);
-                    // TODO outputPatchSequence.setName(targetModel.getName() + "_" + tensorName);
-                    // TODO resultSequences.put(tensorName, outputPatchSequence);
-                    // TODO resultNDArrays.put(tensorName, outputTensor.getData());
-                    resultTensors.put(tensorName, outputTensor);
-                }
-                else
-                {
-                	outputTensor.setIsImage(false);
-                    resultTensors.put(tensorName, outputTensor);
-                }
-                count++;
-            }
-
-        } catch (Exception ex) {
-            inputTensors.forEach(tr -> tr.close());
-            outputTensors.forEach(tr -> tr.close());
-            throw ex;
-        } finally {
-            inputTensors.forEach(tr -> tr.close());
-        }
-    }
-
-    /**
-     * This method adds the outputted patch by the model to the final image corresponding to the
-     * same tensor as the patch
-     * 
-     * @param tensor
-     *        output tensor patch of the model
-     * @param tensorSpec
-     *        specs of the tensor
-     * @param patchIndex
-     *        array specifying which patch is being processed along every axis
-     */
-    private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex)
-    {
-        addPatchToResultsMap(tensor, tensorSpec, patchIndex, true);
-    }
-
-    /**
-     * This method adds the outputted patch by the model to the final image corresponding to the
-     * same tensor as the patch
-     * 
-     * @param tensor
-     *        output tensor patch of the model
-     * @param tensorSpec
-     *        specs of the tensor
-     * @param patchIndex
-     *        array specifying which patch is being processed along every axis
-     * @param asNDArray
-     *        true if final image is build as NDArray or Sequence
-     */
-    private void addPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex, boolean asNDArray)
-    {
-        if (asNDArray)
-        {
-            addNDArrayPatchToResultsMap(tensor, tensorSpec, patchIndex);
-        }
-        else
-        {
-            addSeqPatchToResultsMap(tensor, tensorSpec, patchIndex);
-        }
-    }
-
-    /**
-     * This method adds the outputed patch by the model to the final image corresponding to the
-     * same tensor as the patch. The image created corresponds to an NDArray
-     * 
-     * @param tensor
-     *        output tensor patch of the model
-     * @param tensorSpec
-     *        specs of the tensor
-     * @param patchIndex
-     *        array specifying which patch is being processed along every axis
-     */
-    private < T extends RealType< T > & NativeType< T > > void addNDArrayPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex)
-    {
-        // Result image is tiled, merge patch with the result image.
-        String name = tensor.getName();
-        Tensor<T> finalTensor = resultTensors.get(name);
-        // Initialize result sequence if not initialized.
-        if (finalTensor == null)
-        {
-        	RandomAccessibleInterval<T> finalNDArray = createResultObject(tensorSpec, tensor.getData());
-            finalTensor = Tensor.build(modelDescriptor.getName() + "_" + name, tensor.getAxesOrderString(), finalNDArray);
-            resultTensors.put(name, finalTensor);
-        }
-        // Get the total halo, which is the same for every input. As long as it is not
-        // It can be used for every output as long as the tiling is done correctly (removing
-        // correct pixels that are going to be replaced later by other correct pixels
-        // coming from other patch does not matter)
-        int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
-        int[][] paddingAxesOrder = new int[padding.length][padding[0].length];
-        paddingAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[0], tensorSpec.getAxesOrder(), "xyczb");
-        paddingAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(padding[1], tensorSpec.getAxesOrder(), "xyczb");
-        // GEt the size of interest of the output patch.
-        // The area not affected by halo or offset
-        int[] patchSize = ImgLib2Utils.getRaiSizeArray(tensor.getData());
-        // Convert the tensor offset and scale into image offset and scale
-        float[] offset = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(createImageOffset(tensorSpec, true), "xyczb", tensorSpec.getAxesOrder());
-        float[] scale = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(createImageScale(tensorSpec), "xyczb", tensorSpec.getAxesOrder());
-        paddingAxesOrder[0] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[0], "xyczb", tensorSpec.getAxesOrder());
-        paddingAxesOrder[1] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padding[1], "xyczb", tensorSpec.getAxesOrder());
-        int[] areaOfInterestSize = IntStream.range(0, scale.length)
-                .map(i -> patchSize[i] - (int) (2 * offset[i]) - (int) ((paddingAxesOrder[0][i] + paddingAxesOrder[1][i]) * scale[i])).toArray();
-        // Results offset measures up to which pixel in each axis is already painted
-        // in the final output image. Regard that the number of pixels painted in each axis
-        // not only depends on the number of patches but on the offset and the padding too
-        int[] patchIndexAux = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchIndex, "xyczb", tensorSpec.getAxesOrder());
-        int[] resultOffset = IntStream.range(0, patchIndexAux.length).map(i -> patchIndexAux[i] * areaOfInterestSize[i]).toArray();
-
-        // Fill the final sequence with the area of interest of the patch.
-        // Regard that with respect to the padding, we are using only the
-        // first row, which contains the upper and left padding
-        ImgLib2Utils.fillRaiAt(finalTensor.getData(), tensor.getData(), resultOffset, paddingAxesOrder[0], areaOfInterestSize);
-    }
-
-    /**
-     * This method adds the outputed patch by the model to the final image corresponding to the
-     * same tensor as the patch. The image created corresponds to an Icy Sequence
-     * 
-     * @param patch
-     *        output patch of the model
-     * @param name
-     *        name of the tensor
-     * @param tensor
-     *        specs of the tensor
-     * @param patchIndex
-     *        array specifying which patch is being processed along every axis
-     */
-    private void addSeqPatchToResultsMap(Tensor tensor, TensorSpec tensorSpec, int[] patchIndex)
-    {
-        // Result image is tiled, merge patch with the result image.
-        String name = tensor.getName();
-        Sequence patch = ImgLib2ToSequence.build(tensor);
-        Sequence finalSeq = resultSequences.get(name);
-        // Initialize result sequence if not initialized.
-        if (finalSeq == null)
-        {
-            finalSeq = createResultObject(tensorSpec, patch);
-            finalSeq.beginUpdate();
-            resultSequences.put(name, finalSeq);
-        }
-        // Get the total halo, which is the same for every input. As long as it is not
-        // It can be used for every output as long as the tiling is done correctly (removing
-        // correct pixels that are going to be replaced later by other correct pixels
-        // coming from other patch does not matter)
-        int[][] padding = this.gridSpecs.get(0).getPatchPaddingSize();
-        // GEt the size of interest of the output patch.
-        // The area not affected by halo or offset
-        int[] patchSize = SequenceUtils.getSequenceSizeArray(patch);
-        // Convert the tensor offset and scale into image offset and scale
-        float[] offset = createImageOffset(tensorSpec, true);
-        float[] scale = createImageScale(tensorSpec);
-        int[] areaOfInterestSize = IntStream.range(0, patchSize.length)
-                .map(i -> patchSize[i] - (int) (2 * offset[i]) - (int) ((padding[0][i] + padding[1][i]) * scale[i])).toArray();
-        // Results offset measures up to which pixel in each axis is already painted
-        // in the final output image. Regard that the number of pixels painted in each axis
-        // not only depends on the number of patches but on the offset and the padding too
-        int[] resultOffset = IntStream.range(0, patchSize.length).map(i -> patchIndex[i] * areaOfInterestSize[i]).toArray();
-
-        // Fill the final sequence with the area of interest of the patch.
-        // Regard that with respect to the padding, we are using only the
-        // first row, which contains the upper and left padding
-        SequenceUtils.fillSequenceAt(finalSeq, patch, resultOffset, padding[0], areaOfInterestSize);
-        finalSeq.updateChannelsBounds();
-    }
-
-    /**
-     * Create a HashMap containing the Icy TEnsor patches of each of the input tensors specified in the rdf.yaml
-     * 
-     * @param patchIndex
-     *        index representing which patch goes now in each axis
-     * @return the map with the needed patches
-     * @throws NullPointerException
-     *         if any of the inputs specified in the rdf.yaml is missing
-     * @throws IllegalArgumentException
-     *         i any of the inputs specified in the rdf.yaml was created
-     *         using the wrong Java type. The allowed types are {@link Sequence}, {@link INDArray} and
-     *         {@link Tensor}
-     */
-    private < T extends RealType< T > & NativeType< T > > HashMap<String, Tensor> getPatchTensors(int[] patchIndex) throws NullPointerException, IllegalArgumentException
-    {
-        HashMap<String, Tensor> inputPatchesMap = new HashMap<String, Tensor>();
-        for (TensorSpec kk : this.modelDescriptor.getInputTensors())
-        {
-            if (inputValuesMap.get(kk.getName()) == null)
-                throw new NullPointerException("Input tensor '" + kk.getName() + "' is missing.");
-
-            RandomAccessibleInterval ndarray = null;
-            Tensor tt;
-            if (this.inputValuesMap.get(kk.getName()) instanceof Sequence)
-            {
-                Sequence sequenceInputPatch = cutPatch(kk, (Sequence) inputValuesMap.get(kk.getName()), patchIndex);
-                ndarray = (RandomAccessibleInterval<T>) SequenceToImgLib2.build(sequenceInputPatch, kk.getAxesOrder());
-            }
-            else if (this.inputValuesMap.get(kk.getName()) instanceof RandomAccessibleInterval)
-            {
-                ndarray = cutPatch(kk, (RandomAccessibleInterval) inputValuesMap.get(kk.getName()), patchIndex);
-            }
-            else if (this.inputValuesMap.get(kk.getName()) instanceof Tensor)
-            {
-                ndarray = cutPatch(kk, ((Tensor) inputValuesMap.get(kk.getName())).getData(), patchIndex);
-            }
-            else
-            {
-                throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
-                        + " be passed to the model as Icy Sequences, Icy Tensors or Deep " + "Java Library NDArrays. The input tensor '" + kk.getName()
-                        + "' is of the type " + inputValuesMap.get(kk.getName()).getClass());
-            }
-
-            // Check that the axes order is accepted by DeepIcy
-            checkAxesOrder(kk.getAxesOrder());
-            // Convert to 32 bits before creating the tensor
-            ndarray = (RandomAccessibleInterval<T>) Tensor.createCopyOfRaiInWantedDataType(ndarray, new FloatType());
-            tt = Tensor.build(kk.getName(), kk.getAxesOrder(), ndarray);
-            inputPatchesMap.put(kk.getName(), tt);
-        }
-        return inputPatchesMap;
-    }
-
-    /**
-     * Extract the specified patch from the image
-     * 
-     * @param tensor
-     *        tensor corresponding to the patch
-     * @param inputSequence
-     *        sequence from which the patch is going to be extracted
-     * @param patchIndex
-     *        index representing which patch goes now in each axis
-     * @return the patch of interest
-     */
-    private Sequence cutPatch(TensorSpec tensor, Sequence inputSequence, int[] patchIndex)
-    {
-        PatchSpec grid = PatchSpec.getPatchSpecFromListByName(gridSpecs, tensor.getName());
-        if (grid == null && !tensor.isImage())
-        	return inputSequence;
-        int[] patchSize = grid.getPatchInputSize();
-        int[][] padSize = grid.getPatchPaddingSize();
-        int[] roiSize = IntStream.range(0, patchSize.length).map(i -> patchSize[i] - padSize[0][i] - padSize[1][i]).toArray();
-        int[] patchStart = IntStream.range(0, 5).map(i -> roiSize[i] * patchIndex[i] - padSize[0][i]).toArray();
-
-        Sequence patchSequence = SequenceUtils.createSequence(inputSequence.getDataType_(), patchSize);
-        SequenceUtils.copySequenceData(inputSequence, patchSequence, patchStart, padSize[1]);
-        SequenceUtils.addMirrorToPatchSequence(inputSequence, patchSequence, patchStart, padSize);
-        return patchSequence;
-    }
-
-    /**
-     * Extract the specified patch from the image as an INDArray
-     * 
-     * @param tensor
-     *        tensor corresponding to the patch
-     * @param inputNDArray
-     *        NDArray from which the patch is going to be extracted
-     * @param patchIndex
-     *        index representing which patch goes now in each axis
-     * @return the patch of interest
-     */
-    private < T extends RealType< T > & NativeType< T > > RandomAccessibleInterval<T> cutPatch(TensorSpec tensor, RandomAccessibleInterval<T> inputNDArray, int[] patchIndex)
-    {
-        PatchSpec grid = PatchSpec.getPatchSpecFromListByName(gridSpecs, tensor.getName());
-        if (grid == null && !tensor.isImage())
-        	return inputNDArray;
-        // Convert the patch axes order (which are always "xyczb") into the tensor axes order
-        String patchAxesOrder = "xyczb";
-        int[] patchSize = grid.getPatchInputSize();
-        int[] patchSizeTensorAxes = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchSize, patchAxesOrder, tensor.getAxesOrder());
-        int[] patchIndexTensorAxes = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patchIndex, patchAxesOrder, tensor.getAxesOrder());
-        int[][] padSize = grid.getPatchPaddingSize();
-        int[][] padSizeAxesTensorAxes = new int[padSize.length][padSize[0].length];
-        padSizeAxesTensorAxes[0] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[0], patchAxesOrder, tensor.getAxesOrder());
-        padSizeAxesTensorAxes[1] = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(padSize[1], patchAxesOrder, tensor.getAxesOrder());
-
-        int[] roiSizeAxesOrder = IntStream.range(0, patchIndexTensorAxes.length)
-                .map(i -> patchSizeTensorAxes[i] - padSizeAxesTensorAxes[0][i] - padSizeAxesTensorAxes[1][i]).toArray();
-        int[] patchStartAxesOrder = IntStream.range(0, patchIndexTensorAxes.length)
-                .map(i -> roiSizeAxesOrder[i] * patchIndexTensorAxes[i] - padSizeAxesTensorAxes[0][i]).toArray();
-
-        Img< T > patchSequence = new ArrayImgFactory((NativeType) Util.getTypeFromInterval(inputNDArray))
-                .create( patchSizeTensorAxes);
-        ImgLib2Utils.copyRaiData(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes[1]);
-        ImgLib2Utils.addMirrorToPatchRai(inputNDArray, patchSequence, patchStartAxesOrder, padSizeAxesTensorAxes);
-        return patchSequence;
     }
 
     /**
@@ -729,280 +302,7 @@ public class DeepLearningExecutionEnvironment
         if ((hasB && (hasI || hasT)) || (hasI && hasT))
             throw new IllegalArgumentException("Has at least two of b, i or t at the same time.");
     }
-
-    /**
-     * Creates the result sequence that is going to be obtained after patching
-     * for tensors where tiling is allowed
-     * 
-     * @param outputTensorSpec
-     *        the specs for the output tensor of interest
-     * @param outputPatchSequence
-     *        the output sequence produced after processing a patch
-     * @return an empty sequence with the dimensions required by the rdf.yaml (specs)
-     */
-    private Sequence createResultObject(TensorSpec outputTensorSpec, Sequence outputPatchSequence)
-    {
-        TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
-        int[] outSeqSize = SequenceUtils.getSequenceSizeArray(outputPatchSequence);
-        int[] inputSeqSize = findReferenceImageInputSize(inputTensorSpec);
-        // Sequence axes order is the same both for input and output sequences
-        String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
-        ShapeSpec shape = outputTensorSpec.getShape();
-
-        if (inputTensorSpec != null && !shape.isFixedSize())
-        {
-            String sequenceAxesOrder = "xyczb".toLowerCase();
-            inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, inputTensorSpec.getAxesOrder(), sequenceAxesOrder);
-            for (int a = 0; a < outTensorAxesOrderArr.length; a++)
-            {
-                int ind = sequenceAxesOrder.indexOf(outTensorAxesOrderArr[a]);
-                if (ind == -1)
-                    continue;
-                if (outTensorAxesOrderArr[a].toLowerCase().equals("c"))
-                {
-                    outSeqSize[ind] = (int) ((inputSeqSize[ind] * shape.getScale()[a]) + 2 * shape.getOffset()[a]);
-                }
-                else
-                {
-                    outSeqSize[ind] = (int) (inputSeqSize[ind] * shape.getScale()[a]);
-                }
-            }
-        }
-        else if (inputTensorSpec != null && shape.isFixedSize())
-        {
-            outSeqSize = getTotalSequenceExplicitSize(inputTensorSpec, inputSeqSize, outSeqSize, outputTensorSpec.getAxesOrder());
-        }
-        else if (shape.isFixedSize())
-        {
-            outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize, outputTensorSpec.getAxesOrder());
-        }
-        else
-        {
-            // TODO this should never happen with a correct yaml
-            outSeqSize = getTotalSequenceExplicitSize(inputSeqSize, outSeqSize, outputTensorSpec.getAxesOrder());
-        }
-
-        outSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(outSeqSize, outputTensorSpec.getAxesOrder(), "xyczb");
-
-        Sequence seq = SequenceUtils.createSequence(DataType.FLOAT, outSeqSize);
-        seq.setName(outputTensorSpec.getName());
-        return seq;
-    }
-
-    /**
-     * Creates the result sequence that is going to be obtained after patching
-     * for tensors where tiling is allowed
-     * 
-     * @param outputTensorSpec
-     *        the specs for the output tensor of interest
-     * @param outNDArray
-     *        the output sequence produced after processing a patch
-     * @return an empty sequence with the dimensions required by the rdf.yaml (specs)
-     */
-    private < T extends RealType< T > & NativeType< T > > RandomAccessibleInterval<T> createResultObject(TensorSpec outputTensorSpec, RandomAccessibleInterval<T> outNDArray)
-    {
-        TensorSpec inputTensorSpec = this.modelDescriptor.findInputTensor(outputTensorSpec.getShape().getReferenceInput());
-        int[] outNDArraySize = ImgLib2Utils.getRaiSizeArray(outNDArray);
-        int[] inpNDArraySize = findReferenceImageInputSize(inputTensorSpec);
-        // Sequence axes order is the same both for input and output sequences
-        String[] outTensorAxesOrderArr = outputTensorSpec.getAxesOrder().toLowerCase().split("");
-        ShapeSpec shape = outputTensorSpec.getShape();
-
-        if (inputTensorSpec != null && !shape.isFixedSize())
-        {
-            String inputAxesOrder = inputTensorSpec.getAxesOrder().toLowerCase();
-            for (int i = 0; i < outTensorAxesOrderArr.length; i++)
-            {
-                int ind = inputAxesOrder.indexOf(outTensorAxesOrderArr[i]);
-                if (ind == -1)
-                    continue;
-                if (outTensorAxesOrderArr[i].toLowerCase().equals("c"))
-                {
-                    outNDArraySize[ind] = (int) ((inpNDArraySize[ind] * shape.getScale()[i]) + 2 * shape.getOffset()[i]);
-                }
-                else
-                {
-                    outNDArraySize[ind] = (int) (inpNDArraySize[ind] * shape.getScale()[i]);
-                }
-            }
-        }
-        else if (inputTensorSpec != null && shape.isFixedSize())
-        {
-            outNDArraySize = getTotalSequenceExplicitSize(inputTensorSpec, inpNDArraySize, outNDArraySize, outputTensorSpec.getAxesOrder());
-        }
-        else if (shape.isFixedSize())
-        {
-            outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize, outputTensorSpec.getAxesOrder());
-        }
-        else
-        {
-            // TODO this should never happen with a correct yaml
-            outNDArraySize = getTotalSequenceExplicitSize(inpNDArraySize, outNDArraySize, outputTensorSpec.getAxesOrder());
-        }
-
-        Img< T > seq = ((Img<T>) outNDArray).factory().create( outNDArraySize);
-        return seq;
-    }
-
-    /**
-     * Find the reference input tensor image size in the axes of the tensor
-     * if the input is not a Sequence and in "xyczbç" axes order if the
-     * reference image is an Icy Sequence.
-     * REturns an array of zeros if no input tensor reference is found
-     * 
-     * @param tSpecs
-     *        specs of the niput tensor
-     * @return
-     */
-    private int[] findReferenceImageInputSize(TensorSpec tSpecs)
-    {
-        int[] inputSeqSize = new int[5];
-        if (tSpecs != null)
-        {
-            Object inputObject = this.inputValuesMap.get(tSpecs.getName());
-            if (inputObject instanceof Sequence)
-            {
-                inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) inputObject);
-                inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, "xyczb", tSpecs.getAxesOrder());
-            }
-            else if (inputObject instanceof RandomAccessibleInterval)
-            {
-                inputSeqSize = ImgLib2Utils.getRaiSizeArray((RandomAccessibleInterval) inputObject);
-            }
-            else if (inputObject instanceof Tensor)
-            {
-                inputSeqSize = ImgLib2Utils.getRaiSizeArray(((Tensor) inputObject).getData());
-            }
-            else
-            {
-                throw new IllegalArgumentException("Input tensors specified in the rdf.yaml can only"
-                        + " be passed to the model as Icy Sequences, Icy Tensors or Deep " + "Java Library NDArrays. The input tensor '" + tSpecs.getName()
-                        + "' is of the type " + inputValuesMap.get(tSpecs.getName()).getClass());
-            }
-        }
-        return inputSeqSize;
-    }
-
-    /**
-     * Finds the output image size of an output tensor that does not have a reference tensor
-     * and has fixed output size.
-     * As there is no reference input, the method looks for the first image tensor
-     * that allows tiling. With this reference input the method obtains the
-     * relationship between the total input size and total output size.
-     * In order to know the relationship between input and output images we find
-     * the relationship between input and output patch and apply it to the the images
-     * 
-     * @param inputSeqSize
-     *        total size of the input image
-     * @param outSeqSize
-     *        total size of the output patch
-     * @param axesOrder
-     *        axes order where the final dimensions will be expressed in
-     * @return the final size of the output image corresponding to the wanted tensor
-     */
-    private int[] getTotalSequenceExplicitSize(int[] inputSeqSize, int[] outSeqSize, String axesOrder)
-    {
-        String selectedRef = null;
-        for (TensorSpec tt : this.modelDescriptor.getInputTensors())
-        {
-            if (tt.isImage() && tt.getTiling())
-            {
-                selectedRef = tt.getName();
-                break;
-            }
-        }
-        TensorSpec tensor = this.modelDescriptor.findInputTensor(selectedRef);
-        if (inputValuesMap.get(tensor.getName()) instanceof Sequence)
-        {
-            inputSeqSize = SequenceUtils.getSequenceSizeArray((Sequence) inputValuesMap.get(tensor.getName()));
-            inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, "xyczb", axesOrder);
-        }
-        else if (inputValuesMap.get(tensor.getName()) instanceof RandomAccessibleInterval)
-        {
-            inputSeqSize = ImgLib2Utils.getRaiSizeArray((RandomAccessibleInterval) inputValuesMap.get(tensor.getName()));
-            inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, tensor.getAxesOrder(), axesOrder);
-        }
-        else if (inputValuesMap.get(tensor.getName()) instanceof Tensor)
-        {
-            Tensor tt = (Tensor) inputValuesMap.get(tensor.getName());
-            inputSeqSize = ImgLib2Utils.getRaiSizeArray(tt.getData());
-            inputSeqSize = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(inputSeqSize, tensor.getAxesOrder(), axesOrder);
-        }
-        return getTotalSequenceExplicitSize(tensor, inputSeqSize, outSeqSize, axesOrder);
-    }
-
-    /**
-     * Finds the output image size of an output tensor that has a reference tensor
-     * and fixed output size.
-     * In order to know the relationship between input and output images we find
-     * the relationship between input and output patch and apply it the the images
-     * 
-     * @param inputTensorSpec
-     *        specs of the input tensor of reference
-     * @param inputSeqSize
-     *        total size of the input image
-     * @param outSeqSize
-     *        total size of the output patch
-     * @param axesOrder
-     *        axes order where all teh callculations should be done
-     * @return the final size of the output image corresponding to the wanted tensor
-     */
-    private int[] getTotalSequenceExplicitSize(TensorSpec inputTensorSpec, int[] inputSeqSize, int[] outSeqSize, String axesOrder)
-    {
-        PatchSpec patch = PatchSpec.getPatchSpecFromListByName(gridSpecs, inputTensorSpec.getName());
-        int[] inputPatch = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(patch.getPatchInputSize(), "xyczb", axesOrder);
-        for (int i = 0; i < outSeqSize.length; i++)
-        {
-            outSeqSize[i] = (int) Math.ceil((inputSeqSize[i] * outSeqSize[i]) / (double) inputPatch[i]);
-        }
-        return outSeqSize;
-    }
-
-    /**
-     * Convert the tensor offset and scale into image offset and scale.
-     * This means adapting the offset to the DeepIcy axes order ("XYCZB").
-     * It gives the possibility to setting the C-axes offset to 0. Axes C
-     * is treated differently in offset as it is the only axes whose offset
-     * affects directly the final size of the output.
-     * 
-     * @param tensor
-     *        the tensor owning the offset
-     * @param removeOffsetC
-     *        whether the offset corresponding to axes C is always set to 0 or not
-     * @return adapted scale
-     */
-    private float[] createImageOffset(TensorSpec tensor, boolean removeOffsetC)
-    {
-        ShapeSpec shape = tensor.getShape();
-        String seqAxesOrder = "XYCZB".toLowerCase();
-        float[] offsetTensorAxes = new float[tensor.getAxesOrder().length()];
-        if (shape.getOffset() != null)
-            offsetTensorAxes = shape.getOffset();
-        float[] offset = PatchGridCalculator.arrayToWantedAxesOrderAddZeros(offsetTensorAxes, tensor.getAxesOrder().toLowerCase(), seqAxesOrder);
-        if (removeOffsetC && seqAxesOrder.toLowerCase().contains("c"))
-        {
-            int ind = seqAxesOrder.toLowerCase().indexOf("c");
-            offset[ind] = 0;
-        }
-        return offset;
-    }
-
-    /**
-     * Convert the tensor offset and scale into image offset and scale
-     * This means adapting the scale to the DeepIcy axes order ("XYCZB")
-     * 
-     * @param tensor
-     *        the tensor owning the scale
-     * @return adapted scale
-     */
-    private float[] createImageScale(TensorSpec tensor)
-    {
-        ShapeSpec shape = tensor.getShape();
-        String seqAxesOrder = "XYCZB".toLowerCase();
-        float[] scale = PatchGridCalculator.arrayToWantedAxesOrderAddOnes(shape.getScale(), tensor.getAxesOrder().toLowerCase(), seqAxesOrder);
-        return scale;
-    }
-
+    
     /**
      * TODO memory management
      * Convert the inputs of the model to the type defined in its rdf.yaml file
@@ -1059,7 +359,38 @@ public class DeepLearningExecutionEnvironment
      * @throws IllegalArgumentException
      * @throws Exception if the macros DIJ pre-processing fails
      */
-    private void executePreProcessing() throws InvalidArgumentException, ClassNotFoundException, 
+    private void executePreProcessingAndCovertToImgLib2() throws InvalidArgumentException, ClassNotFoundException, 
+    					IllegalArgumentException, InterruptedException, Exception
+    {
+        if (!this.targetModel.getModel().isBioengine())
+        	executeSpecificPreProcessing();
+        for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
+        	if (inputValuesMap.get(tt.getName()) instanceof Sequence) {
+        		RandomAccessibleInterval arr = 
+        				(RandomAccessibleInterval) SequenceToImgLib2.build(
+        						(Sequence) inputValuesMap.get(tt.getName()), tt.getAxesOrder());
+        		inputValuesMap.replace(tt.getName(), arr);
+            }
+        	//Sequence seq = ImgLib2ToSequence.build((Tensor) entry.getValue());
+        	//seq.setName(this.modelDescriptor.getName() + "_python");
+        	//Icy.getMainInterface().addSequence(seq);
+        }
+    }
+
+    /**
+     * TODO add log
+     * Executes the pre-processing trasnformations on the corresponding tensors.
+     * 
+     * @throws ClassNotFoundException
+     *         if any of the Java pre-processing class is not found
+     * @throws InvalidArgumentException
+     *         if the arguments retrieved on the rdf.yaml cannot be executed
+     *         or if the pre-processing for separate tensors produce the results with the same name
+     * @throws InterruptedException
+     * @throws IllegalArgumentException
+     * @throws Exception if the macros DIJ pre-processing fails
+     */
+    private void executeSpecificPreProcessing() throws InvalidArgumentException, ClassNotFoundException, 
     					IllegalArgumentException, InterruptedException, Exception
     {
     	LinkedHashMap<String, Object> processedInputs = new LinkedHashMap<String, Object>();
@@ -1096,13 +427,6 @@ public class DeepLearningExecutionEnvironment
             }	
 		}	
         this.inputValuesMap = processedInputs;
-        for (Entry<String, Object> entry : processedInputs.entrySet()) {
-        	if (entry.getValue() instanceof Tensor == false || !((Tensor) entry.getValue()).isImage())
-        		continue;
-        	//Sequence seq = ImgLib2ToSequence.build((Tensor) entry.getValue());
-        	//seq.setName(this.modelDescriptor.getName() + "_python");
-        	//Icy.getMainInterface().addSequence(seq);
-        }
     }
 
     /**
@@ -1121,6 +445,8 @@ public class DeepLearningExecutionEnvironment
     private void executePostProcessing() throws InvalidArgumentException, ClassNotFoundException, 
     					IllegalArgumentException, InterruptedException, Exception
     {
+    	if (this.targetModel.getModel().isBioengine())
+    		return;
     	LinkedHashMap<String, Object> results = getOutputsMap();
         Map<String, Object> processedOutputs = new LinkedHashMap<String, Object>();
     	for (Entry<String, List<TransformSpec>> entry : postprocessingTransformations.entrySet()) {
