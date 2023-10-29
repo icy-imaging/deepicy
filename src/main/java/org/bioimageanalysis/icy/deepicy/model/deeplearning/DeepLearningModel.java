@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.model.Model;
+import io.bioimage.modelrunner.utils.Constants;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.engine.EngineInfo;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
@@ -143,7 +144,8 @@ public class DeepLearningModel implements AutoCloseable
     public static DeepLearningModel defineBioengine(String modelBasePath, String server) throws Exception
     {
         // Create the Icy model
-    	ModelDescriptor descriptor = ModelDescriptor.readFromLocalFile(modelBasePath);
+    	ModelDescriptor descriptor = 
+    		ModelDescriptor.readFromLocalFile(modelBasePath + File.separator + Constants.RDF_FNAME);
         DeepLearningModel model = new DeepLearningModel();
         model.engine = ModelWeight.getBioengineID();
         model.basePath = modelBasePath;
@@ -260,7 +262,7 @@ public class DeepLearningModel implements AutoCloseable
 	 * @throws IOException if engines directory is not found
 	 */
 	private void getMostCompatibleEngineVersion() throws IOException {
-		executionVersion = InstalledEngines.buildEnginesFinder().getMostCompatibleVersionForEngine(engine, trainingVersion);
+		executionVersion = InstalledEngines.buildEnginesFinder().getMostCompatibleVersionForFramework(engine, trainingVersion);
 	}
     
     public String getModelSource() throws IOException
@@ -327,7 +329,7 @@ public class DeepLearningModel implements AutoCloseable
     			}
     	}
     	this.model.loadModel();
-    	this.descriptor.getWeights().setWeightsAsLoaded();
+    	//this.descriptor.getWeights().setWeightsAsLoaded();
     }
     
     /**

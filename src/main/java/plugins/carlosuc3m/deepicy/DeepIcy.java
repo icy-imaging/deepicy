@@ -10,10 +10,8 @@ import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineServer;
 import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
-import org.bioimageanalysis.icy.deepicy.model.description.weights.BioEngineWeights;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.BioEngineExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
@@ -327,7 +325,7 @@ public class DeepIcy extends PluginActionable implements Block
 			int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
         			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
 			inputSizeSelection.setValue(model.getInputTensors().get(0)
-					.getDisplayableOptimalPatch(seqSize));
+					.getDisplayableOptimalPatch(seqSize, "xyzbc"));
 		}
 	}
 	
@@ -343,7 +341,7 @@ public class DeepIcy extends PluginActionable implements Block
 		int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
     			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
 		inputSizeSelection.setValue(
-				model.getInputTensors().get(0).getDisplayableOptimalPatch(seqSize));
+				model.getInputTensors().get(0).getDisplayableOptimalPatch(seqSize, "xyzbc"));
 	}
 	
 	/**
@@ -495,7 +493,7 @@ public class DeepIcy extends PluginActionable implements Block
 	        	Sequence seq = selectImage.getValue();
 	        	int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
 	        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
-	        	tensor.validate(patchArr, seqSize);
+	        	tensor.setTileSizeForTensorAndImageSize(seqSize, patchArr);
 	        }
 	        tensor.validate(patchArr);
     	} catch (Exception ex) {
@@ -585,7 +583,7 @@ public class DeepIcy extends PluginActionable implements Block
         
         DeepLearningModel dlModel = ModelExecutionPanelController.loadDeepLearningModel(basePath, model);
         GPUInfo gpuInfo = GPUInfo.build();
-        gpuInfo.manageGPU(model.getWeights().getSelectedWeights().getWeightsFormat(), 
+        gpuInfo.manageGPU(model.getWeights().getSelectedWeights().getFramework(), 
         		model.getWeights().getSelectedWeights().getTrainingVersion());
     	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
     	System.out.println("Model loaded on the **" + gpuOrCpu + "**");

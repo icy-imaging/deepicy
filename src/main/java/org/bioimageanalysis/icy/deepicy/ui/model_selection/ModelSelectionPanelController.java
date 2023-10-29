@@ -202,7 +202,7 @@ public class ModelSelectionPanelController
     public void refreshAvailableBioimageioModels()
     {
     	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Looking for models in the Bioimage.io model Zoo");
-    	availableBioimageioModels = modelRepo.listAllModels().entrySet().stream().collect(Collectors.toList());;
+    	availableBioimageioModels = modelRepo.listAllModels(true).entrySet().stream().collect(Collectors.toList());;
         // Activate the download button once the models are loaded
         panel.setBioimageioButtonEnabled(true);
         
@@ -724,10 +724,10 @@ public class ModelSelectionPanelController
 		}
     	String enginesInstalled = "Found the following Deep Learning engines installed in Icy:" + "<br>";
     	for (DeepLearningVersion vv : versions) {
-    		enginesInstalled += " -" + vv.getEngine() + " " + vv.getPythonVersion()
+    		enginesInstalled += " -" + vv.getFramework() + " " + vv.getPythonVersion()
     				+ " " + vv.getOsShort() + " CPU: " + (vv.getCPU() ? "YES" : "NO");
     		if (vv.getGPU()) {
-    			List<String> cudas = GPUInfo.getListOfCompatibleCUDA(vv.getEngine(), vv.getPythonVersion());
+    			List<String> cudas = GPUInfo.getListOfCompatibleCUDA(vv.getFramework(), vv.getPythonVersion());
     			if (cudas.size() == 0)
     				cudas.add("UNKNOWN");
     			enginesInstalled += " GPU: " + "YES (CUDA " + cudas.toString() + ")" + "<br>";

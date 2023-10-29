@@ -11,7 +11,6 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.BioEngineAvailableModels;
 
 import io.bioimage.modelrunner.bioimageio.description.weights.KerasWeights;
 import io.bioimage.modelrunner.bioimageio.description.weights.OnnxWeights;
@@ -122,19 +121,6 @@ public class ModelWeight
     }
     
     /**
-     * Get the information about the models supported by the BioEngine
-     * @return
-     */
-    public static BioEngineAvailableModels getBioEngAvailableModels() {
-    	try {
-    		return BioEngineAvailableModels.load();
-    	} catch (IOException ex) {
-    		ex.printStackTrace();
-    		return BioEngineAvailableModels.createEmptyObject();
-    	}
-    }
-    
-    /**
      * Return the key for the Bioengine weights that are going to be used
      * @return the key for the bioengine weights
      */
@@ -167,17 +153,6 @@ public class ModelWeight
     }
     
     /**
-     * Get list with the supported Deep Learning frameworks. Does not the same framework
-     * several times if it is repeated.
-     * @return
-     */
-    public List<String> getSupportedDLFrameworks() {
-    	return weightsDic.entrySet().stream().
-    			map(i -> i.getValue().getWeightsFormat()).
-    			distinct().collect(Collectors.toList());
-    }
-    
-    /**
      * Return a map where the keys are engine version names plus a tag that indicates
      * whether that engine is found in the local repo and the value is the actual
      * engine version name
@@ -207,14 +182,14 @@ public class ModelWeight
     			nSuffixes.put(entry.getKey(), entry.getValue());
     			continue;
     		}
-    		String engine = weightsDic.get(entry.getKey()).getWeightsFormat();
+    		String engine = weightsDic.get(entry.getKey()).getFramework();
     		String trainingVersion = weightsDic.get(entry.getKey()).getTrainingVersion();
     		List<DeepLearningVersion> copiesOfVersion = new ArrayList<DeepLearningVersion>();
 			try {
 				InstalledEngines installed = InstalledEngines.buildEnginesFinder();
-				List<String> downloadedVersions = installed.getDownloadedPythonVersionsForEngine(engine);
+				List<String> downloadedVersions = installed.getDownloadedPythonVersionsForFramework(engine);
 	    		String executionVersion = VersionStringUtils.getMostCompatibleEngineVersion(trainingVersion, downloadedVersions, engine);
-	    		copiesOfVersion = installed.getDownloadedForEngine(engine)
+	    		copiesOfVersion = installed.getDownloadedForFramework(engine)
 	    		.stream().filter(v -> v.getPythonVersion().equals(executionVersion)).collect(Collectors.toList());
     		} catch (IOException e) {
 				e.printStackTrace();
@@ -255,7 +230,7 @@ public class ModelWeight
      */
     private String findLocalEngine(String version, boolean redirect) {
     	WeightFormat format = weightsDic.get(version);
-    	String engine = format.getWeightsFormat();
+    	String engine = format.getFramework();
     	if (engine.startsWith(bioengineIdentifier)) {
     		return "";
     	} else if (!supported.contains(engine)) {
@@ -274,12 +249,12 @@ public class ModelWeight
      * @return the modifier of the weights if it is required
      */
     private String findEngineModifier(WeightFormat ww) {
-    	String engine = ww.getWeightsFormat();
+    	String engine = ww.getFramework();
     	String trainV = ww.getTrainingVersion();
     	List<String> dwnldPyV = new ArrayList<String>();
 		try {
 			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
-	    	dwnldPyV = installed.getDownloadedPythonVersionsForEngine(ww.getWeightsFormat());
+	    	dwnldPyV = installed.getDownloadedPythonVersionsForFramework(ww.getFramework());
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
@@ -306,14 +281,14 @@ public class ModelWeight
      * @return the modifier of the weights if it is required
      */
     private String findEngineModifierWithinJava(WeightFormat ww) {
-    	String engine = ww.getWeightsFormat();
+    	String engine = ww.getFramework();
     	String compat = ww.getJavaTrainingVersion();
     	if (compat == null)
 			return notSupported;
     	List<String> downloadedVersions = new ArrayList<String>();
 		try {
 			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
-	    	downloadedVersions = installed.getDownloadedForEngine(engine).stream()
+	    	downloadedVersions = installed.getDownloadedForFramework(engine).stream()
 	    			.map(DeepLearningVersion::getVersion).collect(Collectors.toList());
 		} catch (IOException e) {
 			e.printStackTrace();
@@ -414,7 +389,7 @@ public class ModelWeight
 	 * that same engine can be loaded
 	 */
 	public void setWeightsAsLoaded() {
-		loadedWeights.put(selectedWeights.getWeightsFormat(), selectedWeights);
+		loadedWeights.put(selectedWeights.getFramework(), selectedWeights);
 	}
 
     /** TODO finish when the BioEngine is better defined in the BioImage.io

@@ -395,7 +395,7 @@ public class ModelParameterSelectionPanelController
         	Sequence seq = selector.getSequenceChooser().getSelectedSequence();
         	int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(),
         			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT, seq.getDimension5D().sizeC};
-        	tensor.validate(patchArr, seqSize);
+        	tensor.setTileSizeForTensorAndImageSize(patchArr, seqSize);
         }
         tensor.validate(patchArr);
     }
@@ -500,7 +500,7 @@ public class ModelParameterSelectionPanelController
         	// Set the SequenceSelector axes size to the optimal patch size
 			((SequenceSelector) panel.getInpSelectorList().getSelectorByName(tensorName))
 														.getAxesSizeTextBox()
-														.setText(tensorSpecs.getDisplayableOptimalPatch(seqSize));
+														.setText(tensorSpecs.getDisplayableOptimalPatch(seqSize, "xyzbc"));
 		} catch (Exception e1) {
 			// If the tensor selected by name is not present do not update anything
 		}

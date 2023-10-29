@@ -154,7 +154,7 @@ public class ModelExecutionPanelController
         this.modelDescriptor = modelDescriptor;
         WeightFormat selectedWeights = modelDescriptor.getWeights().getSelectedWeights();
         if (selectedWeights != null)
-        	gpuInfo.manageGPU(selectedWeights.getWeightsFormat(), selectedWeights.getTrainingVersion());
+        	gpuInfo.manageGPU(selectedWeights.getFramework(), selectedWeights.getTrainingVersion());
     }
 
     /**
