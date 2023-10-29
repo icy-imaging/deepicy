@@ -15,7 +15,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.Future;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -35,6 +38,8 @@ import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
+import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
 
@@ -367,13 +372,30 @@ public class ModelSelectionPanelController
     private void onDownloadModelButton(ActionEvent e)
     {
     	panel.prepareDownloadModelStart();
+    	TwoParameterConsumer<String, Double> dwnldProgress = DownloadTracker.createConsumerProgress();
+    	ExecutorService executorModel = Executors.newSingleThreadExecutor();
+    	ExecutorService executorProgress = Executors.newSingleThreadExecutor();
+    	Future<?> future = executorModel.submit(new Runnable() {
+			@Override
+			public void run() {
+				// TODO Auto-generated method stub
+				
+			}
+    	});
+    	executorProgress.submit(new Runnable() {
+			@Override
+			public void run() {
+				while (!future.isDone())
+					Thread.sleep(300);
+				panel.notifyProgress(dwnldProgress.get().get("total"));
+			}
+    	});
         threadPool = new ForkJoinPool(Runtime.getRuntime().availableProcessors());
         threadPool.submit(() -> {
         	ModelDescriptor modelDescriptor = getSelectedModel().getValue();
             DownloadableModel modelToDownload = null;
             ProgressBarListener progressListener = (p) -> {
                 panel.notifyProgress(p);
-                return false;
             };
             try
             {
