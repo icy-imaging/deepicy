@@ -382,15 +382,14 @@ public class ModelSelectionPanelController
 					modelFile = BioimageioRepo.downloadModel(modelDescriptor, 
 							new File(MODELS_PATH).getAbsolutePath(), dwnldProgress);
 	            	modifyEntryAfterDownload(Paths.get(modelFile));
+	            	markAsDownloaded(getSelectedModel().getValue());
+	            	if (getSelectedModel().getValue().isModelInLocalRepo())
+	            		getLocalModels();
 				} catch (IOException e) {
 					e.printStackTrace();
 				} catch (InterruptedException e) {
-					e.printStackTrace();
 				}
             	panel.prepareDownloadModelEnd();
-            	markAsDownloaded(getSelectedModel().getValue());
-            	if (getSelectedModel().getValue().isModelInLocalRepo())
-            		getLocalModels();
 			}
     	});
     	executorProgress.submit(new Runnable() {
@@ -406,7 +405,7 @@ public class ModelSelectionPanelController
 						double progress = 1;
 						if (dwnldProgress.get().get("total") != null)
 							progress = dwnldProgress.get().get("total") * 100;;
-						panel.notifyProgress(progress);
+						panel.notifyProgress(progress >= 1 ? progress : 1);
 					});
 				}
 			}
@@ -597,15 +596,15 @@ public class ModelSelectionPanelController
     	if (descriptor.isModelInLocalRepo()) {
         	SwingUtilities.invokeLater(() -> {
         		panel.getProgressBar().setValue(100);
+    	    	panel.getDownloadModelButton().setEnabled(false);
+    	    	panel.getTestModelButton().setEnabled(true);
         	});
-	    	panel.getDownloadModelButton().setEnabled(false);
-	    	panel.getTestModelButton().setEnabled(true);
     	} else {
         	SwingUtilities.invokeLater(() -> {
         		panel.getProgressBar().setValue(0);
+    	    	panel.getDownloadModelButton().setEnabled(true);
+    	    	panel.getTestModelButton().setEnabled(false);
         	});
-	    	panel.getDownloadModelButton().setEnabled(true);
-	    	panel.getTestModelButton().setEnabled(false);
     	}
     }
     
