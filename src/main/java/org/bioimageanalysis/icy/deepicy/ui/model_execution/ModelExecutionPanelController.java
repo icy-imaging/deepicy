@@ -288,8 +288,6 @@ public class ModelExecutionPanelController
         	modelDescriptor.setDownloaded(true);
         	modelDescriptor.addModelPath(modelBasePath);
         } finally {
-        	if (modelToDownload != null)
-        		modelToDownload.removeProgressListener(progressListener);
             chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
             notifyProgress(0.05, "Model downloaded..." + System.lineSeparator());
         }

@@ -12,7 +12,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
+
 
 /**
  * Class containing the tools needed to know if there is a GPU and CUDA available or not

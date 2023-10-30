@@ -16,7 +16,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
@@ -30,6 +29,7 @@ import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.bioimageio.description.deepimagej.DeepImageJExecutionConfig;
 import io.bioimage.modelrunner.bioimageio.description.deepimagej.DeepImageJProcessing;
+import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 
 /**
  * Controller class for {@link ModelParameterSelectionPanel} instances.

@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -27,7 +26,6 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
 
-import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
@@ -35,6 +33,7 @@ import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
@@ -574,11 +573,8 @@ public class ModelSelectionPanelController
      * 	the text to write in the default description
      */
     private void noModelSelected(String defaultText) {
-    	SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
+    	SwingUtilities.invokeLater(() -> {
     	    	panel.getProgressBar().setValue(0);
-            }
     	});
     	panel.getTestModelButton().setEnabled(false);
     	panel.getDownloadModelButton().setEnabled(false);
