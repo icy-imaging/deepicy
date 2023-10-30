@@ -389,6 +389,10 @@ public class ModelSelectionPanelController
 					e.printStackTrace();
 				}
             	panel.prepareDownloadModelEnd();
+            	markAsDownloaded(getSelectedModel().getValue());
+            	if (getSelectedModel().getValue().isModelInLocalRepo())
+            		getLocalModels();
+            }
 			}
     	});
     	executorProgress.submit(new Runnable() {
