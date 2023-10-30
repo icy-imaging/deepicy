@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
 import javax.swing.SwingUtilities;
 
 import org.apache.poi.ss.usermodel.Workbook;
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
@@ -29,11 +28,14 @@ import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 
+import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
+import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
+import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.tensor.Tensor;
 
@@ -276,13 +278,13 @@ public class ModelExecutionPanelController
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
         };
-        DownloadableModel modelToDownload = null;
         try
         {
-        	modelToDownload = DownloadableModel.build(modelDescriptor);
-        	modelToDownload.addProgressListener(progressListener);
-        	modelToDownload.downloadModelAsFiles();
-        	modelBasePath = new File(modelToDownload.getModelFolder()).toPath();
+            TwoParameterConsumer<String, Double> progressTracker = 
+            		DownloadTracker.createConsumerProgress();
+        	String strPath = BioimageioRepo.downloadModel(modelDescriptor, 
+        			new File(".", "models").toString(), progressTracker);
+        	modelBasePath = new File(strPath).toPath();
         	modelDescriptor.setDownloaded(true);
         	modelDescriptor.addModelPath(modelBasePath);
         } finally {

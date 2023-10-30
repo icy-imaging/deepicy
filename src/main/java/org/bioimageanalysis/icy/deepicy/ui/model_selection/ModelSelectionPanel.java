@@ -16,6 +16,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.text.DescriptionTextArea;
@@ -659,7 +660,7 @@ public class ModelSelectionPanel extends JPanel
 
     public void notifyProgress(double progress)
     {
-        if (Double.isNaN(progress))
+    	if (Double.isNaN(progress))
         {
             progressBar.setIndeterminate(true);
         }

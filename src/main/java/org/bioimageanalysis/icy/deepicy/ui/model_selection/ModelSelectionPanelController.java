@@ -27,7 +27,6 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
 
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.DownloadableModel;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
@@ -378,18 +377,44 @@ public class ModelSelectionPanelController
     	Future<?> future = executorModel.submit(new Runnable() {
 			@Override
 			public void run() {
-				// TODO Auto-generated method stub
-				
+				ModelDescriptor modelDescriptor = getSelectedModel().getValue();
+				String modelFile;
+				try {
+					modelFile = BioimageioRepo.downloadModel(modelDescriptor, 
+							new File(MODELS_PATH).getAbsolutePath(), dwnldProgress);
+	            	modifyEntryAfterDownload(Paths.get(modelFile));
+				} catch (IOException e) {
+					e.printStackTrace();
+				} catch (InterruptedException e) {
+					e.printStackTrace();
+				}
+            	panel.prepareDownloadModelEnd();
 			}
     	});
     	executorProgress.submit(new Runnable() {
 			@Override
 			public void run() {
-				while (!future.isDone())
-					Thread.sleep(300);
-				panel.notifyProgress(dwnldProgress.get().get("total"));
+				while (!future.isDone()) {
+					try {
+						Thread.sleep(300);
+					} catch (InterruptedException e) {
+						e.printStackTrace();
+					}
+					
+					SwingUtilities.invokeLater(() -> {
+						double progress = 0;
+						if (dwnldProgress.get().get("total") != null)
+							progress = dwnldProgress.get().get("total") * 100;;
+						panel.notifyProgress(progress);
+					});
+				}
+				
+				SwingUtilities.invokeLater(() -> {
+					panel.notifyProgress(100);
+				});
 			}
     	});
+    	/**
         threadPool = new ForkJoinPool(Runtime.getRuntime().availableProcessors());
         threadPool.submit(() -> {
         	ModelDescriptor modelDescriptor = getSelectedModel().getValue();
@@ -418,6 +443,7 @@ public class ModelSelectionPanelController
             threadPool.shutdownNow();
             threadPool = null;
         });
+        **/
     }
     
     /**
