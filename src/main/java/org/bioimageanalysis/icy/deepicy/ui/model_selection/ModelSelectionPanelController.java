@@ -30,12 +30,10 @@ import javax.swing.SwingUtilities;
 import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
-import org.bioimageanalysis.icy.deepicy.tools.listener.ProgressBarListener;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
-import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
@@ -139,7 +137,8 @@ public class ModelSelectionPanelController
      * Thread that handles retrieving models from the local repo
      */
     private Thread threadLocal;
-    private ForkJoinPool threadPool;
+    private ExecutorService executorModel;
+    private ExecutorService executorProgress;
 
     /**
      * Used by the builder.
@@ -372,8 +371,8 @@ public class ModelSelectionPanelController
     {
     	panel.prepareDownloadModelStart();
     	TwoParameterConsumer<String, Double> dwnldProgress = DownloadTracker.createConsumerProgress();
-    	ExecutorService executorModel = Executors.newSingleThreadExecutor();
-    	ExecutorService executorProgress = Executors.newSingleThreadExecutor();
+    	executorModel = Executors.newSingleThreadExecutor();
+    	executorProgress = Executors.newSingleThreadExecutor();
     	Future<?> future = executorModel.submit(new Runnable() {
 			@Override
 			public void run() {
@@ -392,7 +391,6 @@ public class ModelSelectionPanelController
             	markAsDownloaded(getSelectedModel().getValue());
             	if (getSelectedModel().getValue().isModelInLocalRepo())
             		getLocalModels();
-            }
 			}
     	});
     	executorProgress.submit(new Runnable() {
@@ -402,20 +400,15 @@ public class ModelSelectionPanelController
 					try {
 						Thread.sleep(300);
 					} catch (InterruptedException e) {
-						e.printStackTrace();
 					}
 					
 					SwingUtilities.invokeLater(() -> {
-						double progress = 0;
+						double progress = 1;
 						if (dwnldProgress.get().get("total") != null)
 							progress = dwnldProgress.get().get("total") * 100;;
 						panel.notifyProgress(progress);
 					});
 				}
-				
-				SwingUtilities.invokeLater(() -> {
-					panel.notifyProgress(100);
-				});
 			}
     	});
     	/**
@@ -495,8 +488,8 @@ public class ModelSelectionPanelController
      * @param e
      */
     private void onStopDownloadButton(ActionEvent e) {
-    	if (threadPool != null && !threadPool.isTerminated())
-    		threadPool.shutdownNow();
+    	if (executorModel != null && !executorModel.isTerminated())
+    		executorModel.shutdownNow();
     }
     
     /**
@@ -602,20 +595,14 @@ public class ModelSelectionPanelController
      */
     private void markAsDownloaded(ModelDescriptor descriptor) {
     	if (descriptor.isModelInLocalRepo()) {
-        	SwingUtilities.invokeLater(new Runnable() {
-                @Override
-                public void run() {
-        	    	panel.getProgressBar().setValue(100);
-                }
+        	SwingUtilities.invokeLater(() -> {
+        		panel.getProgressBar().setValue(100);
         	});
 	    	panel.getDownloadModelButton().setEnabled(false);
 	    	panel.getTestModelButton().setEnabled(true);
     	} else {
-        	SwingUtilities.invokeLater(new Runnable() {
-                @Override
-                public void run() {
-        	    	panel.getProgressBar().setValue(0);
-                }
+        	SwingUtilities.invokeLater(() -> {
+        		panel.getProgressBar().setValue(0);
         	});
 	    	panel.getDownloadModelButton().setEnabled(true);
 	    	panel.getTestModelButton().setEnabled(false);
