@@ -201,7 +201,6 @@ public class DeepIcyPanelController
         			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
         	return;
         }
-    	// TODO here
     	for (int i = 0; i < samplesList.size(); i ++) {
         	seq.add(Loader.loadSequence(samplesList.get(i).toString(), 0, false));
         	Icy.getMainInterface().addSequence(seq.get(i));
@@ -260,20 +259,22 @@ public class DeepIcyPanelController
     
     /**
      * return a list with the paths to the sample inputs
-     * @return
+     * @return a list of paths to the input test samples images
      */
     private List<Path> getTestSamplePaths(){
     	return modelDescriptor.getSampleInputs().stream()
-    			.filter(i -> i.getLocalPath() != null).map(i -> i.getLocalPath()).collect(Collectors.toList());
+    			.filter(i -> i.getLocalPath() != null && i.getLocalPath().toFile().isFile())
+    			.map(i -> i.getLocalPath()).collect(Collectors.toList());
     }
     
     /**
      * return a list with the paths to the npy inputs
-     * @return
+     * @return a list of paths to the input test artifacts
      */
     private List<Path> getTestNpyPaths() {
     	return modelDescriptor.getTestInputs().stream()
-    			.filter(i -> i.getLocalPath() != null).map(i -> i.getLocalPath()).collect(Collectors.toList());
+    			.filter(i -> i.getLocalPath() != null && i.getLocalPath().toFile().isFile())
+    			.map(i -> i.getLocalPath()).collect(Collectors.toList());
     }
 
     private ModelParameterSelectionPanel modelParameterSelectionPanel;
