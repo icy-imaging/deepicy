@@ -204,7 +204,7 @@ public class ModelExecutionPanel extends JPanel
                 }
                 else if (progress >= 0d)
                 {
-                    progressBar.setIndeterminate(true);
+                    progressBar.setIndeterminate(false);
                     progressBar.setValue((int) Math.floor(progress * 100));
                 }
 

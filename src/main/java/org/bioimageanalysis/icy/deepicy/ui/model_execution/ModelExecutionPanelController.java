@@ -34,6 +34,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
@@ -189,15 +190,18 @@ public class ModelExecutionPanelController
         panel.getBtnEditParameters().setEnabled(false);
         panel.getBtnClose().setEnabled(false);
         panel.notifyProgress(0, null);
+        chronometers = new ArrayList<>();
         ExecutorService executorModel = Executors.newSingleThreadExecutor();
     	Future<?> future = executorModel.submit(new Runnable() {
 			@Override
 			public void run() {
+	            Chronometer generalChrono = new Chronometer("Complete Execution");
 				try {
 					downloadModel();// TODO remove
 				} catch (Exception e) {
 					e.printStackTrace();
 					notifyError(e.toString());
+	                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
 					return;
 				}
 				try {
@@ -205,6 +209,7 @@ public class ModelExecutionPanelController
 				} catch (Exception e) {
 					e.printStackTrace();
 					notifyError(e.toString());
+	                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
 					return;
 				}
 				prepareModelExecution(); // Creates model execution environment
@@ -215,12 +220,17 @@ public class ModelExecutionPanelController
 				} catch (Exception e) {
 					e.printStackTrace();
 					notifyError(e.toString());
+		            modelExecution.removeAllProgressListeners();
+	                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
 					return;
 				}
                 showResults();
                 notifyExecutionFinished();
+                modelExecution.removeAllProgressListeners();
+                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
 			}
     	});
+		stopExecution();
     }
 
     /**
@@ -271,6 +281,17 @@ public class ModelExecutionPanelController
                 });
             }
             return null;
+        });
+    }
+    
+    private void stopExecution() {
+        notifyProgress(1, "Stopped execution: " + modelDescriptor.getName() + System.lineSeparator());
+        SwingUtilities.invokeLater(() -> {
+        	panel.resetProgress();
+            panel.getBtnEditParameters().setEnabled(true);
+            panel.getBtnClose().setEnabled(true);
+            panel.getBtnStop().setEnabled(false);
+            panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
         });
     }
 
@@ -431,7 +452,15 @@ public class ModelExecutionPanelController
      */
     private void prepareModelExecution()
     {
-        modelExecution = new DeepLearningExecutionEnvironment(dlModel, modelDescriptor);
+        // TODO very ugly, improve, separate tensor spec and patch requirements
+        for (TensorSpec tt : dlModel.getModel().getBioimageioSpecs().getInputTensors()) {
+        	int[] patch = (int[]) this.inputParameters.get(tt.getName()).get("tile");
+        	try {
+				tt.setTileSizeForTensorAndImageSize(patch, patch);
+			} catch (Exception e) {
+			}
+        }
+        modelExecution = new DeepLearningExecutionEnvironment(dlModel);
     }
 
     /**

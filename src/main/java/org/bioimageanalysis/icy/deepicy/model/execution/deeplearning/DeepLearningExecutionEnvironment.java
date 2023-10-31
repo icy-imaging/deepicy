@@ -66,10 +66,6 @@ public class DeepLearningExecutionEnvironment
      */
     private List<MessageProgressListener> progressListeners;
     /**
-     * Info of the model
-     */
-    private ModelDescriptor modelDescriptor;
-    /**
      * Map containing the result sequences associated to their name
      */
     private LinkedHashMap<String, Sequence> resultSequences = new LinkedHashMap<>();
@@ -88,14 +84,13 @@ public class DeepLearningExecutionEnvironment
      * @param postProcessingProtocol
      *        Non-standard post-processing protocol (can be null).
      */
-    public DeepLearningExecutionEnvironment(DeepLearningModel targetModel, ModelDescriptor modelDescriptor)
+    public DeepLearningExecutionEnvironment(DeepLearningModel targetModel)
     {
         this.targetModel = targetModel;
         this.inputValuesMap = new LinkedHashMap<>();
         this.preprocessingTransformations = new LinkedHashMap<String, List<TransformSpec>>();
         this.postprocessingTransformations = new LinkedHashMap<String, List<TransformSpec>>();
         this.progressListeners = new ArrayList<>();
-        this.modelDescriptor = modelDescriptor;
     }
     
     /**
@@ -232,7 +227,7 @@ public class DeepLearningExecutionEnvironment
      * @throws Exception if there is any incompatibility
      */
     private < T extends RealType< T > & NativeType< T > > void checkInputSizes() throws Exception {
-    	for (TensorSpec tt : modelDescriptor.getInputTensors()) {
+    	for (TensorSpec tt : this.targetModel.getDescriptor().getInputTensors()) {
     		Object value = inputValuesMap.get(tt.getName());
     		if (value == null)
     			throw new Exception("Missing input after pre-processing: " + tt.getName());
@@ -257,7 +252,7 @@ public class DeepLearningExecutionEnvironment
      */
     private void convertToType() throws IllegalArgumentException, InterruptedException
     {
-        List<TensorSpec> inputT = modelDescriptor.getInputTensors();
+        List<TensorSpec> inputT = targetModel.getDescriptor().getInputTensors();
         for (TensorSpec t : inputT)
         {
             String name = t.getName();
@@ -275,7 +270,7 @@ public class DeepLearningExecutionEnvironment
      */
     private < T extends RealType< T > & NativeType< T > > void convertToYAMLType(String name) throws IllegalArgumentException, InterruptedException
     {
-    	TensorSpec t = this.modelDescriptor.findInputTensor(name);
+    	TensorSpec t = this.targetModel.getDescriptor().findInputTensor(name);
         String type = "float32";
     	if (t != null)
     		type = t.getDataType();
@@ -309,7 +304,7 @@ public class DeepLearningExecutionEnvironment
     {
         if (!this.targetModel.getModel().isBioengine())
         	executeSpecificPreProcessing();
-        for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
+        for (TensorSpec tt : this.targetModel.getDescriptor().getInputTensors()) {
         	if (inputValuesMap.get(tt.getName()) instanceof Sequence) {
         		RandomAccessibleInterval arr = 
         				(RandomAccessibleInterval) SequenceToImgLib2.build(
@@ -343,13 +338,13 @@ public class DeepLearningExecutionEnvironment
         Map<String, Object> results = new LinkedHashMap<String, Object>();
     	for (Entry<String, List<TransformSpec>> entry : preprocessingTransformations.entrySet()) {
     		String tensorname = entry.getKey();
-    		TensorSpec tt = this.modelDescriptor.findInputTensor(tensorname);
+    		TensorSpec tt = this.targetModel.getDescriptor().findInputTensor(tensorname);
     		if (tt == null)
     			throw new IllegalArgumentException("Input tensor with name '" + tensorname + "' does not exist.");
     		List<TransformSpec> transformations = entry.getValue();
     		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
     	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
-    	        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(this.modelDescriptor);
+    	        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(targetModel.getDescriptor());
     	        inputValuesMap = dijPre.execute(inputValuesMap);
     	        // The image is converted into the rdf.yaml data type after non-standard (DIJ
     	        //pre processing execution
@@ -397,13 +392,13 @@ public class DeepLearningExecutionEnvironment
         Map<String, Object> processedOutputs = new LinkedHashMap<String, Object>();
     	for (Entry<String, List<TransformSpec>> entry : postprocessingTransformations.entrySet()) {
     		String tensorname = entry.getKey();
-    		TensorSpec tt = this.modelDescriptor.findOutputTensor(tensorname);
+    		TensorSpec tt = this.targetModel.getDescriptor().findOutputTensor(tensorname);
     		if (tt == null)
     			throw new IllegalArgumentException("Output tensor with name '" + tensorname + "' does not exist.");
     		List<TransformSpec> transformations = entry.getValue();
     		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
     	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
-    	        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.modelDescriptor);
+    	        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.targetModel.getDescriptor());
     	        results = dijPre.execute(results);
     	        break;
     		}
