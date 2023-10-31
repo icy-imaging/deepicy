@@ -5,8 +5,6 @@ package org.bioimageanalysis.icy.deepicy.model.deeplearning;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.List;
-import java.util.stream.Collectors;
 
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.model.Model;
@@ -15,9 +13,11 @@ import io.bioimage.modelrunner.engine.EngineInfo;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
 import icy.util.ZipUtil;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
-import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 
 /**
+ * 
+ * TODO REMOVE
+ * 
  * Represents a deep learning model, that is created and loaded in memory using {@link #load(String, ModelDescriptor)}. From here, you can recover the loaded
  * {@link Model} instance to launch inferences.
  * 
@@ -34,10 +34,6 @@ public class DeepLearningModel implements AutoCloseable
 	 * Model selected to make inference
 	 */
     private Model model;
-    /**
-     * Data retrieved from the rdf.yaml defining the model
-     */
-    private ModelDescriptor descriptor;
     /**
      * String path to the folder where the rdf.yaml is located
      */
@@ -90,7 +86,7 @@ public class DeepLearningModel implements AutoCloseable
     private DeepLearningModel(ModelDescriptor descriptor, String basePath) throws Exception {
     	setModelBasePath(basePath);
     	setModelDescriptor(descriptor);
-    	setModel();
+    	setModel(descriptor);
     }
     
     /**
@@ -101,11 +97,10 @@ public class DeepLearningModel implements AutoCloseable
      * @throws IOException  if the weights selected are not found in the rdf.yaml info
      */
     private void setModelDescriptor(ModelDescriptor descriptor) throws IOException {
-    	this.descriptor = descriptor;
-    	setModelName();
-    	setDlEngine();
-    	setExecutionVersion();
-    	setModelSource();
+    	setModelName(descriptor);
+    	setDlEngine(descriptor);
+    	setExecutionVersion(descriptor);
+    	setModelSource(descriptor);
     }
 
 	/**
@@ -147,9 +142,8 @@ public class DeepLearningModel implements AutoCloseable
         model.engine = ModelWeight.getBioengineID();
         model.basePath = modelBasePath;
         Model mm = Model.createBioimageioModelForBioengine(modelBasePath, server);
-        model.descriptor = mm.getBioimageioSpecs();
-        model.name = model.descriptor.getName();
         model.model = mm;
+        model.name = model.getModel().getBioimageioSpecs().getName();
         model.engineInfo = mm.getEngineInfo();
         return model;
     }
@@ -167,14 +161,14 @@ public class DeepLearningModel implements AutoCloseable
     /**
      * Set the name of the model using the name defined in the rdf.yaml
      */
-    private void setModelName() {
+    private void setModelName(ModelDescriptor descriptor) {
     	this.name = descriptor.getName();
     }
     
     /**
      * Sets the Deep Learning used by the selected weights
      */
-    private void setDlEngine() {
+    private void setDlEngine(ModelDescriptor descriptor) {
         ModelWeight weights = descriptor.getWeights();
         this.engine = weights.getSelectedWeightsIdentifier();
     }
@@ -183,7 +177,7 @@ public class DeepLearningModel implements AutoCloseable
      * Sets the source of the model where the file is going to be found
      * as per the rdf.yaml
      */
-    private void setModelSource() {
+    private void setModelSource(ModelDescriptor descriptor) {
         ModelWeight weights = descriptor.getWeights();
         String modelSource = weights.getSelectedWeights().getSourceFileName();
         this.modelSource = new File(basePath, modelSource).getAbsolutePath();
@@ -192,7 +186,7 @@ public class DeepLearningModel implements AutoCloseable
     /**
      * Creates and sets the EngineInfo object that is needed to load a Deep Learing model
      */
-    private void setEngineInfo() {
+    private void setEngineInfo(ModelDescriptor descriptor) {
     	EngineInfo.setStaticJarsDirectory(ENGINES_PATH);
     	boolean gpu = descriptor.getWeights().getSelectedWeights().isSupportGPU();
     	this.engineInfo = EngineInfo.defineDLEngine(this.engine, this.executionVersion, gpu);
@@ -202,8 +196,8 @@ public class DeepLearningModel implements AutoCloseable
      * Creates a Deep Learning model readable by the Deep Learning Framework
      * @throws Exception if there was any problem loading the Deep Learning framework to load the model
      */
-    private void setModel() throws Exception {
-    	setEngineInfo();
+    private void setModel(ModelDescriptor descriptor) throws Exception {
+    	setEngineInfo(descriptor);
 	    this.model = Model.createDeepLearningModel(basePath, modelSource, engineInfo, getClass().getClassLoader());
     }
 
@@ -215,7 +209,7 @@ public class DeepLearningModel implements AutoCloseable
      * @throws IOException if the engine of the model is not found among
      *  the supported engines
      */
-    private void setTrainingVersion() throws IOException {
+    private void setTrainingVersion(ModelDescriptor descriptor) throws IOException {
     	ModelWeight weights = descriptor.getWeights();
     	this.trainingVersion = weights.getWeightsSelectedVersion();
     }
@@ -224,9 +218,9 @@ public class DeepLearningModel implements AutoCloseable
      * Sets the version that is going to be used to load the 
      * @throws IOException
      */
-    private void setExecutionVersion() throws IOException {
-    	setTrainingVersion();
-    	findExecutionVersion();
+    private void setExecutionVersion(ModelDescriptor descriptor) throws IOException {
+    	setTrainingVersion(descriptor);
+    	findExecutionVersion(descriptor);
     	
     }
 	/**
@@ -241,7 +235,7 @@ public class DeepLearningModel implements AutoCloseable
 	 * @throws IOException if no weights are found for the wanted model
 	 * 
 	 */
-	private void findExecutionVersion() throws IOException {
+	private void findExecutionVersion(ModelDescriptor descriptor) throws IOException {
 		String preLoadedEngineVersion = EngineInfo.getLoadedVersions(engine, trainingVersion);
 		if (preLoadedEngineVersion != null) {
 			this.trainingVersion = preLoadedEngineVersion;
@@ -277,14 +271,6 @@ public class DeepLearningModel implements AutoCloseable
     public String getBasePath()
     {
         return basePath;
-    }
-
-    /**
-     * @return The mode descriptor.
-     */
-    public ModelDescriptor getDescriptor()
-    {
-        return descriptor;
     }
 
 
@@ -345,55 +331,6 @@ public class DeepLearningModel implements AutoCloseable
      */
     public String getModelTrainingVersion() {
         return this.trainingVersion;
-    }
-
-    /**
-     * Get the model input names. NOTE that for Pytorch, these names are given by the 
-     * creator of the model and cannot be retrieved from the model itself
-     * @return The list of readable output names in the model descriptor.
-     */
-    public List<String> geIntputNameList()
-    {
-        return descriptor.getInputTensors().stream().map(ts -> ts.getName()).collect(Collectors.toList());
-    }
-
-    /**
-     * Get the model output names. NOTE that for Pytorch, these names are given by the 
-     * creator of the model and cannot be retrieved from the model itself
-     * @return The list of readable output names in the model descriptor.
-     */
-    public List<String> getOutputNameList()
-    {
-        return descriptor.getOutputTensors().stream().map(ts -> ts.getName()).collect(Collectors.toList());
-    }
-
-    /**
-     * Retrieves the input tensor shape of the tensor associated to the given readable output name.
-     * NOTE that the shapes in Pytorch cannot be retrieved directly from the model itself
-     * @param inputName
-     *        Readable output name.
-     * @return The tensor axis order description.
-     */
-    public String getInputTensorShape(String inputName)
-    {
-        TensorSpec tensorSpec =
-                descriptor.getInputTensors().stream().filter(d -> d.getName().equals(inputName)).findFirst().get();
-        return tensorSpec.getAxesOrder();
-    }
-
-    /**
-     * Retrieves the output tensor shape of the tensor associated to the given readable output name.
-     * NOTE that the shapes in Pytorch cannot be retrieved directly from the model itself
-     * 
-     * @param outputName
-     *        Readable output name.
-     * @return The tensor axis order description.
-     */
-    public String getOutputTensorShape(String outputName)
-    {
-        TensorSpec tensorSpec =
-                descriptor.getOutputTensors().stream().filter(d -> d.getName().equals(outputName)).findFirst().get();
-        return tensorSpec.getAxesOrder();
     }
 
     /**

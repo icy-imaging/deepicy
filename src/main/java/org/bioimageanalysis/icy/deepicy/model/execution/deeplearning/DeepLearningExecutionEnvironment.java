@@ -11,7 +11,6 @@ import java.util.stream.Collectors;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 
-import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.tensor.Tensor;
@@ -227,7 +226,7 @@ public class DeepLearningExecutionEnvironment
      * @throws Exception if there is any incompatibility
      */
     private < T extends RealType< T > & NativeType< T > > void checkInputSizes() throws Exception {
-    	for (TensorSpec tt : this.targetModel.getDescriptor().getInputTensors()) {
+    	for (TensorSpec tt : this.targetModel.getModel().getBioimageioSpecs().getInputTensors()) {
     		Object value = inputValuesMap.get(tt.getName());
     		if (value == null)
     			throw new Exception("Missing input after pre-processing: " + tt.getName());
@@ -252,7 +251,7 @@ public class DeepLearningExecutionEnvironment
      */
     private void convertToType() throws IllegalArgumentException, InterruptedException
     {
-        List<TensorSpec> inputT = targetModel.getDescriptor().getInputTensors();
+        List<TensorSpec> inputT = targetModel.getModel().getBioimageioSpecs().getInputTensors();
         for (TensorSpec t : inputT)
         {
             String name = t.getName();
@@ -270,7 +269,7 @@ public class DeepLearningExecutionEnvironment
      */
     private < T extends RealType< T > & NativeType< T > > void convertToYAMLType(String name) throws IllegalArgumentException, InterruptedException
     {
-    	TensorSpec t = this.targetModel.getDescriptor().findInputTensor(name);
+    	TensorSpec t = this.targetModel.getModel().getBioimageioSpecs().findInputTensor(name);
         String type = "float32";
     	if (t != null)
     		type = t.getDataType();
@@ -304,7 +303,7 @@ public class DeepLearningExecutionEnvironment
     {
         if (!this.targetModel.getModel().isBioengine())
         	executeSpecificPreProcessing();
-        for (TensorSpec tt : this.targetModel.getDescriptor().getInputTensors()) {
+        for (TensorSpec tt : this.targetModel.getModel().getBioimageioSpecs().getInputTensors()) {
         	if (inputValuesMap.get(tt.getName()) instanceof Sequence) {
         		RandomAccessibleInterval arr = 
         				(RandomAccessibleInterval) SequenceToImgLib2.build(
@@ -338,13 +337,13 @@ public class DeepLearningExecutionEnvironment
         Map<String, Object> results = new LinkedHashMap<String, Object>();
     	for (Entry<String, List<TransformSpec>> entry : preprocessingTransformations.entrySet()) {
     		String tensorname = entry.getKey();
-    		TensorSpec tt = this.targetModel.getDescriptor().findInputTensor(tensorname);
+    		TensorSpec tt = this.targetModel.getModel().getBioimageioSpecs().findInputTensor(tensorname);
     		if (tt == null)
     			throw new IllegalArgumentException("Input tensor with name '" + tensorname + "' does not exist.");
     		List<TransformSpec> transformations = entry.getValue();
     		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
     	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
-    	        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(targetModel.getDescriptor());
+    	        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(targetModel.getModel().getBioimageioSpecs());
     	        inputValuesMap = dijPre.execute(inputValuesMap);
     	        // The image is converted into the rdf.yaml data type after non-standard (DIJ
     	        //pre processing execution
@@ -392,13 +391,13 @@ public class DeepLearningExecutionEnvironment
         Map<String, Object> processedOutputs = new LinkedHashMap<String, Object>();
     	for (Entry<String, List<TransformSpec>> entry : postprocessingTransformations.entrySet()) {
     		String tensorname = entry.getKey();
-    		TensorSpec tt = this.targetModel.getDescriptor().findOutputTensor(tensorname);
+    		TensorSpec tt = this.targetModel.getModel().getBioimageioSpecs().findOutputTensor(tensorname);
     		if (tt == null)
     			throw new IllegalArgumentException("Output tensor with name '" + tensorname + "' does not exist.");
     		List<TransformSpec> transformations = entry.getValue();
     		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
     	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
-    	        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.targetModel.getDescriptor());
+    	        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.targetModel.getModel().getBioimageioSpecs());
     	        results = dijPre.execute(results);
     	        break;
     		}

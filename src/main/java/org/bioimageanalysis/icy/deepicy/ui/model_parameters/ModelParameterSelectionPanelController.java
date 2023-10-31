@@ -420,7 +420,11 @@ public class ModelParameterSelectionPanelController
     	Map<String, Map<String, Object>> inputs = new LinkedHashMap<String, Map<String, Object>>();
     	for (Selector ss : panel.getInpSelectorList().getSelectors()) {
     		SequenceSelector seqS = (SequenceSelector) ss;
-    		inputs.put(seqS.getTitle(), getInputSelectorParams(seqS));
+    		Map<String, Object> map = getInputSelectorParams(seqS);
+    		String patch = seqS.getAxesSizeTextBox().getText();
+            int[] patchArr = modelDescriptor.findInputTensor(seqS.getTitle()).getPatchArrFromStr(patch);
+    		map.put("tile", patchArr);
+            inputs.put(seqS.getTitle(), map);
     	}
         return inputs;
     }

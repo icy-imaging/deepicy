@@ -224,8 +224,8 @@ public class ModelExecutionPanelController
 	                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
 					return;
 				}
-                showResults();
                 notifyExecutionFinished();
+                showResults();
                 modelExecution.removeAllProgressListeners();
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
 			}
@@ -443,7 +443,7 @@ public class ModelExecutionPanelController
     	boolean check1 = dlModel.getName().equals(descriptor.getName());
     	boolean check2 = dlModel.getBasePath().equals(basePath.toString());
     	boolean check3 = new File(dlModel.getModelSource()).getName().equals(new File(modelSource).getName());
-    	boolean check4 = dlModel.getDescriptor().toString().contentEquals(descriptor.toString());
+    	boolean check4 = dlModel.getModel().getBioimageioSpecs().toString().contentEquals(descriptor.toString());
         return check1 & check2 && check3 && check4;
     }
 
@@ -453,10 +453,10 @@ public class ModelExecutionPanelController
     private void prepareModelExecution()
     {
         // TODO very ugly, improve, separate tensor spec and patch requirements
-        for (TensorSpec tt : dlModel.getModel().getBioimageioSpecs().getInputTensors()) {
-        	int[] patch = (int[]) this.inputParameters.get(tt.getName()).get("tile");
+        for (int i = 0; i < dlModel.getModel().getBioimageioSpecs().getInputTensors().size(); i ++) {
+        	int[] patch = (int[]) this.inputParameters.get(dlModel.getModel().getBioimageioSpecs().getInputTensors().get(i).getName()).get("tile");
         	try {
-				tt.setTileSizeForTensorAndImageSize(patch, patch);
+        		dlModel.getModel().getBioimageioSpecs().getInputTensors().get(i).setTileSizeForTensorAndImageSize(patch, patch);
 			} catch (Exception e) {
 			}
         }
@@ -512,27 +512,29 @@ public class ModelExecutionPanelController
      */
     private void showResults()
     {
-        if (!modelExecutionResult.getAvailableObjectOutputs().isEmpty() && !Icy.getMainInterface().isHeadLess())
-        {
-            notifyProgress(0.99, "Displaying outputs");
-            Set<String> outputs = modelExecutionResult.getAvailableObjectOutputs();
-            String inputNamesString = this.inputParameters.entrySet().stream()
-            	.map(i -> ((Sequence) i.getValue().get("sequence")).getName())
-            	.map(i -> i.contains(".") ? i.substring(0, i.lastIndexOf(".")) : i)
-            	.collect(Collectors.toList()).toString();
-            inputNamesString = inputNamesString.substring(1, inputNamesString.length() - 1).replace(", ", "_");
-            for (String outputName : outputs)
-            {
-                Object object = modelExecutionResult.getResultObject(outputName);
-                if (object instanceof Sequence) {
-                	((Sequence) object).setName(modelDescriptor.getName() + "_" + outputName + "_of_" + inputNamesString);
-                    ((Sequence) object).updateChannelsBounds();
-                    Icy.getMainInterface().addSequence((Sequence) object);
-                } else if(object instanceof Workbook) {
-                	Workbooks.show(((Workbook) object), modelDescriptor.getName() + "_" + outputName + "_of_" + inputNamesString, false);
-                }
-            }
-        }
+    	SwingUtilities.invokeLater(() -> {
+	        if (!modelExecutionResult.getAvailableObjectOutputs().isEmpty() && !Icy.getMainInterface().isHeadLess())
+	        {
+	            notifyProgress(0.99, "Displaying outputs");
+	            Set<String> outputs = modelExecutionResult.getAvailableObjectOutputs();
+	            String inputNamesString = this.inputParameters.entrySet().stream()
+	            	.map(i -> ((Sequence) i.getValue().get("sequence")).getName())
+	            	.map(i -> i.contains(".") ? i.substring(0, i.lastIndexOf(".")) : i)
+	            	.collect(Collectors.toList()).toString();
+	            inputNamesString = inputNamesString.substring(1, inputNamesString.length() - 1).replace(", ", "_");
+	            for (String outputName : outputs)
+	            {
+	                Object object = modelExecutionResult.getResultObject(outputName);
+	                if (object instanceof Sequence) {
+	                	((Sequence) object).setName(modelDescriptor.getName() + "_" + outputName + "_of_" + inputNamesString);
+	                    ((Sequence) object).updateChannelsBounds();
+	                    Icy.getMainInterface().addSequence((Sequence) object);
+	                } else if(object instanceof Workbook) {
+	                	Workbooks.show(((Workbook) object), modelDescriptor.getName() + "_" + outputName + "_of_" + inputNamesString, false);
+	                }
+	            }
+	        }
+    	});
     }
     
     /**
