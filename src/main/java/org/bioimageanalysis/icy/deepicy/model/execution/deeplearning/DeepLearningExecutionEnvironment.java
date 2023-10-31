@@ -1,29 +1,19 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.deeplearning;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.NoSuchElementException;
-import java.util.Objects;
-import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
-import io.bioimage.modelrunner.bioimageio.description.ShapeSpec;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
-import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.tensor.Tensor;
-import io.bioimage.modelrunner.tiling.PatchGridCalculator;
-import io.bioimage.modelrunner.tiling.PatchSpec;
 
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.DIJProcessing;
 import org.bioimageanalysis.icy.deepicy.model.execution.processing.Processing;
@@ -32,19 +22,13 @@ import org.bioimageanalysis.icy.deepicy.tools.ImgLib2Utils;
 import org.bioimageanalysis.icy.deepicy.tools.SequenceUtils;
 import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 
-import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
-import icy.type.DataType;
 import io.minio.errors.InvalidArgumentException;
 import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.img.Img;
-import net.imglib2.img.array.ArrayImgFactory;
 import net.imglib2.type.NativeType;
-import net.imglib2.type.Type;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.real.FloatType;
-import net.imglib2.util.Util;
 
 /**
  * 
@@ -84,10 +68,6 @@ public class DeepLearningExecutionEnvironment
      * Info of the model
      */
     private ModelDescriptor modelDescriptor;
-    /**
-     * Specifications regarding the patching strategy of the inputs
-     */
-    private List<PatchSpec> gridSpecs;
     /**
      * Map containing the result sequences associated to their name
      */
@@ -200,7 +180,7 @@ public class DeepLearningExecutionEnvironment
         progressListeners.forEach(l -> l.notifyProgress(progress, message));
     }
 
-    public DeepLearningExecutionResult call() throws Exception
+    public <T extends RealType<T> & NativeType<T>> DeepLearningExecutionResult call() throws Exception
     {
         List<Map.Entry<String, Long>> chronometers = new ArrayList<>();
         notifyProgress(0.15, "Setting the TensorManager...\n");
@@ -217,9 +197,9 @@ public class DeepLearningExecutionEnvironment
         checkInputSizes();
         timer = new Chronometer("Prediction");
         notifyProgress(0.15, "Computing patches...");
-        computePatchGrid();
-        processPatches(targetModel);
-    	if (Thread.interrupted())
+        List<Tensor<T>> outputs = this.targetModel.getModel().runBioimageioModelOnImgLib2WithTiling(null);
+    	for (Tensor<T> t : outputs) {resultTensors.put(t.getName(), t);}
+        if (Thread.interrupted())
             throw new InterruptedException("Interrupted before post-processing");
         notifyProgress(0.95, "Executing post-processing...\n");
         timer = new Chronometer("post-processing");
@@ -263,44 +243,6 @@ public class DeepLearningExecutionEnvironment
         		tt.validateTensorSize(shape, tt.getAxesOrder());
         	}
     	}
-    }
-
-    /**
-     * Check that all the model inputs are present
-     * 
-     * @throws NoSuchElementException
-     *         if the image is not found
-     */
-    private void checkAllInputTensorsPresent() throws NoSuchElementException
-    {
-        for (TensorSpec tt : modelDescriptor.getInputTensors())
-        {
-            Object inputObject = inputValuesMap.get(tt.getName());
-            if (inputObject == null)
-            {
-                throw new NoSuchElementException("Input tensor '" + tt.getName() + "' is not found among the model" + " inputs after the pre-processing.");
-            }
-        }
-    }
-
-    /**
-     * Check that only one of the axes that might cause conflict is used.
-     * At the moment in DeepIcy it is only possible to use either "b", "i"
-     * or "t" in a particular axes order definition
-     * 
-     * @param axesOrder
-     *        the axes order of a tensor
-     * @throws IllegalArgumentException
-     *         if the requirement is violated
-     */
-    private void checkAxesOrder(String axesOrder) throws IllegalArgumentException
-    {
-        boolean hasB = axesOrder.toLowerCase().contains("b");
-        boolean hasI = axesOrder.toLowerCase().contains("i");
-        boolean hasT = axesOrder.toLowerCase().contains("t");
-
-        if ((hasB && (hasI || hasT)) || (hasI && hasT))
-            throw new IllegalArgumentException("Has at least two of b, i or t at the same time.");
     }
     
     /**

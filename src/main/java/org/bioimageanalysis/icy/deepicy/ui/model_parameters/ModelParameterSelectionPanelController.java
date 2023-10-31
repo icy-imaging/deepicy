@@ -395,7 +395,7 @@ public class ModelParameterSelectionPanelController
         	Sequence seq = selector.getSequenceChooser().getSelectedSequence();
         	int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(),
         			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT, seq.getDimension5D().sizeC};
-        	tensor.setTileSizeForTensorAndImageSize(patchArr, seqSize);
+        	tensor.setTileSizeForTensorAndImageSize(patchArr, tensor.getAxesOrder(), seqSize, "xyzbc");
         }
         tensor.validate(patchArr);
     }

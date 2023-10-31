@@ -14,7 +14,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -180,6 +183,51 @@ public class ModelExecutionPanelController
      * to run a model
      */
     public void startExecution()
+    {
+        panel.getBtnStop().addActionListener(this::onStopExecutionRequested);
+        panel.getBtnStop().setEnabled(true);
+        panel.getBtnEditParameters().setEnabled(false);
+        panel.getBtnClose().setEnabled(false);
+        panel.notifyProgress(0, null);
+        ExecutorService executorModel = Executors.newSingleThreadExecutor();
+    	Future<?> future = executorModel.submit(new Runnable() {
+			@Override
+			public void run() {
+				try {
+					downloadModel();// TODO remove
+				} catch (Exception e) {
+					e.printStackTrace();
+					notifyError(e.toString());
+					return;
+				}
+				try {
+					initModel();
+				} catch (Exception e) {
+					e.printStackTrace();
+					notifyError(e.toString());
+					return;
+				}
+				prepareModelExecution(); // Creates model execution environment
+                setInputAndPreprocessing(); // Sets model input on execution environment
+                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
+                try {
+					runModel(); // Pre-process inputs, executes model and executes post-processing
+				} catch (Exception e) {
+					e.printStackTrace();
+					notifyError(e.toString());
+					return;
+				}
+                showResults();
+                notifyExecutionFinished();
+			}
+    	});
+    }
+
+    /**
+     * Call the needed methods that prepare and perform all the steps 
+     * to run a model
+     */
+    public void startExecution2()
     {
         panel.getBtnStop().addActionListener(this::onStopExecutionRequested);
         panel.getBtnStop().setEnabled(true);
@@ -417,7 +465,7 @@ public class ModelExecutionPanelController
      */
     private void runModel() throws Exception
     {
-        notifyProgress(0.1, "Execution started.\n");
+        notifyProgress(0.1, "Execution started." + System.lineSeparator());
         Chronometer executionChrono = new Chronometer("Model execution");
         MessageProgressListener progressListener = (p, m) -> {
             notifyProgress(p, m);
