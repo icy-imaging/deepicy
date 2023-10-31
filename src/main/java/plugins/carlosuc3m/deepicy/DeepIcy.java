@@ -1,7 +1,6 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.Dimension;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -11,7 +10,6 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
-import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.BioEngineExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
@@ -41,7 +39,6 @@ import plugins.adufour.ezplug.EzVarText;
 import plugins.adufour.vars.lang.Var;
 import plugins.adufour.vars.lang.VarSequence;
 import plugins.adufour.vars.util.VarListener;
-import plugins.adufour.workbooks.Workbooks;
 
 /**
  * TODO ADAPT PROTOCOL BLOCK FOR SEVERAL INPUTS
@@ -507,26 +504,10 @@ public class DeepIcy extends PluginActionable implements Block
 				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
 				.findFirst().orElse(null);
     	try {
-	    	if (modelAndPath.getValue().getWeights().getSelectedWeights() instanceof BioEngineWeights)
-	    		runProtocolBlockModelOnTheBioengine(modelAndPath.getValue());
-	    	else 
-	    		runProtocolBlockModelLocally(modelAndPath.getValue(), modelAndPath.getKey());
+	    	runProtocolBlockModelLocally(modelAndPath.getValue(), modelAndPath.getKey());
     	} catch(Exception ex) {
     		MessageDialog.showDialog(MODEL_EXECUTION_HEADER, ex.toString(), MessageDialog.ERROR_MESSAGE);
     	}
-    }
-    
-    /**
-     * MEthod executed when the Protocol specifies that the model has to be run on the Bioengine server
-     * @param model
-     * 	specs of the model
-     * @throws Exception if any error happens during the execution of the model in the Bioengine
-     */
-    private void runProtocolBlockModelOnTheBioengine(ModelDescriptor model) throws Exception {
-        String server = model.getWeights().getSelectedWeights().getSource();
-        BioEngineExecutionEnvironment bioengineModelExecution = new BioEngineExecutionEnvironment(BioEngineServer.build(server), model);
-        modelExecutionResult = bioengineModelExecution.call();
-        retrieveResults();
     }
     
     /**
@@ -559,16 +540,7 @@ public class DeepIcy extends PluginActionable implements Block
      */
     private void downloadModel(ModelDescriptor model) throws Exception
     {
-    	if (model.isModelInLocalRepo())
-    		return;
-        System.out.println("Downloading model...");
-        DownloadableModel modelToDownload = null;
-    	modelToDownload = DownloadableModel.build(model);
-    	modelToDownload.downloadModelAsFiles();
-    	Path modelBasePath = new File(modelToDownload.getModelFolder()).toPath();
-    	model.setDownloaded(true);
-    	model.addModelPath(modelBasePath);
-    	System.out.println("Model downloaded...");
+    	// TODO
     }
 
     /** 
@@ -586,7 +558,7 @@ public class DeepIcy extends PluginActionable implements Block
         		model.getWeights().getSelectedWeights().getTrainingVersion());
     	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
     	System.out.println("Model loaded on the **" + gpuOrCpu + "**");
-    	modelExecution = new DeepLearningExecutionEnvironment(dlModel, model);
+    	modelExecution = new DeepLearningExecutionEnvironment(dlModel);
     }
     
     /**
