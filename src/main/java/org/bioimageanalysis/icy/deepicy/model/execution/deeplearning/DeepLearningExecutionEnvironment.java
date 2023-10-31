@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
@@ -197,7 +198,9 @@ public class DeepLearningExecutionEnvironment
         checkInputSizes();
         timer = new Chronometer("Prediction");
         notifyProgress(0.15, "Computing patches...");
-        List<Tensor<T>> outputs = this.targetModel.getModel().runBioimageioModelOnImgLib2WithTiling(null);
+        List<Tensor<T>> inputList = inputValuesMap.entrySet().stream()
+        		.filter(t -> t.getValue() instanceof Tensor).map(t -> (Tensor<T>) t.getValue()).collect(Collectors.toList());
+        List<Tensor<T>> outputs = this.targetModel.getModel().runBioimageioModelOnImgLib2WithTiling(inputList);
     	for (Tensor<T> t : outputs) {resultTensors.put(t.getName(), t);}
         if (Thread.interrupted())
             throw new InterruptedException("Interrupted before post-processing");
@@ -311,11 +314,12 @@ public class DeepLearningExecutionEnvironment
         		RandomAccessibleInterval arr = 
         				(RandomAccessibleInterval) SequenceToImgLib2.build(
         						(Sequence) inputValuesMap.get(tt.getName()), tt.getAxesOrder());
-        		inputValuesMap.replace(tt.getName(), arr);
+        		inputValuesMap.replace(tt.getName(), Tensor.build(tt.getName(), tt.getAxesOrder(), arr));
+            } else if (inputValuesMap.get(tt.getName()) instanceof RandomAccessibleInterval) {
+            	inputValuesMap.replace(tt.getName(), Tensor.build(tt.getName(), tt.getAxesOrder(), (RandomAccessibleInterval) inputValuesMap.get(tt.getName())));
+            } else if (inputValuesMap.get(tt.getName()) instanceof Tensor) {
+            	inputValuesMap.replace(tt.getName(), Tensor.build(tt.getName(), tt.getAxesOrder(), ((Tensor) inputValuesMap.get(tt.getName())).getData() ));
             }
-        	//Sequence seq = ImgLib2ToSequence.build((Tensor) entry.getValue());
-        	//seq.setName(this.modelDescriptor.getName() + "_python");
-        	//Icy.getMainInterface().addSequence(seq);
         }
     }
 
