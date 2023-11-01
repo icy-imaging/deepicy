@@ -228,9 +228,9 @@ public class ModelExecutionPanelController
                 showResults();
                 modelExecution.removeAllProgressListeners();
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
+        		stopExecution();
 			}
     	});
-		stopExecution();
     }
 
     /**
