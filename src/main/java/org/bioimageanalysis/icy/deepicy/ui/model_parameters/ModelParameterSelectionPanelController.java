@@ -5,7 +5,9 @@ package org.bioimageanalysis.icy.deepicy.ui.model_parameters;
 
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
+import java.io.File;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -16,11 +18,14 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
+import org.apposed.appose.Conda;
+import org.bioimageanalysis.icy.deepicy.tools.YAMLUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
 
 import icy.gui.component.sequence.SequenceChooser;
+import icy.gui.dialog.ConfirmDialog;
 import icy.gui.dialog.MessageDialog;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.bioimageio.description.ExecutionConfig;
@@ -30,6 +35,8 @@ import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.bioimageio.description.deepimagej.DeepImageJExecutionConfig;
 import io.bioimage.modelrunner.bioimageio.description.deepimagej.DeepImageJProcessing;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
+import io.bioimage.modelrunner.transformations.PythonTransformation;
+import io.bioimage.modelrunner.utils.Constants;
 
 /**
  * Controller class for {@link ModelParameterSelectionPanel} instances.
@@ -344,6 +351,32 @@ public class ModelParameterSelectionPanelController
     	String name = selector.getName();
         if (selectedOption == null || selectedOption.equals(selectPreprocessingString))
             throw new Exception("Please select a valid pre-processing for input " + name + ".");
+        if (!selectedOption.equals(Constants.PYTHON_PROCESSING_NAME))
+			return;
+        String mambapath = Paths.get(System.getProperty("user.home"), ".local", "share", "appose", "miniconda").toString();
+		Conda conda = null;
+        if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME) && !(new File(mambapath).isDirectory())) {
+			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
+					name, ConfirmDialog.YES_NO_OPTION);
+			if (!answer)
+				throw new Exception("Pre-processing cannot be executed if Mamba Python is not installed");
+			conda = new Conda(mambapath);
+		} else if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME)) {
+			conda = new Conda(mambapath);
+		}
+        
+        String envFile = (String) ((Map<String, Object>) modelDescriptor.getInputTensors().stream()
+        		.filter(i -> i.getName().equals(name)).findFirst().get()
+        		.getPreprocessing().get(0).getKwargs().get("kwargs")).get(PythonTransformation.ENV_YAML_KEY);
+        String envName = (String) YAMLUtils.load(envFile).get("name");
+        
+        if (!(new File(mambapath + File.separator + "envs" + File.separator + envName).isDirectory())) {
+        	boolean answer = ConfirmDialog.confirm("Install pre-processing dependencies", 
+					name, ConfirmDialog.YES_NO_OPTION);
+			if (!answer)
+				throw new Exception("Pre-processing cannot be executed if the requried Python dependencies are not installed.");
+	        conda.createWithYaml(envName, envFile);
+        }
     }
     
     /**
@@ -358,6 +391,32 @@ public class ModelParameterSelectionPanelController
     	String name = selector.getName();
         if (selectedOption == null || selectedOption.equals(selectPostprocessingString))
             throw new Exception("Please select a valid post-processing for output " + name + ".");
+        if (!selectedOption.equals(Constants.PYTHON_PROCESSING_NAME))
+			return;
+        String mambapath = Paths.get(System.getProperty("user.home"), ".local", "share", "appose", "miniconda").toString();
+		Conda conda = null;
+        if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME) && !(new File(mambapath).isDirectory())) {
+			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
+					name, ConfirmDialog.YES_NO_OPTION);
+			if (!answer)
+				throw new Exception("Post-processing cannot be executed if Mamba Python is not installed");
+			conda = new Conda(mambapath);
+		} else if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME)) {
+			conda = new Conda(mambapath);
+		}
+        
+        String envFile = (String) ((Map<String, Object>) modelDescriptor.getOutputTensors().stream()
+        		.filter(i -> i.getName().equals(name)).findFirst().get()
+        		.getPostprocessing().get(0).getKwargs().get("kwargs")).get(PythonTransformation.ENV_YAML_KEY);
+        String envName = (String) YAMLUtils.load(envFile).get("name");
+        
+        if (!(new File(mambapath + File.separator + "envs" + File.separator + envName).isDirectory())) {
+        	boolean answer = ConfirmDialog.confirm("Install post-processing dependencies", 
+					name, ConfirmDialog.YES_NO_OPTION);
+			if (!answer)
+				throw new Exception("Post-processing cannot be executed if the requried Python dependencies are not installed.");
+	        conda.createWithYaml(envName, envFile);
+        }
     }
     
     /**

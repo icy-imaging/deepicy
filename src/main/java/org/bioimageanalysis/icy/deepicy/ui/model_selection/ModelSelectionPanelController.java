@@ -338,6 +338,7 @@ public class ModelSelectionPanelController
         panel.setBioimageioButtonSelected(btn.getText().contentEquals(panel.getBioimageioButtonLabel()));
     	
     	if (btn.getText().contentEquals(panel.getImportButtonLabel())) {
+        	panel.setEnabled(true);
         	panel.getDownloadModelButton().setEnabled(false);
         	panel.getProgressBar().setEnabled(false);
     		List<String> modelNames = getLocalModelsList();
@@ -349,6 +350,7 @@ public class ModelSelectionPanelController
             panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultLocalModelDescription);
     	} else if (btn.getText().contentEquals(panel.getBioimageioButtonLabel())) {
+        	panel.setNextEnabled(false);
     		List<String> modelNames = getBioimageioModelsList();
     		// Add a selection String at the beginning of the array, please note that 
     		// all elements are now shifted
@@ -388,7 +390,7 @@ public class ModelSelectionPanelController
 					e.printStackTrace();
 				} catch (InterruptedException e) {
 				}
-            	panel.prepareDownloadModelEnd();
+		    	SwingUtilities.invokeLater(() -> panel.prepareDownloadModelEnd());
 			}
     	});
     	executorProgress.submit(new Runnable() {
@@ -451,6 +453,7 @@ public class ModelSelectionPanelController
     	Map.Entry<Path, ModelDescriptor> model = availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
     	ModelDescriptor descriptor = model.getValue();
     	descriptor.setDownloaded(true);
+    	descriptor.addModelPath(nPath);
     	Map.Entry<Path, ModelDescriptor> entry =
     		    new AbstractMap.SimpleEntry<Path, ModelDescriptor>(nPath, descriptor);
     	availableBioimageioModels.remove(panel.getSelectedModelIndex() - 1);
@@ -575,12 +578,13 @@ public class ModelSelectionPanelController
     private void noModelSelected(String defaultText) {
     	SwingUtilities.invokeLater(() -> {
     	    	panel.getProgressBar().setValue(0);
+		    	panel.getTestModelButton().setEnabled(false);
+		    	panel.getDownloadModelButton().setEnabled(false);
+		    	panel.getProgressBar().setEnabled(false);
+		    	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
+		        panel.setModelDescription(defaultText);
+		    	panel.setNextEnabled(false);
     	});
-    	panel.getTestModelButton().setEnabled(false);
-    	panel.getDownloadModelButton().setEnabled(false);
-    	panel.getProgressBar().setEnabled(false);
-    	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
-        panel.setModelDescription(defaultText);
     }
     
     /**
@@ -594,6 +598,7 @@ public class ModelSelectionPanelController
         		panel.getProgressBar().setValue(100);
     	    	panel.getDownloadModelButton().setEnabled(false);
     	    	panel.getTestModelButton().setEnabled(true);
+    	    	panel.setNextEnabled(true);
         	});
     	} else {
         	SwingUtilities.invokeLater(() -> {

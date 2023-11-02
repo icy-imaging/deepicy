@@ -702,17 +702,24 @@ public class ModelSelectionPanel extends JPanel
     }
     
     /**
+     * Enabled and disable the next button
+     * @param enabled
+     * 	whether the ext button should be enabled or not
+     */
+    public void setNextEnabled(boolean enabled) {
+    	this.btnNext.setEnabled(enabled);
+    }
+    
+    /**
      * Block the GUI while the model is downloading
      */
     public void prepareDownloadModelEnd() {
     	this.btnStopDownloadModel.setEnabled(false);
     	btnNext.setEnabled(true);
-    	this.btnTestModel.setEnabled(true);
     	this.btnImport.setEnabled(true);
     	this.btnBioimageio.setEnabled(true);
     	this.comboEngine.getComboBox().setEnabled(true);
     	this.comboModel.getComboBox().setEnabled(true);
-    	this.btnDownloadModel.setEnabled(true);
     }
 
     @Override
