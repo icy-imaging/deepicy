@@ -197,14 +197,6 @@ public class ModelExecutionPanelController
 			public void run() {
 	            Chronometer generalChrono = new Chronometer("Complete Execution");
 				try {
-					downloadModel();// TODO remove
-				} catch (Exception e) {
-					e.printStackTrace();
-					notifyError(e.toString());
-	                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-					return;
-				}
-				try {
 					initModel();
 				} catch (Exception e) {
 					e.printStackTrace();
@@ -251,7 +243,6 @@ public class ModelExecutionPanelController
             try
             {
                 notifyProgress(0, "Running inference with: " + modelDescriptor.getName() + "\n");
-            	downloadModel();
             	if (Thread.interrupted())
                     throw new InterruptedException("Interrupted before model loading");
                 initModel();
@@ -332,34 +323,6 @@ public class ModelExecutionPanelController
         	throw new LoadModelException(msg);
         }
         chronometers.add(CollectionUtils.createEntry("Model loading", initChronometer.getNanos()));
-    }
-
-    /** 
-     * Method that downloads the model if the model is not already installed
-     * @throws Exception if any error happens when downloading the model
-     */
-    private void downloadModel() throws Exception
-    {
-    	if (modelDescriptor.isModelInLocalRepo() || modelDescriptor.getWeights().getSelectedWeights() == null)
-    		return;
-        notifyProgress(0, "Downloading model..." + System.lineSeparator());
-        Chronometer initChronometer = new Chronometer("Model downloading");
-        MessageProgressListener progressListener = (p, m) -> {
-            notifyProgress(p, m);
-        };
-        try
-        {
-            TwoParameterConsumer<String, Double> progressTracker = 
-            		DownloadTracker.createConsumerProgress();
-        	String strPath = BioimageioRepo.downloadModel(modelDescriptor, 
-        			new File(".", "models").toString(), progressTracker);
-        	modelBasePath = new File(strPath).toPath();
-        	modelDescriptor.setDownloaded(true);
-        	modelDescriptor.addModelPath(modelBasePath);
-        } finally {
-            chronometers.add(CollectionUtils.createEntry("Model downloading", initChronometer.getNanos()));
-            notifyProgress(0.05, "Model downloaded..." + System.lineSeparator());
-        }
     }
 
     /**
