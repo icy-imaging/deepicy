@@ -353,7 +353,7 @@ public class ModelParameterSelectionPanelController
             throw new Exception("Please select a valid pre-processing for input " + name + ".");
         if (!selectedOption.equals(Constants.PYTHON_PROCESSING_NAME))
 			return;
-        String mambapath = Paths.get(System.getProperty("user.home"), ".local", "share", "appose", "miniconda").toString();
+         String mambapath = Conda.BASE_PATH;
 		Conda conda = null;
         if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME) && !(new File(mambapath).isDirectory())) {
 			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
@@ -364,10 +364,9 @@ public class ModelParameterSelectionPanelController
 		} else if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME)) {
 			conda = new Conda(mambapath);
 		}
-        
-        String envFile = (String) ((Map<String, Object>) modelDescriptor.getInputTensors().stream()
+        String envFile = (String) modelDescriptor.getInputTensors().stream()
         		.filter(i -> i.getName().equals(name)).findFirst().get()
-        		.getPreprocessing().get(0).getKwargs().get("kwargs")).get(PythonTransformation.ENV_YAML_KEY);
+        		.getPreprocessing().get(0).getKwargs().get(PythonTransformation.ENV_YAML_KEY);
         String envName = (String) YAMLUtils.load(envFile).get("name");
         
         if (!(new File(mambapath + File.separator + "envs" + File.separator + envName).isDirectory())) {
