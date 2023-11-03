@@ -303,7 +303,7 @@ public class ModelParameterSelectionPanelController
 			validatePostprocessing(selector);
 		} catch (Exception e) {
 			valid = false;
-			errMsg += e.getMessage();
+			errMsg += e.toString();
             notifyInvalidParameter("Parameters corresponding to the output tensor '" + tensor.getName()
 			+ "' are invalid.\n" + errMsg);
 		}
@@ -388,12 +388,12 @@ public class ModelParameterSelectionPanelController
     private void validatePostprocessing(ComboBoxSelector<String> selector) throws Exception {
     	String selectedOption = 
     			(String) selector.getComboBox().getSelectedItem();
-    	String name = selector.getName();
+    	String name = selector.getTitle();
         if (selectedOption == null || selectedOption.equals(selectPostprocessingString))
             throw new Exception("Please select a valid post-processing for output " + name + ".");
         if (!selectedOption.equals(Constants.PYTHON_PROCESSING_NAME))
 			return;
-        String mambapath = Paths.get(System.getProperty("user.home"), ".local", "share", "appose", "miniconda").toString();
+        String mambapath = Conda.BASE_PATH;
 		Conda conda = null;
         if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME) && !(new File(mambapath).isDirectory())) {
 			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
@@ -404,10 +404,9 @@ public class ModelParameterSelectionPanelController
 		} else if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME)) {
 			conda = new Conda(mambapath);
 		}
-        
-        String envFile = (String) ((Map<String, Object>) modelDescriptor.getOutputTensors().stream()
+        String envFile = (String) modelDescriptor.getOutputTensors().stream()
         		.filter(i -> i.getName().equals(name)).findFirst().get()
-        		.getPostprocessing().get(0).getKwargs().get("kwargs")).get(PythonTransformation.ENV_YAML_KEY);
+        		.getPostprocessing().get(0).getKwargs().get(PythonTransformation.ENV_YAML_KEY);
         String envName = (String) YAMLUtils.load(envFile).get("name");
         
         if (!(new File(mambapath + File.separator + "envs" + File.separator + envName).isDirectory())) {
