@@ -411,6 +411,8 @@ public class ModelSelectionPanelController
 				}
 			}
     	});
+    	executorModel.shutdown();
+    	executorProgress.shutdown();
     	/**
         threadPool = new ForkJoinPool(Runtime.getRuntime().availableProcessors());
         threadPool.submit(() -> {
