@@ -37,7 +37,7 @@
         <dependency>
             <groupId>org.bioimageanalysis.icy</groupId>
             <artifactId>dl-modelrunner</artifactId>
-            <version>0.4.03</version>
+            <version>0.4.3</version>
         </dependency>
         <dependency>
             <groupId>org.bioimageanalysis.icy</groupId>
@@ -56,6 +56,11 @@
 		<dependency>
 			<groupId>org.bioimageanalysis.icy</groupId>
 			<artifactId>workbooks</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>net.imglib2</groupId>
+			<artifactId>imglib2</artifactId>
+		  <version>6.2.0</version>
 		</dependency>
     </dependencies>
     
