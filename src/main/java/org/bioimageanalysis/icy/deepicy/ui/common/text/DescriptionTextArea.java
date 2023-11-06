@@ -149,5 +149,20 @@ public class DescriptionTextArea extends JPanel
     {
         return textHtml.getText();
     }
+    
+    public void addHtml(String html) {
+    	if (html == null)
+    		return;
+        html = html.replace(System.lineSeparator(), "<br>");
+        html = html.replace("    ", "&emsp;");
+        html = html.replace("  ", "&ensp;");
+        html = html.replace(" ", "&nbsp;");
+    	if (textHtml.getText() != null)
+    		html = textHtml.getText() + html;
+        textHtml.setText(html);
+        textHtml.setCaretPosition(textHtml.getDocument().getLength());
+        
+    }
+
 
 }
