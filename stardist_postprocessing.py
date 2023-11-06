@@ -8,7 +8,7 @@ import math
 
 
 def stardist_postprocessing(raw_output, prob_thresh, nms_thresh, n_classes=None,
-                             grid=(2,2), b=2, channel=2, n_rays=32, n_dim=2, axes_net='YXC'):
+                             grid=(1,1), b=2, channel=2, n_rays=32, n_dim=2, axes_net='YXC'):
     raw_output = raw_output.values
     prob = raw_output[0, :, :, 0:1]
     dist = raw_output[0, :, :, 1:]
