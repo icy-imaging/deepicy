@@ -7,10 +7,10 @@ from csbdeep.utils import axes_check_and_normalize
 import math
 
 
-def stardist_post_processing(raw_output, prob_thresh, nms_thresh, n_classes=None,
+def stardist_postprocessing(raw_output, prob_thresh, nms_thresh, n_classes=None,
                              grid=(2,2), b=2, channel=2, n_rays=32, n_dim=2, axes_net='YXC'):
     raw_output = raw_output.values
-    prob = raw_output[0, :, :, 0]
+    prob = raw_output[0, :, :, 0:1]
     dist = raw_output[0, :, :, 1:]
     prob, dist = _prep(prob, dist)
     inds = _ind_prob_thresh(prob, prob_thresh, b=b)
@@ -28,9 +28,10 @@ def stardist_post_processing(raw_output, prob_thresh, nms_thresh, n_classes=None
     pointsa = np.asarray(pointsa).reshape((-1, n_dim))
 
     grid_dict = dict(zip(axes_net.replace('C', ''), grid))
-    resizer = StarDistPadAndCropResizer(grid=grid_dict)
+    resizer = StarDistPadAndCropResizer(grid=grid_dict, pad={"X": (0, 0), "Y": (0, 0), "C": (0, 0)},
+                                        padded_shape={"X": prob.shape[1], "Y": prob.shape[0]})
 
-    idx = resizer.filter_points(raw_output[0].n_dim, pointsa, axes_net)
+    idx = resizer.filter_points(raw_output[0].ndim, pointsa, axes_net)
     prob = proba[idx]
     dist = dista[idx]
     points = pointsa[idx]
@@ -133,10 +134,12 @@ def instances_from_prediction(img_shape, prob, dist, prob_thresh, nms_thresh, gr
 class StarDistPadAndCropResizer(Resizer):
 
     # TODO: check correctness
-    def __init__(self, grid, mode='reflect', **kwargs):
+    def __init__(self, grid, mode='reflect', pad=None, padded_shape=None, **kwargs):
         assert isinstance(grid, dict)
         self.mode = mode
         self.grid = grid
+        self.pad = pad
+        self.padded_shape = padded_shape
         self.kwargs = kwargs
 
     def before(self, x, axes, axes_div_by):
