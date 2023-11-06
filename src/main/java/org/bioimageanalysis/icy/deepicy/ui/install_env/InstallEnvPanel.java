@@ -1,7 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.ui.install_env;
 
 import icy.gui.frame.IcyFrame;
-import icy.system.thread.ThreadUtil;
 
 import java.awt.*;
 import java.util.function.Consumer;
@@ -42,7 +41,7 @@ public class InstallEnvPanel {
 
     private void buildOutputFrame(String title) {
 	    // Create window to get output console
-    	Thread thread = new Thread(new Runnable()
+    	SwingUtilities.invokeLater(new Runnable()
 	    {
 	        @Override
 	        public void run()
@@ -62,7 +61,6 @@ public class InstallEnvPanel {
 	            installFrame.setVisible(true);
 	        }
 	    });
-    	thread.start();
 	}
     
     public Consumer<String> getInstallationProgressConsumer() {
