@@ -151,15 +151,22 @@ public class DescriptionTextArea extends JPanel
     }
     
     public void addHtml(String html) {
-    	if (html == null)
+    	if (html == null || html.equals(""))
     		return;
+    	String currentContent = textHtml.getText();
         html = html.replace(System.lineSeparator(), "<br>");
         html = html.replace("    ", "&emsp;");
         html = html.replace("  ", "&ensp;");
         html = html.replace(" ", "&nbsp;");
-    	if (textHtml.getText() != null)
-    		html = textHtml.getText() + html;
-        textHtml.setText(html);
+        int bodyCloseTagIndex = currentContent.lastIndexOf("</body>");
+
+        // Insert the new text before the closing body tag
+        String newContent = new StringBuilder(currentContent)
+                .insert(bodyCloseTagIndex, html).toString();
+
+        // Set the new content on the editor pane
+        textHtml.setText(newContent);
+        // Scroll to the end
         textHtml.setCaretPosition(textHtml.getDocument().getLength());
         
     }

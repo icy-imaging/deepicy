@@ -6,8 +6,8 @@ package org.bioimageanalysis.icy.deepicy.ui.model_parameters;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -16,6 +16,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import org.apposed.appose.Conda;
@@ -23,6 +26,7 @@ import org.bioimageanalysis.icy.deepicy.tools.YAMLUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
+import org.bioimageanalysis.icy.deepicy.ui.install_env.InstallEnvPanel;
 
 import icy.gui.component.sequence.SequenceChooser;
 import icy.gui.dialog.ConfirmDialog;
@@ -285,7 +289,7 @@ public class ModelParameterSelectionPanelController
         if (foundInvalidOutParameters.isPresent())
             return false;
 
-        return true;
+        return false;
     }
     
     /**
@@ -374,7 +378,7 @@ public class ModelParameterSelectionPanelController
 					name, ConfirmDialog.YES_NO_OPTION);
 			if (!answer)
 				throw new Exception("Pre-processing cannot be executed if the requried Python dependencies are not installed.");
-	        conda.createWithYaml(envName, envFile);
+			installEnvironment(conda, envName, envFile);
         }
     }
     
@@ -413,7 +417,7 @@ public class ModelParameterSelectionPanelController
 					name, ConfirmDialog.YES_NO_OPTION);
 			if (!answer)
 				throw new Exception("Post-processing cannot be executed if the requried Python dependencies are not installed.");
-	        conda.createWithYaml(envName, envFile);
+			installEnvironment(conda, envName, envFile);
         }
     }
     
@@ -585,5 +589,20 @@ public class ModelParameterSelectionPanelController
         else if (e.getStateChange() == ItemEvent.DESELECTED)
         {
         }
+    }
+    
+    private void installEnvironment(Conda conda, String envName, String envFile) {
+    	InstallEnvPanel panel = InstallEnvPanel.build();
+    	Consumer<String> consumer = panel.getInstallationProgressConsumer();
+    	ExecutorService executorService = Executors.newSingleThreadExecutor();
+    	executorService.submit(() -> {
+    		try {
+				conda.createWithYaml(envName, envFile, consumer);
+			} catch (IOException | InterruptedException e) {
+				// TODO delete env folder if it exists
+				e.printStackTrace();
+			}
+    	});
+    	executorService.shutdown();;
     }
 }
