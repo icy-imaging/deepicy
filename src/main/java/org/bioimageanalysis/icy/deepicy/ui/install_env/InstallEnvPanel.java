@@ -65,11 +65,14 @@ public class InstallEnvPanel {
     
     public Consumer<String> getInstallationProgressConsumer() {
     	Consumer<String> progressConsumer = (String b) -> {
+    		outputArea.addHtml(b);
+    		/*
     		SwingUtilities.invokeLater(() -> {
 		    		outputArea.addHtml(b);
 		    		outputArea.validate();
 		            installFrame.validate();
     			});
+    			*/
     		};
 		return progressConsumer;
     }

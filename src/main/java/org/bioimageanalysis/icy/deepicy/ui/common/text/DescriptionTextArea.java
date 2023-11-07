@@ -14,8 +14,11 @@ import java.util.Objects;
 
 import javax.swing.JEditorPane;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
+
+import org.apposed.appose.Conda;
 
 /**
  * A description text area that holds html formatted text. It also holds a scrolling pane in case the text is longer that the component visual capacity.
@@ -27,6 +30,17 @@ public class DescriptionTextArea extends JPanel
     private static final long serialVersionUID = 1828357211515435743L;
     private JLabel lblTitle;
     private JEditorPane textHtml;
+    
+    private static String INITIAL_HTML = "<html><head>" +
+            "<style>" +
+            ".red-text { color: red; }" +
+            ".black-text { color: black; }" +
+            "</style></head><body>";
+    private static String CLOSING_HTML = "</body></html>";
+    /**
+     * Look to avoid concurrency problems when updating the editor pane
+     */
+    private final Object textUpdateLock = new Object();
 
     /**
      * Creates the panel.
@@ -77,6 +91,7 @@ public class DescriptionTextArea extends JPanel
         textHtml = new JEditorPane();
         textHtml.setEditable(false);
         textHtml.setContentType("text/html; charset=UTF-8");
+        textHtml.setText(INITIAL_HTML + CLOSING_HTML); 
         scrollPaneHtml.setViewportView(textHtml);
 
         enableHyperlinks();
@@ -150,25 +165,30 @@ public class DescriptionTextArea extends JPanel
         return textHtml.getText();
     }
     
-    public void addHtml(String html) {
+    public void addHtml(final String html) {
     	if (html == null || html.equals(""))
     		return;
-    	String currentContent = textHtml.getText();
-        html = html.replace(System.lineSeparator(), "<br>");
-        html = html.replace("    ", "&emsp;");
-        html = html.replace("  ", "&ensp;");
-        html = html.replace(" ", "&nbsp;");
-        int bodyCloseTagIndex = currentContent.lastIndexOf("</body>");
 
-        // Insert the new text before the closing body tag
-        String newContent = new StringBuilder(currentContent)
-                .insert(bodyCloseTagIndex, html).toString();
-
-        // Set the new content on the editor pane
-        textHtml.setText(newContent);
-        // Scroll to the end
-        textHtml.setCaretPosition(textHtml.getDocument().getLength());
-        
+        SwingUtilities.invokeLater(() -> {
+	        String newContent;
+	        String currentContent = textHtml.getText();
+	        newContent = html.replace(System.lineSeparator(), "<br>")
+	                .replace("    ", "&emsp;")
+	                .replace("  ", "&ensp;")
+	                .replace(" ", "&nbsp;");
+	        if (newContent.startsWith(Conda.ERR_STREAM_UUUID))
+	        	newContent = "<span style=\"color: red;\">" + newContent.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
+	        else
+	        	newContent = "<span style=\"color: black;\">" + newContent.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
+	        int bodyCloseTagIndex = currentContent.length() - CLOSING_HTML.length() - 1;
+	
+	        // Create the new content by inserting the new HTML before the closing body tag
+	        newContent = currentContent.substring(0, bodyCloseTagIndex - 1) + newContent + CLOSING_HTML;
+	        if (newContent == null || newContent.equals("")) return;
+            textHtml.setText(newContent);
+            // Scroll to the end
+            textHtml.setCaretPosition(textHtml.getDocument().getLength());
+        });
     }
 
 

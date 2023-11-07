@@ -357,7 +357,7 @@ public class ModelParameterSelectionPanelController
             throw new Exception("Please select a valid pre-processing for input " + name + ".");
         if (!selectedOption.equals(Constants.PYTHON_PROCESSING_NAME))
 			return;
-         String mambapath = Conda.BASE_PATH;
+        String mambapath = Conda.BASE_PATH;
 		Conda conda = null;
         if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME) && !(new File(mambapath).isDirectory())) {
 			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
