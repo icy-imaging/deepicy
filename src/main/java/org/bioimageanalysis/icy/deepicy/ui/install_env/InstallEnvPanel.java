@@ -12,15 +12,11 @@ import org.bioimageanalysis.icy.deepicy.ui.common.text.DescriptionTextArea;
 /**
  * Class to create a new window that displays the progress specified by a String consumer
  *
+ * TODO
+ * TODO
+ * TODO
+ * TODO Add cancel button
  * @author Carlos Garcia Lopez de Haro
- */
-/**
- * TODO
- * TODO
- * TODO
- * TODO reorganize the code to create a more logical and robust class
- * @author Carlos Garcia Lopez de Haro
- *
  */
 public class InstallEnvPanel {
     private IcyFrame installFrame;
@@ -65,15 +61,10 @@ public class InstallEnvPanel {
     
     public Consumer<String> getInstallationProgressConsumer() {
     	Consumer<String> progressConsumer = (String b) -> {
-    		outputArea.addHtml(b);
-    		/*
-    		SwingUtilities.invokeLater(() -> {
-		    		outputArea.addHtml(b);
-		    		outputArea.validate();
-		            installFrame.validate();
-    			});
-    			*/
-    		};
+            SwingUtilities.invokeLater(() -> {
+        		outputArea.addHtml(b);
+            });
+    	};
 		return progressConsumer;
     }
     

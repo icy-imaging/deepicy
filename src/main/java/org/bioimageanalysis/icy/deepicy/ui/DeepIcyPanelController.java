@@ -10,8 +10,11 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.SampleImage;
@@ -35,6 +38,7 @@ import icy.main.Icy;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.bioimageio.description.TestArtifact;
 import io.bioimage.modelrunner.numpy.DecodeNumpy;
+import japa.parser.ast.expr.ThisExpr;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
@@ -320,35 +324,48 @@ public class DeepIcyPanelController
      *        Not used.
      */
     private void onModelParameterSelectionNext(ActionEvent e)
-    {
-    	getParamsAndRunModel();
+    {/*
+    	if (modelParameterSelectionPanelController.install)
+    		modelParameterSelectionPanelController.installMicromamba();
+    	else
+    	*/
+		getParamsAndRunModel();
     }
     
     /**
      * Retrieve the parameters from the model selection panel controller and call the execution panel
      */
     private void getParamsAndRunModel() {
-        if (modelParameterSelectionPanelController.validateParameters())
-        {
-            System.out.println(Log.getCurrentTime() + " :Valid parameters");
-            // Get the image and patch size associated to every tensor 
-            Map<String, Map<String, Object>> inpParameters =
-                    modelParameterSelectionPanelController.getInputTensorsParameters();
-            Map<String, Map<String, Object>> outParameters =
-                    modelParameterSelectionPanelController.getOutputTensorsParameters();
-            // Set the image and patch size associated to every tensor 
-            modelExecutionPanelController.setModelExecutionParameters(inpParameters, outParameters);
-            // Set the model and its corresponding path
-            modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
-            modelExecutionPanelController.resetLog();
-            modelExecutionPanelController.resetProgress();
-            setModelExecutionPanel();
-            modelExecutionPanelController.startExecution();
-        }
-        else
-        {
-            System.out.println(Log.getCurrentTime() + ": Invalid parameters");
-        }
+    	ExecutorService executorService = Executors.newSingleThreadExecutor();
+    	executorService.submit(() -> {
+    		SwingUtilities.invokeLater(() -> {this.deepIcyPanel.getCurrentPanel().setEnabled(false);});
+            if (modelParameterSelectionPanelController.validateParameters())
+            {
+                System.out.println(Log.getCurrentTime() + " :Valid parameters");
+                // Get the image and patch size associated to every tensor 
+                Map<String, Map<String, Object>> inpParameters =
+                        modelParameterSelectionPanelController.getInputTensorsParameters();
+                Map<String, Map<String, Object>> outParameters =
+                        modelParameterSelectionPanelController.getOutputTensorsParameters();
+                // Set the image and patch size associated to every tensor 
+                modelExecutionPanelController.setModelExecutionParameters(inpParameters, outParameters);
+                SwingUtilities.invokeLater(() -> {
+                    // Set the model and its corresponding path
+                	deepIcyPanel.getCurrentPanel().setEnabled(true);
+                    modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
+                    modelExecutionPanelController.resetLog();
+                    modelExecutionPanelController.resetProgress();
+                    setModelExecutionPanel();
+                    modelExecutionPanelController.startExecution();
+                });
+            }
+            else
+            {
+        		SwingUtilities.invokeLater(() -> {this.deepIcyPanel.getCurrentPanel().setEnabled(true);});
+                System.out.println(Log.getCurrentTime() + ": Invalid parameters");
+            }
+    	});
+    	executorService.shutdown();
     }
 
     private ModelExecutionPanel modelExecutionPanel;

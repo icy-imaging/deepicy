@@ -39,6 +39,7 @@ import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.bioimageio.description.deepimagej.DeepImageJExecutionConfig;
 import io.bioimage.modelrunner.bioimageio.description.deepimagej.DeepImageJProcessing;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
+import io.bioimage.modelrunner.system.PlatformDetection;
 import io.bioimage.modelrunner.transformations.PythonTransformation;
 import io.bioimage.modelrunner.utils.Constants;
 
@@ -116,6 +117,10 @@ public class ModelParameterSelectionPanelController
      * for a tensor
      */
     private String selectPostprocessingString = "Select one of the available post-processings";
+    /**
+     * Whether DeepIcy needs to install something or not
+     */
+    private boolean installing = false;
 
     private ModelParameterSelectionPanelController()
     {
@@ -289,7 +294,7 @@ public class ModelParameterSelectionPanelController
         if (foundInvalidOutParameters.isPresent())
             return false;
 
-        return false;
+        return true;
     }
     
     /**
@@ -306,6 +311,7 @@ public class ModelParameterSelectionPanelController
 			// Check that post-processing is not empty
 			validatePostprocessing(selector);
 		} catch (Exception e) {
+			e.printStackTrace();
 			valid = false;
 			errMsg += e.toString();
             notifyInvalidParameter("Parameters corresponding to the output tensor '" + tensor.getName()
@@ -396,7 +402,8 @@ public class ModelParameterSelectionPanelController
             throw new Exception("Please select a valid post-processing for output " + name + ".");
         if (!selectedOption.equals(Constants.PYTHON_PROCESSING_NAME))
 			return;
-        String mambapath = Conda.BASE_PATH;
+        String mambapath = new File("appose_" + PlatformDetection.getArch()).getAbsolutePath();
+        PythonTransformation.CONDA_PATH = mambapath;
 		Conda conda = null;
         if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME) && !(new File(mambapath).isDirectory())) {
 			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
@@ -591,9 +598,11 @@ public class ModelParameterSelectionPanelController
         }
     }
     
-    private void installEnvironment(Conda conda, String envName, String envFile) {
+    private void installEnvironment(Conda conda, String envName, String envFile) throws IOException, InterruptedException {
     	InstallEnvPanel panel = InstallEnvPanel.build();
     	Consumer<String> consumer = panel.getInstallationProgressConsumer();
+		conda.createWithYaml(envName, envFile, consumer);
+		/*
     	ExecutorService executorService = Executors.newSingleThreadExecutor();
     	executorService.submit(() -> {
     		try {
@@ -604,5 +613,6 @@ public class ModelParameterSelectionPanelController
 			}
     	});
     	executorService.shutdown();;
+    	*/
     }
 }

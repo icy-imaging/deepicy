@@ -73,4 +73,8 @@ public class DeepIcyPanel extends JPanel
         revalidate();
         repaint();
     }
+    
+    public JPanel getCurrentPanel() {
+    	return this.currentPanel;
+    }
 }

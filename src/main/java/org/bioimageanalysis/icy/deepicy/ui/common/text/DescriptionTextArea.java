@@ -168,8 +168,6 @@ public class DescriptionTextArea extends JPanel
     public void addHtml(final String html) {
     	if (html == null || html.equals(""))
     		return;
-
-        SwingUtilities.invokeLater(() -> {
 	        String newContent;
 	        String currentContent = textHtml.getText();
 	        newContent = html.replace(System.lineSeparator(), "<br>")
@@ -188,7 +186,6 @@ public class DescriptionTextArea extends JPanel
             textHtml.setText(newContent);
             // Scroll to the end
             textHtml.setCaretPosition(textHtml.getDocument().getLength());
-        });
     }
 
 

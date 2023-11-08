@@ -450,4 +450,24 @@ public class ModelParameterSelectionPanel extends JPanel
         btnNext.removeActionListener(listener);
     }
 
+    @Override
+    public void setEnabled(boolean enabled)
+    {
+        super.setEnabled(enabled);
+        
+        this.inpSelectorList.getSelectors().stream()
+        		.forEach(s -> {
+        			((SequenceSelector) s).getPreprocessingComboBox().getComboBox().setEnabled(enabled);
+        			((SequenceSelector) s).getSequenceChooser().setEnabled(enabled);
+        			((SequenceSelector) s).getAxesSizeTextBox().getTextField().setEnabled(enabled);
+        		});
+        
+        this.outSelectorList.getSelectors().stream()
+        		.forEach(s -> {
+        			((ComboBoxSelector<String>) s).getComboBox().setEnabled(enabled);
+        		});
+        this.btnBack.setEnabled(enabled);
+        this.btnNext.setEnabled(enabled);
+    }
+
 }
