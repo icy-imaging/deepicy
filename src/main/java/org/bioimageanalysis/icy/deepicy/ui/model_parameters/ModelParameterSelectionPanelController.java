@@ -417,7 +417,7 @@ public class ModelParameterSelectionPanelController
         String envFile = (String) modelDescriptor.getOutputTensors().stream()
         		.filter(i -> i.getName().equals(name)).findFirst().get()
         		.getPostprocessing().get(0).getKwargs().get(PythonTransformation.ENV_YAML_KEY);
-        envFile = this.modelDescriptor.getModelPath() + File.separator + envFile;
+        envFile = this.modelDescriptor.getModelPath() + File.separator + new File(envFile).getName();
         PythonTransformation.FILES_PATH = this.modelDescriptor.getModelPath();
         String envName = (String) YAMLUtils.load(envFile).get("name");
         
