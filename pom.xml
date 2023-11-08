@@ -30,10 +30,20 @@
         </plugins>
     </build>
 	<properties>
-		<artifact-to-extract>jackson-dataformat-msgpack</artifact-to-extract>
+		<artifact-to-extract>groovy,groovy-json,commons-compress,jna,jna-platform,commons-lang3,commons-io,jackson-dataformat-msgpack,appose</artifact-to-extract>
 	</properties>
 
     <dependencies>
+		<dependency>
+			<groupId>org.codehaus.groovy</groupId>
+			<artifactId>groovy</artifactId>
+			<version>3.0.19</version>
+		</dependency>
+		<dependency>
+			<groupId>org.codehaus.groovy</groupId>
+			<artifactId>groovy-json</artifactId>
+			<version>3.0.19</version>
+		</dependency>
         <dependency>
             <groupId>org.bioimageanalysis.icy</groupId>
             <artifactId>dl-modelrunner</artifactId>
@@ -61,6 +71,40 @@
 			<groupId>net.imglib2</groupId>
 			<artifactId>imglib2</artifactId>
 		  <version>6.2.0</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apposed</groupId>
+			<artifactId>appose</artifactId>
+		  <version>0.1.1</version>
+		</dependency>
+		<dependency>
+		    <groupId>org.apache.commons</groupId>
+		    <artifactId>commons-compress</artifactId>
+		    <version>1.24.0</version>
+		</dependency>
+
+		<!-- Native shared memory APIs -->
+		<dependency>
+			<groupId>net.java.dev.jna</groupId>
+			<artifactId>jna</artifactId>
+			<version>5.13.0</version>
+		</dependency>
+		<dependency>
+			<groupId>net.java.dev.jna</groupId>
+			<artifactId>jna-platform</artifactId>
+			<version>5.13.0</version>
+		</dependency>
+
+		<!-- TEMP - for javaconda code -->
+		<dependency>
+			<groupId>commons-io</groupId>
+			<artifactId>commons-io</artifactId>
+			<version>2.15.0</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-lang3</artifactId>
+			<version>3.13.0</version>
 		</dependency>
     </dependencies>
     
