@@ -30,6 +30,7 @@ public class DescriptionTextArea extends JPanel
     private static final long serialVersionUID = 1828357211515435743L;
     private JLabel lblTitle;
     private JEditorPane textHtml;
+    String text = "";
     
     private static String INITIAL_HTML = "<html><head>" +
             "<style>" +
@@ -93,7 +94,7 @@ public class DescriptionTextArea extends JPanel
         textHtml.setContentType("text/html; charset=UTF-8");
         textHtml.setText(INITIAL_HTML + CLOSING_HTML); 
         scrollPaneHtml.setViewportView(textHtml);
-
+        text = textHtml.getText();
         enableHyperlinks();
     }
 
@@ -168,24 +169,26 @@ public class DescriptionTextArea extends JPanel
     public void addHtml(final String html) {
     	if (html == null || html.equals(""))
     		return;
-	        String newContent;
-	        String currentContent = textHtml.getText();
-	        newContent = html.replace(System.lineSeparator(), "<br>")
-	                .replace("    ", "&emsp;")
-	                .replace("  ", "&ensp;")
-	                .replace(" ", "&nbsp;");
-	        if (newContent.startsWith(Conda.ERR_STREAM_UUUID))
-	        	newContent = "<span style=\"color: red;\">" + newContent.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
-	        else
-	        	newContent = "<span style=\"color: black;\">" + newContent.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
-	        int bodyCloseTagIndex = currentContent.length() - CLOSING_HTML.length() - 1;
-	
-	        // Create the new content by inserting the new HTML before the closing body tag
-	        newContent = currentContent.substring(0, bodyCloseTagIndex - 1) + newContent + CLOSING_HTML;
-	        if (newContent == null || newContent.equals("")) return;
-            textHtml.setText(newContent);
+        String newContent;
+        newContent = html.replace(System.lineSeparator(), "<br>")
+                .replace("    ", "&emsp;")
+                .replace("  ", "&ensp;")
+                .replace(" ", "&nbsp;");
+        if (newContent.startsWith(Conda.ERR_STREAM_UUUID))
+        	newContent = "<span style=\"color: red;\">" + newContent.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
+        else
+        	newContent = "<span style=\"color: black;\">" + newContent.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
+        int bodyCloseTagIndex = text.length() - CLOSING_HTML.length() - 1;
+
+        // Create the new content by inserting the new HTML before the closing body tag
+        newContent = text.substring(0, bodyCloseTagIndex - 1) + newContent + CLOSING_HTML;
+        if (newContent == null || newContent.equals("")) return;
+        text = "" + newContent;
+        SwingUtilities.invokeLater(() -> {
+            textHtml.setText(text);
             // Scroll to the end
             textHtml.setCaretPosition(textHtml.getDocument().getLength());
+        });
     }
 
 

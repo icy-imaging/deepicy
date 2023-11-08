@@ -385,7 +385,8 @@ public class DeepLearningExecutionEnvironment
     private void executePostProcessing() throws InvalidArgumentException, ClassNotFoundException, 
     					IllegalArgumentException, InterruptedException, Exception
     {
-    	if (this.targetModel.getModel().isBioengine())
+    	if (this.targetModel.getModel().isBioengine() 
+    			&& !this.targetModel.getModel().getBioimageioSpecs().getName().toLowerCase().contains("stardist"))
     		return;
     	LinkedHashMap<String, Object> results = getOutputsMap();
         Map<String, Object> processedOutputs = new LinkedHashMap<String, Object>();
