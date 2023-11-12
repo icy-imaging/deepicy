@@ -174,23 +174,29 @@ public class ModelExecutionPanel extends JPanel
 
     public void setEnabled(boolean enabled)
     {
-        super.setEnabled(enabled);
-        progressBar.setEnabled(enabled);
-        textAreaLog.setEnabled(enabled);
-        btnStop.setEnabled(enabled);
-        btnEditParameters.setEnabled(enabled);
-        btnClose.setEnabled(enabled);
+    	SwingUtilities.invokeLater(() -> {
+            super.setEnabled(enabled);
+            progressBar.setEnabled(enabled);
+            textAreaLog.setEnabled(enabled);
+            btnStop.setEnabled(enabled);
+            btnEditParameters.setEnabled(enabled);
+            btnClose.setEnabled(enabled);
+    	});
     }
 
     public void resetLog()
     {
-        this.textAreaLog.setText("");
+    	SwingUtilities.invokeLater(() -> {
+    		textAreaLog.setText("");
+    	});
     }
 
     public void resetProgress()
     {
-        this.progressBar.setIndeterminate(false);
-        this.progressBar.setValue(0);
+    	SwingUtilities.invokeLater(() -> {
+            this.progressBar.setIndeterminate(false);
+            this.progressBar.setValue(0);
+    	});
     }
 
     public void notifyProgress(double progress, String message)
@@ -218,6 +224,8 @@ public class ModelExecutionPanel extends JPanel
 
     public void notifyError(String message)
     {
-        textAreaLog.append(System.lineSeparator() + "ERROR: " + message);
+    	SwingUtilities.invokeLater(() -> {
+    		textAreaLog.append(System.lineSeparator() + "ERROR: " + message);
+    	});
     }
 }

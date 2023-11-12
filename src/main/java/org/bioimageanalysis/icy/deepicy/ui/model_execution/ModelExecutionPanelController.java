@@ -198,7 +198,8 @@ public class ModelExecutionPanelController
 					e.printStackTrace();
 					notifyError(e.toString());
 	                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-					return;
+	                stopExecution();
+	                return;
 				}
 				prepareModelExecution(); // Creates model execution environment
                 setInputAndPreprocessing(); // Sets model input on execution environment
@@ -208,67 +209,16 @@ public class ModelExecutionPanelController
 				} catch (Exception e) {
 					e.printStackTrace();
 					notifyError(e.toString());
-		            modelExecution.removeAllProgressListeners();
 	                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-					return;
+	                stopExecution();
+	                return;
 				}
                 notifyExecutionFinished();
                 showResults();
-                modelExecution.removeAllProgressListeners();
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
         		stopExecution();
 			}
     	});
-    }
-
-    /**
-     * Call the needed methods that prepare and perform all the steps 
-     * to run a model
-     */
-    public void startExecution2()
-    {
-        panel.getBtnStop().addActionListener(this::onStopExecutionRequested);
-        panel.getBtnStop().setEnabled(true);
-        panel.getBtnEditParameters().setEnabled(false);
-        panel.getBtnClose().setEnabled(false);
-
-        chronometers = new ArrayList<>();
-        threadPool = new ForkJoinPool(Runtime.getRuntime().availableProcessors());
-        threadPool.submit(() -> {
-            Chronometer generalChrono = new Chronometer("Complete Execution");
-            try
-            {
-                notifyProgress(0, "Running inference with: " + modelDescriptor.getName() + "\n");
-            	if (Thread.interrupted())
-                    throw new InterruptedException("Interrupted before model loading");
-                initModel();
-                prepareModelExecution(); // Creates model execution environment
-                setInputAndPreprocessing(); // Sets model input on execution environment
-                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
-                runModel(); // Uses pre-processed inputs to run the TF model in exec env.
-                showResults();
-                notifyExecutionFinished();
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-                notifyError(e.getMessage() == null ? e.getCause().toString() : e.getMessage());
-            }
-            finally
-            {
-                notifyProgress(1, "Stopped execution: " + modelDescriptor.getName() + System.lineSeparator());
-                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-                SwingUtilities.invokeAndWait(() -> {
-                	panel.resetProgress();
-                    panel.getBtnEditParameters().setEnabled(true);
-                    panel.getBtnClose().setEnabled(true);
-                    panel.getBtnStop().setEnabled(false);
-                    panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
-                    modelExecution.removeAllProgressListeners();
-                });
-            }
-            return null;
-        });
     }
     
     private void stopExecution() {
@@ -279,6 +229,7 @@ public class ModelExecutionPanelController
             panel.getBtnClose().setEnabled(true);
             panel.getBtnStop().setEnabled(false);
             panel.getBtnStop().removeActionListener(this::onStopExecutionRequested);
+            modelExecution.removeAllProgressListeners();
         });
     }
 

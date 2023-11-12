@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
+import javax.swing.SwingUtilities;
+
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 
@@ -63,7 +65,7 @@ public class DeepLearningExecutionEnvironment
     /**
      * List of {@link MessageProgressListener} that notidy the progress to the main GUI
      */
-    private List<MessageProgressListener> progressListeners;
+    private MessageProgressListener progressListeners;
     /**
      * Map containing the result sequences associated to their name
      */
@@ -89,7 +91,6 @@ public class DeepLearningExecutionEnvironment
         this.inputValuesMap = new LinkedHashMap<>();
         this.preprocessingTransformations = new LinkedHashMap<String, List<TransformSpec>>();
         this.postprocessingTransformations = new LinkedHashMap<String, List<TransformSpec>>();
-        this.progressListeners = new ArrayList<>();
     }
     
     /**
@@ -155,7 +156,7 @@ public class DeepLearningExecutionEnvironment
      */
     public void addProgressListener(MessageProgressListener listener)
     {
-        progressListeners.add(listener);
+        progressListeners = listener;
     }
 
     /**
@@ -166,13 +167,12 @@ public class DeepLearningExecutionEnvironment
      */
     public void removeAllProgressListeners()
     {
-    	for (MessageProgressListener mpl : progressListeners)
-    		progressListeners.remove(mpl);
+        progressListeners = null;
     }
 
     private void notifyProgress(double progress, String message)
     {
-        progressListeners.forEach(l -> l.notifyProgress(progress, message));
+    	progressListeners.notifyProgress(progress, message);
     }
 
     public <T extends RealType<T> & NativeType<T>> DeepLearningExecutionResult call() throws Exception
