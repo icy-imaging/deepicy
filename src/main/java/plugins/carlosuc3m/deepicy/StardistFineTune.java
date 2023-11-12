@@ -1,5 +1,8 @@
 package plugins.carlosuc3m.deepicy;
 
+import icy.main.Icy;
+import icy.plugin.PluginLauncher;
+import icy.plugin.PluginLoader;
 import icy.sequence.Sequence;
 import plugins.adufour.ezplug.EzPlug;
 import plugins.adufour.ezplug.EzVarBoolean;
@@ -48,4 +51,10 @@ public class StardistFineTune extends EzPlug
 		this.addEzComponent(modelDir);
 		
 	}
+
+    public static void main(String[] args)
+    {
+        Icy.main(args);
+        PluginLauncher.start(PluginLoader.getPlugin(StardistFineTune.class.getName()));
+    }
 }
