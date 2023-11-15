@@ -46,19 +46,19 @@ public class ImgLib2ToROI {
     }
 
     public static < T extends RealType< T > & NativeType< T > >
-    List<ROI2DAreaPainter> build(Tensor<T> tensor) throws IllegalArgumentException
+    List<ROI2DArea> build(Tensor<T> tensor) throws IllegalArgumentException
     {
 		return build(tensor.getData(), tensor.getAxesOrder());
     }
 
     public static < T extends RealType< T > & NativeType< T > >
-    List<ROI2DAreaPainter> build(RandomAccessibleInterval<T> data, String axesOrder) throws IllegalArgumentException
+    List<ROI2DArea> build(RandomAccessibleInterval<T> data, String axesOrder) throws IllegalArgumentException
     {
     	return build(data, Tensor.convertToTensorDimOrder(axesOrder));
     }
 
     public static < T extends Type< T > > 
-    List<ROI2DAreaPainter> build(RandomAccessibleInterval<T> data, int[] axesOrder) throws IllegalArgumentException
+    List<ROI2DArea> build(RandomAccessibleInterval<T> data, int[] axesOrder) throws IllegalArgumentException
     {
     	Type<T> dtype = Util.getTypeFromInterval(data);
 		// TODO adapt to several batch sizes
@@ -159,9 +159,9 @@ public class ImgLib2ToROI {
 		return finalRois;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorByte(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<ByteType> rai) {
+	private static List<ROI2DArea> buildFromTensorByte(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<ByteType> rai) {
         // Create result sequence
-		List<ROI2DAreaPainter> rois = new ArrayList<ROI2DAreaPainter>();
+		List<ROI2DArea> rois = new ArrayList<ROI2DArea>();
         Sequence sequence = createSequence(seqSize, icy.type.DataType.BYTE);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
         SequenceCursor cursor = new SequenceCursor(sequence);	
@@ -198,10 +198,10 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorFloat(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<FloatType> rai) {
+	private static List<ROI2DArea> buildFromTensorFloat(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<FloatType> rai) {
         // Create result sequence
         Sequence sequence = createSequence(seqSize, icy.type.DataType.FLOAT);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -239,10 +239,10 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorDouble(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<DoubleType> rai) {
+	private static List<ROI2DArea> buildFromTensorDouble(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<DoubleType> rai) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, icy.type.DataType.DOUBLE);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -278,10 +278,10 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorInt(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<IntType> rai) {
+	private static List<ROI2DArea> buildFromTensorInt(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<IntType> rai) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, icy.type.DataType.INT);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -317,10 +317,10 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorUByte(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<UnsignedByteType> rai) {
+	private static List<ROI2DArea> buildFromTensorUByte(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<UnsignedByteType> rai) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, icy.type.DataType.INT);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -356,10 +356,10 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorLong(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<LongType> rai) {
+	private static List<ROI2DArea> buildFromTensorLong(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<LongType> rai) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, icy.type.DataType.LONG);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -395,10 +395,10 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorUInt(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<UnsignedIntType> rai) {
+	private static List<ROI2DArea> buildFromTensorUInt(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<UnsignedIntType> rai) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, icy.type.DataType.UINT);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -434,10 +434,10 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorUShort(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<UnsignedShortType> rai) {
+	private static List<ROI2DArea> buildFromTensorUShort(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<UnsignedShortType> rai) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, icy.type.DataType.USHORT);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -473,10 +473,10 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorShort(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<ShortType> rai) {
+	private static List<ROI2DArea> buildFromTensorShort(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<ShortType> rai) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, icy.type.DataType.SHORT);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -512,10 +512,10 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
-	private static List<ROI2DAreaPainter> buildFromTensorBoolean(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<NativeBoolType> rai) {
+	private static List<ROI2DArea> buildFromTensorBoolean(int[] seqSize, int[] seqDimOrder, RandomAccessibleInterval<NativeBoolType> rai) {
 		// Create result sequence
         Sequence sequence = createSequence(seqSize, icy.type.DataType.BYTE);// Fill the sequence with the NDArray data using cursors
         sequence.beginUpdate();
@@ -551,7 +551,7 @@ public class ImgLib2ToROI {
 		}
 		cursor.commitChanges();
 		sequence.endUpdate();
-		return sequence;
+		return null;
 	}
 
     private static void checkTensorDimOrder(long[] dataShape, int[] tensorDimOrder)
