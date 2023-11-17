@@ -3,21 +3,34 @@ package plugins.carlosuc3m.deepicy;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 
+import icy.gui.dialog.MessageDialog;
+import icy.gui.main.MainInterface;
+import icy.gui.main.MainInterfaceGui;
 import icy.main.Icy;
+import icy.painter.Overlay;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
+import icy.roi.ROI;
+import icy.roi.ROI2D;
 import icy.sequence.Sequence;
+import icy.sequence.SequenceAdapter;
+import icy.sequence.SequenceEvent;
+import icy.sequence.SequenceEvent.SequenceEventSourceType;
+import icy.sequence.SequenceEvent.SequenceEventType;
 import io.bioimage.samj.SamJ;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.util.Cast;
 import plugins.adufour.ezplug.EzButton;
 import plugins.adufour.ezplug.EzPlug;
 import plugins.adufour.ezplug.EzVarSequence;
+import plugins.kernel.roi.roi2d.ROI2DRectangle;
 
 /**
  * Plugin that applies SAM to a ROI
@@ -26,27 +39,39 @@ import plugins.adufour.ezplug.EzVarSequence;
  */
 public class SamIcy extends EzPlug
 {
+	private static final String ENV_PATH = "";
 	private SamJ sam;
+	
+	private List<ROI2DRectangle> currentRois;
+	
+	private SequenceAdapter sequenceListener = new SequenceAdapter()
+    {
+        @Override
+        public void sequenceChanged(SequenceEvent event)
+        {
+        }
+    };
 	
 	private ActionListener action = new ActionListener() {
 		@Override
 		public void actionPerformed(ActionEvent e) {
-			if (selectSeq.getValue() == null)
+			image = selectSeq.getValue();
+			if (selectSeq.getValue() == null) {
+				MessageDialog.showDialog("Select an image", "Please select an image open in Icy", MessageDialog.ERROR_MESSAGE);
 				return;
-			selectSeq.setEnabled(false);
-			encodeBtn.setEnabled(false);
+			}
+			image.addListener(sequenceListener);
+			setInterfaceEnabled(false);
 			new Thread(new Runnable() {
 			     @Override
 			     public void run() {
 			    	 try {
-			    		 sam = SamJ.initializeSam(EZPLUG_MAINTAINERS, Cast.unchecked(SequenceToImgLib2.build(image, "xyc")));
+			    		 addRois();
+			    		 sam = SamJ.initializeSam(ENV_PATH, Cast.unchecked(SequenceToImgLib2.build(image, "xyc")));
 			    	 } catch (IOException | RuntimeException | InterruptedException e) {
 						e.printStackTrace();
 			    	 }
-			    	 SwingUtilities.invokeLater(() -> {
-			  			selectSeq.setEnabled(false);
-						encodeBtn.setEnabled(false);
-			         });
+			    	 SwingUtilities.invokeLater(() -> setInterfaceEnabled(true));
 			     }
 			}).start();
 		}
@@ -71,12 +96,70 @@ public class SamIcy extends EzPlug
 	protected void initialize() {
 		this.addEzComponent(selectSeq);
 		this.addEzComponent(encodeBtn);
+		image.addListener(getActiveViewer());
 		
+	}
+	
+	private void addRois() {
+		currentRois = new ArrayList<ROI2DRectangle>();
+		for (ROI2D roi : image.getROI2Ds()) {
+			if (roi instanceof ROI2DRectangle)
+				currentRois.add((ROI2DRectangle) roi);
+		}
 	}
 
     public static void main(String[] args)
     {
         Icy.main(args);
         PluginLauncher.start(PluginLoader.getPlugin(SamIcy.class.getName()));
+    }
+    
+    private void getVerticesAndRunSam(ROI2DRectangle roi) {
+    	int x0 = roi.getBounds().x;
+    	int y0 = roi.getBounds().y;
+    	int x1 = roi.getBounds().width + x0;
+    	int y1 = roi.getBounds().height + y0;
+    	runSam(new int[] {x0, y0, x1, y1});
+    }
+    
+    private void runSam(int[] vertices) {
+    	new Thread(new Runnable() {
+		     @Override
+		     public void run() {
+		    	 try {
+		    		 List<Number> area = sam.processBox(vertices);
+		    	 } catch (IOException | RuntimeException | InterruptedException e) {
+					e.printStackTrace();
+		    	 }
+		     }
+		}).start();
+    }
+    
+    private void setInterfaceEnabled(boolean enabled) {
+		selectSeq.setEnabled(enabled);
+		encodeBtn.setEnabled(enabled);
+    }
+    
+    private 
+
+    /**
+     * called when a sequence changed
+     */
+    void sequenceChanged(SequenceEvent event)
+    {
+        if (image != event.getSequence())
+        	return;
+
+        // handle event for active sequence only
+        if (Icy.getMainInterface().isOpened(image) 
+        		&& event.getSourceType() == SequenceEventSourceType.SEQUENCE_ROI) {
+        	if (event.getType() == SequenceEventType.ADDED 
+        			&& event.getSource() instanceof ROI2DRectangle) {
+        		
+        	} else if (event.getType() == SequenceEventType.REMOVED 
+        			&& event.getSource() instanceof ROI2DRectangle) {
+            
+            }
+        }
     }
 }
