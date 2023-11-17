@@ -11,13 +11,9 @@ import javax.swing.SwingUtilities;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 
 import icy.gui.dialog.MessageDialog;
-import icy.gui.main.MainInterface;
-import icy.gui.main.MainInterfaceGui;
 import icy.main.Icy;
-import icy.painter.Overlay;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
-import icy.roi.ROI;
 import icy.roi.ROI2D;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceAdapter;
@@ -49,6 +45,7 @@ public class SamIcy extends EzPlug
         @Override
         public void sequenceChanged(SequenceEvent event)
         {
+        	SamIcy.this.sequenceChanged(event);
         }
     };
 	
@@ -66,8 +63,10 @@ public class SamIcy extends EzPlug
 			     @Override
 			     public void run() {
 			    	 try {
-			    		 addRois();
-			    		 sam = SamJ.initializeSam(ENV_PATH, Cast.unchecked(SequenceToImgLib2.build(image, "xyc")));
+			    		 if (false) throw new IOException();
+			    		 if (false) throw new InterruptedException();
+			    		 //addRois();
+			    		 //sam = SamJ.initializeSam(ENV_PATH, Cast.unchecked(SequenceToImgLib2.build(image, "xyc")));
 			    	 } catch (IOException | RuntimeException | InterruptedException e) {
 						e.printStackTrace();
 			    	 }
@@ -96,7 +95,7 @@ public class SamIcy extends EzPlug
 	protected void initialize() {
 		this.addEzComponent(selectSeq);
 		this.addEzComponent(encodeBtn);
-		image.addListener(getActiveViewer());
+		encodeBtn.addAction(action);
 		
 	}
 	
@@ -155,10 +154,10 @@ public class SamIcy extends EzPlug
         		&& event.getSourceType() == SequenceEventSourceType.SEQUENCE_ROI) {
         	if (event.getType() == SequenceEventType.ADDED 
         			&& event.getSource() instanceof ROI2DRectangle) {
-        		
+        		System.out.println(true);
         	} else if (event.getType() == SequenceEventType.REMOVED 
         			&& event.getSource() instanceof ROI2DRectangle) {
-            
+        		System.out.println(false);
             }
         }
     }
