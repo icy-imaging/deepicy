@@ -1,7 +1,11 @@
 package plugins.carlosuc3m.deepicy;
 
+import java.awt.AWTEvent;
+import java.awt.Toolkit;
+import java.awt.event.AWTEventListener;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +43,23 @@ public class SamIcy extends EzPlug
 	private SamJ sam;
 	
 	private List<ROI2DRectangle> currentRois;
+	
+	private boolean already = false;
+	
+	private AWTEventListener mouseReleaseLstn = new AWTEventListener() {
+        @Override
+        public void eventDispatched(AWTEvent event) {
+            if (event instanceof MouseEvent) {
+                MouseEvent me = (MouseEvent) event;
+                // Check if the event is a mouse released event
+                if (me.getID() == MouseEvent.MOUSE_RELEASED) {
+            		Toolkit.getDefaultToolkit().removeAWTEventListener(mouseReleaseLstn);
+            		already = false;
+                    System.out.println("Mouse click released anywhere in the application");
+                }
+            }
+        }
+    };
 	
 	private SequenceAdapter sequenceListener = new SequenceAdapter()
     {
@@ -153,7 +174,10 @@ public class SamIcy extends EzPlug
         if (Icy.getMainInterface().isOpened(image) 
         		&& event.getSourceType() == SequenceEventSourceType.SEQUENCE_ROI) {
         	if (event.getType() == SequenceEventType.ADDED 
-        			&& event.getSource() instanceof ROI2DRectangle) {
+        			&& event.getSource() instanceof ROI2DRectangle
+        			&& !already) {
+        		already = true;
+        		Toolkit.getDefaultToolkit().addAWTEventListener(mouseReleaseLstn, AWTEvent.MOUSE_EVENT_MASK);
         		System.out.println(true);
         	} else if (event.getType() == SequenceEventType.REMOVED 
         			&& event.getSource() instanceof ROI2DRectangle) {
