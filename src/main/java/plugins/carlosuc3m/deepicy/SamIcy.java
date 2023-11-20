@@ -34,6 +34,7 @@ import plugins.adufour.ezplug.EzButton;
 import plugins.adufour.ezplug.EzPlug;
 import plugins.adufour.ezplug.EzVarSequence;
 import plugins.kernel.roi.roi2d.ROI2DPolyLine;
+import plugins.kernel.roi.roi2d.ROI2DPolygon;
 import plugins.kernel.roi.roi2d.ROI2DRectangle;
 
 /**
@@ -145,6 +146,8 @@ public class SamIcy extends EzPlug
     		if (!this.currentRois.contains(rr) && rr instanceof ROI2DRectangle) {
     	        Rectangle bounds = ((ROI2DRectangle) rr).getBounds();
     	    	runSam(bounds);
+    	    	image.removeROI(rr);
+    	    	break;
     		}
     	}
     	this.currentRois = image.getROI2Ds();
@@ -157,7 +160,7 @@ public class SamIcy extends EzPlug
 		    	 try {
 		 			Polygon pol = sam.processBox(new int[] {bounds.x, bounds.y, 
 		 					bounds.x + bounds.width, bounds.y + bounds.height});
-		 			image.addROI(new ROI2DPolyLine(pol));
+		 			image.addROI(new ROI2DPolygon(new icy.type.geom.Polygon2D(pol)));
 		 		} catch (IOException | RuntimeException | InterruptedException e) {
 		 			// TODO Auto-generated catch block
 		 			e.printStackTrace();
