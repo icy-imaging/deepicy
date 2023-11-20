@@ -20,6 +20,7 @@ import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
+import icy.roi.ROI;
 import icy.roi.ROI2D;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceAdapter;
@@ -45,7 +46,7 @@ public class SamIcy extends EzPlug
 	private static final String ENV_PATH = "/home/carlos/micromamba/envs/sam";
 	private SamJ sam;
 	
-	private List<ROI2DRectangle> currentRois;
+	private List<ROI2D> currentRois;
 	
 	private boolean already = false;
 	
@@ -81,6 +82,7 @@ public class SamIcy extends EzPlug
 				MessageDialog.showDialog("Select an image", "Please select an image open in Icy", MessageDialog.ERROR_MESSAGE);
 				return;
 			}
+			currentRois = image.getROI2Ds();
 			image.addListener(sequenceListener);
 			setInterfaceEnabled(false);
 			new Thread(new Runnable() {
@@ -124,7 +126,7 @@ public class SamIcy extends EzPlug
 	}
 	
 	private void addRois() {
-		currentRois = new ArrayList<ROI2DRectangle>();
+		// TODO currentRois = new ArrayList<ROI2DRectangle>();
 		for (ROI2D roi : image.getROI2Ds()) {
 			if (roi instanceof ROI2DRectangle)
 				currentRois.add((ROI2DRectangle) roi);
@@ -138,8 +140,14 @@ public class SamIcy extends EzPlug
     }
     
     private void getVerticesAndRunSam() {
-        Rectangle bounds = ((ROI2DRectangle) image.getROI2Ds().get(image.getROI2Ds().size() - 1)).getBounds();
-    	runSam(bounds);
+    	ArrayList<ROI2D> rois = image.getROI2Ds();
+    	for (ROI2D rr : rois) {
+    		if (!this.currentRois.contains(rr) && rr instanceof ROI2DRectangle) {
+    	        Rectangle bounds = ((ROI2DRectangle) rr).getBounds();
+    	    	runSam(bounds);
+    		}
+    	}
+    	this.currentRois = image.getROI2Ds();
     }
     
     private void runSam(Rectangle bounds) {
