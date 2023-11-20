@@ -166,7 +166,7 @@ public class SamIcy extends EzPlug
      * called when a sequence changed
      */
     void sequenceChanged(SequenceEvent event)
-    {
+    { 
         if (image != event.getSequence())
         	return;
 
