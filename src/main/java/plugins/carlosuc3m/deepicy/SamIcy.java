@@ -1,6 +1,8 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.AWTEvent;
+import java.awt.Polygon;
+import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.event.AWTEventListener;
 import java.awt.event.ActionEvent;
@@ -30,6 +32,7 @@ import net.imglib2.util.Cast;
 import plugins.adufour.ezplug.EzButton;
 import plugins.adufour.ezplug.EzPlug;
 import plugins.adufour.ezplug.EzVarSequence;
+import plugins.kernel.roi.roi2d.ROI2DPolyLine;
 import plugins.kernel.roi.roi2d.ROI2DRectangle;
 
 /**
@@ -39,7 +42,7 @@ import plugins.kernel.roi.roi2d.ROI2DRectangle;
  */
 public class SamIcy extends EzPlug
 {
-	private static final String ENV_PATH = "";
+	private static final String ENV_PATH = "/home/carlos/micromamba/envs/sam";
 	private SamJ sam;
 	
 	private List<ROI2DRectangle> currentRois;
@@ -55,7 +58,7 @@ public class SamIcy extends EzPlug
                 if (me.getID() == MouseEvent.MOUSE_RELEASED) {
             		Toolkit.getDefaultToolkit().removeAWTEventListener(mouseReleaseLstn);
             		already = false;
-                    System.out.println("Mouse click released anywhere in the application");
+            		SamIcy.this.getVerticesAndRunSam();
                 }
             }
         }
@@ -87,7 +90,7 @@ public class SamIcy extends EzPlug
 			    		 if (false) throw new IOException();
 			    		 if (false) throw new InterruptedException();
 			    		 //addRois();
-			    		 //sam = SamJ.initializeSam(ENV_PATH, Cast.unchecked(SequenceToImgLib2.build(image, "xyc")));
+			    		 sam = SamJ.initializeSam(ENV_PATH, Cast.unchecked(SequenceToImgLib2.build(image, "xyc")));
 			    	 } catch (IOException | RuntimeException | InterruptedException e) {
 						e.printStackTrace();
 			    	 }
@@ -134,23 +137,23 @@ public class SamIcy extends EzPlug
         PluginLauncher.start(PluginLoader.getPlugin(SamIcy.class.getName()));
     }
     
-    private void getVerticesAndRunSam(ROI2DRectangle roi) {
-    	int x0 = roi.getBounds().x;
-    	int y0 = roi.getBounds().y;
-    	int x1 = roi.getBounds().width + x0;
-    	int y1 = roi.getBounds().height + y0;
-    	runSam(new int[] {x0, y0, x1, y1});
+    private void getVerticesAndRunSam() {
+        Rectangle bounds = ((ROI2DRectangle) image.getROI2Ds().get(image.getROI2Ds().size() - 1)).getBounds();
+    	runSam(bounds);
     }
     
-    private void runSam(int[] vertices) {
+    private void runSam(Rectangle bounds) {
     	new Thread(new Runnable() {
 		     @Override
 		     public void run() {
 		    	 try {
-		    		 List<Number> area = sam.processBox(vertices);
-		    	 } catch (IOException | RuntimeException | InterruptedException e) {
-					e.printStackTrace();
-		    	 }
+		 			Polygon pol = sam.processBox(new int[] {bounds.x, bounds.y, 
+		 					bounds.x + bounds.width, bounds.y + bounds.height});
+		 			image.addROI(new ROI2DPolyLine(pol));
+		 		} catch (IOException | RuntimeException | InterruptedException e) {
+		 			// TODO Auto-generated catch block
+		 			e.printStackTrace();
+		 		}
 		     }
 		}).start();
     }
