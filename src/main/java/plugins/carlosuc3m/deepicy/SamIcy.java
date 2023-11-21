@@ -93,6 +93,7 @@ public class SamIcy extends EzPlug
 			    		 if (false) throw new IOException();
 			    		 if (false) throw new InterruptedException();
 			    		 //addRois();
+			    		 if (sam != null) sam.close();
 			    		 sam = SamJ.initializeSam(ENV_PATH, Cast.unchecked(SequenceToImgLib2.build(image, "yxc")));
 			    	 } catch (IOException | RuntimeException | InterruptedException e) {
 						e.printStackTrace();
