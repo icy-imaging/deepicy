@@ -386,6 +386,11 @@ public class ModelParameterSelectionPanelController
 				throw new Exception("Pre-processing cannot be executed if the requried Python dependencies are not installed.");
 			installEnvironment(conda, envName, envFile);
         }
+        // Set the envDir
+        modelDescriptor.getInputTensors().stream()
+			.filter(i -> i.getName().equals(name)).findFirst().get()
+			.getPreprocessing().get(0).getKwargs()
+			.put("env_dir", mambapath + File.separator + "envs" + File.separator + envName);
     }
     
     /**
@@ -403,7 +408,6 @@ public class ModelParameterSelectionPanelController
         if (!selectedOption.equals(Constants.PYTHON_PROCESSING_NAME))
 			return;
         String mambapath = new File("appose_" + PlatformDetection.getArch()).getAbsolutePath();
-        PythonTransformation.CONDA_PATH = mambapath;
 		Conda conda = null;
         if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME) && !(new File(mambapath).isDirectory())) {
 			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
@@ -414,11 +418,11 @@ public class ModelParameterSelectionPanelController
 		} else if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME)) {
 			conda = new Conda(mambapath);
 		}
+        
         String envFile = (String) modelDescriptor.getOutputTensors().stream()
         		.filter(i -> i.getName().equals(name)).findFirst().get()
         		.getPostprocessing().get(0).getKwargs().get(PythonTransformation.ENV_YAML_KEY);
         envFile = this.modelDescriptor.getModelPath() + File.separator + new File(envFile).getName();
-        PythonTransformation.FILES_PATH = this.modelDescriptor.getModelPath();
         String envName = (String) YAMLUtils.load(envFile).get("name");
         
         if (!(new File(mambapath + File.separator + "envs" + File.separator + envName).isDirectory())) {
@@ -428,6 +432,11 @@ public class ModelParameterSelectionPanelController
 				throw new Exception("Post-processing cannot be executed if the requried Python dependencies are not installed.");
 			installEnvironment(conda, envName, envFile);
         }
+        // Set the envDir
+        modelDescriptor.getOutputTensors().stream()
+			.filter(i -> i.getName().equals(name)).findFirst().get()
+			.getPostprocessing().get(0).getKwargs()
+			.put("env_dir", mambapath + File.separator + "envs" + File.separator + envName);
     }
     
     /**
