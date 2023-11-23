@@ -10,6 +10,7 @@ import javax.swing.JScrollPane;
 import java.awt.Insets;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Objects;
 
@@ -46,7 +47,7 @@ public class DescriptionTextArea extends JPanel
     /**
      * Look to avoid concurrency problems when updating the editor pane
      */
-    private final Object textUpdateLock = new Object();
+    private SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss");
 
     /**
      * Creates the panel.
@@ -170,64 +171,16 @@ public class DescriptionTextArea extends JPanel
     {
         return textHtml.getText();
     }
-    
-    public void addHtml2(final String html) {
-    	if (html == null || html.equals(""))
-    		return;
-        String newContent;
-        newContent = html.replace(System.lineSeparator(), "<br>")
-                .replace("    ", "&emsp;")
-                .replace("  ", "&ensp;")
-                .replace(" ", "&nbsp;");
-        if (newContent.startsWith(Conda.ERR_STREAM_UUUID))
-        	newContent = "<span style=\"color: red;\">" + newContent.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
-        else
-        	newContent = "<span style=\"color: black;\">" + newContent.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
-        int bodyCloseTagIndex = text.length() - CLOSING_HTML.length() - 1;
-
-        // Create the new content by inserting the new HTML before the closing body tag
-        newContent = text.substring(0, bodyCloseTagIndex - 1) + newContent + CLOSING_HTML;
-        if (newContent == null || newContent.equals("")) return;
-        text = "" + newContent;
-        SwingUtilities.invokeLater(() -> {
-            textHtml.setText(text);
-            // Scroll to the end
-            textHtml.setCaretPosition(textHtml.getDocument().getLength());
-        });
-    }
 
     public void addHtml(String html) {
         if (html == null) return;
-        if (html.trim().isEmpty() && waitingIter == 0) {
-        	html = Calendar.getInstance().getTime() + " -- Working .";
-        	waitingIter ++;
-        } else if (waitingIter % 3 != 0) {
-        	html = " .";
-        	waitingIter ++;
-        } else if (waitingIter % 3 == 0) {
-        	SwingUtilities.invokeLater(() -> {
-        		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
-        		try {doc.remove(doc.getLength(), 4);} catch (BadLocationException e) {}
-        	});
-        	waitingIter ++;
-        	return;
+        if (html.trim().isEmpty()) {
+        	html = manageEmptyMessage(html);
         } else {
         	waitingIter = 0;
         }
-        	
-
-        html = html.replace(System.lineSeparator(), "<br>")
-                .replace("    ", "&emsp;")
-                .replace("  ", "&ensp;")
-                .replace(" ", "&nbsp;");
-
-        if (html.startsWith(Conda.ERR_STREAM_UUUID)) {
-        	html = "<span style=\"color: red;\">" + html.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
-        } else {
-        	html = "<span style=\"color: black;\">" + html + "</span>";
-        }
+        String nContent = formatHTML(html);
         
-        String nContent = html;
         SwingUtilities.invokeLater(() -> {
             try {
                 HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
@@ -238,6 +191,52 @@ public class DescriptionTextArea extends JPanel
                 e.printStackTrace();
             }
         });
+    }
+    
+    public static String formatHTML(String html) {
+	    html = html.replace(System.lineSeparator(), "<br>")
+	            .replace("    ", "&emsp;")
+	            .replace("  ", "&ensp;")
+	            .replace(" ", "&nbsp;");
+	
+	    if (html.startsWith(Conda.ERR_STREAM_UUUID)) {
+	    	html = "<span style=\"color: red;\">" + html.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
+	    } else {
+	    	html = "<span style=\"color: black;\">" + html + "</span>";
+	    }
+	    return html;
+    }
+    
+    private String manageEmptyMessage(String html) {
+    	if (html.trim().isEmpty() && waitingIter == 0) {
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working .";
+        	waitingIter += 1;
+        } else if (html.trim().isEmpty() && waitingIter % 3 == 1) {
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working . .";
+        	int len = html.length() - (" .").length() + System.lineSeparator().length();
+        	SwingUtilities.invokeLater(() -> {
+        		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+        		try {doc.remove(doc.getLength() - len, len);} catch (BadLocationException e) {}
+        	});
+        	waitingIter += 1;
+        } else if (html.trim().isEmpty() && waitingIter % 3 == 2) {
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working . . .";
+        	int len = html.length() - (" .").length() + System.lineSeparator().length();
+        	SwingUtilities.invokeLater(() -> {
+        		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+        		try {doc.remove(doc.getLength() - len, len);} catch (BadLocationException e) {}
+        	});
+        	waitingIter += 1;
+        } else if (html.trim().isEmpty() && waitingIter % 3 == 0) {
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working .";
+        	int len = html.length() + (" . .").length() + System.lineSeparator().length();
+        	SwingUtilities.invokeLater(() -> {
+        		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+        		try {doc.remove(doc.getLength() - len, len);} catch (BadLocationException e) {}
+        	});
+        	waitingIter += 1;
+        }
+    	return html;
     }
 
 }
