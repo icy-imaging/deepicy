@@ -209,10 +209,10 @@ public class DescriptionTextArea extends JPanel
     
     private String manageEmptyMessage(String html) {
     	if (html.trim().isEmpty() && waitingIter == 0) {
-        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working .";
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working, this operation migh take several minutes .";
         	waitingIter += 1;
         } else if (html.trim().isEmpty() && waitingIter % 3 == 1) {
-        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working . .";
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working, this operation migh take several minutes . .";
         	int len = html.length() - (" .").length() + System.lineSeparator().length();
         	SwingUtilities.invokeLater(() -> {
         		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
@@ -220,7 +220,7 @@ public class DescriptionTextArea extends JPanel
         	});
         	waitingIter += 1;
         } else if (html.trim().isEmpty() && waitingIter % 3 == 2) {
-        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working . . .";
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working, this operation migh take several minutes . . .";
         	int len = html.length() - (" .").length() + System.lineSeparator().length();
         	SwingUtilities.invokeLater(() -> {
         		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
@@ -228,7 +228,7 @@ public class DescriptionTextArea extends JPanel
         	});
         	waitingIter += 1;
         } else if (html.trim().isEmpty() && waitingIter % 3 == 0) {
-        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working .";
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working, this operation migh take several minutes .";
         	int len = html.length() + (" . .").length() + System.lineSeparator().length();
         	SwingUtilities.invokeLater(() -> {
         		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
