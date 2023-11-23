@@ -17,6 +17,8 @@ import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
+import javax.swing.text.html.HTMLDocument;
+import javax.swing.text.html.HTMLEditorKit;
 
 import org.apposed.appose.Conda;
 
@@ -166,7 +168,7 @@ public class DescriptionTextArea extends JPanel
         return textHtml.getText();
     }
     
-    public void addHtml(final String html) {
+    public void addHtml2(final String html) {
     	if (html == null || html.equals(""))
     		return;
         String newContent;
@@ -191,5 +193,33 @@ public class DescriptionTextArea extends JPanel
         });
     }
 
+    public void addHtml(String html) {
+        if (html == null) return;
+        else if (html.trim().isEmpty()) html = ".";
+        	
+
+        html = html.replace(System.lineSeparator(), "<br>")
+                .replace("    ", "&emsp;")
+                .replace("  ", "&ensp;")
+                .replace(" ", "&nbsp;");
+
+        if (html.startsWith(Conda.ERR_STREAM_UUUID)) {
+        	html = "<span style=\"color: red;\">" + html.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
+        } else {
+        	html = "<span style=\"color: black;\">" + html.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
+        }
+        
+        String nContent = html;
+        SwingUtilities.invokeLater(() -> {
+            try {
+                HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+                HTMLEditorKit editorKit = (HTMLEditorKit) textHtml.getEditorKit();
+                editorKit.insertHTML(doc, doc.getLength(), nContent, 0, 0, null);
+                textHtml.setCaretPosition(doc.getLength());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+    }
 
 }

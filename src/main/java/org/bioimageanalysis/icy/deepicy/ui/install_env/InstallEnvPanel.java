@@ -61,6 +61,12 @@ public class InstallEnvPanel {
     
     public Consumer<String> getInstallationProgressConsumer() {
     	Consumer<String> progressConsumer = (String b) -> {
+    		while (outputArea == null) {
+				try {
+					Thread.sleep(20);
+				} catch (InterruptedException e) {
+				}
+    		}
             outputArea.addHtml(b);
     	};
 		return progressConsumer;
