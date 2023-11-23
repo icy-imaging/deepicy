@@ -10,6 +10,7 @@ import javax.swing.JScrollPane;
 import java.awt.Insets;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.util.Calendar;
 import java.util.Objects;
 
 import javax.swing.JEditorPane;
@@ -17,6 +18,7 @@ import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
+import javax.swing.text.BadLocationException;
 import javax.swing.text.html.HTMLDocument;
 import javax.swing.text.html.HTMLEditorKit;
 
@@ -33,6 +35,7 @@ public class DescriptionTextArea extends JPanel
     private JLabel lblTitle;
     private JEditorPane textHtml;
     String text = "";
+    private int waitingIter = 0;
     
     private static String INITIAL_HTML = "<html><head>" +
             "<style>" +
@@ -195,7 +198,22 @@ public class DescriptionTextArea extends JPanel
 
     public void addHtml(String html) {
         if (html == null) return;
-        else if (html.trim().isEmpty()) html = ".";
+        if (html.trim().isEmpty() && waitingIter == 0) {
+        	html = Calendar.getInstance().getTime() + " -- Working .";
+        	waitingIter ++;
+        } else if (waitingIter % 3 != 0) {
+        	html = " .";
+        	waitingIter ++;
+        } else if (waitingIter % 3 == 0) {
+        	SwingUtilities.invokeLater(() -> {
+        		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+        		try {doc.remove(doc.getLength(), 4);} catch (BadLocationException e) {}
+        	});
+        	waitingIter ++;
+        	return;
+        } else {
+        	waitingIter = 0;
+        }
         	
 
         html = html.replace(System.lineSeparator(), "<br>")
@@ -206,7 +224,7 @@ public class DescriptionTextArea extends JPanel
         if (html.startsWith(Conda.ERR_STREAM_UUUID)) {
         	html = "<span style=\"color: red;\">" + html.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
         } else {
-        	html = "<span style=\"color: black;\">" + html.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
+        	html = "<span style=\"color: black;\">" + html + "</span>";
         }
         
         String nContent = html;
@@ -214,7 +232,7 @@ public class DescriptionTextArea extends JPanel
             try {
                 HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
                 HTMLEditorKit editorKit = (HTMLEditorKit) textHtml.getEditorKit();
-                editorKit.insertHTML(doc, doc.getLength(), nContent, 0, 0, null);
+            	editorKit.insertHTML(doc, doc.getLength(), nContent, 0, 0, null);
                 textHtml.setCaretPosition(doc.getLength());
             } catch (Exception e) {
                 e.printStackTrace();
