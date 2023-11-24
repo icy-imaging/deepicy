@@ -363,7 +363,7 @@ public class ModelParameterSelectionPanelController
             throw new Exception("Please select a valid pre-processing for input " + name + ".");
         if (!selectedOption.equals(Constants.PYTHON_PROCESSING_NAME))
 			return;
-        String mambapath = Conda.BASE_PATH;
+        String mambapath = new File("appose_" + PlatformDetection.getArch()).toString();
 		Conda conda = null;
         if (selectedOption.equals(Constants.PYTHON_PROCESSING_NAME) && !(new File(mambapath).isDirectory())) {
 			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
@@ -386,11 +386,12 @@ public class ModelParameterSelectionPanelController
 				throw new Exception("Pre-processing cannot be executed if the requried Python dependencies are not installed.");
 			installEnvironment(conda, envName, envFile);
         }
-        // Set the envDir
-        modelDescriptor.getInputTensors().stream()
-			.filter(i -> i.getName().equals(name)).findFirst().get()
-			.getPreprocessing().get(0).getKwargs()
-			.put("env_dir", mambapath + File.separator + "envs" + File.separator + envName);
+        // Set the mamba, script and yaml paths
+        Map<String, Object> prepMap = modelDescriptor.getInputTensors().stream()
+    			.filter(i -> i.getName().equals(name)).findFirst().get()
+    			.getPreprocessing().get(0).getKwargs();
+        prepMap.put(PythonTransformation.SCRIPT_FILE_PATH_KEY, modelDescriptor.getModelPath());
+        prepMap.put(PythonTransformation.ENV_PATH_KEY, mambapath + File.separator + "envs" + File.separator + envName);
     }
     
     /**
@@ -433,10 +434,12 @@ public class ModelParameterSelectionPanelController
 			installEnvironment(conda, envName, envFile);
         }
         // Set the envDir
-        modelDescriptor.getOutputTensors().stream()
-			.filter(i -> i.getName().equals(name)).findFirst().get()
-			.getPostprocessing().get(0).getKwargs()
-			.put("env_dir", mambapath + File.separator + "envs" + File.separator + envName);
+        // Set the mamba, script and yaml paths
+        Map<String, Object> postMap = modelDescriptor.getOutputTensors().stream()
+    			.filter(i -> i.getName().equals(name)).findFirst().get()
+    			.getPostprocessing().get(0).getKwargs();
+        postMap.put(PythonTransformation.SCRIPT_FILE_PATH_KEY, modelDescriptor.getModelPath());
+        postMap.put(PythonTransformation.ENV_PATH_KEY, mambapath + File.separator + "envs" + File.separator + envName);
     }
     
     /**

@@ -41,6 +41,7 @@ public class ModelSelectionPanel extends JPanel
     private JPanel panelModelButtons;
     private JButton btnImport;
     private JButton btnBioimageio;
+    // TODO remove engine installation
     private JButton btnDwnldEngines;
 
     private DescriptionTextArea descriptionTextArea;
@@ -140,7 +141,10 @@ public class ModelSelectionPanel extends JPanel
         gbcButton.gridy = 0;
         gbcButton.insets = new Insets(0, 5, 5, 0);
         gbcButton.fill = GridBagConstraints.BOTH;
-        enginePn.add(btnDwnldEngines, gbcButton);
+        /**
+         * TODO remove engine installation button
+         * enginePn.add(btnDwnldEngines, gbcButton);
+         */
         GridBagConstraints gbcEngineSelector = new GridBagConstraints();
         gbcEngineSelector.insets = new Insets(0, 0, 5, 0);
         gbcEngineSelector.fill = GridBagConstraints.BOTH;
