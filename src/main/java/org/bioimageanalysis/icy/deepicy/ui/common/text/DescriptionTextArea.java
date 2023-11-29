@@ -1,6 +1,8 @@
 package org.bioimageanalysis.icy.deepicy.ui.common.text;
 
 import javax.swing.JPanel;
+import javax.swing.JScrollBar;
+
 import java.awt.GridBagLayout;
 import javax.swing.JLabel;
 
@@ -8,11 +10,14 @@ import java.awt.Desktop;
 import java.awt.GridBagConstraints;
 import javax.swing.JScrollPane;
 import java.awt.Insets;
+import java.awt.event.AdjustmentEvent;
+import java.awt.event.AdjustmentListener;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JEditorPane;
 import javax.swing.ScrollPaneConstants;
@@ -20,7 +25,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
 import javax.swing.text.BadLocationException;
-import javax.swing.text.Document;
 import javax.swing.text.html.HTMLDocument;
 import javax.swing.text.html.HTMLEditorKit;
 
@@ -87,7 +91,7 @@ public class DescriptionTextArea extends JPanel
 
     private void addTextHtml()
     {
-        JScrollPane scrollPaneHtml = new JScrollPane();
+    	JScrollPane scrollPaneHtml = new JScrollPane();
         scrollPaneHtml.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         GridBagConstraints gbc_scrollPaneHtml = new GridBagConstraints();
         gbc_scrollPaneHtml.gridwidth = 2;
@@ -173,17 +177,16 @@ public class DescriptionTextArea extends JPanel
      * @throws NullPointerException
      *         If the HTML text is null.
      */
-    public void setHtmlAndDontMoveCaret(String html) throws NullPointerException
-    {
+    public void setHtmlAndDontMoveCaret(String html) throws NullPointerException {
         Objects.requireNonNull(html, "HTML text is null");
         HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
         HTMLEditorKit editorKit = (HTMLEditorKit) textHtml.getEditorKit();
-    	try {
+        try {
             doc.remove(0, doc.getLength());
-			editorKit.insertHTML(doc, doc.getLength(), formatHTML(html), 0, 0, null);
-		} catch (BadLocationException | IOException e) {
-			e.printStackTrace();
-		}
+            editorKit.insertHTML(doc, doc.getLength(), formatHTML(html), 0, 0, null);
+        } catch (BadLocationException | IOException e) {
+            e.printStackTrace();
+        }
     }
 
     /**

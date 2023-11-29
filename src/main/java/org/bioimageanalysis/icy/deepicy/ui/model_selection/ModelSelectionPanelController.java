@@ -781,6 +781,10 @@ public class ModelSelectionPanelController
     	return modelsDirectory;
     }
     
+    /**
+     * TODO adapt the scroll pane so the user can move it and it is not required to always 
+     * see the last thing that was done and he can see the history of downloads
+     */
     private void installMinimumRequiredEngines() {
 		// FOrmat for the date
 		String str = " - " + new SimpleDateFormat("HH:mm:ss").format(new Date()) 
