@@ -20,6 +20,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
 import javax.swing.text.BadLocationException;
+import javax.swing.text.Document;
 import javax.swing.text.html.HTMLDocument;
 import javax.swing.text.html.HTMLEditorKit;
 
@@ -160,7 +161,7 @@ public class DescriptionTextArea extends JPanel
     public void setHtml(String html) throws NullPointerException
     {
         Objects.requireNonNull(html, "HTML text is null");
-        textHtml.setText(html);
+        textHtml.setText(formatHTML(html));
         textHtml.setCaretPosition(0);
     }
 
@@ -172,17 +173,17 @@ public class DescriptionTextArea extends JPanel
      * @throws NullPointerException
      *         If the HTML text is null.
      */
-    public void setHtmlAndMoveCaret(String html) throws NullPointerException
+    public void setHtmlAndDontMoveCaret(String html) throws NullPointerException
     {
         Objects.requireNonNull(html, "HTML text is null");
         HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
         HTMLEditorKit editorKit = (HTMLEditorKit) textHtml.getEditorKit();
     	try {
-			editorKit.insertHTML(doc, doc.getLength(), html, 0, 0, null);
+            doc.remove(0, doc.getLength());
+			editorKit.insertHTML(doc, doc.getLength(), formatHTML(html), 0, 0, null);
 		} catch (BadLocationException | IOException e) {
 			e.printStackTrace();
 		}
-        textHtml.setCaretPosition(doc.getLength());
     }
 
     /**

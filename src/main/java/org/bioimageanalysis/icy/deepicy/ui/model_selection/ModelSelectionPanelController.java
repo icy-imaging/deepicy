@@ -149,12 +149,8 @@ public class ModelSelectionPanelController
     private ExecutorService executorModel;
     private ExecutorService executorProgress;
     
-    private AtomicBoolean enginesInstalled;
-    private AtomicBoolean retrievedLocalModels;
-    {
-    	enginesInstalled.set(false);
-    	retrievedLocalModels.set(false);
-    }
+    private AtomicBoolean enginesInstalled = new AtomicBoolean(false);
+    private AtomicBoolean retrievedLocalModels = new AtomicBoolean(false);
 
     /**
      * Used by the builder.
@@ -215,15 +211,16 @@ public class ModelSelectionPanelController
         panel.setSelectedModel(modelNames.get(0));
         // Set the available engines empty
         panel.setAvailableEngines(getEmptyEnginesArray());
-        panel.setModelDescription(defaultLocalModelDescription, false);
         // Activate the import button once the models are loaded
         panel.setImportButtonEnabled(true);
         // By default always select Local button at first
         panel.setImportButtonSelected(true);
         
         this.retrievedLocalModels.set(true);
-        if (enginesInstalled.get())
+        if (enginesInstalled.get()) {
         	panel.setEnabledWithoutBioimageImport(true);
+            panel.setModelDescription(defaultLocalModelDescription, true);
+        }
     }
 
     /**
@@ -376,7 +373,7 @@ public class ModelSelectionPanelController
             panel.setAvailableModels(modelNames);
             panel.setSelectedModel(modelNames.get(0));
             panel.setAvailableEngines(getEmptyEnginesArray());
-            panel.setModelDescription(defaultLocalModelDescription, false);
+            panel.setModelDescription(defaultLocalModelDescription, true);
     	} else if (btn.getText().contentEquals(panel.getBioimageioButtonLabel())) {
         	panel.setNextEnabled(false);
     		List<String> modelNames = getBioimageioModelsList();
@@ -386,7 +383,7 @@ public class ModelSelectionPanelController
             panel.setAvailableModels(modelNames);
             panel.setSelectedModel(modelNames.get(0));
             panel.setAvailableEngines(getEmptyEnginesArray());
-            panel.setModelDescription(defaultBioimageioModelDescription, false);
+            panel.setModelDescription(defaultBioimageioModelDescription, true);
     	}
     }
 
@@ -550,7 +547,7 @@ public class ModelSelectionPanelController
     	panel.getTestModelButton().setEnabled(true);
         Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
         setEnginesList(selectedModel);
-        panel.setModelDescription(selectedModel.getValue().buildInfo(), false);
+        panel.setModelDescription(selectedModel.getValue().buildInfo(), true);
     }
     
     /**
@@ -567,7 +564,7 @@ public class ModelSelectionPanelController
         Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
         setEnginesList(selectedModel);
         markAsDownloaded(selectedModel.getValue());
-        panel.setModelDescription(selectedModel.getValue().buildInfo(), false);
+        panel.setModelDescription(selectedModel.getValue().buildInfo(), true);
     }
     
     /**
@@ -582,7 +579,7 @@ public class ModelSelectionPanelController
 		    	panel.getDownloadModelButton().setEnabled(false);
 		    	panel.getProgressBar().setEnabled(false);
 		    	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
-		        panel.setModelDescription(defaultText, false);
+		        panel.setModelDescription(defaultText, true);
 		    	panel.setNextEnabled(false);
     	});
     }
@@ -804,13 +801,15 @@ public class ModelSelectionPanelController
 		while (!engineManager.isInstallationFinished()) {
 				try {Thread.sleep(300);} catch (InterruptedException e) {}
 			if (consumers.keySet().size() != 0) {
-				String progress = installerInfo.basicEnginesInstallationProgress(consumers);
-				SwingUtilities.invokeLater(() -> panel.setModelDescription(progress, true));
+				String progress = installerInfo.basicEnginesInstallationProgress(consumers) + System.lineSeparator();
+				SwingUtilities.invokeLater(() -> panel.setModelDescription(str + progress, false));
 			}
 		}
 		this.enginesInstalled.set(true);
-		if (this.retrievedLocalModels.get())
+		if (this.retrievedLocalModels.get()) {
 			panel.setEnabledWithoutBioimageImport(true);
+            panel.setModelDescription(defaultLocalModelDescription, true);
+		}
     }
 
 }

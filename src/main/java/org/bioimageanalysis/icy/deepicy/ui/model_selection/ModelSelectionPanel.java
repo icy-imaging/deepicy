@@ -611,15 +611,17 @@ public class ModelSelectionPanel extends JPanel
      * 
      * @param htmlDescription
      *        The description in HTML format.
-     * @param moveCaret
-     *        whether the caret is put at the end of the text or not
+     * @param setCaretBegining
+     *        whether the caret is put at the begining
      */
-    public void setModelDescription(String htmlDescription, boolean moveCaret)
+    public void setModelDescription(String htmlDescription, boolean setCaretBegining)
     {
-    	if (!moveCaret)
+    	SwingUtilities.invokeLater(() -> {
+    	if (setCaretBegining)
     		descriptionTextArea.setHtml(htmlDescription);
     	else
-    		descriptionTextArea.setHtmlAndMoveCaret(htmlDescription);
+    		descriptionTextArea.setHtmlAndDontMoveCaret(htmlDescription);
+    	});
     }
 
     /**
