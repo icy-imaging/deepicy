@@ -151,6 +151,7 @@ public class ModelSelectionPanelController
     
     private AtomicBoolean enginesInstalled = new AtomicBoolean(false);
     private AtomicBoolean retrievedLocalModels = new AtomicBoolean(false);
+    private AtomicBoolean retrievedBioimageModels = new AtomicBoolean(false);
 
     /**
      * Used by the builder.
@@ -220,6 +221,7 @@ public class ModelSelectionPanelController
         if (enginesInstalled.get()) {
         	panel.setEnabledWithoutBioimageImport(true);
             panel.setModelDescription(defaultLocalModelDescription, true);
+            panel.setBioimageioButtonEnabled(this.retrievedBioimageModels.get());
         }
     }
 
@@ -231,7 +233,9 @@ public class ModelSelectionPanelController
     	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Looking for models in the Bioimage.io model Zoo");
     	availableBioimageioModels = modelRepo.listAllModels(true).entrySet().stream().collect(Collectors.toList());;
         // Activate the download button once the models are loaded
-        panel.setBioimageioButtonEnabled(true);
+    	retrievedBioimageModels.set(true);
+    	if (this.enginesInstalled.get() && this.retrievedBioimageModels.get())
+    		panel.setBioimageioButtonEnabled(true);
         
     }
     
@@ -813,6 +817,7 @@ public class ModelSelectionPanelController
 		if (this.retrievedLocalModels.get()) {
 			panel.setEnabledWithoutBioimageImport(true);
             panel.setModelDescription(defaultLocalModelDescription, true);
+            panel.setBioimageioButtonEnabled(this.retrievedBioimageModels.get());
 		}
     }
 
