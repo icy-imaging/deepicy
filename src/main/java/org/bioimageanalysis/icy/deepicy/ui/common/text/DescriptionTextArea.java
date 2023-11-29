@@ -165,6 +165,27 @@ public class DescriptionTextArea extends JPanel
     }
 
     /**
+     * Sets the HTML text to be displayed and moves the caret until the end of the text
+     * 
+     * @param html
+     *        HTML text.
+     * @throws NullPointerException
+     *         If the HTML text is null.
+     */
+    public void setHtmlAndMoveCaret(String html) throws NullPointerException
+    {
+        Objects.requireNonNull(html, "HTML text is null");
+        HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+        HTMLEditorKit editorKit = (HTMLEditorKit) textHtml.getEditorKit();
+    	try {
+			editorKit.insertHTML(doc, doc.getLength(), html, 0, 0, null);
+		} catch (BadLocationException | IOException e) {
+			e.printStackTrace();
+		}
+        textHtml.setCaretPosition(doc.getLength());
+    }
+
+    /**
      * @return HTML text shown in this component.
      */
     public String getHtml()

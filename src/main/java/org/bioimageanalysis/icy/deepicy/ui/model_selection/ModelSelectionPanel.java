@@ -611,11 +611,15 @@ public class ModelSelectionPanel extends JPanel
      * 
      * @param htmlDescription
      *        The description in HTML format.
+     * @param moveCaret
+     *        whether the caret is put at the end of the text or not
      */
-    public void setModelDescription(String htmlDescription)
+    public void setModelDescription(String htmlDescription, boolean moveCaret)
     {
-
-        descriptionTextArea.setHtml(htmlDescription);
+    	if (!moveCaret)
+    		descriptionTextArea.setHtml(htmlDescription);
+    	else
+    		descriptionTextArea.setHtmlAndMoveCaret(htmlDescription);
     }
 
     /**
@@ -736,6 +740,17 @@ public class ModelSelectionPanel extends JPanel
         this.comboModel.getComboBox().setEnabled(enabled);
         this.btnImport.setEnabled(enabled);
         this.btnBioimageio.setEnabled(enabled);
+        this.descriptionTextArea.setEnabled(enabled);
+        this.btnCancel.setEnabled(enabled);
+        this.btnNext.setEnabled(enabled);
+        this.btnTestModel.setEnabled(enabled);
+    }
+
+    public void setEnabledWithoutBioimageImport(boolean enabled)
+    {
+        super.setEnabled(enabled);
+        this.comboModel.getComboBox().setEnabled(enabled);
+        this.btnImport.setEnabled(enabled);
         this.descriptionTextArea.setEnabled(enabled);
         this.btnCancel.setEnabled(enabled);
         this.btnNext.setEnabled(enabled);

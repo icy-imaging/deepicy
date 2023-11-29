@@ -124,6 +124,7 @@ public class DeepIcyPanelController
             modelSelectionPanelController.addNextActionListener(this::onModelSelectionNext);
             modelSelectionPanelController.addTestButtonListener(this::onTestModel);
             // Read available models
+            modelSelectionPanel.setEnabled(false);
             modelSelectionPanelController.refreshAvailableModels();
         }
     }
