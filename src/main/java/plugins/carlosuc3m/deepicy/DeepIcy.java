@@ -31,6 +31,7 @@ import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.bioimageio.description.deepimagej.DeepImageJProcessing;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
+import io.bioimage.modelrunner.versionmanagement.AvailableEngines;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarBoolean;
@@ -437,7 +438,10 @@ public class DeepIcy extends PluginActionable implements Block
 						&& !i.endsWith(EnginesManager.getAlreadyLoadedEngineTag())).collect(Collectors.toList());
 		String errMsg = "";
 		for (String eng : listPossibleEngines) {
-			model.getWeights().setSelectedWeightsFormat(eng);
+			String weightsNameDeepIcy = eng.substring(0, eng.indexOf(" ")).trim();
+	    	String version = eng.substring(weightsNameDeepIcy.length()).trim();
+	    	model.getWeights().setSelectedWeightsFormat(AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy), version);
+	    	
 			return true;
 		}
 		for (int i = 0; i < selectedEngineWithVersion.size(); i ++) {

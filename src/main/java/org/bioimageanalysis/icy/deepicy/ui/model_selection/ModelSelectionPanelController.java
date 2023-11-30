@@ -334,14 +334,12 @@ public class ModelSelectionPanelController
     	else
             selectedModel = availableBioimageioModels.get(modelIndex).getValue();
     	if (selection.equals(ModelWeight.getBioengineID())) {
-        	selectedModel.getWeights().setSelectedWeightsFormat(selection);
+        	selectedModel.getWeights().setSelectedWeightsFormat(selection, null);
     		return;
     	}
     	String weightsNameDeepIcy = selection.substring(0, selection.indexOf(" ")).trim();
     	String version = selection.substring(weightsNameDeepIcy.length()).trim();
-    	String nameAndVersion = AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy) + "_v" + version;
-
-    	selectedModel.getWeights().setSelectedWeightsFormat(nameAndVersion);
+    	selectedModel.getWeights().setSelectedWeightsFormat(AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy), version);
     	/**
     	 * TODO remove
     	 */
