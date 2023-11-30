@@ -148,8 +148,7 @@ public class DeepIcyPanelController
         modelBasePath = selectedModel.getKey();
         modelDescriptor = selectedModel.getValue();
         try {
-            String selectedWeights = modelSelectionPanelController.getSelectedEngine();
-			modelDescriptor.getWeights().setSelectedWeightsFormat(selectedWeights);
+            modelSelectionPanelController.getSelectedEngine();
 		} catch (IOException e) {
         	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;

@@ -31,6 +31,7 @@ import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.engines.EngineInstaller;
+import org.bioimageanalysis.icy.deepicy.engines.EnginesManager;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
@@ -39,9 +40,11 @@ import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
+import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
 import io.bioimage.modelrunner.engine.installation.EngineInstall;
+import io.bioimage.modelrunner.versionmanagement.AvailableEngines;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
 
@@ -113,11 +116,11 @@ public class ModelSelectionPanelController
     /**
      * Auxiliary String in the combo box that encourages users to select a local model
      */
-    private static String pleaseSelectLocalModel = "Please select a local model from the list";
+    private static final String pleaseSelectLocalModel = "Please select a local model from the list";
     /**
      * Auxiliary String in the combo box that encourages users to select a Bioimage.io
      */
-    private static String pleaseSelectBioimageioModel = "Please select a Bioimage.io model from the list";
+    private static final String pleaseSelectBioimageioModel = "Please select a Bioimage.io model from the list";
     /**
      * Description that appears by default when the local button is selected, but no model is selected
      */
@@ -129,7 +132,7 @@ public class ModelSelectionPanelController
     /**
      * Default message used to ask the user to select a Deep Learning framework
      */
-    private static String selectEngineDefault = "Please select a Deep Learning framework";
+    private static final String selectEngineDefault = "Please select a Deep Learning framework";
     /**
      * Object containing all the info about the models in the Bioimage.io
      */
@@ -316,42 +319,41 @@ public class ModelSelectionPanelController
      * @throws IllegalArgumentException if the selected engine is not valid or no engine was selected
      * @throws IOException 
      */
-    public String getSelectedEngine() throws IllegalArgumentException, IOException{
+    public void getSelectedEngine() throws IllegalArgumentException, IOException{
     	String selection = panel.getSelectedEngineName();
     	if (selection.equals(selectEngineDefault)) {
     		throw new IllegalArgumentException("No Deep Learning engine was selected. Please,"
     				+ " select a valid one.");
-    	} else if (selection.equals(ModelWeight.getBioengineID())) {
-    		return selection;
     	}
-    	String engineV;
     	int modelIndex = panel.getSelectedModelIndex() - 1;
-    	Entry<Path, ModelDescriptor> selectedModel;
-    	if (panel.isImportButtonSelected()) {
-            selectedModel = availableLocalModels.get(modelIndex);
-            engineV = selectedModel.getValue().getWeights().getDownloadedEnginesMap().get(selection);
-    	} else {
-            selectedModel = availableBioimageioModels.get(modelIndex);
-            engineV = selectedModel.getValue().getWeights().getDownloadedEnginesMap().get(selection);
+    	ModelDescriptor selectedModel;
+    	if (panel.isImportButtonSelected()) 
+            selectedModel = availableLocalModels.get(modelIndex).getValue();
+    	else
+            selectedModel = availableBioimageioModels.get(modelIndex).getValue();
+    	if (selection.equals(ModelWeight.getBioengineID())) {
+        	selectedModel.getWeights().setSelectedWeightsFormat(selection);
+    		return;
     	}
-    	String tag = selection.substring(engineV.length());
-    	if (tag.equals(ModelWeight.getMissingEngineTag()))
-    		throw new IllegalArgumentException("The selected engine does not exist in the local repository."
-    				+ " Please download the wanted engine or select another one.");
-    	else if (tag.equals(ModelWeight.getNotSupportedEngineTag()))
+    	String weightsNameDeepIcy = selection.substring(0, selection.indexOf(" ")).trim();
+    	String version = selection.substring(weightsNameDeepIcy.length()).trim();
+    	String nameAndVersion = AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy) + "_v" + version;
+
+		selectedModel.getWeights().getSupportedWeightObject(nameAndVersion).supportGPU(false);
+    	if (selection.endsWith(EnginesManager.getGPUSuffix()))
+    		selectedModel.getWeights().getSupportedWeightObject(nameAndVersion).supportGPU(true);
+
+    	selectedModel.getWeights().setSelectedWeightsFormat(nameAndVersion);
+    	/**
+    	 * TODO remove
+    	 */
+    	if (selection.endsWith(EnginesManager.getNotSupportedEngineTag()))
     		throw new IllegalArgumentException("The selected engine is not supported by DeepIcy yet."
     				+ " Please select another engine.");
-    	else if (tag.equals(ModelWeight.getAlreadyLoadedEngineTag()))
+    	else if (selection.endsWith(EnginesManager.getAlreadyLoadedEngineTag()))
     		throw new IllegalArgumentException("Cannot load the selected engine because another version "
     				+ "of the same Deep Learning framework has already been loaded in this session. "
     				+ "In order to be able to load the wanted engine, please restart Icy.");
-    	
-    	if (tag.equals(ModelWeight.getGPUSuffix()))
-    		selectedModel.getValue().getWeights().getWeightObject(engineV).supportGPU(true);
-    	else 
-    		selectedModel.getValue().getWeights().getWeightObject(engineV).supportGPU(false);
-    		
-    	return engineV;
     }
 
     /**
@@ -648,7 +650,7 @@ public class ModelSelectionPanelController
     public void setEnginesList(Entry<Path, ModelDescriptor> selectedModel) {
     	if (selectedModel == null)
     		return;
-    	Map<String, String> engines = selectedModel.getValue().getWeights().getDownloadedEnginesMap();
+    	Map<String, WeightFormat> engines = EnginesManager.createDeepIcyEnginesMap(selectedModel.getValue().getWeights());
         List<String> enginesList = engines.keySet().stream().collect(Collectors.toList());
         enginesList.add(0, selectEngineDefault);
         if (selectedModel.getValue().canRunOnBioengine())
