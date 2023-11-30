@@ -339,7 +339,8 @@ public class ModelSelectionPanelController
     	}
     	String weightsNameDeepIcy = selection.substring(0, selection.indexOf(" ")).trim();
     	String version = selection.substring(weightsNameDeepIcy.length()).trim();
-    	selectedModel.getWeights().setSelectedWeightsFormat(AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy), version);
+    	if (version.endsWith(EnginesManager.getGPUSuffix()))
+    		version = version.substring(0, version.length() - EnginesManager.getGPUSuffix().length()).trim();
     	/**
     	 * TODO remove
     	 */
@@ -350,6 +351,7 @@ public class ModelSelectionPanelController
     		throw new IllegalArgumentException("Cannot load the selected engine because another version "
     				+ "of the same Deep Learning framework has already been loaded in this session. "
     				+ "In order to be able to load the wanted engine, please restart Icy.");
+    	selectedModel.getWeights().setSelectedWeightsFormat(AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy), version);
     }
 
     /**

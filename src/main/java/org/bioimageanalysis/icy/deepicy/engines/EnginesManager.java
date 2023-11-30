@@ -54,7 +54,7 @@ public class EnginesManager {
     		if (!SUPPORTED.contains(ww.getFramework()))
     			continue;
     		String engineStr = AvailableEngines.bioimageioToModelRunnerKeysMap()
-    				.get(ww.getFramework()) + " " +  ww.getJavaTrainingVersion();
+    				.get(ww.getFramework()) + " " +  ww.getTrainingVersion();
     		if (supportsGPU(ww)) engineStr += GPU_SUFFIX;
     		list.add(engineStr);
     	}
