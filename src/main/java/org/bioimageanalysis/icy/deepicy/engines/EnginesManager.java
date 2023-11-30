@@ -3,8 +3,7 @@ package org.bioimageanalysis.icy.deepicy.engines;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
@@ -49,17 +48,17 @@ public class EnginesManager {
      * engine version name
      * @return the map with the engines and information about whether it is downloaded or not
      */
-    public static Map<String, WeightFormat> createDeepIcyEnginesMap(ModelWeight weights) {
-    	Map<String, WeightFormat> map = new HashMap<String, WeightFormat>();
+    public static List<String> createDeepIcyEnginesList(ModelWeight weights) {
+    	List<String> list = new ArrayList<String>();
     	for (WeightFormat ww : weights.gettAllSupportedWeightObjects()) {
     		if (!SUPPORTED.contains(ww.getFramework()))
     			continue;
     		String engineStr = AvailableEngines.bioimageioToModelRunnerKeysMap()
     				.get(ww.getFramework()) + " " +  ww.getJavaTrainingVersion();
     		if (supportsGPU(ww)) engineStr += GPU_SUFFIX;
-    		map.put(engineStr, ww);
+    		list.add(engineStr);
     	}
-    	return map;
+    	return list;
     }
     
     /**
@@ -80,6 +79,7 @@ public class EnginesManager {
 								    			PlatformDetection.isUsingRosseta(), 
 								    			PlatformDetection.getJavaVersion(), 
 								    			new File("engines").getAbsolutePath()).size() != 0;
+    	ww.supportGPU(isGPU);
     	return isGPU;
     }
 	

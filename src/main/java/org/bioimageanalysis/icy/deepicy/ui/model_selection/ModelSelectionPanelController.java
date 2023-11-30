@@ -339,10 +339,6 @@ public class ModelSelectionPanelController
     	String version = selection.substring(weightsNameDeepIcy.length()).trim();
     	String nameAndVersion = AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy) + "_v" + version;
 
-		selectedModel.getWeights().getSupportedWeightObject(nameAndVersion).supportGPU(false);
-    	if (selection.endsWith(EnginesManager.getGPUSuffix()))
-    		selectedModel.getWeights().getSupportedWeightObject(nameAndVersion).supportGPU(true);
-
     	selectedModel.getWeights().setSelectedWeightsFormat(nameAndVersion);
     	/**
     	 * TODO remove
@@ -650,8 +646,7 @@ public class ModelSelectionPanelController
     public void setEnginesList(Entry<Path, ModelDescriptor> selectedModel) {
     	if (selectedModel == null)
     		return;
-    	Map<String, WeightFormat> engines = EnginesManager.createDeepIcyEnginesMap(selectedModel.getValue().getWeights());
-        List<String> enginesList = engines.keySet().stream().collect(Collectors.toList());
+    	List<String> enginesList = EnginesManager.createDeepIcyEnginesList(selectedModel.getValue().getWeights());
         enginesList.add(0, selectEngineDefault);
         if (selectedModel.getValue().canRunOnBioengine())
         	enginesList.add(ModelWeight.getBioengineID());
