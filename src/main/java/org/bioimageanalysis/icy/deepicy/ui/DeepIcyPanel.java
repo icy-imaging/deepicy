@@ -31,7 +31,7 @@ public class DeepIcyPanel extends JPanel
     private void createUI()
     {
         setGridBagLayout();
-        setPreferredSize(new Dimension(500, 400));
+        setPreferredSize(new Dimension(600, 500));
     }
 
     /**

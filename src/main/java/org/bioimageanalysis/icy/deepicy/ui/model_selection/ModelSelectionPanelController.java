@@ -347,9 +347,9 @@ public class ModelSelectionPanelController
     				+ "In order to be able to load the wanted engine, please restart Icy.");
     	
     	if (tag.equals(ModelWeight.getGPUSuffix()))
-    		selectedModel.getValue().getWeights().getWeightsByIdentifier(engineV).supportGPU(true);
+    		selectedModel.getValue().getWeights().getWeightObject(engineV).supportGPU(true);
     	else 
-    		selectedModel.getValue().getWeights().getWeightsByIdentifier(engineV).supportGPU(false);
+    		selectedModel.getValue().getWeights().getWeightObject(engineV).supportGPU(false);
     		
     	return engineV;
     }

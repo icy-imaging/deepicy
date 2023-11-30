@@ -408,7 +408,7 @@ public class DeepIcy extends PluginActionable implements Block
 	 */
 	private boolean checkEngineCompatible(ModelDescriptor model) {
 		String selectedEngine = selectEngine.getValue();
-		List<String> allowedEngines = model.getWeights().getSupportedDLFrameworks();
+		List<String> allowedEngines = model.getWeights().getAllSuportedWeightNames();
 		boolean compatibleEngine = allowedEngines.stream().anyMatch(i -> i.startsWith(selectedEngine));
 		
 		if (!compatibleEngine) {
@@ -429,7 +429,7 @@ public class DeepIcy extends PluginActionable implements Block
 	 */
 	private boolean checkEngineVersionReady(ModelDescriptor model) {
 		String selectedEngine = selectEngine.getValue();
-		List<String> selectedEngineWithVersion = model.getWeights().getEnginesListWithVersions().stream()
+		List<String> selectedEngineWithVersion = model.getWeights().getSupportedWeightNamesAndVersion().stream()
 				.filter(i -> i.startsWith(selectedEngine)).collect(Collectors.toList());
 		List<String> listPossibleEngines = selectedEngineWithVersion.stream()
 				.filter(i -> !i.endsWith(ModelWeight.getNotSupportedEngineTag())
