@@ -1,7 +1,6 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.Dimension;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,6 +8,7 @@ import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import org.bioimageanalysis.icy.deepicy.engines.EnginesManager;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
@@ -432,28 +432,24 @@ public class DeepIcy extends PluginActionable implements Block
 		List<String> selectedEngineWithVersion = model.getWeights().getSupportedWeightNamesAndVersion().stream()
 				.filter(i -> i.startsWith(selectedEngine)).collect(Collectors.toList());
 		List<String> listPossibleEngines = selectedEngineWithVersion.stream()
-				.filter(i -> !i.endsWith(ModelWeight.getNotSupportedEngineTag())
-						&& !i.endsWith(ModelWeight.getMissingEngineTag())
-						&& !i.endsWith(ModelWeight.getAlreadyLoadedEngineTag())).collect(Collectors.toList());
+				.filter(i -> !i.endsWith(EnginesManager.getNotSupportedEngineTag())
+						&& !i.endsWith(EnginesManager.getMissingEngineTag())
+						&& !i.endsWith(EnginesManager.getAlreadyLoadedEngineTag())).collect(Collectors.toList());
 		String errMsg = "";
-		for (int i = 0; i < listPossibleEngines.size(); i ++) {
-			try {
-				model.getWeights().setSelectedWeightsFormat(listPossibleEngines.get(i));
-				return true;
-			} catch (IOException e) {
-				errMsg += System.lineSeparator() + listPossibleEngines.get(i) + " -> " + e.getCause().toString();
-			}
+		for (String eng : listPossibleEngines) {
+			model.getWeights().setSelectedWeightsFormat(eng);
+			return true;
 		}
 		for (int i = 0; i < selectedEngineWithVersion.size(); i ++) {
 			if (listPossibleEngines.contains(selectedEngineWithVersion.get(i)))
 				continue;
-			if (selectedEngineWithVersion.get(i).endsWith(ModelWeight.getMissingEngineTag())) {
+			if (selectedEngineWithVersion.get(i).endsWith(EnginesManager.getMissingEngineTag())) {
 				errMsg += System.lineSeparator() + selectedEngineWithVersion.get(i) + " -> not installed";
 				continue;
-			} else if (selectedEngineWithVersion.get(i).endsWith(ModelWeight.getNotSupportedEngineTag())) {
+			} else if (selectedEngineWithVersion.get(i).endsWith(EnginesManager.getNotSupportedEngineTag())) {
 				errMsg += System.lineSeparator() + selectedEngineWithVersion.get(i) + " -> not supported by DeepIcy";
 				continue;
-			} else if (selectedEngineWithVersion.get(i).endsWith(ModelWeight.getAlreadyLoadedEngineTag())) {
+			} else if (selectedEngineWithVersion.get(i).endsWith(EnginesManager.getAlreadyLoadedEngineTag())) {
 				errMsg += System.lineSeparator() + selectedEngineWithVersion.get(i) + " -> another version of the same engine was loaded, please restart Icy.";
 				continue;
 			}

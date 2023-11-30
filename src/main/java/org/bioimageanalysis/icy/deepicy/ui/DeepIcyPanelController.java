@@ -38,7 +38,6 @@ import icy.main.Icy;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.bioimageio.description.TestArtifact;
 import io.bioimage.modelrunner.numpy.DecodeNumpy;
-import japa.parser.ast.expr.ThisExpr;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
