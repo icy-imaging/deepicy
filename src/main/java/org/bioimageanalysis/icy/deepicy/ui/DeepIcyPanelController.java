@@ -149,9 +149,6 @@ public class DeepIcyPanelController
         modelDescriptor = selectedModel.getValue();
         try {
             modelSelectionPanelController.getSelectedEngine();
-		} catch (IOException e) {
-        	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
-        	return;
 		} catch (IllegalArgumentException e) {
         	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;
@@ -182,11 +179,7 @@ public class DeepIcyPanelController
         	return;
         }
         try {
-            String selectedWeights = modelSelectionPanelController.getSelectedEngine();
-			modelDescriptor.getWeights().setSelectedWeightsFormat(selectedWeights);
-		} catch (IOException e) {
-        	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
-        	return;
+            modelSelectionPanelController.getSelectedEngine();
 		} catch (IllegalArgumentException e) {
         	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;

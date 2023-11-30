@@ -40,7 +40,6 @@ import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
-import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
 import io.bioimage.modelrunner.engine.installation.EngineInstall;
@@ -116,11 +115,11 @@ public class ModelSelectionPanelController
     /**
      * Auxiliary String in the combo box that encourages users to select a local model
      */
-    private static final String pleaseSelectLocalModel = "Please select a local model from the list";
+    private static final String PLEASE_SELECT_LOCAL_MODEL = "Please select a local model from the list";
     /**
      * Auxiliary String in the combo box that encourages users to select a Bioimage.io
      */
-    private static final String pleaseSelectBioimageioModel = "Please select a Bioimage.io model from the list";
+    private static final String PLEASE_SELECT_BMZ_MODEL = "Please select a Bioimage.io model from the list";
     /**
      * Description that appears by default when the local button is selected, but no model is selected
      */
@@ -132,7 +131,11 @@ public class ModelSelectionPanelController
     /**
      * Default message used to ask the user to select a Deep Learning framework
      */
-    private static final String selectEngineDefault = "Please select a Deep Learning framework";
+    private static final String SELECT_ENGINE_DEFAULT = "Please select a Deep Learning framework";
+    /**
+     * Default message used to ask the user to select a Deep Learning framework
+     */
+    private static final String NO_ENGINES_FOR_THIS_MODEL = "DeepIcy cannot run this model";
     /**
      * Object containing all the info about the models in the Bioimage.io
      */
@@ -210,7 +213,7 @@ public class ModelSelectionPanelController
         List<String> modelNames = getLocalModelsList();
 		// Add a selection String at the beginning of the array, please note that 
 		// all elements are now shifted
-		modelNames.add(0, pleaseSelectLocalModel);
+		modelNames.add(0, PLEASE_SELECT_LOCAL_MODEL);
         panel.setAvailableModels(modelNames);
         panel.setSelectedModel(modelNames.get(0));
         // Set the available engines empty
@@ -317,14 +320,13 @@ public class ModelSelectionPanelController
      * @return the name of the engine selected without the tag saying whether the
      * engine is pre-downloaded or not
      * @throws IllegalArgumentException if the selected engine is not valid or no engine was selected
-     * @throws IOException 
      */
-    public void getSelectedEngine() throws IllegalArgumentException, IOException{
+    public void getSelectedEngine() throws IllegalArgumentException{
     	String selection = panel.getSelectedEngineName();
-    	if (selection.equals(selectEngineDefault)) {
-    		throw new IllegalArgumentException("No Deep Learning engine was selected. Please,"
-    				+ " select a valid one.");
-    	}
+    	if (selection.equals(SELECT_ENGINE_DEFAULT)) 
+    		throw new IllegalArgumentException("No Deep Learning engine was selected. Please, select a valid one.");
+    	else if (selection.equals(NO_ENGINES_FOR_THIS_MODEL))
+    		throw new IllegalArgumentException("Sorry, DeepIcy cannot run this model, try with another one.");
     	int modelIndex = panel.getSelectedModelIndex() - 1;
     	ModelDescriptor selectedModel;
     	if (panel.isImportButtonSelected()) 
@@ -371,7 +373,7 @@ public class ModelSelectionPanelController
     		List<String> modelNames = getLocalModelsList();
     		// Add a selection String at the beginning of the array, please note that 
     		// all elements are now shifted
-    		modelNames.add(0, pleaseSelectLocalModel);
+    		modelNames.add(0, PLEASE_SELECT_LOCAL_MODEL);
             panel.setAvailableModels(modelNames);
             panel.setSelectedModel(modelNames.get(0));
             panel.setAvailableEngines(getEmptyEnginesArray());
@@ -381,7 +383,7 @@ public class ModelSelectionPanelController
     		List<String> modelNames = getBioimageioModelsList();
     		// Add a selection String at the beginning of the array, please note that 
     		// all elements are now shifted
-    		modelNames.add(0, pleaseSelectBioimageioModel);
+    		modelNames.add(0, PLEASE_SELECT_BMZ_MODEL);
             panel.setAvailableModels(modelNames);
             panel.setSelectedModel(modelNames.get(0));
             panel.setAvailableEngines(getEmptyEnginesArray());
@@ -529,11 +531,11 @@ public class ModelSelectionPanelController
             {
             	prepareGuiBioImageIoModelSelected(modelIndex);
             }
-            else if (selectedString.contentEquals(pleaseSelectLocalModel))
+            else if (selectedString.contentEquals(PLEASE_SELECT_LOCAL_MODEL))
             {
             	noModelSelected(defaultLocalModelDescription);
             }
-            else if (selectedString.contentEquals(pleaseSelectBioimageioModel))
+            else if (selectedString.contentEquals(PLEASE_SELECT_BMZ_MODEL))
             {
             	noModelSelected(defaultBioimageioModelDescription);
             }
@@ -580,7 +582,7 @@ public class ModelSelectionPanelController
 		    	panel.getTestModelButton().setEnabled(false);
 		    	panel.getDownloadModelButton().setEnabled(false);
 		    	panel.getProgressBar().setEnabled(false);
-		    	panel.setAvailableEngines(Arrays.asList(new String[] {selectEngineDefault}));
+		    	panel.setAvailableEngines(Arrays.asList(new String[] {SELECT_ENGINE_DEFAULT}));
 		        panel.setModelDescription(defaultText, true);
 		    	panel.setNextEnabled(false);
     	});
@@ -614,7 +616,7 @@ public class ModelSelectionPanelController
      */
     private ArrayList<String> getEmptyEnginesArray() {
         ArrayList<String> emptyEngines = new ArrayList<String>();
-        emptyEngines.add(selectEngineDefault);
+        emptyEngines.add(SELECT_ENGINE_DEFAULT);
         return emptyEngines;
     }
     
@@ -647,9 +649,11 @@ public class ModelSelectionPanelController
     	if (selectedModel == null)
     		return;
     	List<String> enginesList = EnginesManager.createDeepIcyEnginesList(selectedModel.getValue().getWeights());
-        enginesList.add(0, selectEngineDefault);
+        enginesList.add(0, SELECT_ENGINE_DEFAULT);
         if (selectedModel.getValue().canRunOnBioengine())
         	enginesList.add(ModelWeight.getBioengineID());
+        if (enginesList.size() == 0)
+        	enginesList = enginesList.stream().map(i -> NO_ENGINES_FOR_THIS_MODEL).collect(Collectors.toList());
         panel.setAvailableEngines(enginesList);
     }
 
