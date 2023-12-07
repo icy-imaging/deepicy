@@ -26,6 +26,7 @@ import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
+import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
@@ -412,6 +413,13 @@ public class DeepIcy extends PluginActionable implements Block
 	 */
 	private boolean checkEngineCompatible(ModelDescriptor model) {
 		String selectedEngine = selectEngine.getValue();
+		if (selectedEngine.equals(ModelWeight.getBioengineID()) && model.canRunOnBioengine())
+			return true;
+		else if (selectedEngine.equals(ModelWeight.getBioengineID())) {
+			MessageDialog.showDialog(ENGINE_ERROR_HEADER, "The selected model is not supported by the BioEngine.", MessageDialog.ERROR_MESSAGE);
+			return false;
+		}
+			
 		List<String> allowedEngines = model.getWeights().getAllSuportedWeightNames();
 		boolean compatibleEngine = allowedEngines.stream().anyMatch(i -> i.startsWith(selectedEngine));
 		
@@ -433,6 +441,10 @@ public class DeepIcy extends PluginActionable implements Block
 	 */
 	private boolean checkEngineVersionReady(ModelDescriptor model) {
 		String selectedEngine = AvailableEngines.modelRunnerToBioimageioKeysMap().get(selectEngine.getValue());
+		if (selectedEngine.equals(ModelWeight.getBioengineID())) {
+			model.getWeights().setSelectedWeightsFormat(selectedEngine, null);
+			return true;
+		}
 		List<String> selectedEngineWithVersion = model.getWeights().getSupportedWeightNamesAndVersion().stream()
 				.filter(i -> i.startsWith(selectedEngine)).collect(Collectors.toList());
 		List<String> listPossibleEngines = selectedEngineWithVersion.stream()
@@ -492,7 +504,9 @@ public class DeepIcy extends PluginActionable implements Block
 	        	Sequence seq = selectImage.getValue();
 	        	int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
 	        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
-	        	tensor.setTileSizeForTensorAndImageSize(seqSize, patchArr);
+	        	tensor.setTileSizeForTensorAndImageSize(patchArr, 
+	        			modelDescriptor.getInputTensors().get(0).getAxesOrder(), 
+	        			seqSize, "xyczb");
 	        }
 	        tensor.setTileSize(patchArr);
     	} catch (Exception ex) {
@@ -546,11 +560,15 @@ public class DeepIcy extends PluginActionable implements Block
         System.out.println("Loading model...");
         
         DeepLearningModel dlModel = ModelExecutionPanelController.loadDeepLearningModel(basePath, model);
-        GPUInfo gpuInfo = GPUInfo.build();
-        gpuInfo.manageGPU(model.getWeights().getSelectedWeights().getFramework(), 
-        		model.getWeights().getSelectedWeights().getTrainingVersion());
-    	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
-    	System.out.println("Model loaded on the **" + gpuOrCpu + "**");
+        if (!dlModel.getModel().isBioengine()) {
+	        GPUInfo gpuInfo = GPUInfo.build();
+	        gpuInfo.manageGPU(model.getWeights().getSelectedWeights().getFramework(), 
+	        		model.getWeights().getSelectedWeights().getTrainingVersion());
+	    	String gpuOrCpu = dlModel.isGPU() && gpuInfo.isUsingGPU() ? "GPU" : "CPU";
+	    	System.out.println("Model loaded on the **" + gpuOrCpu + "**");
+        } else {
+	    	System.out.println("Model loaded on the **BioEngine server: " + BioEngineAvailableModels.PUBLIC_BIOENGINE_SERVER + "**");
+        }
     	modelExecution = new DeepLearningExecutionEnvironment(dlModel);
     }
     
