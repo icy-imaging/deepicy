@@ -330,7 +330,8 @@ public class DeepIcy extends PluginActionable implements Block
 	 * Update the Protocol Block interface when a new image is selected
 	 */
 	private void updateBlockForImage() {
-
+		if (selectModelFolder.getValue().equals(SELECT_MODEL_STR))
+			return;
 		ModelDescriptor model = availableLocalModels.stream()
 				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
 				.collect(Collectors.toList()).get(0).getValue();
