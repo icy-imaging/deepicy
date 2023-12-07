@@ -259,8 +259,10 @@ public class DeepIcy extends PluginActionable implements Block
 	
 	private void initializeBlockVars() {
 		selectModelFolder = new EzVarText("Model folder", new String[] {LOADING_MODELS_STR}, 0, false);
-		selectEngine = new EzVarText("Engine", new String[] {SELECT_ENGINE_STR, ModelWeight.getTensorflowID(),
-				ModelWeight.getTorchscriptID(), ModelWeight.getOnnxID(), 
+		selectEngine = new EzVarText("Engine", new String[] {SELECT_ENGINE_STR, 
+				AvailableEngines.bioimageioToModelRunnerKeysMap().get(ModelWeight.getTensorflowID()),
+				AvailableEngines.bioimageioToModelRunnerKeysMap().get(ModelWeight.getTorchscriptID()),
+				AvailableEngines.bioimageioToModelRunnerKeysMap().get(ModelWeight.getOnnxID()), 
 				ModelWeight.getBioengineID()}, 0, false);
 		
 		Runnable findModelsRunnable = new Runnable() {
@@ -430,7 +432,7 @@ public class DeepIcy extends PluginActionable implements Block
 	 * @return
 	 */
 	private boolean checkEngineVersionReady(ModelDescriptor model) {
-		String selectedEngine = selectEngine.getValue();
+		String selectedEngine = AvailableEngines.modelRunnerToBioimageioKeysMap().get(selectEngine.getValue());
 		List<String> selectedEngineWithVersion = model.getWeights().getSupportedWeightNamesAndVersion().stream()
 				.filter(i -> i.startsWith(selectedEngine)).collect(Collectors.toList());
 		List<String> listPossibleEngines = selectedEngineWithVersion.stream()
@@ -439,9 +441,9 @@ public class DeepIcy extends PluginActionable implements Block
 						&& !i.endsWith(EnginesManager.getAlreadyLoadedEngineTag())).collect(Collectors.toList());
 		String errMsg = "";
 		for (String eng : listPossibleEngines) {
-			String weightsNameDeepIcy = eng.substring(0, eng.indexOf(" ")).trim();
-	    	String version = eng.substring(weightsNameDeepIcy.length()).trim();
-	    	model.getWeights().setSelectedWeightsFormat(AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy), version);
+			String weightsNameDeepIcy = eng.substring(0, eng.indexOf("_v")).trim();
+	    	String version = eng.substring(weightsNameDeepIcy.length() + "_v".length()).trim();
+	    	model.getWeights().setSelectedWeightsFormat(weightsNameDeepIcy, version);
 	    	
 			return true;
 		}
@@ -518,7 +520,6 @@ public class DeepIcy extends PluginActionable implements Block
      * @throws Exception if any error happens during the execution of the model locally
      */
     private void runProtocolBlockModelLocally(ModelDescriptor model, Path basePath) throws Exception {
-    	downloadModel(model);
     	if (Thread.interrupted())
             throw new InterruptedException("Interrupted before model loading");
     	try {
@@ -533,15 +534,6 @@ public class DeepIcy extends PluginActionable implements Block
     			modelExecution.getModel().close();
     		throw ex;
     	}
-    }
-
-    /** 
-     * Method that downloads the model if the model is not already installed
-     * @throws Exception if any error happens when downloading the model
-     */
-    private void downloadModel(ModelDescriptor model) throws Exception
-    {
-    	// TODO
     }
 
     /** 
