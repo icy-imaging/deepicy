@@ -324,7 +324,7 @@ public class DeepIcy extends PluginActionable implements Block
 			int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
         			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
 			inputSizeSelection.setValue(model.getInputTensors().get(0)
-					.getDisplayableOptimalPatch(seqSize, "xyzbc"));
+					.getDisplayableOptimalTile(seqSize, "xyzbc"));
 		}
 	}
 	
@@ -341,7 +341,7 @@ public class DeepIcy extends PluginActionable implements Block
 		int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
     			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
 		inputSizeSelection.setValue(
-				model.getInputTensors().get(0).getDisplayableOptimalPatch(seqSize, "xyzbc"));
+				model.getInputTensors().get(0).getDisplayableOptimalTile(seqSize, "xyzbc"));
 	}
 	
 	/**
@@ -482,7 +482,7 @@ public class DeepIcy extends PluginActionable implements Block
 	    	String patch = inputSizeSelection.getValue();
 	        if (patch == null || patch.trim().equals(""))
 	        	throw new Exception("Please introduce a valid numeric axes size.");
-	        int[] patchArr = tensor.getPatchArrFromStr(patch);
+	        int[] patchArr = tensor.getTileSizeFromStr(patch);
 	        if (patchArr.length != tensor.getAxesOrder().length())
 	        	throw new Exception("Please introduce one value per dimension specified.");
 	        // Check if the patch is fine, if it is the method sets it for the tensor
@@ -494,7 +494,7 @@ public class DeepIcy extends PluginActionable implements Block
 	        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
 	        	tensor.setTileSizeForTensorAndImageSize(seqSize, patchArr);
 	        }
-	        tensor.validate(patchArr);
+	        tensor.setTileSize(patchArr);
     	} catch (Exception ex) {
     		MessageDialog.showDialog(INVALID_SIZE_HEADER, ex.getCause().toString(), MessageDialog.ERROR_MESSAGE);
     		return false;

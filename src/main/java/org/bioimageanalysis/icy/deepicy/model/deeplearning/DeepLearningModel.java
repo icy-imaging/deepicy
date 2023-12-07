@@ -188,8 +188,10 @@ public class DeepLearningModel implements AutoCloseable
      */
     private void setEngineInfo(ModelDescriptor descriptor) {
     	EngineInfo.setStaticJarsDirectory(ENGINES_PATH);
-    	boolean gpu = descriptor.getWeights().getSelectedWeights().isSupportGPU();
-    	this.engineInfo = EngineInfo.defineDLEngine(this.engine, this.executionVersion, gpu);
+    	if (descriptor.getWeights().getSelectedWeights().isSupportGPU())
+    		this.engineInfo = EngineInfo.defineDLEngine(this.engine, this.executionVersion, true);
+    	else
+    		this.engineInfo = EngineInfo.defineDLEngine(this.engine, this.executionVersion);
     }
     
     /**

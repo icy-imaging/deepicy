@@ -467,7 +467,7 @@ public class ModelParameterSelectionPanelController
     	String patch = selector.getAxesSizeTextBox().getText();
         if (patch == null || patch.trim().equals(""))
         	throw new Exception("Please introduce a valid numeric axes size.");
-        int[] patchArr = tensor.getPatchArrFromStr(patch);
+        int[] patchArr = tensor.getTileSizeFromStr(patch);
         if (patchArr.length != tensor.getAxesOrder().length())
         	throw new Exception("Please introduce one value per dimension specified.");
         // Check if the patch is fine, if it is the method sets it for the tensor
@@ -504,7 +504,7 @@ public class ModelParameterSelectionPanelController
     		SequenceSelector seqS = (SequenceSelector) ss;
     		Map<String, Object> map = getInputSelectorParams(seqS);
     		String patch = seqS.getAxesSizeTextBox().getText();
-            int[] patchArr = modelDescriptor.findInputTensor(seqS.getTitle()).getPatchArrFromStr(patch);
+            int[] patchArr = modelDescriptor.findInputTensor(seqS.getTitle()).getTileSizeFromStr(patch);
     		map.put("tile", patchArr);
             inputs.put(seqS.getTitle(), map);
     	}
@@ -586,7 +586,7 @@ public class ModelParameterSelectionPanelController
         	// Set the SequenceSelector axes size to the optimal patch size
 			((SequenceSelector) panel.getInpSelectorList().getSelectorByName(tensorName))
 														.getAxesSizeTextBox()
-														.setText(tensorSpecs.getDisplayableOptimalPatch(seqSize, "xyzbc"));
+														.setText(tensorSpecs.getDisplayableOptimalTile(seqSize, "xyzbc"));
 		} catch (Exception e1) {
 			// If the tensor selected by name is not present do not update anything
 		}

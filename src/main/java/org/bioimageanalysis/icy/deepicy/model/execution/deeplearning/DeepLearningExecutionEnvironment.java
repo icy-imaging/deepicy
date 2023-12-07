@@ -170,6 +170,8 @@ public class DeepLearningExecutionEnvironment
 
     private void notifyProgress(double progress, String message)
     {
+    	if (progressListeners == null)
+    		return;
     	progressListeners.notifyProgress(progress, message);
     }
 
