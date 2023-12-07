@@ -624,15 +624,17 @@ public class DeepIcy extends PluginActionable implements Block
     			ModelParameterSelectionPanelController.getDIJProcessingAsTransformSpec(isInput, model);
     	if (transformations.size() == 0 && dij != null && dij.getMacros().size() > 0)
     		transformations.add(TransformSpec.createTransformForDIJ(dij));
+    	if (model.getConfig().getSpecMap().get("stardist") != null && !isInput && transformations.size() > 0) {
+        	Map<String, Object> prepMap = transformations.get(0).getKwargs();
+            String mambapath = new File("appose_" + PlatformDetection.getArch()).toString();
+            String envFile = (String) prepMap.get(PythonTransformation.ENV_YAML_KEY);
+            String envName = (String) YAMLUtils.load(envFile).get("name");
+            prepMap.put(PythonTransformation.ENV_PATH_KEY, mambapath + File.separator + "envs" + File.separator + envName);
+    	}
     	if (isInput)
     		modelExecution.addPreprocessing(tensor.getName(), transformations);
     	else
     		modelExecution.addPostprocessing(tensor.getName(), transformations);
-    	Map<String, Object> prepMap = transformations.get(0).getKwargs();
-        String mambapath = new File("appose_" + PlatformDetection.getArch()).toString();
-        String envFile = (String) prepMap.get(PythonTransformation.ENV_YAML_KEY);
-        String envName = (String) YAMLUtils.load(envFile).get("name");
-        prepMap.put(PythonTransformation.ENV_PATH_KEY, mambapath + File.separator + "envs" + File.separator + envName);
     }
 
     /**
