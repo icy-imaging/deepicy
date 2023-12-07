@@ -426,18 +426,17 @@ public class ModelSelectionPanelController
 			@Override
 			public void run() {
 				while (!future.isDone()) {
-					try {
-						Thread.sleep(300);
-					} catch (InterruptedException e) {
-					}
-					
-					SwingUtilities.invokeLater(() -> {
-						double progress = 1;
-						if (dwnldProgress.get().get("total") != null)
-							progress = dwnldProgress.get().get("total") * 100;;
-						panel.notifyProgress(progress >= 1 ? progress : 1);
-					});
+					try { Thread.sleep(30); } catch (InterruptedException e) {}
+					update();
 				}
+				update();
+			}
+			
+			public void update() {
+				double progress;
+				if (dwnldProgress.get().get("total") != null) progress = dwnldProgress.get().get("total") * 100;
+				else progress = 1;
+				SwingUtilities.invokeLater(() -> panel.notifyProgress(progress >= 1 ? progress : 1));
 			}
     	});
     	executorModel.shutdown();
