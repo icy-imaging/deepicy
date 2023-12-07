@@ -1,9 +1,13 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.Dimension;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -13,6 +17,7 @@ import org.bioimageanalysis.icy.deepicy.model.deeplearning.DeepLearningModel;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionEnvironment;
 import org.bioimageanalysis.icy.deepicy.model.execution.deeplearning.DeepLearningExecutionResult;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
+import org.bioimageanalysis.icy.deepicy.tools.YAMLUtils;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
@@ -32,6 +37,8 @@ import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.bioimageio.description.deepimagej.DeepImageJProcessing;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
+import io.bioimage.modelrunner.system.PlatformDetection;
+import io.bioimage.modelrunner.transformations.PythonTransformation;
 import io.bioimage.modelrunner.versionmanagement.AvailableEngines;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
@@ -538,8 +545,8 @@ public class DeepIcy extends PluginActionable implements Block
             throw new InterruptedException("Interrupted before model loading");
     	try {
         	initModel(model, basePath);
-            setInputAndPreprocessing(model); // Sets model input on execution environment
-            setOutputsAndPostprocessing(model); // Sets the outputs that the file is going to expect and the post-processing
+            setInputAndPreprocessing(modelExecution.getModel().getModel().getBioimageioSpecs()); // Sets model input on execution environment
+            setOutputsAndPostprocessing(modelExecution.getModel().getModel().getBioimageioSpecs()); // Sets the outputs that the file is going to expect and the post-processing
             modelExecutionResult = new DeepLearningExecutionResult();
         	modelExecutionResult = modelExecution.call();
         	retrieveResults();
@@ -569,6 +576,8 @@ public class DeepIcy extends PluginActionable implements Block
         } else {
 	    	System.out.println("Model loaded on the **BioEngine server: " + BioEngineAvailableModels.PUBLIC_BIOENGINE_SERVER + "**");
         }
+        // TODO improve this logic
+        dlModel.getModel().getBioimageioSpecs().getInputTensors().get(0).setTileSize(model.getInputTensors().get(0).getTileSize());
     	modelExecution = new DeepLearningExecutionEnvironment(dlModel);
     }
     
@@ -577,8 +586,10 @@ public class DeepIcy extends PluginActionable implements Block
      * Method that prepares the model input images and their pre-processing
      * @param model
      * 	the specs of the model
+     * @throws IOException 
+     * @throws FileNotFoundException 
      */
-    private void setInputAndPreprocessing(ModelDescriptor model) {
+    private void setInputAndPreprocessing(ModelDescriptor model) throws FileNotFoundException, IOException {
         String inputName = model.getInputTensors().get(0).getName();
         modelExecution.addInput(inputName, selectImage.getValue());
         setProcessing(model.getInputTensors().get(0), true, model);
@@ -587,8 +598,10 @@ public class DeepIcy extends PluginActionable implements Block
     /**
      * TODO update for several outputs and several post-processings
      * @param model
+     * @throws IOException 
+     * @throws FileNotFoundException 
      */
-    private void setOutputsAndPostprocessing(ModelDescriptor model) {
+    private void setOutputsAndPostprocessing(ModelDescriptor model) throws FileNotFoundException, IOException {
         setProcessing(model.getOutputTensors().get(0), false, model);
     }
     
@@ -600,8 +613,10 @@ public class DeepIcy extends PluginActionable implements Block
      * 	whether the tensor is an input or not (output)
      * @param model
      * 	the specs of the model to find if there is any deepImageJ processing
+     * @throws IOException 
+     * @throws FileNotFoundException 
      */
-    public void setProcessing(TensorSpec tensor, boolean isInput, ModelDescriptor model) {
+    public void setProcessing(TensorSpec tensor, boolean isInput, ModelDescriptor model) throws FileNotFoundException, IOException {
     	// Create copy of the list to avoid modifying original list
     	List<TransformSpec> transformations = 
     			new ArrayList<TransformSpec>(isInput ? tensor.getPreprocessing() : tensor.getPostprocessing());
@@ -613,6 +628,11 @@ public class DeepIcy extends PluginActionable implements Block
     		modelExecution.addPreprocessing(tensor.getName(), transformations);
     	else
     		modelExecution.addPostprocessing(tensor.getName(), transformations);
+    	Map<String, Object> prepMap = transformations.get(0).getKwargs();
+        String mambapath = new File("appose_" + PlatformDetection.getArch()).toString();
+        String envFile = (String) prepMap.get(PythonTransformation.ENV_YAML_KEY);
+        String envName = (String) YAMLUtils.load(envFile).get("name");
+        prepMap.put(PythonTransformation.ENV_PATH_KEY, mambapath + File.separator + "envs" + File.separator + envName);
     }
 
     /**
