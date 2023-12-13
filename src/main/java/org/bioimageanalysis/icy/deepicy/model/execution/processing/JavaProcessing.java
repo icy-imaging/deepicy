@@ -402,7 +402,7 @@ public class JavaProcessing {
 			if (mm.getName().equals(mName))
 				return mName;
 		}
-		throw new IllegalArgumentException("Setter for argument '" + argName + "' of the pre-processing "
+		throw new IllegalArgumentException("Setter for argument '" + argName + "' of the processing "
 				+ "transformation '" + rdfSpec + "' of tensor '" + tensorName
 				+ "' not found in the Java transformation class '" + this.javaClassName + "'. "
 				+ "A method called '" + mName + "' should be present.");
