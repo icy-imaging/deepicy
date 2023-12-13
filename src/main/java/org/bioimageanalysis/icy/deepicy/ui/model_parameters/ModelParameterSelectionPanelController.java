@@ -16,12 +16,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
-import org.apposed.appose.Conda;
+import io.bioimage.modelrunner.apposed.appose.Conda;
 import org.bioimageanalysis.icy.deepicy.tools.YAMLUtils;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.Selector;

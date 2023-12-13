@@ -1,7 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.ui.common.text;
 
 import javax.swing.JPanel;
-import javax.swing.JScrollBar;
 
 import java.awt.GridBagLayout;
 import javax.swing.JLabel;
@@ -10,14 +9,11 @@ import java.awt.Desktop;
 import java.awt.GridBagConstraints;
 import javax.swing.JScrollPane;
 import java.awt.Insets;
-import java.awt.event.AdjustmentEvent;
-import java.awt.event.AdjustmentListener;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JEditorPane;
 import javax.swing.ScrollPaneConstants;
@@ -28,7 +24,7 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.html.HTMLDocument;
 import javax.swing.text.html.HTMLEditorKit;
 
-import org.apposed.appose.Conda;
+import io.bioimage.modelrunner.apposed.appose.Conda;
 
 /**
  * A description text area that holds html formatted text. It also holds a scrolling pane in case the text is longer that the component visual capacity.
