@@ -24,11 +24,14 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 
 import icy.sequence.Sequence;
 import icy.system.profile.Chronometer;
+import icy.type.DataType;
 import io.minio.errors.InvalidArgumentException;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.real.FloatType;
+import net.imglib2.util.Cast;
+import net.imglib2.util.Util;
 
 /**
  * 
@@ -287,6 +290,7 @@ public class DeepLearningExecutionEnvironment
 
     /**
      * TODO add log
+     * TODO improve this mess, data types are not correctly changed
      * Executes the pre-processing trasnformations on the corresponding tensors.
      * 
      * @throws ClassNotFoundException
@@ -298,16 +302,18 @@ public class DeepLearningExecutionEnvironment
      * @throws IllegalArgumentException
      * @throws Exception if the macros DIJ pre-processing fails
      */
-    private void executePreProcessingAndCovertToImgLib2() throws InvalidArgumentException, ClassNotFoundException, 
+    private <T extends RealType<T> & NativeType<T>> 
+    void executePreProcessingAndCovertToImgLib2() throws InvalidArgumentException, ClassNotFoundException, 
     					IllegalArgumentException, InterruptedException, Exception
     {
         if (!this.targetModel.getModel().isBioengine())
         	executeSpecificPreProcessing();
         for (TensorSpec tt : this.targetModel.getModel().getBioimageioSpecs().getInputTensors()) {
         	if (inputValuesMap.get(tt.getName()) instanceof Sequence) {
-        		RandomAccessibleInterval arr = 
-        				(RandomAccessibleInterval) SequenceToImgLib2.build(
-        						(Sequence) inputValuesMap.get(tt.getName()), tt.getAxesOrder());
+        		Sequence seq = (Sequence) inputValuesMap.get(tt.getName());
+        		RandomAccessibleInterval<T> arr = Cast.unchecked(SequenceToImgLib2.build(seq, tt.getAxesOrder()));
+        		if (!(Util.getTypeFromInterval(arr) instanceof FloatType)) 
+        			arr = Cast.unchecked(Tensor.createCopyOfRaiInWantedDataType(arr, new FloatType()));
         		inputValuesMap.replace(tt.getName(), Tensor.build(tt.getName(), tt.getAxesOrder(), arr));
             } else if (inputValuesMap.get(tt.getName()) instanceof RandomAccessibleInterval) {
             	inputValuesMap.replace(tt.getName(), Tensor.build(tt.getName(), tt.getAxesOrder(), (RandomAccessibleInterval) inputValuesMap.get(tt.getName())));
