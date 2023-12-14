@@ -27,7 +27,6 @@ import icy.sequence.SequenceAdapter;
 import icy.sequence.SequenceEvent;
 import icy.sequence.SequenceEvent.SequenceEventSourceType;
 import icy.sequence.SequenceEvent.SequenceEventType;
-import io.bioimage.samj.SamJ;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.util.Cast;
 import plugins.adufour.ezplug.EzButton;
@@ -42,8 +41,9 @@ import plugins.kernel.roi.roi2d.ROI2DRectangle;
  * 
  * @author Carlos Garcia Lopez de Haro
  */
-public class SamIcy extends EzPlug
+public class SamIcy //extends EzPlug
 {
+	/*
 	private static final String ENV_PATH = "/home/carlos/micromamba/envs/sam";
 	private SamJ sam;
 	
@@ -179,6 +179,7 @@ public class SamIcy extends EzPlug
     /**
      * called when a sequence changed
      */
+	/*
     void sequenceChanged(SequenceEvent event)
     { 
         if (image != event.getSequence())
@@ -199,4 +200,5 @@ public class SamIcy extends EzPlug
             }
         }
     }
+    */
 }
