@@ -30,14 +30,14 @@
         </plugins>
     </build>
 	<properties>
-		<artifact-to-extract>groovy,groovy-json,commons-compress,jna,jna-platform,commons-lang3,commons-io,jackson-dataformat-msgpack,appose</artifact-to-extract>
+		<artifact-to-extract>commons-compress,jna-platform,jackson-dataformat-msgpack</artifact-to-extract>
 	</properties>
 
     <dependencies>
         <dependency>
             <groupId>org.bioimageanalysis.icy</groupId>
             <artifactId>dl-modelrunner</artifactId>
-            <version>0.5.0</version>
+            <version>0.5.1</version>
         </dependency>
         <dependency>
             <groupId>org.bioimageanalysis.icy</groupId>
@@ -58,9 +58,8 @@
 			<artifactId>workbooks</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>net.imglib2</groupId>
-			<artifactId>imglib2</artifactId>
-		  <version>6.2.0</version>
+			<groupId>org.bioimageanalysis.icy</groupId>
+			<artifactId>jna</artifactId>
 		</dependency>
 		<dependency>
 		    <groupId>org.apache.commons</groupId>
@@ -71,19 +70,15 @@
 		<!-- Native shared memory APIs -->
 		<dependency>
 			<groupId>net.java.dev.jna</groupId>
-			<artifactId>jna</artifactId>
-			<version>5.13.0</version>
-		</dependency>
-		<dependency>
-			<groupId>net.java.dev.jna</groupId>
 			<artifactId>jna-platform</artifactId>
 			<version>5.13.0</version>
 		</dependency>
+		<!-- Dep for development
 		<dependency>
 		    <groupId>com.nativelibs4java</groupId>
 		    <artifactId>ochafik-swing</artifactId>
 		    <version>0.12</version>
-		</dependency>
+		</dependency>-->
     </dependencies>
     
     <repositories>
