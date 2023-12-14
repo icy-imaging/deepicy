@@ -15,8 +15,9 @@ import plugins.adufour.ezplug.EzVarText;
  * 
  * @author Carlos Garcia Lopez de Haro
  */
-public class StardistFineTune extends EzPlug
+public class StardistFineTune //extends EzPlug
 {
+	/*
 	Sequence trainImage;
 	Sequence targetImage;
 	enum Choice
@@ -57,4 +58,5 @@ public class StardistFineTune extends EzPlug
         Icy.main(args);
         PluginLauncher.start(PluginLoader.getPlugin(StardistFineTune.class.getName()));
     }
+    */
 }
