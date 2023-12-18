@@ -56,15 +56,14 @@ public class EnginesManager {
     			continue;
     		String engineStr = AvailableEngines.bioimageioToModelRunnerKeysMap()
     				.get(ww.getFramework()) + " " +  ww.getTrainingVersion();
-    		if (engineStr.equals(EngineInfo.getTensorflowKey()) 
+    		if (engineStr.startsWith(EngineInfo.getTensorflowKey()) 
     				&& PlatformDetection.isMacOS() 
     				&& PlatformDetection.isUsingRosseta()) {
     			engineStr += NOT_SUPPORTED;
-    		} else if (engineStr.equals(EngineInfo.getTensorflowKey()) 
+    		} else if (engineStr.startsWith(EngineInfo.getTensorflowKey() + "1") 
     				&& PlatformDetection.isMacOS() 
     				&& PlatformDetection.getArch().equals(PlatformDetection.ARCH_ARM64) 
-    				&& !PlatformDetection.isUsingRosseta()
-    				&& ww.getTrainingVersion().startsWith("1") ) {
+    				&& !PlatformDetection.isUsingRosseta()) {
     			engineStr += NOT_SUPPORTED;
     		} else if (supportsGPU(ww)) {
     			engineStr += GPU_SUFFIX;
