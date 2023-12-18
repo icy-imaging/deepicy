@@ -39,10 +39,12 @@ import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.exceptions.ModelSpecsException;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
 import io.bioimage.modelrunner.engine.installation.EngineInstall;
+import io.bioimage.modelrunner.utils.Constants;
 import io.bioimage.modelrunner.versionmanagement.AvailableEngines;
 import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
@@ -413,7 +415,7 @@ public class ModelSelectionPanelController
 	            	markAsDownloaded(getSelectedModel().getValue());
 	            	if (getSelectedModel().getValue().isModelInLocalRepo())
 	            		getLocalModels();
-				} catch (IOException e) {
+				} catch (IOException | ModelSpecsException e) {
 					e.printStackTrace();
 				} catch (InterruptedException e) {
 				}
@@ -446,12 +448,12 @@ public class ModelSelectionPanelController
      * was downloaded
      * @param nPath
      * 	Path to where the model has been downloaded
+     * @throws ModelSpecsException 
      */
-    private void modifyEntryAfterDownload(Path nPath) {
+    private void modifyEntryAfterDownload(Path nPath) throws ModelSpecsException {
     	Map.Entry<Path, ModelDescriptor> model = availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
-    	ModelDescriptor descriptor = model.getValue();
-    	descriptor.setDownloaded(true);
-    	descriptor.addModelPath(nPath);
+    	ModelDescriptor descriptor = ModelDescriptor.readFromLocalFile(nPath + File.separator + Constants.RDF_FNAME);
+    	model.setValue(descriptor);
     	Map.Entry<Path, ModelDescriptor> entry =
     		    new AbstractMap.SimpleEntry<Path, ModelDescriptor>(nPath, descriptor);
     	availableBioimageioModels.remove(panel.getSelectedModelIndex() - 1);
