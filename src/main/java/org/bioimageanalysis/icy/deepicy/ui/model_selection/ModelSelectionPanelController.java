@@ -218,8 +218,6 @@ public class ModelSelectionPanelController
         panel.setSelectedModel(modelNames.get(0));
         // Set the available engines empty
         panel.setAvailableEngines(getEmptyEnginesArray());
-        // Activate the import button once the models are loaded
-        panel.setImportButtonEnabled(true);
         // By default always select Local button at first
         panel.setImportButtonSelected(true);
         

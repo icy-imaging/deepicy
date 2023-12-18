@@ -7,6 +7,7 @@ import java.util.List;
 
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
+import io.bioimage.modelrunner.engine.EngineInfo;
 import io.bioimage.modelrunner.system.PlatformDetection;
 import io.bioimage.modelrunner.versionmanagement.AvailableEngines;
 import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
@@ -55,7 +56,19 @@ public class EnginesManager {
     			continue;
     		String engineStr = AvailableEngines.bioimageioToModelRunnerKeysMap()
     				.get(ww.getFramework()) + " " +  ww.getTrainingVersion();
-    		if (supportsGPU(ww)) engineStr += GPU_SUFFIX;
+    		if (engineStr.equals(EngineInfo.getTensorflowKey()) 
+    				&& PlatformDetection.isMacOS() 
+    				&& PlatformDetection.isUsingRosseta()) {
+    			engineStr += NOT_SUPPORTED;
+    		} else if (engineStr.equals(EngineInfo.getTensorflowKey()) 
+    				&& PlatformDetection.isMacOS() 
+    				&& PlatformDetection.getArch().equals(PlatformDetection.ARCH_ARM64) 
+    				&& !PlatformDetection.isUsingRosseta()
+    				&& ww.getTrainingVersion().startsWith("1") ) {
+    			engineStr += NOT_SUPPORTED;
+    		} else if (supportsGPU(ww)) {
+    			engineStr += GPU_SUFFIX;
+    		}
     		list.add(engineStr);
     	}
     	return list;
