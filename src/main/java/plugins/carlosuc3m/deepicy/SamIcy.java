@@ -1,6 +1,7 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.awt.AWTEvent;
+import java.awt.Dimension;
 import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
@@ -15,24 +16,28 @@ import java.util.List;
 import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
+import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
+import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
+import org.bioimageanalysis.icy.deepicy.ui.SamIcyPanel;
 
 import icy.gui.dialog.MessageDialog;
+import icy.gui.frame.IcyFrame;
 import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
-import icy.roi.ROI;
+import icy.plugin.abstract_.PluginActionable;
 import icy.roi.ROI2D;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceAdapter;
 import icy.sequence.SequenceEvent;
 import icy.sequence.SequenceEvent.SequenceEventSourceType;
 import icy.sequence.SequenceEvent.SequenceEventType;
-import net.imglib2.RandomAccessibleInterval;
+import io.bioimage.samj.EfficientSamJ;
+import io.bioimage.samj.SamJ;
 import net.imglib2.util.Cast;
 import plugins.adufour.ezplug.EzButton;
 import plugins.adufour.ezplug.EzPlug;
 import plugins.adufour.ezplug.EzVarSequence;
-import plugins.kernel.roi.roi2d.ROI2DPolyLine;
 import plugins.kernel.roi.roi2d.ROI2DPolygon;
 import plugins.kernel.roi.roi2d.ROI2DRectangle;
 
@@ -41,11 +46,11 @@ import plugins.kernel.roi.roi2d.ROI2DRectangle;
  * 
  * @author Carlos Garcia Lopez de Haro
  */
-public class SamIcy //extends EzPlug
+public class SamIcy extends PluginActionable
 {
-	/*
+	
 	private static final String ENV_PATH = "/home/carlos/micromamba/envs/sam";
-	private SamJ sam;
+	private EfficientSamJ sam;
 	
 	private List<ROI2D> currentRois;
 	
@@ -94,7 +99,7 @@ public class SamIcy //extends EzPlug
 			    		 if (false) throw new InterruptedException();
 			    		 //addRois();
 			    		 if (sam != null) sam.close();
-			    		 sam = SamJ.initializeSam(ENV_PATH, Cast.unchecked(SequenceToImgLib2.build(image, "yxc")));
+			    		 sam = EfficientSamJ.initializeSam(ENV_PATH, Cast.unchecked(SequenceToImgLib2.build(image, "yxc")));
 			    	 } catch (IOException | RuntimeException | InterruptedException e) {
 						e.printStackTrace();
 			    	 }
@@ -103,29 +108,7 @@ public class SamIcy //extends EzPlug
 			}).start();
 		}
 	};
-	Sequence image;
-	EzVarSequence selectSeq = new EzVarSequence("Select image");
-	EzButton encodeBtn = new EzButton("Encode the image", action);
-	
-	@Override
-	public void clean() {
-		// TODO Auto-generated method stub
-		
-	}
 
-	@Override
-	protected void execute() {
-		// TODO Auto-generated method stub
-		
-	}
-
-	@Override
-	protected void initialize() {
-		this.addEzComponent(selectSeq);
-		this.addEzComponent(encodeBtn);
-		
-	}
-	
 	private void addRois() {
 		// TODO currentRois = new ArrayList<ROI2DRectangle>();
 		for (ROI2D roi : image.getROI2Ds()) {
@@ -179,7 +162,6 @@ public class SamIcy //extends EzPlug
     /**
      * called when a sequence changed
      */
-	/*
     void sequenceChanged(SequenceEvent event)
     { 
         if (image != event.getSequence())
@@ -200,5 +182,34 @@ public class SamIcy //extends EzPlug
             }
         }
     }
-    */
+
+	Sequence image;
+	EzVarSequence selectSeq;
+	EzButton encodeBtn;
+	
+	private IcyFrame samIcyFrame;
+	
+	@Override
+	public void run() {
+
+		/*
+		selectSeq = new EzVarSequence("Select image");
+		encodeBtn = new EzButton("Encode the image", action);
+		this.addEzComponent(selectSeq);
+		this.addEzComponent(encodeBtn);
+		*/
+
+        samIcyFrame = new IcyFrame("DeepIcy", true, false);
+        deepIcyPanel = new SamIcyPanel();
+        deepIcyPanelController = new DeepIcyPanelController.Builder(deepIcyPanel).build();
+        
+        // Add event listeners on main panel
+        deepIcyPanelController.addCancelEventListener((e) -> pluginIcyFrame.close());
+
+        Dimension prefSize = deepIcyPanel.getPreferredSize();
+        pluginIcyFrame.add(deepIcyPanel);
+        pluginIcyFrame.setPreferredSize(prefSize);
+        pluginIcyFrame.setMinimumSize(new Dimension(prefSize.width - 50, prefSize.height / 2));
+	}
+    
 }
