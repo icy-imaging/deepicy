@@ -96,6 +96,23 @@ public class SamIcyPanel extends JPanel implements ActionListener
         bg.add(esamRadioBtn);
         bg.add(samRadioBtn);
         esamRadioBtn.addActionListener(this);
+        samRadioBtn.addActionListener(this);
+        GridBagConstraints gbc_lblTitle = new GridBagConstraints();
+        gbc_lblTitle.insets = new Insets(0, 0, 5, 0);
+        gbc_lblTitle.gridx = 0;
+        gbc_lblTitle.gridy = 0;
+        this.encodeBtn.addActionListener(this);
+        
+        JPanel bgJ = new JPanel();
+        GridBagLayout gridBagLayout = new GridBagLayout();
+        gridBagLayout.columnWidths = new int[] {0, 0};
+        gridBagLayout.rowHeights = new int[] {0};
+        gridBagLayout.columnWeights = new double[] {1.0, Double.MIN_VALUE};
+        gridBagLayout.rowWeights = new double[] {1.0};
+        bgJ.setLayout(gridBagLayout);
+        bgJ.add(esamRadioBtn);
+        bgJ.add(samRadioBtn);
+        add(bgJ, gbc_lblTitle);
     }
 
 	@Override
