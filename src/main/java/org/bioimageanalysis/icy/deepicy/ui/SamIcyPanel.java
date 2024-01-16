@@ -11,8 +11,6 @@ import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
 
 import io.bioimage.samj.Installer;
 
@@ -29,8 +27,6 @@ public class SamIcyPanel extends JPanel implements ActionListener
 
     private JRadioButton esamRadioBtn = new JRadioButton("EfficientSAM");
     private JRadioButton samRadioBtn = new JRadioButton("SAM");
-    
-    private String path;
 
     private Boolean esamInstalled = null;
     private Boolean samInstalled = null;
@@ -42,7 +38,6 @@ public class SamIcyPanel extends JPanel implements ActionListener
      */
     public SamIcyPanel(String path)
     {
-    	this.path = path;
 		installer = Installer.createInstaller(path);
         createUI();
     }
@@ -53,8 +48,11 @@ public class SamIcyPanel extends JPanel implements ActionListener
     private void createUI()
     {
         setGridBagLayout();
-        setPreferredSize(new Dimension(600, 500));
-    }
+        setPreferredSize(new Dimension(250, 400));
+        addRadioButton();
+        addInstallButton();
+        addEncodeButton();
+        }
 
     /**
      * Sets the layout as grid bag.
@@ -62,10 +60,10 @@ public class SamIcyPanel extends JPanel implements ActionListener
     private void setGridBagLayout()
     {
         GridBagLayout gridBagLayout = new GridBagLayout();
-        gridBagLayout.columnWidths = new int[] {0, 0};
-        gridBagLayout.rowHeights = new int[] {0, 0};
-        gridBagLayout.columnWeights = new double[] {1.0, Double.MIN_VALUE};
-        gridBagLayout.rowWeights = new double[] {1.0, Double.MIN_VALUE};
+        gridBagLayout.columnWidths = new int[] {1};
+        gridBagLayout.rowHeights = new int[] {1, 1, 1};
+        gridBagLayout.columnWeights = new double[] {1.0};
+        gridBagLayout.rowWeights = new double[] {1.0, 1.0, 1.0};
         setLayout(gridBagLayout);
     }
     
@@ -82,7 +80,7 @@ public class SamIcyPanel extends JPanel implements ActionListener
         GridBagConstraints gbc_lblTitle = new GridBagConstraints();
         gbc_lblTitle.insets = new Insets(0, 0, 5, 0);
         gbc_lblTitle.gridx = 0;
-        gbc_lblTitle.gridy = 3;
+        gbc_lblTitle.gridy = 2;
         this.encodeBtn.addActionListener(this);
         add(this.encodeBtn, gbc_lblTitle);
     }
@@ -105,9 +103,9 @@ public class SamIcyPanel extends JPanel implements ActionListener
         
         JPanel bgJ = new JPanel();
         GridBagLayout gridBagLayout = new GridBagLayout();
-        gridBagLayout.columnWidths = new int[] {0, 0};
+        gridBagLayout.columnWidths = new int[] {1, 1};
         gridBagLayout.rowHeights = new int[] {0};
-        gridBagLayout.columnWeights = new double[] {1.0, Double.MIN_VALUE};
+        gridBagLayout.columnWeights = new double[] {1.0, 1.0};
         gridBagLayout.rowWeights = new double[] {1.0};
         bgJ.setLayout(gridBagLayout);
         bgJ.add(esamRadioBtn);
@@ -120,7 +118,7 @@ public class SamIcyPanel extends JPanel implements ActionListener
 		if (e.getSource() == esamRadioBtn) {
 			esamRadioBtn.setSelected(true);
 			samRadioBtn.setSelected(false);
-			if (esamInstalled != null)
+			if (esamInstalled == null)
 				esamInstalled = installer.checkEfficientSAMPackageInstalled() && installer.checkEfficientSAMSmallWeightsDownloaded();
 			if (esamInstalled) {
 				installBtn.setText("EfficientSAM installed");
@@ -132,7 +130,7 @@ public class SamIcyPanel extends JPanel implements ActionListener
 		} else if (e.getSource() == samRadioBtn) {
 			samRadioBtn.setSelected(true);
 			esamRadioBtn.setSelected(false);
-			if (samInstalled != null)
+			if (samInstalled == null)
 				samInstalled = installer.checkSAMPackageInstalled() && installer.checkSAMWeightsDownloaded();
 			if (samInstalled) {
 				installBtn.setText("SAM installed");
@@ -143,10 +141,10 @@ public class SamIcyPanel extends JPanel implements ActionListener
 			}
 		} else if (e.getSource() == installBtn && installBtn.getText().equals("Install SAM")) {
 			installer.installSAM();
-			samRadioBtn = true;
+			samInstalled = true;
 		} else if (e.getSource() == installBtn && installBtn.getText().equals("Install EfficientSAM")) {
 			installer.installEfficientSAMSmall();
-			esamRadioBtn = true;
+			esamInstalled = true;
 		}
 		
 	}

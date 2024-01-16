@@ -41,6 +41,8 @@ import plugins.adufour.ezplug.EzVarSequence;
 import plugins.kernel.roi.roi2d.ROI2DPolygon;
 import plugins.kernel.roi.roi2d.ROI2DRectangle;
 
+import java.io.File;
+
 /**
  * Plugin that applies SAM to a ROI
  * 
@@ -186,8 +188,9 @@ public class SamIcy extends PluginActionable
 	Sequence image;
 	EzVarSequence selectSeq;
 	EzButton encodeBtn;
-	
+
 	private IcyFrame samIcyFrame;
+	private SamIcyPanel samIcyPanel;
 	
 	@Override
 	public void run() {
@@ -199,17 +202,14 @@ public class SamIcy extends PluginActionable
 		this.addEzComponent(encodeBtn);
 		*/
 
-        samIcyFrame = new IcyFrame("DeepIcy", true, false);
-        deepIcyPanel = new SamIcyPanel();
-        deepIcyPanelController = new DeepIcyPanelController.Builder(deepIcyPanel).build();
+        samIcyFrame = new IcyFrame("SamIcy", true, true);
+        samIcyPanel = new SamIcyPanel(new File("").getAbsolutePath());
+        samIcyFrame.add(samIcyPanel);
+        samIcyFrame.pack();
+        samIcyFrame.center();
+        samIcyFrame.setVisible(true);
         
-        // Add event listeners on main panel
-        deepIcyPanelController.addCancelEventListener((e) -> pluginIcyFrame.close());
-
-        Dimension prefSize = deepIcyPanel.getPreferredSize();
-        pluginIcyFrame.add(deepIcyPanel);
-        pluginIcyFrame.setPreferredSize(prefSize);
-        pluginIcyFrame.setMinimumSize(new Dimension(prefSize.width - 50, prefSize.height / 2));
+        this.addIcyFrame(samIcyFrame);
 	}
     
 }
