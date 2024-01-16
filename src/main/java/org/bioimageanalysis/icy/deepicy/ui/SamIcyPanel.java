@@ -9,9 +9,11 @@ import java.awt.event.ActionListener;
 
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 
+import icy.gui.component.sequence.SequenceChooser;
 import io.bioimage.samj.Installer;
 
 /**
@@ -51,6 +53,7 @@ public class SamIcyPanel extends JPanel implements ActionListener
         setPreferredSize(new Dimension(250, 400));
         addRadioButton();
         addInstallButton();
+        addImageSelector();
         addEncodeButton();
         }
 
@@ -61,9 +64,9 @@ public class SamIcyPanel extends JPanel implements ActionListener
     {
         GridBagLayout gridBagLayout = new GridBagLayout();
         gridBagLayout.columnWidths = new int[] {1};
-        gridBagLayout.rowHeights = new int[] {1, 1, 1};
+        gridBagLayout.rowHeights = new int[] {1, 1, 1, 1};
         gridBagLayout.columnWeights = new double[] {1.0};
-        gridBagLayout.rowWeights = new double[] {1.0, 1.0, 1.0};
+        gridBagLayout.rowWeights = new double[] {1.0, 1.0, 1.0, 1.0};
         setLayout(gridBagLayout);
     }
     
@@ -72,6 +75,7 @@ public class SamIcyPanel extends JPanel implements ActionListener
         gbc_lblTitle.insets = new Insets(0, 0, 5, 0);
         gbc_lblTitle.gridx = 0;
         gbc_lblTitle.gridy = 1;
+        gbc_lblTitle.fill = GridBagConstraints.BOTH;
         this.installBtn.addActionListener(this);
         add(this.installBtn, gbc_lblTitle);
     }
@@ -80,13 +84,44 @@ public class SamIcyPanel extends JPanel implements ActionListener
         GridBagConstraints gbc_lblTitle = new GridBagConstraints();
         gbc_lblTitle.insets = new Insets(0, 0, 5, 0);
         gbc_lblTitle.gridx = 0;
-        gbc_lblTitle.gridy = 2;
+        gbc_lblTitle.gridy = 3;
+        gbc_lblTitle.fill = GridBagConstraints.BOTH;
         this.encodeBtn.addActionListener(this);
         add(this.encodeBtn, gbc_lblTitle);
     }
     
     private void addImageSelector() {
-    	
+    	SequenceChooser sequenceSelector = new SequenceChooser(true, "No Sequence", 64);
+        GridBagConstraints gbc_lblTitle = new GridBagConstraints();
+        gbc_lblTitle.insets = new Insets(0, 0, 5, 0);
+        gbc_lblTitle.gridx = 0;
+        gbc_lblTitle.gridy = 1;
+        gbc_lblTitle.fill = GridBagConstraints.HORIZONTAL;
+
+        
+        JPanel bgJ = new JPanel();
+        GridBagLayout gridBagLayout = new GridBagLayout();
+        gridBagLayout.rowHeights = new int[] {1, 1};
+        gridBagLayout.rowWeights = new double[] {1.0, 1.0};
+        gridBagLayout.columnWeights = new double[] {1.0};
+        gridBagLayout.columnWidths = new int[] {1};
+        bgJ.setLayout(gridBagLayout);
+        bgJ.add(sequenceSelector, gbc_lblTitle);
+        
+        JLabel selecImageLabel = new JLabel("Select image");
+        GridBagConstraints gbc_lblTitle2 = new GridBagConstraints();
+        gbc_lblTitle2.insets = new Insets(20, 0, 0, 0);
+        gbc_lblTitle2.gridx = 0;
+        gbc_lblTitle2.gridy = 0;
+        //gbc_lblTitle2.fill = GridBagConstraints.BOTH;
+        bgJ.add(selecImageLabel, gbc_lblTitle2);
+
+        GridBagConstraints gbc_lblTitle3 = new GridBagConstraints();
+        gbc_lblTitle3.insets = new Insets(0, 0, 5, 0);
+        gbc_lblTitle3.gridx = 0;
+        gbc_lblTitle3.gridy = 2;
+        gbc_lblTitle3.fill = GridBagConstraints.BOTH;
+        add(bgJ, gbc_lblTitle3);
     }
     
     private void addRadioButton() {
