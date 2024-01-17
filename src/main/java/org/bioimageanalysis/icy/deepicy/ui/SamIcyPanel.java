@@ -6,12 +6,16 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.IOException;
+import java.net.URISyntaxException;
 
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
+
+import org.apache.commons.compress.archivers.ArchiveException;
 
 import icy.gui.component.sequence.SequenceChooser;
 import io.bioimage.samj.Installer;
@@ -23,8 +27,12 @@ import io.bioimage.samj.Installer;
 public class SamIcyPanel extends JPanel implements ActionListener
 {
     private static final long serialVersionUID = 506235236228125L;
+    private static final String INSTALL_ESAM_STR = "Install EfficientSAM";
+    private static final String INSTALL_SAM_STR = "Install SAM";
+    private static final String INSTALLED_ESAM_STR = "EfficientSAM installed";
+    private static final String INSTALLED_SAM_STR = "SAM installed";
 
-    private JButton installBtn = new JButton("Install");
+    private JButton installBtn = new JButton(INSTALL_ESAM_STR);
     private JButton encodeBtn = new JButton("Encode");
 
     private JRadioButton esamRadioBtn = new JRadioButton("EfficientSAM");
@@ -128,6 +136,7 @@ public class SamIcyPanel extends JPanel implements ActionListener
         ButtonGroup bg = new ButtonGroup();
         bg.add(esamRadioBtn);
         bg.add(samRadioBtn);
+        esamRadioBtn.setSelected(true);
         esamRadioBtn.addActionListener(this);
         samRadioBtn.addActionListener(this);
         GridBagConstraints gbc_lblTitle = new GridBagConstraints();
@@ -156,10 +165,10 @@ public class SamIcyPanel extends JPanel implements ActionListener
 			if (esamInstalled == null)
 				esamInstalled = installer.checkEfficientSAMPackageInstalled() && installer.checkEfficientSAMSmallWeightsDownloaded();
 			if (esamInstalled) {
-				installBtn.setText("EfficientSAM installed");
+				installBtn.setText(INSTALLED_ESAM_STR);
 				installBtn.setEnabled(false);
 			} else {
-				installBtn.setText("Install EfficientSAM");
+				installBtn.setText(INSTALL_ESAM_STR);
 				installBtn.setEnabled(true);
 			}
 		} else if (e.getSource() == samRadioBtn) {
@@ -168,17 +177,27 @@ public class SamIcyPanel extends JPanel implements ActionListener
 			if (samInstalled == null)
 				samInstalled = installer.checkSAMPackageInstalled() && installer.checkSAMWeightsDownloaded();
 			if (samInstalled) {
-				installBtn.setText("SAM installed");
+				installBtn.setText(INSTALLED_SAM_STR);
 				installBtn.setEnabled(false);
 			} else {
-				installBtn.setText("Install SAM");
+				installBtn.setText(INSTALL_SAM_STR);
 				installBtn.setEnabled(true);
 			}
-		} else if (e.getSource() == installBtn && installBtn.getText().equals("Install SAM")) {
-			installer.installSAM();
+		} else if (e.getSource() == installBtn && installBtn.getText().equals(INSTALL_SAM_STR)) {
+			try {
+				installer.installSAM();
+			} catch (IOException | InterruptedException | ArchiveException | URISyntaxException e1) {
+				e1.printStackTrace();
+				return;
+			}
 			samInstalled = true;
-		} else if (e.getSource() == installBtn && installBtn.getText().equals("Install EfficientSAM")) {
-			installer.installEfficientSAMSmall();
+		} else if (e.getSource() == installBtn && installBtn.getText().equals(INSTALL_ESAM_STR)) {
+			try {
+				installer.installEfficientSAMSmall();
+			} catch (IOException | InterruptedException | ArchiveException | URISyntaxException e1) {
+				e1.printStackTrace();
+				return;
+			}
 			esamInstalled = true;
 		}
 		
