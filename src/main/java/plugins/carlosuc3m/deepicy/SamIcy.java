@@ -32,6 +32,7 @@ import icy.sequence.SequenceAdapter;
 import icy.sequence.SequenceEvent;
 import icy.sequence.SequenceEvent.SequenceEventSourceType;
 import icy.sequence.SequenceEvent.SequenceEventType;
+import io.bioimage.modelrunner.system.PlatformDetection;
 import io.bioimage.samj.EfficientSamJ;
 import io.bioimage.samj.SamJ;
 import net.imglib2.util.Cast;
@@ -101,7 +102,7 @@ public class SamIcy extends PluginActionable
 			    		 if (false) throw new InterruptedException();
 			    		 //addRois();
 			    		 if (sam != null) sam.close();
-			    		 sam = EfficientSamJ.initializeSam(ENV_PATH, Cast.unchecked(SequenceToImgLib2.build(image, "yxc")));
+			    		 sam = EfficientSamJ.initializeSam(null, Cast.unchecked(SequenceToImgLib2.build(image, "yxc")));
 			    	 } catch (IOException | RuntimeException | InterruptedException e) {
 						e.printStackTrace();
 			    	 }
@@ -159,8 +160,6 @@ public class SamIcy extends PluginActionable
 		encodeBtn.setEnabled(enabled);
     }
     
-    private 
-
     /**
      * called when a sequence changed
      */
@@ -203,7 +202,7 @@ public class SamIcy extends PluginActionable
 		*/
 
         samIcyFrame = new IcyFrame("SamIcy", true, true);
-        samIcyPanel = new SamIcyPanel(new File("").getAbsolutePath());
+        samIcyPanel = new SamIcyPanel(new File("appose_" + PlatformDetection.getArch()).getAbsolutePath());
         samIcyFrame.add(samIcyPanel);
         samIcyFrame.pack();
         samIcyFrame.center();
