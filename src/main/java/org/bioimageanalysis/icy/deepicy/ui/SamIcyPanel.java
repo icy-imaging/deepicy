@@ -27,9 +27,13 @@ import javax.swing.JComboBox;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.SwingUtilities;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 
 import org.apache.commons.compress.archivers.ArchiveException;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
+
+import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
 
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
@@ -102,20 +106,25 @@ public class SamIcyPanel extends JPanel implements ActionListener
     void sequenceChanged(SequenceEvent event)
     { 
     	Sequence image = ((ComboBoxItem) this.imageSelector.getSelectedItem()).getValue();
+    	System.out.println("image listener");
         if (image != event.getSequence())
         	return;
 
+    	System.out.println("image same");
         // handle event for active sequence only
         if (Icy.getMainInterface().isOpened(image) 
         		&& event.getSourceType() == SequenceEventSourceType.SEQUENCE_ROI) {
+        	System.out.println("first");
         	if (event.getType() == SequenceEventType.ADDED 
         			&& event.getSource() instanceof ROI2DRectangle
         			&& !already) {
+            	System.out.println("second");
         		already = true;
         		Toolkit.getDefaultToolkit().addAWTEventListener(mouseReleaseLstn, AWTEvent.MOUSE_EVENT_MASK);
         		System.out.println(true);
         	} else if (event.getType() == SequenceEventType.REMOVED 
         			&& event.getSource() instanceof ROI2DRectangle) {
+            	System.out.println("third");
         		System.out.println(false);
             }
         }
@@ -156,9 +165,9 @@ public class SamIcyPanel extends JPanel implements ActionListener
 		     public void run() {
 		    	 try {
 	    	    	Sequence image = ((ComboBoxItem) imageSelector.getSelectedItem()).getValue();
-		 			Polygon pol = sam.processBox(new int[] {bounds.x, bounds.y, 
+		 			List<Polygon> pols = sam.processBox(new int[] {bounds.x, bounds.y, 
 		 					bounds.x + bounds.width, bounds.y + bounds.height});
-		 			image.addROI(new ROI2DPolygon(new icy.type.geom.Polygon2D(pol)));
+		 			pols.stream().forEach(pp -> image.addROI(new ROI2DPolygon(new icy.type.geom.Polygon2D(pp))));
 		 		} catch (IOException | RuntimeException | InterruptedException e) {
 		 			// TODO Auto-generated catch block
 		 			e.printStackTrace();
@@ -209,7 +218,24 @@ public class SamIcyPanel extends JPanel implements ActionListener
         gbc_lblTitle.gridx = 0;
         gbc_lblTitle.gridy = 3;
         gbc_lblTitle.fill = GridBagConstraints.BOTH;
-        this.encodeBtn.addActionListener(this);
+        this.encodeBtn.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+    			setInterfaceEnabled(false);
+    			Thread encodeThread = new Thread(() -> {
+    				try {
+    					Sequence seq = ((ComboBoxItem) imageSelector.getSelectedItem()).getValue();
+    					sam = EfficientSamJ.initializeSam(manager, Cast.unchecked(SequenceToImgLib2.build(seq, "yxc")));
+    					SwingUtilities.invokeLater(() -> encodeBtn.setEnabled(false));
+    				} catch (IOException | RuntimeException | InterruptedException e1) {
+    					e1.printStackTrace();
+    					MessageDialog.showDialog("Error encoding the provided image", MessageDialog.ERROR_MESSAGE);
+    				}
+    				SwingUtilities.invokeLater(() -> setInterfaceEnabled(true));
+    	        });
+    			encodeThread.start();
+            }
+        });
         add(this.encodeBtn, gbc_lblTitle);
     }
     
@@ -220,26 +246,42 @@ public class SamIcyPanel extends JPanel implements ActionListener
             @Override
             public void mouseClicked(MouseEvent e) {
                 ArrayList<Sequence> openSeqs = Icy.getMainInterface().getSequences();
-                ComboBoxItem[] objects = new ComboBoxItem[openSeqs.size()];
-                for (int i = 0; i < objects.length; i ++) objects[i] = new ComboBoxItem(openSeqs.get(i));
+                ComboBoxItem[] objects = new ComboBoxItem[openSeqs.size() + 1];
+                objects[0] = new ComboBoxItem();
+                for (int i = 1; i < objects.length; i ++) objects[i] = new ComboBoxItem(openSeqs.get(i - 1));
                 DefaultComboBoxModel<ComboBoxItem> comboBoxModel = new DefaultComboBoxModel<ComboBoxItem>(objects);
                 imageSelector.setModel(comboBoxModel);
+            }
+        });
+    	
+    	imageSelector.addPopupMenuListener(new PopupMenuListener() {
+            @Override
+            public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
+            }
+
+            @Override
+            public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
+    			System.out.println("event");
+            	ComboBoxItem item = ((ComboBoxItem) ((JComboBox<ComboBoxItem>) e.getSource()).getSelectedItem());
+                int newSelectedImageId = item.getId();
+    			System.out.println("got id");
+                if (newSelectedImageId == -1) {selectedID = newSelectedImageId; encodeBtn.setEnabled(false); return;}
+                if (selectedID != null && selectedID == newSelectedImageId) return;
+    			currentRois = item.value.getROI2Ds();
+    			System.out.println("adding listener");
+    			item.getValue().addListener(sequenceListener);
+            	selectedID = newSelectedImageId;
+            	SamIcyPanel.this.encodeBtn.setEnabled(true);
+            }
+
+            @Override
+            public void popupMenuCanceled(PopupMenuEvent e) {
             }
         });
     	
     	imageSelector.addItemListener(new ItemListener() {
             @Override
             public void itemStateChanged(ItemEvent e) {
-                if (e.getSource() == imageSelector && e.getStateChange() == ItemEvent.SELECTED) {
-                	ComboBoxItem item = ((ComboBoxItem) ((JComboBox<ComboBoxItem>) e.getSource()).getSelectedItem());
-                    int newSelectedImageId = item.getId();
-                    if (selectedID != null && selectedID == -1) {encodeBtn.setEnabled(false); return;}
-                    if (selectedID != null && selectedID == newSelectedImageId) return;
-        			currentRois = item.value.getROI2Ds();
-        			item.value.addListener(sequenceListener);
-                	selectedID = newSelectedImageId;
-                	SamIcyPanel.this.encodeBtn.setEnabled(true);
-                }
             }
         });
     	
@@ -320,26 +362,12 @@ public class SamIcyPanel extends JPanel implements ActionListener
 						return;
 					}
 					SwingUtilities.invokeLater(() -> this.encodeBtn.setEnabled(true));
-				} catch (IOException | URISyntaxException | InterruptedException | ArchiveException ex) {
+				} catch (MambaInstallException | IOException | URISyntaxException | InterruptedException | ArchiveException ex) {
 					ex.printStackTrace();
 					MessageDialog.showDialog("Error installing the model", MessageDialog.ERROR_MESSAGE);
 				}
 	        });
 			installThread.start();
-		} else if (e.getSource() == this.encodeBtn && this.esamRadioBtn.isSelected()) {
-			setInterfaceEnabled(false);
-			Thread encodeThread = new Thread(() -> {
-				try {
-					Sequence seq = ((ComboBoxItem) this.imageSelector.getSelectedItem()).getValue();
-					sam = EfficientSamJ.initializeSam(this.manager, Cast.unchecked(SequenceToImgLib2.build(seq, "yxc")));
-					SwingUtilities.invokeLater(() -> this.encodeBtn.setEnabled(false));
-				} catch (IOException | RuntimeException | InterruptedException e1) {
-					e1.printStackTrace();
-					MessageDialog.showDialog("Error encoding the provided image", MessageDialog.ERROR_MESSAGE);
-				}
-				SwingUtilities.invokeLater(() -> setInterfaceEnabled(true));
-	        });
-			encodeThread.start();
 		}
 		
 	}

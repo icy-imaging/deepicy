@@ -11,6 +11,8 @@ import icy.sequence.Sequence;
 import io.bioimage.modelrunner.system.PlatformDetection;
 import plugins.adufour.ezplug.EzButton;
 import plugins.adufour.ezplug.EzVarSequence;
+import sc.fiji.samj.communication.model.SAMModels;
+import sc.fiji.samj.gui.SAMJDialog;
 
 import java.io.File;
 
@@ -27,25 +29,15 @@ public class SamIcy extends PluginActionable
         Icy.main(args);
         PluginLauncher.start(PluginLoader.getPlugin(SamIcy.class.getName()));
     }
-
-	Sequence image;
-	EzVarSequence selectSeq;
-	EzButton encodeBtn;
-
-	private IcyFrame samIcyFrame;
-	private SamIcyPanel samIcyPanel;
 	
 	@Override
 	public void run() {
+		final SAMModels availableModels = new SAMModels();
 
-        samIcyFrame = new IcyFrame("SamIcy", true, true);
-        samIcyPanel = new SamIcyPanel(new File("appose_" + PlatformDetection.getArch()).getAbsolutePath());
-        samIcyFrame.add(samIcyPanel);
-        samIcyFrame.pack();
-        samIcyFrame.center();
-        samIcyFrame.setVisible(true);
-        
-        this.addIcyFrame(samIcyFrame);
+		//create the GUI adapter between the user inputs/prompts and SAMJ outputs
+		final PromptsResultsDisplay display = new IJ1PromptsProvider(imagePlus, log.subLogger("PromptsResults window"));
+
+		new SAMJDialog(display, availableModels, log);
 	}
     
 }
