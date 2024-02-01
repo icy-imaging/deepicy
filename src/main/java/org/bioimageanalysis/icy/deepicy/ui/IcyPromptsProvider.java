@@ -17,8 +17,11 @@ import sc.fiji.samj.communication.PromptsToNetAdapter;
 import sc.fiji.samj.ui.PromptsResultsDisplay;
 import sc.fiji.samj.ui.SAMJLogger;
 
+import java.awt.AWTEvent;
 import java.awt.Polygon;
 import java.awt.Rectangle;
+import java.awt.Toolkit;
+import java.awt.event.AWTEventListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
@@ -34,14 +37,17 @@ import java.util.stream.Collectors;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 
+import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.roi.ROI;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceEvent;
 import icy.sequence.SequenceListener;
+import icy.sequence.SequenceEvent.SequenceEventSourceType;
+import icy.sequence.SequenceEvent.SequenceEventType;
 
-public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener, KeyListener, SequenceListener {
+public class IcyPromptsProvider implements PromptsResultsDisplay, SequenceListener {
 
 	//remember provided arguments
 	private final Sequence activeImage;
@@ -49,9 +55,6 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 	private boolean isAddingToRoiManager = true;
 	private int promptsCreatedCnt = 0;
 	private ROI auxROI;
-
-	//shortcuts...
-	private final ImageCanvas activeCanvas;
 
 	private final SAMJLogger log;
 
@@ -71,8 +74,6 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 		this.promptsToNet = null;
 		this.activeImage = imagePlus;
 		this.log = debugPrinter;
-
-		activeCanvas = activeImage.getCanvas();
 
 		//make sure we start with no ROIs at all
 		// TODO remove, activeImage.killRoi();
@@ -121,67 +122,72 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 
 	private void registerListeners() {
 		activeImage.addListener(this);
-		activeCanvas.addMouseListener(this);
-		activeCanvas.addKeyListener(this);
 	}
 
 	private void deRegisterListeners() {
 		activeImage.removeListener(this);
-		activeCanvas.removeMouseListener(this);
-		activeCanvas.removeKeyListener(this);
 	}
+	
+	private AWTEventListener mouseReleaseLstn = new AWTEventListener() {
+        @Override
+        public void eventDispatched(AWTEvent e) {
+            if (e instanceof MouseEvent) {
+                MouseEvent me = (MouseEvent) e;
+                // Check if the event is a mouse released event
+                if (me.getID() == MouseEvent.MOUSE_RELEASED) {
+            		Toolkit.getDefaultToolkit().removeAWTEventListener(mouseReleaseLstn);
+            		final ROI roi = activeImage.getFocusedROI();
+            		if (roi == null) {
+            			log.info("Image window: There's no ROI...");
+            			return;
+            		}
 
-	@Override
-	public void mouseReleased(MouseEvent e) {
-		final ROI roi = activeImage.getFocusedROI();
-		if (roi == null) {
-			log.info("Image window: There's no ROI...");
-			return;
-		}
-
-		if (promptsToNet == null) {
-			log.warn("Please, choose some SAM implementation first before we can be sending prompts to it.");
-			activeImage.removeROI(roi);
-			return;
-		}
-		if (roi instanceof ROI2DRectangle) {
-			log.info("Image window: rectangle...");
-			//
-			Rectangle rectBounds = ((ROI2DRectangle) roi).getBounds();
-			final Interval rectInterval = new FinalInterval(
-					new long[] { rectBounds.x, rectBounds.y },
-					new long[] { rectBounds.x+rectBounds.width-1, rectBounds.y+rectBounds.height-1 } );
-			addToRoiManager(promptsToNet.fetch2dSegmentation(rectInterval), "rect");
-		} else if (roi instanceof ROI2DLine) {
-			Iterator<java.awt.Point> it = ((ROI2DLine) roi).getPoints().stream()
-					.map(pp -> new java.awt.Point((int) pp.getX(), (int) pp.getY())).iterator();
-			java.awt.Point pit = it.next(); //NB: since Roi != null, the point for sure exists...
-			Point p1 = new Point(pit.x, pit.y);
-			while (it.hasNext()) pit = it.next(); //find the last point on the line
-			Point p2 = new Point(pit.x, pit.y);
-			log.info("Image window: line... from "+p1+" to "+p2);
-			//
-			addToRoiManager(promptsToNet.fetch2dSegmentation(p1,p2), "line");
-		} else if (roi instanceof ROI2DPoint) {
-			if (e.isShiftDown()) {
-				//add point to the list only
-				isCollectingPoints = true;
-				Point2D p = ((ROI2DPoint) roi).getPoint();  //NB: since Roi != null, the point for sure exists...
-				collectedPoints.add( new Point((int) p.getX(), (int) p.getY()) ); //NB: add ImgLib2 Point
-				log.info("Image window: collecting points..., already we have: "+collectedPoints.size());
-			} else {
-				isCollectingPoints = false;
-				//collect this last one
-				Point2D p = ((ROI2DPoint) roi).getPoint(); //NB: since Roi != null, the point for sure exists...
-				collectedPoints.add( new Point((int) p.getX(), (int) p.getY()) );
-				submitAndClearPoints();
-			}
-		} else {
-			log.info("Image window: unsupported ROI type");
-		}
-		
-		if (!isCollectingPoints) activeImage.removeROI(roi);
-	}
+            		if (promptsToNet == null) {
+            			log.warn("Please, choose some SAM implementation first before we can be sending prompts to it.");
+            			activeImage.removeROI(roi);
+            			return;
+            		}
+            		if (roi instanceof ROI2DRectangle) {
+            			log.info("Image window: rectangle...");
+            			//
+            			Rectangle rectBounds = ((ROI2DRectangle) roi).getBounds();
+            			final Interval rectInterval = new FinalInterval(
+            					new long[] { rectBounds.x, rectBounds.y },
+            					new long[] { rectBounds.x+rectBounds.width-1, rectBounds.y+rectBounds.height-1 } );
+            			addToRoiManager(promptsToNet.fetch2dSegmentation(rectInterval), "rect");
+            		} else if (roi instanceof ROI2DLine) {
+            			Iterator<java.awt.Point> it = ((ROI2DLine) roi).getPoints().stream()
+            					.map(pp -> new java.awt.Point((int) pp.getX(), (int) pp.getY())).iterator();
+            			java.awt.Point pit = it.next(); //NB: since Roi != null, the point for sure exists...
+            			Point p1 = new Point(pit.x, pit.y);
+            			while (it.hasNext()) pit = it.next(); //find the last point on the line
+            			Point p2 = new Point(pit.x, pit.y);
+            			log.info("Image window: line... from "+p1+" to "+p2);
+            			//
+            			addToRoiManager(promptsToNet.fetch2dSegmentation(p1,p2), "line");
+            		} else if (roi instanceof ROI2DPoint) {
+            			if (me.isShiftDown()) {
+            				//add point to the list only
+            				isCollectingPoints = true;
+            				Point2D p = ((ROI2DPoint) roi).getPoint();  //NB: since Roi != null, the point for sure exists...
+            				collectedPoints.add( new Point((int) p.getX(), (int) p.getY()) ); //NB: add ImgLib2 Point
+            				log.info("Image window: collecting points..., already we have: "+collectedPoints.size());
+            			} else {
+            				isCollectingPoints = false;
+            				//collect this last one
+            				Point2D p = ((ROI2DPoint) roi).getPoint(); //NB: since Roi != null, the point for sure exists...
+            				collectedPoints.add( new Point((int) p.getX(), (int) p.getY()) );
+            				submitAndClearPoints();
+            			}
+            		} else {
+            			log.info("Image window: unsupported ROI type");
+            		}
+            		
+            		if (!isCollectingPoints) activeImage.removeROI(roi);
+                }
+            }
+        }
+    };
 
 	void addToRoiManager(final List<Polygon> polys, final String promptShape) {
 		promptsCreatedCnt++;
@@ -219,6 +225,19 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 	}
 
 	@Override
+	public void sequenceChanged(SequenceEvent event) {
+		if (event.getSourceType() == SequenceEventSourceType.SEQUENCE_ROI
+				&& ((event.getSource() instanceof ROI2DRectangle)
+						|| (event.getSource() instanceof ROI2DLine)
+						|| (event.getSource() instanceof ROI2DPoint))) {
+        		Toolkit.getDefaultToolkit().addAWTEventListener(mouseReleaseLstn, AWTEvent.MOUSE_EVENT_MASK);
+        		System.out.println(true);
+        } else if (event.getType() == SequenceEventType.REMOVED 
+        			&& event.getSource() instanceof ROI2DRectangle) {
+        }
+	}
+
+	@Override
 	public void sequenceClosed(Sequence sequence) {
 		// TODO remove, roiManager.close();
 		notifyNetToClose();
@@ -235,24 +254,5 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 	@Override
 	public void switchToUsingPoints() {
 		PluginLauncher.start(PluginLoader.getPlugin(ROI2DPoint.class.getName()));
-	}
-
-	// ===== unused events =====
-	@Override
-	public void mouseEntered(MouseEvent e) {}
-	@Override
-	public void mouseClicked(MouseEvent e) {}
-	@Override
-	public void mousePressed(MouseEvent e) {}
-	@Override
-	public void mouseExited(MouseEvent e) {}
-	@Override
-	public void keyTyped(KeyEvent e) {
-	}
-	@Override
-	public void keyPressed(KeyEvent e) {
-	}
-	@Override
-	public void sequenceChanged(SequenceEvent sequenceEvent) {
 	}
 }
