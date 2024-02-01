@@ -5,8 +5,14 @@ import net.imglib2.Interval;
 import net.imglib2.Localizable;
 import net.imglib2.Point;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.util.Cast;
+import plugins.carlosuc3m.deepicy.SamIcy;
+import plugins.kernel.roi.roi2d.ROI2DLine;
+import plugins.kernel.roi.roi2d.ROI2DPoint;
 import plugins.kernel.roi.roi2d.ROI2DPolygon;
 import plugins.kernel.roi.roi2d.ROI2DRectangle;
+import plugins.kernel.roi.roi2d.plugin.ROI2DLinePlugin;
+import plugins.kernel.roi.roi2d.plugin.ROI2DRectanglePlugin;
 import sc.fiji.samj.communication.PromptsToNetAdapter;
 import sc.fiji.samj.ui.PromptsResultsDisplay;
 import sc.fiji.samj.ui.SAMJLogger;
@@ -19,27 +25,33 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
+import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
+
+import icy.plugin.PluginLauncher;
+import icy.plugin.PluginLoader;
 import icy.roi.ROI;
 import icy.sequence.Sequence;
-import io.bioimage.samj.AbstractSamJ.DebugTextPrinter;
+import icy.sequence.SequenceEvent;
+import icy.sequence.SequenceListener;
 
-public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener, KeyListener, WindowListener {
+public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener, KeyListener, SequenceListener {
 
 	//remember provided arguments
 	private final Sequence activeImage;
 	private PromptsToNetAdapter promptsToNet; //NB: user may want to use different networks along the way
-	private final RoiManager roiManager;
 	private boolean isAddingToRoiManager = true;
 	private int promptsCreatedCnt = 0;
+	private ROI auxROI;
 
 	//shortcuts...
 	private final ImageCanvas activeCanvas;
-	private final ImageWindow activeWindow;
 
 	private final SAMJLogger log;
 
@@ -57,28 +69,14 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 	public IcyPromptsProvider(final Sequence imagePlus,
 	                          final SAMJLogger debugPrinter) {
 		this.promptsToNet = null;
-		this.roiManager = startRoiManager();
 		this.activeImage = imagePlus;
 		this.log = debugPrinter;
 
 		activeCanvas = activeImage.getCanvas();
-		activeWindow = activeImage.getWindow();
 
 		//make sure we start with no ROIs at all
-		activeImage.killRoi();
+		// TODO remove, activeImage.killRoi();
 		registerListeners();
-	}
-
-	private RoiManager startRoiManager() {
-		RoiManager roiManager = RoiManager.getInstance();
-		if (roiManager == null) {
-			roiManager = new RoiManager();
-		}
-		roiManager.setVisible(true);
-		roiManager.setTitle("SAM Roi Manager");
-		Prefs.useNamesAsLabels = true;
-		roiManager.setEditMode(activeImage, true);
-		return roiManager;
 	}
 
 	@Override
@@ -88,8 +86,7 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 
 	@Override
 	public RandomAccessibleInterval<?> giveProcessedSubImage() {
-		//the IJ1 image operates always on the full image
-		return ImageJFunctions.wrap(activeImage);
+		return Cast.unchecked(SequenceToImgLib2.build(this.activeImage, "yxc"));
 	}
 
 	@Override
@@ -123,15 +120,15 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 	}
 
 	private void registerListeners() {
+		activeImage.addListener(this);
 		activeCanvas.addMouseListener(this);
 		activeCanvas.addKeyListener(this);
-		activeWindow.addWindowListener(this);
 	}
 
 	private void deRegisterListeners() {
+		activeImage.removeListener(this);
 		activeCanvas.removeMouseListener(this);
 		activeCanvas.removeKeyListener(this);
-		activeWindow.removeWindowListener(this);
 	}
 
 	@Override
@@ -150,13 +147,14 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 		if (roi instanceof ROI2DRectangle) {
 			log.info("Image window: rectangle...");
 			//
-			final Rectangle rectBounds = roi.getBounds();
+			Rectangle rectBounds = ((ROI2DRectangle) roi).getBounds();
 			final Interval rectInterval = new FinalInterval(
 					new long[] { rectBounds.x, rectBounds.y },
 					new long[] { rectBounds.x+rectBounds.width-1, rectBounds.y+rectBounds.height-1 } );
 			addToRoiManager(promptsToNet.fetch2dSegmentation(rectInterval), "rect");
-		} else if (roi instanceof plugins.kernel.roi.roi2d.ROI2DLine) {
-			Iterator<java.awt.Point> it = roi.iterator();
+		} else if (roi instanceof ROI2DLine) {
+			Iterator<java.awt.Point> it = ((ROI2DLine) roi).getPoints().stream()
+					.map(pp -> new java.awt.Point((int) pp.getX(), (int) pp.getY())).iterator();
 			java.awt.Point pit = it.next(); //NB: since Roi != null, the point for sure exists...
 			Point p1 = new Point(pit.x, pit.y);
 			while (it.hasNext()) pit = it.next(); //find the last point on the line
@@ -164,18 +162,18 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 			log.info("Image window: line... from "+p1+" to "+p2);
 			//
 			addToRoiManager(promptsToNet.fetch2dSegmentation(p1,p2), "line");
-		} else if (roi instanceof plugins.kernel.roi.roi2d.ROI2DPoint) {
+		} else if (roi instanceof ROI2DPoint) {
 			if (e.isShiftDown()) {
 				//add point to the list only
 				isCollectingPoints = true;
-				java.awt.Point p = roi.iterator().next();  //NB: since Roi != null, the point for sure exists...
-				collectedPoints.add( new Point(p.x,p.y) ); //NB: add ImgLib2 Point
+				Point2D p = ((ROI2DPoint) roi).getPoint();  //NB: since Roi != null, the point for sure exists...
+				collectedPoints.add( new Point((int) p.getX(), (int) p.getY()) ); //NB: add ImgLib2 Point
 				log.info("Image window: collecting points..., already we have: "+collectedPoints.size());
 			} else {
 				isCollectingPoints = false;
 				//collect this last one
-				java.awt.Point p = roi.iterator().next(); //NB: since Roi != null, the point for sure exists...
-				collectedPoints.add( new Point(p.x,p.y) );
+				Point2D p = ((ROI2DPoint) roi).getPoint(); //NB: since Roi != null, the point for sure exists...
+				collectedPoints.add( new Point((int) p.getX(), (int) p.getY()) );
 				submitAndClearPoints();
 			}
 		} else {
@@ -194,7 +192,7 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 	void addToRoiManager(final Polygon p, final int resultNumber, final String promptShape) {
 		final ROI2DPolygon pRoi = new ROI2DPolygon(new icy.type.geom.Polygon2D(p));
 		pRoi.setName(promptsCreatedCnt+"."+resultNumber+"-"+promptShape+"-"+promptsToNet.getNetName());
-		if (isAddingToRoiManager) roiManager.addRoi(pRoi);
+		if (isAddingToRoiManager) this.activeImage.addROI(pRoi);
 	}
 
 	private boolean isCollectingPoints = false;
@@ -206,7 +204,8 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 
 		log.info("Image window: Processing now points, this count: "+collectedPoints.size());
 		isCollectingPoints = false;
-		activeImage.deleteRoi();
+		activeImage.removeROI(auxROI);
+		auxROI = null;
 		addToRoiManager(promptsToNet.fetch2dSegmentation(collectedPoints),
 				(collectedPoints.size() > 1 ? "points" : "point"));
 		collectedPoints.clear();
@@ -220,22 +219,22 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 	}
 
 	@Override
-	public void windowClosed(WindowEvent e) {
-		roiManager.close();
+	public void sequenceClosed(Sequence sequence) {
+		// TODO remove, roiManager.close();
 		notifyNetToClose();
 	}
 
 	@Override
 	public void switchToUsingRectangles() {
-		IJ.setTool(Toolbar.RECT_ROI);
+		PluginLauncher.start(PluginLoader.getPlugin(ROI2DRectanglePlugin.class.getName()));
 	}
 	@Override
 	public void switchToUsingLines() {
-		IJ.setTool(Toolbar.LINE);
+		PluginLauncher.start(PluginLoader.getPlugin(ROI2DLinePlugin.class.getName()));
 	}
 	@Override
 	public void switchToUsingPoints() {
-		IJ.setTool(Toolbar.POINT);
+		PluginLauncher.start(PluginLoader.getPlugin(ROI2DPoint.class.getName()));
 	}
 
 	// ===== unused events =====
@@ -248,21 +247,12 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, MouseListener,
 	@Override
 	public void mouseExited(MouseEvent e) {}
 	@Override
-	public void windowOpened(WindowEvent e) {}
-	@Override
-	public void windowClosing(WindowEvent e) {}
-	@Override
-	public void windowIconified(WindowEvent e) {}
-	@Override
-	public void windowDeiconified(WindowEvent e) {}
-	@Override
-	public void windowActivated(WindowEvent e) {}
-	@Override
-	public void windowDeactivated(WindowEvent e) {}
-	@Override
 	public void keyTyped(KeyEvent e) {
 	}
 	@Override
 	public void keyPressed(KeyEvent e) {
+	}
+	@Override
+	public void sequenceChanged(SequenceEvent sequenceEvent) {
 	}
 }
