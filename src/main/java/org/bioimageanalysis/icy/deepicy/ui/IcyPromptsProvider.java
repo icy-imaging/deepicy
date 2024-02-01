@@ -18,6 +18,8 @@ import sc.fiji.samj.ui.PromptsResultsDisplay;
 import sc.fiji.samj.ui.SAMJLogger;
 
 import java.awt.AWTEvent;
+import java.awt.KeyEventDispatcher;
+import java.awt.KeyboardFocusManager;
 import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
@@ -166,6 +168,8 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, SequenceListen
             			//
             			addToRoiManager(promptsToNet.fetch2dSegmentation(p1,p2), "line");
             		} else if (roi instanceof ROI2DPoint) {
+            			if (me.isShiftDown() && !isCollectingPoints)
+            				KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(shiftListener);
             			if (me.isShiftDown()) {
             				//add point to the list only
             				isCollectingPoints = true;
@@ -173,11 +177,11 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, SequenceListen
             				collectedPoints.add( new Point((int) p.getX(), (int) p.getY()) ); //NB: add ImgLib2 Point
             				log.info("Image window: collecting points..., already we have: "+collectedPoints.size());
             			} else {
-            				isCollectingPoints = false;
             				//collect this last one
             				Point2D p = ((ROI2DPoint) roi).getPoint(); //NB: since Roi != null, the point for sure exists...
             				collectedPoints.add( new Point((int) p.getX(), (int) p.getY()) );
             				submitAndClearPoints();
+            				isCollectingPoints = false;
             			}
             		} else {
             			log.info("Image window: unsupported ROI type");
@@ -207,6 +211,8 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, SequenceListen
 	private void submitAndClearPoints() {
 		if (promptsToNet == null) return;
 		if (collectedPoints.size() == 0) return;
+		if (isCollectingPoints)
+			KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(shiftListener);
 
 		log.info("Image window: Processing now points, this count: "+collectedPoints.size());
 		isCollectingPoints = false;
@@ -216,13 +222,16 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, SequenceListen
 				(collectedPoints.size() > 1 ? "points" : "point"));
 		collectedPoints.clear();
 	}
-
-	@Override
-	public void keyReleased(KeyEvent e) {
-		if (e.getKeyCode() == KeyEvent.VK_SHIFT) {
-			submitAndClearPoints();
-		}
-	}
+	
+	private KeyEventDispatcher shiftListener = new KeyEventDispatcher() {
+	    @Override
+	    public boolean dispatchKeyEvent(KeyEvent e) {
+			if (e.getID() == KeyEvent.KEY_RELEASED && e.getKeyCode() == KeyEvent.VK_SHIFT) {
+				submitAndClearPoints();
+			}
+			return true;
+	    }
+	};
 
 	@Override
 	public void sequenceChanged(SequenceEvent event) {
