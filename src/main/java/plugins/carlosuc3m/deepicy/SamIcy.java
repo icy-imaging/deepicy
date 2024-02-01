@@ -8,6 +8,9 @@ import plugins.kernel.roi.roi2d.plugin.ROI2DRectanglePlugin;
 import sc.fiji.samj.communication.model.SAMModels;
 import sc.fiji.samj.gui.SAMJDialog;
 
+import org.bioimageanalysis.icy.deepicy.ui.IcyPromptsProvider;
+import sc.fiji.samj.ui.PromptsResultsDisplay;
+
 /**
  * Plugin that applies SAM to a ROI
  * 
