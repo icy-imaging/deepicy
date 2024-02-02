@@ -1,4 +1,4 @@
-package org.bioimageanalysis.icy.deepicy.ui;
+package org.bioimageanalysis.icy.deepicy.ui.sam;
 
 import net.imglib2.FinalInterval;
 import net.imglib2.Interval;
