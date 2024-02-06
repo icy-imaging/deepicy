@@ -12,9 +12,6 @@ import plugins.kernel.roi.roi2d.ROI2DPolygon;
 import plugins.kernel.roi.roi2d.ROI2DRectangle;
 import plugins.kernel.roi.roi2d.plugin.ROI2DLinePlugin;
 import plugins.kernel.roi.roi2d.plugin.ROI2DRectanglePlugin;
-import sc.fiji.samj.communication.PromptsToNetAdapter;
-import sc.fiji.samj.ui.PromptsResultsDisplay;
-import sc.fiji.samj.ui.SAMJLogger;
 
 import java.awt.AWTEvent;
 import java.awt.KeyEventDispatcher;
@@ -33,6 +30,9 @@ import java.util.List;
 
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 
+import ai.nets.samj.communication.PromptsToNetAdapter;
+import ai.nets.samj.ui.PromptsResultsDisplay;
+import ai.nets.samj.ui.SAMJLogger;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.roi.ROI;
@@ -233,7 +233,6 @@ public class IcyPromptsProvider implements PromptsResultsDisplay, SequenceListen
 						|| (event.getSource() instanceof ROI2DLine)
 						|| (event.getSource() instanceof ROI2DPoint))) {
         		Toolkit.getDefaultToolkit().addAWTEventListener(mouseReleaseLstn, AWTEvent.MOUSE_EVENT_MASK);
-        		System.out.println(true);
         } else if (event.getType() == SequenceEventType.REMOVED 
         			&& event.getSource() instanceof ROI2DRectangle) {
         }

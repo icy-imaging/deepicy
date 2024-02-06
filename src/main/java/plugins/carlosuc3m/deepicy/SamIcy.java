@@ -11,6 +11,11 @@ import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.sam.IcyPromptsProvider;
 import org.bioimageanalysis.icy.deepicy.ui.sam.IcySamMethods;
 
+import ai.nets.samj.communication.model.SAMModels;
+import ai.nets.samj.gui.SAMJDialog;
+import ai.nets.samj.ui.PromptsResultsDisplay;
+import icy.sequence.Sequence;
+
 import icy.gui.frame.IcyFrame;
 import icy.gui.main.MainFrame;
 import icy.main.Icy;
@@ -19,9 +24,6 @@ import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.system.thread.ThreadUtil;
 import plugins.kernel.roi.roi2d.plugin.ROI2DRectanglePlugin;
-import sc.fiji.samj.communication.model.SAMModels;
-import sc.fiji.samj.gui.SAMJDialog;
-import sc.fiji.samj.ui.PromptsResultsDisplay;
 
 /**
  * Plugin that applies SAM to a ROI
@@ -45,10 +47,10 @@ public class SamIcy extends PluginActionable
 		final SAMModels availableModels = new SAMModels();
 
 		//create the GUI adapter between the user inputs/prompts and SAMJ outputs
-		//final PromptsResultsDisplay display = new IcyPromptsProvider(null);
 		IcySamMethods mm = new IcySamMethods();
 		IcyFrame frame = new IcyFrame("SamJ Annotator", true, true);
 		SAMJDialog samjDialog = new SAMJDialog(availableModels, mm, null, null);
+		samjDialog.setPromptsProvider((obj) -> {return new IcyPromptsProvider((Sequence) obj);});
 		frame.add(samjDialog);
 		frame.setVisible(true);
 		frame.pack();

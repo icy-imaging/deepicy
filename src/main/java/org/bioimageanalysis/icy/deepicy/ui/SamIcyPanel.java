@@ -33,6 +33,8 @@ import javax.swing.event.PopupMenuListener;
 import org.apache.commons.compress.archivers.ArchiveException;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
 
+import ai.nets.samj.EfficientSamJ;
+import ai.nets.samj.SamEnvManager;
 import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
 
 import icy.gui.dialog.MessageDialog;
@@ -43,8 +45,6 @@ import icy.sequence.SequenceAdapter;
 import icy.sequence.SequenceEvent;
 import icy.sequence.SequenceEvent.SequenceEventSourceType;
 import icy.sequence.SequenceEvent.SequenceEventType;
-import io.bioimage.samj.EfficientSamJ;
-import io.bioimage.samj.SamEnvManager;
 import net.imglib2.util.Cast;
 import plugins.carlosuc3m.deepicy.SamIcy;
 import plugins.kernel.roi.roi2d.ROI2DPolygon;
