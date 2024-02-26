@@ -109,9 +109,9 @@ public class DeepIcy extends PluginActionable implements Block
      */
     private EzVarText selectModelName;
     /**
-     * Protocol Block GUI component that allows the user selecting the wanted DL framework
+     * Protocol Block GUI component that allows the user to run the model locally or on the bioengine if possible
      */
-    private EzVarText selectEngine;
+    private EzVarBoolean selectEngine;
     /**
      * Protocol Block GUI component that allows the user select the input image to which the model is applied
      */
@@ -120,11 +120,6 @@ public class DeepIcy extends PluginActionable implements Block
      * Protocol Block GUI component that returns the output image
      */
     private VarSequence outputImage;
-    /**
-     * Protocol Block GUI button. When pressed, the {@link #inputSizeSelection} is updated with an
-     * pre-calculated valid size
-     */
-	private EzVarBoolean automaticSizeSelection;
 	/**
 	 * Protocol Block GUI component where the user selects the wanted tile size to process the image
 	 */
@@ -260,6 +255,7 @@ public class DeepIcy extends PluginActionable implements Block
 		inputMap.add("engineSelector", selectEngine.getVariable());
 		inputMap.add("defaultDimensions", dimensionsInfo.getVariable());
 		inputMap.add("inputSizeSelector", inputSizeSelection.getVariable());
+		inputSizeSelection.getVariable().setEnabled(false);
 		dimensionsInfo.getVariable().setEnabled(false);
 		selectModelName.getVariable().setEnabled(false);
 	}
@@ -267,11 +263,7 @@ public class DeepIcy extends PluginActionable implements Block
 	
 	private void initializeBlockVars() {
 		selectModelFolder = new EzVarText("Model folder", new String[] {LOADING_MODELS_STR}, 0, false);
-		selectEngine = new EzVarText("Engine", new String[] {SELECT_ENGINE_STR, 
-				AvailableEngines.bioimageioToModelRunnerKeysMap().get(ModelWeight.getTensorflowID()),
-				AvailableEngines.bioimageioToModelRunnerKeysMap().get(ModelWeight.getTorchscriptID()),
-				AvailableEngines.bioimageioToModelRunnerKeysMap().get(ModelWeight.getOnnxID()), 
-				ModelWeight.getBioengineID()}, 0, false);
+		selectEngine = new EzVarBoolean("Remote run (BioEngine)", false);
 		
 		Runnable findModelsRunnable = new Runnable() {
 			@Override
@@ -312,7 +304,7 @@ public class DeepIcy extends PluginActionable implements Block
 	 */
 	private void setDefaultBlock() {
 		selectModelName.getVariable().setValue("");
-		selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
+		selectEngine.getVariable().setValue(false);
 		dimensionsInfo.getVariable().setValue("");
 		inputSizeSelection.setValue("");
 	}
@@ -324,7 +316,7 @@ public class DeepIcy extends PluginActionable implements Block
 	 */
 	private void updateBlockForModel(ModelDescriptor model) {
 		selectModelName.getVariable().setValue(model.getName());
-		selectEngine.getVariable().setValue(SELECT_ENGINE_STR);
+		selectEngine.getVariable().setValue(false);
 		// TODO adapt for several inputs
 		dimensionsInfo.getVariable().setValue(model.getInputTensors().get(0).getDisplayableAxesOrder());
 		if (selectImage.getValue() != null) {
@@ -409,35 +401,7 @@ public class DeepIcy extends PluginActionable implements Block
 		ModelDescriptor model = availableLocalModels.stream()
 				.filter(i -> i.getKey().getFileName().toString().equals(selectModelFolder.getValue()))
 				.collect(Collectors.toList()).get(0).getValue();
-		return checkEngineCompatible(model) && checkEngineVersionReady(model);
-	}
-	
-	/**
-	 * Method that checks if the engine selected is compatible with the weights specified in the yaml file
-	 * @param model
-	 * 	the {@link ModelDecriptor} of the selected model
-	 * @return true if compatible, false otherwise
-	 */
-	private boolean checkEngineCompatible(ModelDescriptor model) {
-		String selectedEngine = selectEngine.getValue();
-		if (selectedEngine.equals(ModelWeight.getBioengineID()) && model.canRunOnBioengine())
-			return true;
-		else if (selectedEngine.equals(ModelWeight.getBioengineID())) {
-			MessageDialog.showDialog(ENGINE_ERROR_HEADER, "The selected model is not supported by the BioEngine.", MessageDialog.ERROR_MESSAGE);
-			return false;
-		}
-			
-		List<String> allowedEngines = model.getWeights().getAllSuportedWeightNames();
-		boolean compatibleEngine = allowedEngines.stream().anyMatch(i -> i.startsWith(selectedEngine));
-		
-		if (!compatibleEngine) {
-			String errMsg = ENGINE_INCOMPATIBLE_MSG;
-			for (String ii : allowedEngines)
-				errMsg += System.lineSeparator() + ii;
-			MessageDialog.showDialog(ENGINE_ERROR_HEADER, errMsg, MessageDialog.ERROR_MESSAGE);
-			return false;
-		}
-		return true;
+		return checkEngineVersionReady(model);
 	}
 	
 	/**
@@ -447,14 +411,13 @@ public class DeepIcy extends PluginActionable implements Block
 	 * @return
 	 */
 	private boolean checkEngineVersionReady(ModelDescriptor model) {
-		String selectedEngine = AvailableEngines.modelRunnerToBioimageioKeysMap().get(selectEngine.getValue());
-		if (selectedEngine.equals(ModelWeight.getBioengineID())) {
-			model.getWeights().setSelectedWeightsFormat(selectedEngine, null);
+		Boolean isBioengine = selectEngine.getValue();
+		if (isBioengine && model.canRunOnBioengine()) {
+			model.getWeights().setSelectedWeightsFormat(ModelWeight.getBioengineID(), null);
 			return true;
 		}
-		List<String> selectedEngineWithVersion = model.getWeights().getSupportedWeightNamesAndVersion().stream()
-				.filter(i -> i.startsWith(selectedEngine)).collect(Collectors.toList());
-		List<String> listPossibleEngines = selectedEngineWithVersion.stream()
+
+		List<String> listPossibleEngines = model.getWeights().getSupportedWeightNamesAndVersion().stream()
 				.filter(i -> !i.endsWith(EnginesManager.getNotSupportedEngineTag())
 						&& !i.endsWith(EnginesManager.getMissingEngineTag())
 						&& !i.endsWith(EnginesManager.getAlreadyLoadedEngineTag())).collect(Collectors.toList());
@@ -466,17 +429,14 @@ public class DeepIcy extends PluginActionable implements Block
 	    	
 			return true;
 		}
-		for (int i = 0; i < selectedEngineWithVersion.size(); i ++) {
-			if (listPossibleEngines.contains(selectedEngineWithVersion.get(i)))
+		for (int i = 0; i < listPossibleEngines.size(); i ++) {
+			if (listPossibleEngines.contains(listPossibleEngines.get(i)))
 				continue;
-			if (selectedEngineWithVersion.get(i).endsWith(EnginesManager.getMissingEngineTag())) {
-				errMsg += System.lineSeparator() + selectedEngineWithVersion.get(i) + " -> not installed";
+			if (listPossibleEngines.get(i).endsWith(EnginesManager.getMissingEngineTag())) {
+				errMsg += System.lineSeparator() + listPossibleEngines.get(i) + " -> not installed";
 				continue;
-			} else if (selectedEngineWithVersion.get(i).endsWith(EnginesManager.getNotSupportedEngineTag())) {
-				errMsg += System.lineSeparator() + selectedEngineWithVersion.get(i) + " -> not supported by DeepIcy";
-				continue;
-			} else if (selectedEngineWithVersion.get(i).endsWith(EnginesManager.getAlreadyLoadedEngineTag())) {
-				errMsg += System.lineSeparator() + selectedEngineWithVersion.get(i) + " -> another version of the same engine was loaded, please restart Icy.";
+			} else if (listPossibleEngines.get(i).endsWith(EnginesManager.getNotSupportedEngineTag())) {
+				errMsg += System.lineSeparator() + listPossibleEngines.get(i) + " -> not supported by DeepIcy";
 				continue;
 			}
 		}
