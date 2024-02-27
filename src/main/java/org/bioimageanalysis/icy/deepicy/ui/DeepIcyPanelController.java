@@ -25,8 +25,6 @@ import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
-import org.bioimageanalysis.icy.deepicy.ui.model_parameters.ModelParameterSelectionPanel;
-import org.bioimageanalysis.icy.deepicy.ui.model_parameters.ModelParameterSelectionPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_results.ModelResultsPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_results.ModelResultsPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanel;
@@ -96,7 +94,6 @@ public class DeepIcyPanelController
     {
         // Prepare step panels
         prepareModelSelectionPanel();
-        prepareModelParameterSelectionPanel();
         prepareModelExecutionPanel();
         prepareModelResultsPanel();
     }
@@ -152,8 +149,7 @@ public class DeepIcyPanelController
         	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;
 		}
-        modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
-        setModelParameterSelectionPanel();
+        this.setModelExecutionPanel();
     }
 
     /** TODO optimize method
@@ -183,7 +179,6 @@ public class DeepIcyPanelController
         	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;
 		}
-        modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
         List<Path> samplesList = getTestSamplePaths();
         List<Path> npyList = getTestNpyPaths();
         List<Sequence> seq = new ArrayList<Sequence>();
@@ -217,40 +212,10 @@ public class DeepIcyPanelController
 	    	}
     	}
         	
-        if (seq.size() == 0 || !createTestingModelParameterSelectionPanel(seq))
+        if (seq.size() == 0)
         	return;
         	
         getParamsAndRunModel();
-    }
-    
-    /**
-     * Prepare the model selection parameter panel for the image provided as an input.
-     * Used for to test the sample input of the model
-     * @param seq
-     * 	sequence for which panel will be prepared
-     * @return true if the panel was correctly prepared or false otherwise
-     */
-    public boolean createTestingModelParameterSelectionPanel(List<Sequence> seq) {
-    	try {
-            prepareModelParameterSelectionPanel();
-            modelParameterSelectionPanel.clearInputParameterSelectors();
-            modelParameterSelectionPanel.clearOutputParameterSelectors();
-	    	List<TensorSpec> specs = modelDescriptor.getInputTensors();
-	    	for (int i = 0; i < specs.size(); i ++) {
-	    		modelParameterSelectionPanel.addInputSequenceSelector(specs.get(i));
-	            modelParameterSelectionPanel.addSequenceToSelector(seq.get(i), specs.get(i).getName());
-	        	modelParameterSelectionPanelController.setOptimalPatch(seq.get(i), specs.get(i).getName());
-	        	modelParameterSelectionPanelController.setProcessing(specs.get(i), true);
-	    	}
-	    	List<TensorSpec> outSpecs = modelDescriptor.getOutputTensors();
-	    	for (int i = 0; i < outSpecs.size(); i ++) {
-	    		modelParameterSelectionPanel.addOutputSelector(outSpecs.get(i));
-	        	modelParameterSelectionPanelController.setProcessing(outSpecs.get(i), false);
-	    	}
-    	} catch (Exception ex) {
-    		return false;
-    	}
-    	return true;
     }
     
     /**
@@ -271,57 +236,6 @@ public class DeepIcyPanelController
     	return modelDescriptor.getTestInputs().stream()
     			.filter(i -> i.getLocalPath() != null && i.getLocalPath().toFile().isFile())
     			.map(i -> i.getLocalPath()).collect(Collectors.toList());
-    }
-
-    private ModelParameterSelectionPanel modelParameterSelectionPanel;
-    private ModelParameterSelectionPanelController modelParameterSelectionPanelController;
-
-    /**
-     * Creates the panel and sets the controller for the model parameterization step.
-     */
-    private void prepareModelParameterSelectionPanel()
-    {
-        if (modelParameterSelectionPanel == null)
-            modelParameterSelectionPanel = new ModelParameterSelectionPanel();
-
-        if (modelParameterSelectionPanelController == null)
-        {
-            // Create paramater selection controller.
-            modelParameterSelectionPanelController = new ModelParameterSelectionPanelController.Builder(
-                    modelParameterSelectionPanel).build();
-            // Add event listener for back button
-            modelParameterSelectionPanelController.addBackActionListener(this::onModelParameterSelectionBack);
-            // Add event listener for next button
-            modelParameterSelectionPanelController.addNextActionListener(this::onModelParameterSelectionNext);
-        }
-    }
-
-    /**
-     * Listener method to set the active panel as the model selection. Used when going back from the parameter selection panel.
-     * 
-     * @param event
-     *        Not used.
-     */
-    private void onModelParameterSelectionBack(ActionEvent event)
-    {
-        modelExecutionPanelController.cleanReferences();
-        setModelSelectionPanel();
-    }
-
-    /**
-     * Listener method to handle when the model parameters have been selected and the next button is pressed. Setting the model execution as active panel and
-     * starting the execution.
-     * 
-     * @param e
-     *        Not used.
-     */
-    private void onModelParameterSelectionNext(ActionEvent e)
-    {/*
-    	if (modelParameterSelectionPanelController.install)
-    		modelParameterSelectionPanelController.installMicromamba();
-    	else
-    	*/
-		getParamsAndRunModel();
     }
     
     /**
@@ -391,7 +305,7 @@ public class DeepIcyPanelController
     private void onModelExecutionBack(ActionEvent e)
     {
     	modelExecutionPanelController.emptyInputsMap();
-        setModelParameterSelectionPanel();
+        this.setModelSelectionPanel();
     }
 
     /**
@@ -456,7 +370,7 @@ public class DeepIcyPanelController
     private void onModelEditRequested(ActionEvent e)
     {
     	modelExecutionPanelController.emptyInputsMap();
-        setModelParameterSelectionPanel();
+    	setModelSelectionPanel();
     }
 
     /**
@@ -469,11 +383,11 @@ public class DeepIcyPanelController
 
     /**
      * Sets the currently visible panel to the model parameter selection panel.
-     */
     public void setModelParameterSelectionPanel()
     {
         setCurrentPanel(modelParameterSelectionPanel);
     }
+     */
 
     /**
      * Sets the currently visible panel to the model execution panel.
