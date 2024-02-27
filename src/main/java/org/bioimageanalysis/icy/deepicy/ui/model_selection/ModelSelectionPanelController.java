@@ -329,7 +329,7 @@ public class ModelSelectionPanelController
     		throw new IllegalArgumentException("No Deep Learning engine was selected. Please, select a valid one.");
     	else if (selection.equals(NO_ENGINES_FOR_THIS_MODEL))
     		throw new IllegalArgumentException("Sorry, DeepIcy cannot run this model, try with another one.");
-    	int modelIndex = panel.getSelectedModelIndex() - 1;
+    	int modelIndex = panel.getSelectedModelIndex();
     	ModelDescriptor selectedModel;
     	if (panel.isImportButtonSelected()) 
             selectedModel = availableLocalModels.get(modelIndex).getValue();
@@ -569,15 +569,23 @@ public class ModelSelectionPanelController
      * 	the index of the model selected
      */
     private void prepareGuiBioImageIoModelSelected(int modelIndex) {
-    	panel.getTestModelButton().setEnabled(true);
-    	panel.getDownloadModelButton().setEnabled(true);
-    	panel.getProgressBar().setEnabled(true);
-    	panel.getProgressBar().setValue(0);
-    	panel.getStopDownloadModelButton().setEnabled(false);
-        Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
-        setEnginesList(selectedModel);
-        markAsDownloaded(selectedModel.getValue());
-        panel.setModelDescription(selectedModel.getValue().buildInfo(), true);
+    	SwingUtilities.invokeLater(() -> {
+        	panel.getTestModelButton().setEnabled(true);
+        	panel.getDownloadModelButton().setEnabled(true);
+        	panel.getProgressBar().setEnabled(true);
+        	panel.getProgressBar().setValue(0);
+        	panel.getStopDownloadModelButton().setEnabled(false);
+            Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
+            setEnginesList(selectedModel);
+            markAsDownloaded(selectedModel.getValue());
+            panel.setModelDescription(selectedModel.getValue().buildInfo(), true);
+            panel.getSelectorList().removeAllSelectors();
+            for (TensorSpec tt : selectedModel.getValue().getInputTensors()) {
+                SequenceSelector seqSel = new SequenceSelector();
+                seqSel.setTitle(tt.getName());
+                panel.getSelectorList().addSelector(seqSel);
+            }
+    	});
     }
     
     /**
@@ -660,11 +668,10 @@ public class ModelSelectionPanelController
     	if (selectedModel == null)
     		return;
     	List<String> enginesList = EnginesManager.createDeepIcyEnginesList(selectedModel.getValue().getWeights());
-        enginesList.add(0, SELECT_ENGINE_DEFAULT);
         if (selectedModel.getValue().canRunOnBioengine())
         	enginesList.add(ModelWeight.getBioengineID());
         if (enginesList.size() == 0)
-        	enginesList = enginesList.stream().map(i -> NO_ENGINES_FOR_THIS_MODEL).collect(Collectors.toList());
+        	enginesList = Arrays.stream(new String[] {NO_ENGINES_FOR_THIS_MODEL}).collect(Collectors.toList());
         panel.setAvailableEngines(enginesList);
     }
 
