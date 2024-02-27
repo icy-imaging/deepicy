@@ -1,7 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -127,7 +126,6 @@ public class Processing {
 	 */
 	public LinkedHashMap<String, Object> executeProcessing(List<TransformSpec> transformations) throws InvalidArgumentException, ClassNotFoundException, IOException, IllegalArgumentException, InterruptedException {
 		this.processing = transformations;
-		int c = 0;
 		for (TransformSpec pp : this.processing) {
 			String transformation = pp.getName();
 			Map<String, Object> kwargs = pp.getKwargs();
@@ -135,7 +133,6 @@ public class Processing {
 			if (identifyProcessing(transformation).equals(javaKey)) {
 				executeJavaProcessing(transformation, kwargs);
 			}
-			c ++;
 		}
 		return inputsMap;
 	}

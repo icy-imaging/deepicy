@@ -40,10 +40,10 @@ public class SequenceSelector extends Selector
     private void createUI()
     {
         addSequenceChooser();
-        addAxesOrderInfo();
-        addAxesSize();
-        addSizeConstraintsInfo();
-        addPreprocessingSelection();
+        //addAxesOrderInfo();
+        //addAxesSize();
+        //addSizeConstraintsInfo();
+        //addPreprocessingSelection();
         setTitle("Select sequence:");
     }
 

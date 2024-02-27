@@ -18,6 +18,7 @@ import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
+import org.bioimageanalysis.icy.deepicy.ui.common.container.SelectorList;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.text.DescriptionTextArea;
 
@@ -54,6 +55,8 @@ public class ModelSelectionPanel extends JPanel
     private JButton btnTestModel;
     private JProgressBar progressBar;
 
+	private SelectorList inpSelectorList;
+
     /**
      * Creates the panel.
      */
@@ -69,6 +72,7 @@ public class ModelSelectionPanel extends JPanel
         addModelSelector();
         addEngineSelector();
         addModelButtons();
+        addImageSelectors();
         addModelDescription();
         addProgressBar();
         addProcessButtons();
@@ -78,9 +82,9 @@ public class ModelSelectionPanel extends JPanel
     {
         GridBagLayout gridBagLayout = new GridBagLayout();
         gridBagLayout.columnWidths = new int[] {0, 0};
-        gridBagLayout.rowHeights = new int[] {0, 0, 0, 0, 0, 0, 0};
+        gridBagLayout.rowHeights = new int[] {0, 0, 0, 0, 0, 0, 0, 0};
         gridBagLayout.columnWeights = new double[] {1.0, Double.MIN_VALUE};
-        gridBagLayout.rowWeights = new double[] {0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, Double.MIN_VALUE};
+        gridBagLayout.rowWeights = new double[] {0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 0.0, 0.0, Double.MIN_VALUE};
         setLayout(gridBagLayout);
     }
 
@@ -154,6 +158,22 @@ public class ModelSelectionPanel extends JPanel
     }
 
     /**
+     * Adds the engine (Deep Learning Framework) selection combo box.
+     */
+    private void addImageSelectors()
+    {
+    	inpSelectorList = new SelectorList();
+    	inpSelectorList.setTitle("Input images");
+        GridBagConstraints gbcEngineSelector = new GridBagConstraints();
+        gbcEngineSelector.insets = new Insets(0, 0, 5, 0);
+        gbcEngineSelector.fill = GridBagConstraints.BOTH;
+        gbcEngineSelector.gridx = 0;
+        gbcEngineSelector.gridy = 4;
+        add(inpSelectorList, gbcEngineSelector);
+
+    }
+
+    /**
      * Adds the Bioimage.io and import buttons.
      */
     private void addModelButtons()
@@ -218,7 +238,7 @@ public class ModelSelectionPanel extends JPanel
         gbc_descriptionTextArea.insets = new Insets(0, 0, 5, 0);
         gbc_descriptionTextArea.fill = GridBagConstraints.BOTH;
         gbc_descriptionTextArea.gridx = 0;
-        gbc_descriptionTextArea.gridy = 4;
+        gbc_descriptionTextArea.gridy = 5;
         add(descriptionTextArea, gbc_descriptionTextArea);
     }
 
@@ -232,7 +252,7 @@ public class ModelSelectionPanel extends JPanel
         gbc_panelModelButtons.insets = new Insets(0, 0, 5, 0);
         gbc_panelModelButtons.fill = GridBagConstraints.BOTH;
         gbc_panelModelButtons.gridx = 0;
-        gbc_panelModelButtons.gridy = 5;
+        gbc_panelModelButtons.gridy = 6;
         add(panelDownload, gbc_panelModelButtons);
 
         GridBagLayout gbl_panelModelButtons = new GridBagLayout();
@@ -267,7 +287,7 @@ public class ModelSelectionPanel extends JPanel
         GridBagConstraints gbc_panelProcessButtons = new GridBagConstraints();
         gbc_panelProcessButtons.fill = GridBagConstraints.BOTH;
         gbc_panelProcessButtons.gridx = 0;
-        gbc_panelProcessButtons.gridy = 6;
+        gbc_panelProcessButtons.gridy = 7;
         add(panelProcessButtons, gbc_panelProcessButtons);
 
         GridBagLayout gbl_panelProcessButtons = new GridBagLayout();
@@ -757,6 +777,10 @@ public class ModelSelectionPanel extends JPanel
         this.btnCancel.setEnabled(enabled);
         this.btnNext.setEnabled(enabled);
         this.btnTestModel.setEnabled(enabled);
+    }
+    
+    public SelectorList getSelectorList() {
+    	return this.inpSelectorList;
     }
 
 }

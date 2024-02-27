@@ -36,9 +36,11 @@ import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
+import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
 
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.exceptions.ModelSpecsException;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
@@ -547,10 +549,18 @@ public class ModelSelectionPanelController
      * 	the index of the model selected
      */
     private void prepareGuiLocalModelSelected(int modelIndex) {
-    	panel.getTestModelButton().setEnabled(true);
-        Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
-        setEnginesList(selectedModel);
-        panel.setModelDescription(selectedModel.getValue().buildInfo(), true);
+    	SwingUtilities.invokeLater(() -> {
+        	panel.getTestModelButton().setEnabled(true);
+            Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
+            setEnginesList(selectedModel);
+            panel.setModelDescription(selectedModel.getValue().buildInfo(), true);
+            panel.getSelectorList().removeAllSelectors();
+            for (TensorSpec tt : selectedModel.getValue().getInputTensors()) {
+                SequenceSelector seqSel = new SequenceSelector();
+                seqSel.setTitle(tt.getName());
+                panel.getSelectorList().addSelector(seqSel);
+            }
+    	});
     }
     
     /**
@@ -584,6 +594,8 @@ public class ModelSelectionPanelController
 		    	panel.setAvailableEngines(Arrays.asList(new String[] {SELECT_ENGINE_DEFAULT}));
 		        panel.setModelDescription(defaultText, true);
 		    	panel.setNextEnabled(false);
+		    	panel.getSelectorList().removeAllSelectors();
+		    	panel.getSelectorList().repaint();
     	});
     }
     
