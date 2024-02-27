@@ -21,7 +21,6 @@ import org.bioimageanalysis.icy.deepicy.tools.YAMLUtils;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanel;
 import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
-import org.bioimageanalysis.icy.deepicy.ui.model_parameters.ModelParameterSelectionPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
 
 import icy.gui.dialog.MessageDialog;
@@ -580,8 +579,8 @@ public class DeepIcy extends PluginActionable implements Block
     	// Create copy of the list to avoid modifying original list
     	List<TransformSpec> transformations = 
     			new ArrayList<TransformSpec>(isInput ? tensor.getPreprocessing() : tensor.getPostprocessing());
-    	DeepImageJProcessing dij = 
-    			ModelParameterSelectionPanelController.getDIJProcessingAsTransformSpec(isInput, model);
+    	DeepImageJProcessing dij = null;
+    			// TODO ModelParameterSelectionPanelController.getDIJProcessingAsTransformSpec(isInput, model);
     	if (transformations.size() == 0 && dij != null && dij.getMacros().size() > 0)
     		transformations.add(TransformSpec.createTransformForDIJ(dij));
     	if (model.getConfig().getSpecMap().get("stardist") != null && !isInput && transformations.size() > 0) {

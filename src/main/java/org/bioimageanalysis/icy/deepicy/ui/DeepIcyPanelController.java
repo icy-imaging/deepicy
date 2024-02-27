@@ -215,7 +215,7 @@ public class DeepIcyPanelController
         if (seq.size() == 0)
         	return;
         	
-        getParamsAndRunModel();
+        // getParamsAndRunModel();
     }
     
     /**
@@ -238,9 +238,8 @@ public class DeepIcyPanelController
     			.map(i -> i.getLocalPath()).collect(Collectors.toList());
     }
     
-    /**
+    /** TODO
      * Retrieve the parameters from the model selection panel controller and call the execution panel
-     */
     private void getParamsAndRunModel() {
     	ExecutorService executorService = Executors.newSingleThreadExecutor();
     	executorService.submit(() -> {
@@ -273,6 +272,7 @@ public class DeepIcyPanelController
     	});
     	executorService.shutdown();
     }
+     */
 
     private ModelExecutionPanel modelExecutionPanel;
     private ModelExecutionPanelController modelExecutionPanelController;

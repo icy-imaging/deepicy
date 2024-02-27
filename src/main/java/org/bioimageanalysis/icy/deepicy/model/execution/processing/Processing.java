@@ -132,26 +132,12 @@ public class Processing {
 			String transformation = pp.getName();
 			Map<String, Object> kwargs = pp.getKwargs();
 			//  Protocols pre-processing has always to be executed the first
-			if (identifyProcessing(transformation).equals(protocolsKey) && c == 0) {
-				executeProtocolPreprocessing(kwargs);
-			} else if (identifyProcessing(transformation).equals(javaKey)) {
+			if (identifyProcessing(transformation).equals(javaKey)) {
 				executeJavaProcessing(transformation, kwargs);
 			}
 			c ++;
 		}
 		return inputsMap;
-	}
-	
-	/**
-	 * Execute the processing specified in a protocol file.
-	 * @param kwargs
-	 * 	arguments to the protocol processing
-	 * @throws InvalidArgumentException if the arguments for the Protocol processing are invalid
-	 */
-	public void executeProtocolPreprocessing(Map<String, Object> kwargs) throws InvalidArgumentException {
-		ProtocolsProcessing preproc = ProtocolsProcessing.defineProcessing((String)kwargs.get(protocolFileKey));
-		Sequence seq = (Sequence) inputsMap.get(tensorSpec.getName());
-		inputsMap = preproc.execute(tensorSpec.getName(), seq);
 	}
 	
 	/**
