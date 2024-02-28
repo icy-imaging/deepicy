@@ -5,6 +5,7 @@ import java.awt.event.ActionListener;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -143,13 +144,18 @@ public class DeepIcyPanelController
         Entry<Path, ModelDescriptor> selectedModel = modelSelectionPanelController.getSelectedModel();
         modelBasePath = selectedModel.getKey();
         modelDescriptor = selectedModel.getValue();
+        LinkedHashMap<String, Sequence> inputs;
         try {
             modelSelectionPanelController.getSelectedEngine();
+            inputs = modelSelectionPanelController.getSelectedImages();
 		} catch (IllegalArgumentException e) {
-        	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
+        	MessageDialog.showDialog("Error", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;
 		}
+        this.modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
+        this.modelExecutionPanelController.setInputImages(inputs);
         this.setModelExecutionPanel();
+        this.modelExecutionPanelController.startExecution();
     }
 
     /** TODO optimize method

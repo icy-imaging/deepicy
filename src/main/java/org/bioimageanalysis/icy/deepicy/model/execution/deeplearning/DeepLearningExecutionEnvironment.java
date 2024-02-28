@@ -56,14 +56,6 @@ public class DeepLearningExecutionEnvironment
      */
     private LinkedHashMap<String, Object> inputValuesMap;
     /**
-     * Map containing the pre-processing transformations associated to each tensor
-     */
-    private LinkedHashMap<String, List<TransformSpec>> preprocessingTransformations;
-    /**
-     * Map containing the post-processing transformations associated to each tensor
-     */
-    private LinkedHashMap<String, List<TransformSpec>> postprocessingTransformations;
-    /**
      * List of {@link MessageProgressListener} that notidy the progress to the main GUI
      */
     private MessageProgressListener progressListeners;
@@ -90,8 +82,6 @@ public class DeepLearningExecutionEnvironment
     {
         this.targetModel = targetModel;
         this.inputValuesMap = new LinkedHashMap<>();
-        this.preprocessingTransformations = new LinkedHashMap<String, List<TransformSpec>>();
-        this.postprocessingTransformations = new LinkedHashMap<String, List<TransformSpec>>();
     }
     
     /**
@@ -113,32 +103,6 @@ public class DeepLearningExecutionEnvironment
     public void addInput(String key, Object value)
     {
         inputValuesMap.put(key, value);
-    }
-
-    /**
-     * Add the pre-processing transformations
-     * 
-     * @param key
-     *        the tensor of interest
-     * @param transformationList
-     *        list of pre-processing transformations to be applied on the tensor
-     */
-    public void addPreprocessing(String key, List<TransformSpec> transformationList)
-    {
-        preprocessingTransformations.put(key, transformationList);
-    }
-
-    /**
-     * Add the post-processing transformations
-     * 
-     * @param key
-     *        the tensor of interest
-     * @param transformationList
-     *        list of post-processing transformations to be applied on the tensor
-     */
-    public void addPostprocessing(String key, List<TransformSpec> transformationList)
-    {
-        postprocessingTransformations.put(key, transformationList);
     }
 
     /**
@@ -341,13 +305,9 @@ public class DeepLearningExecutionEnvironment
     {
     	LinkedHashMap<String, Object> processedInputs = new LinkedHashMap<String, Object>();
         Map<String, Object> results = new LinkedHashMap<String, Object>();
-    	for (Entry<String, List<TransformSpec>> entry : preprocessingTransformations.entrySet()) {
-    		String tensorname = entry.getKey();
-    		TensorSpec tt = this.targetModel.getModel().getBioimageioSpecs().findInputTensor(tensorname);
-    		if (tt == null)
-    			throw new IllegalArgumentException("Input tensor with name '" + tensorname + "' does not exist.");
-    		List<TransformSpec> transformations = entry.getValue();
-    		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
+        for (TensorSpec tt : this.targetModel.getModel().getBioimageioSpecs().getInputTensors()) {
+        	List<TransformSpec> transformations = tt.getPreprocessing();
+        	if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
     	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
     	        DIJProcessing dijPre = DIJProcessing.buildPreprocessing(targetModel.getModel().getBioimageioSpecs());
     	        inputValuesMap = dijPre.execute(inputValuesMap);
@@ -356,7 +316,7 @@ public class DeepLearningExecutionEnvironment
     	        convertToType();
     	        return;
     		}
-    		convertToYAMLType(tensorname);
+    		convertToYAMLType(tt.getName());
     		Processing preproc = Processing.build(tt, (Sequence) this.inputValuesMap.get(tt.getName()));
             results = preproc.executeProcessing(transformations);
             // Add the results obtained in the pre-processing to the processed inputs map
@@ -396,12 +356,8 @@ public class DeepLearningExecutionEnvironment
     		return;
     	LinkedHashMap<String, Object> results = getOutputsMap();
         Map<String, Object> processedOutputs = new LinkedHashMap<String, Object>();
-    	for (Entry<String, List<TransformSpec>> entry : postprocessingTransformations.entrySet()) {
-    		String tensorname = entry.getKey();
-    		TensorSpec tt = this.targetModel.getModel().getBioimageioSpecs().findOutputTensor(tensorname);
-    		if (tt == null)
-    			throw new IllegalArgumentException("Output tensor with name '" + tensorname + "' does not exist.");
-    		List<TransformSpec> transformations = entry.getValue();
+        for (TensorSpec tt : this.targetModel.getModel().getBioimageioSpecs().getOutputTensors()) {
+        	List<TransformSpec> transformations = tt.getPostprocessing();
     		if (transformations!= null && transformations.size() > 0 && transformations.get(0).isDIJ()) {
     	        // Execute DIj processing. It will only be executed if there is no standard pre-processing
     	        DIJProcessing dijPre = DIJProcessing.buildPostprocessing(this.targetModel.getModel().getBioimageioSpecs());
@@ -421,7 +377,7 @@ public class DeepLearningExecutionEnvironment
                     throw new IllegalArgumentException("Post-processing outputs of different tensors" + "cannot share the same name ('" + kk
                             + "' in this case). Please review the name " + "given to the pre-processing outputs.");
                 }
-            }	
+            }
 		}
         // Separate outputs into sequences and Tensors
         retrieveSequenceOutputs(processedOutputs);

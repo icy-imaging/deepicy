@@ -55,6 +55,7 @@ import icy.gui.dialog.MessageDialog;
 import icy.plugin.PluginDescriptor;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
+import icy.sequence.Sequence;
 import plugins.danyfel80.deeplearningdownloader.DeepLearningVersionSelector;
 
 /**
@@ -329,7 +330,7 @@ public class ModelSelectionPanelController
     		throw new IllegalArgumentException("No Deep Learning engine was selected. Please, select a valid one.");
     	else if (selection.equals(NO_ENGINES_FOR_THIS_MODEL))
     		throw new IllegalArgumentException("Sorry, DeepIcy cannot run this model, try with another one.");
-    	int modelIndex = panel.getSelectedModelIndex();
+    	int modelIndex = panel.getSelectedModelIndex() - 1;
     	ModelDescriptor selectedModel;
     	if (panel.isImportButtonSelected()) 
             selectedModel = availableLocalModels.get(modelIndex).getValue();
@@ -354,6 +355,33 @@ public class ModelSelectionPanelController
     				+ "of the same Deep Learning framework has already been loaded in this session. "
     				+ "In order to be able to load the wanted engine, please restart Icy.");
     	selectedModel.getWeights().setSelectedWeightsFormat(AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy), version);
+    }
+    
+    /**
+     * Get the images selected for each of the model inputs
+     * @return a {@link LinkedHashMap} containing the images selected for each input
+     */
+    public LinkedHashMap<String, Sequence> getSelectedImages() {
+    	LinkedHashMap<String, Sequence> inputsMap = new LinkedHashMap<String, Sequence>();
+    	int modelIndex = panel.getSelectedModelIndex();
+    	ModelDescriptor selectedModel;
+    	if (panel.isImportButtonSelected()) 
+            selectedModel = availableLocalModels.get(modelIndex).getValue();
+    	else
+            selectedModel = availableBioimageioModels.get(modelIndex).getValue();
+    	for (TensorSpec tt : selectedModel.getInputTensors()) {
+    		SequenceSelector seqSel;
+			try {
+				seqSel = (SequenceSelector) panel.getSelectorList().getSelectorByName(tt.getName());
+			} catch (Exception e) {
+				throw new IllegalArgumentException("Error in the model specifications file (rdf.yaml). Please contact the model authors "
+						+ "at bioimage.io.");
+			}
+			if (seqSel.getSequenceChooser().getSelectedSequence() == null)
+				throw new IllegalArgumentException("No image has been selected for the input combobox with name '" + tt.getName() + "'");
+    		inputsMap.put(tt.getName(), seqSel.getSequenceChooser().getSelectedSequence());
+    	}
+    	return inputsMap;
     }
 
     /**

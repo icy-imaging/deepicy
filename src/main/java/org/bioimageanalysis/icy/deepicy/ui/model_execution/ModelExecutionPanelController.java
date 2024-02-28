@@ -9,15 +9,12 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -33,7 +30,7 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 
 import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
-import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
@@ -99,13 +96,9 @@ public class ModelExecutionPanelController
      */
     private ModelDescriptor modelDescriptor;
     /**
-     * Input parameters defined by the user to execute the model
+     * Map containing the input images as input tensors to the model
      */
-    private Map<String, Map<String, Object>> inputParameters;
-    /**
-     * Output parameters defined by the user to execute the model
-     */
-    private Map<String, Map<String, Object>> outputParameters;
+    private LinkedHashMap<String, Sequence> inputImages;
     /**
      * Pool of threads where the model is goinf to be executed
      */
@@ -168,11 +161,16 @@ public class ModelExecutionPanelController
      * 	map containing the information for each output tensor. This information
      * 	is the post-processing
      */
-    public void setModelExecutionParameters(Map<String, Map<String, Object>> inputParameters,
-    							Map<String, Map<String, Object>> outputParameters)
+    public void setInputImages(LinkedHashMap<String, Sequence> inputs)
     {
-        this.inputParameters = inputParameters;
-        this.outputParameters = outputParameters;
+    	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
+    		Sequence image = inputs.get(tt.getName());
+    		int[] imSize = new int[] {image.getSizeX(), image.getSizeY(), image.getSizeZ(), 
+    									image.getSizeT(), image.getSizeC()};
+			int[] optimal = tt.getOptimalTileSizeForTiling(imSize, "xyztc", this.modelDescriptor.isTilingAllowed());
+			tt.setTileSize(optimal);
+    	}
+    	inputImages = inputs;
     }
 
     /**
@@ -187,38 +185,34 @@ public class ModelExecutionPanelController
         panel.getBtnClose().setEnabled(false);
         panel.notifyProgress(0, null);
         chronometers = new ArrayList<>();
-        ExecutorService executorModel = Executors.newSingleThreadExecutor();
-    	Future<?> future = executorModel.submit(new Runnable() {
-			@Override
-			public void run() {
-	            Chronometer generalChrono = new Chronometer("Complete Execution");
-				try {
-					initModel();
-				} catch (Exception e) {
-					e.printStackTrace();
-					notifyError(e.toString());
-	                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-	                stopExecution();
-	                return;
-				}
-				prepareModelExecution(); // Creates model execution environment
-                setInputAndPreprocessing(); // Sets model input on execution environment
-                setOutputsAndPostprocessing(); // Sets the outputs that the file is going to expect and the post-processing
-                try {
-					runModel(); // Pre-process inputs, executes model and executes post-processing
-				} catch (Exception e) {
-					e.printStackTrace();
-					notifyError(e.toString());
-	                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-	                stopExecution();
-	                return;
-				}
-                notifyExecutionFinished();
-                showResults();
+        
+        Thread thread = new Thread(() -> {
+            Chronometer generalChrono = new Chronometer("Complete Execution");
+			try {
+				initModel();
+			} catch (Exception e) {
+				e.printStackTrace();
+				notifyError(e.toString());
                 chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-        		stopExecution();
+                stopExecution();
+                return;
 			}
-    	});
+			prepareModelExecution(); // Creates model execution environment
+            try {
+				runModel(); // Pre-process inputs, executes model and executes post-processing
+			} catch (Exception e) {
+				e.printStackTrace();
+				notifyError(e.toString());
+                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
+                stopExecution();
+                return;
+			}
+            notifyExecutionFinished();
+            showResults();
+            chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
+    		stopExecution();
+        });
+        thread.start();
     }
     
     private void stopExecution() {
@@ -244,7 +238,7 @@ public class ModelExecutionPanelController
         Chronometer initChronometer = new Chronometer("Model loading");
         boolean success = false;
         boolean loadModel = true;
-        if (isModelAlreadyLoaded() && !isModelEqualToLoadedModule(modelBasePath, modelDescriptor))
+        if (isModelAlreadyLoaded() && !isModelEqualToLoadedModel(modelBasePath, modelDescriptor))
         {
                 unloadDeepLearningModel();
         } else if (isModelAlreadyLoaded()) {
@@ -346,7 +340,7 @@ public class ModelExecutionPanelController
      * @return true if it is the same model or false otherwise
      * @throws IOException if the weights do not exist in the new model
      */
-    private boolean isModelEqualToLoadedModule(Path basePath, ModelDescriptor descriptor) throws IOException
+    private boolean isModelEqualToLoadedModel(Path basePath, ModelDescriptor descriptor) throws IOException
     {
     	ModelWeight weights = descriptor.getWeights();
     	String modelSource = weights.getSelectedWeights().getSource();
@@ -362,40 +356,9 @@ public class ModelExecutionPanelController
      */
     private void prepareModelExecution()
     {
-        // TODO very ugly, improve, separate tensor spec and patch requirements
-        for (int i = 0; i < dlModel.getModel().getBioimageioSpecs().getInputTensors().size(); i ++) {
-        	int[] patch = (int[]) this.inputParameters.get(dlModel.getModel().getBioimageioSpecs().getInputTensors().get(i).getName()).get("tile");
-        	try {
-        		dlModel.getModel().getBioimageioSpecs().getInputTensors().get(i).setTileSizeForTensorAndImageSize(patch, patch);
-			} catch (Exception e) {
-			}
-        }
         modelExecution = new DeepLearningExecutionEnvironment(dlModel);
-    }
-
-    /**
-     * Prepare the inputs for the model execution
-     */
-    private void setInputAndPreprocessing()
-    {
-    	inputParameters.keySet().stream().forEach(t -> {
-            Map<String, Object> inputEntry =
-                    inputParameters.getOrDefault(t, new LinkedHashMap<String, Object>());
-            modelExecution.addInput(t, inputEntry.get("sequence"));
-        	modelExecution.addPreprocessing(t, (List<TransformSpec>) inputEntry.get("preprocessing"));
-        });
-    }
-
-    /**
-     * Prepare the outputs for the model execution
-     */
-    private void setOutputsAndPostprocessing()
-    {
-    	outputParameters.keySet().stream().forEach(t -> {
-            Map<String, Object> outputEntry =
-            		outputParameters.getOrDefault(t, new HashMap<String, Object>());
-        	modelExecution.addPostprocessing(t, (List<TransformSpec>) outputEntry.get("postprocessing"));
-        });
+        for (Entry<String, Sequence> entry : this.inputImages.entrySet())
+        	modelExecution.addInput(entry.getKey(), entry.getValue());
     }
 
     /**
@@ -427,8 +390,8 @@ public class ModelExecutionPanelController
 	        {
 	            notifyProgress(0.99, "Displaying outputs");
 	            Set<String> outputs = modelExecutionResult.getAvailableObjectOutputs();
-	            String inputNamesString = this.inputParameters.entrySet().stream()
-	            	.map(i -> ((Sequence) i.getValue().get("sequence")).getName())
+	            String inputNamesString = this.inputImages.entrySet().stream()
+	            	.map(i -> ((Sequence) i.getValue()).getName())
 	            	.map(i -> i.contains(".") ? i.substring(0, i.lastIndexOf(".")) : i)
 	            	.collect(Collectors.toList()).toString();
 	            inputNamesString = inputNamesString.substring(1, inputNamesString.length() - 1).replace(", ", "_");
@@ -451,8 +414,7 @@ public class ModelExecutionPanelController
      * Method to empty inputs map
      */
     public void emptyInputsMap() {
-    	this.inputParameters = null;
-    	this.outputParameters = null;
+    	this.inputImages = null;
     	if (modelExecution != null) {
     		modelExecution.getInputMap().entrySet().forEach(i -> {
 	    		if (i.getValue() instanceof Tensor) {
