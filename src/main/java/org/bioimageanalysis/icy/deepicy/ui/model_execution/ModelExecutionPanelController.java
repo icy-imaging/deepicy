@@ -163,13 +163,6 @@ public class ModelExecutionPanelController
      */
     public void setInputImages(LinkedHashMap<String, Sequence> inputs)
     {
-    	for (TensorSpec tt : this.modelDescriptor.getInputTensors()) {
-    		Sequence image = inputs.get(tt.getName());
-    		int[] imSize = new int[] {image.getSizeX(), image.getSizeY(), image.getSizeZ(), 
-    									image.getSizeT(), image.getSizeC()};
-			int[] optimal = tt.getOptimalTileSizeForTiling(imSize, "xyztc", this.modelDescriptor.isTilingAllowed());
-			tt.setTileSize(optimal);
-    	}
     	inputImages = inputs;
     }
 
@@ -359,6 +352,14 @@ public class ModelExecutionPanelController
         modelExecution = new DeepLearningExecutionEnvironment(dlModel);
         for (Entry<String, Sequence> entry : this.inputImages.entrySet())
         	modelExecution.addInput(entry.getKey(), entry.getValue());
+
+    	for (TensorSpec tt : this.dlModel.getModel().getBioimageioSpecs().getInputTensors()) {
+    		Sequence image = inputImages.get(tt.getName());
+    		int[] imSize = new int[] {image.getSizeX(), image.getSizeY(), image.getSizeZ(), 
+    									image.getSizeT(), image.getSizeC()};
+			int[] optimal = tt.getOptimalTileSizeForTiling(imSize, "xyztc", this.modelDescriptor.isTilingAllowed());
+			tt.setTileSize(optimal);
+    	}
     }
 
     /**
