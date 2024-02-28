@@ -419,6 +419,10 @@ public class ModelSelectionPanelController
             panel.setAvailableEngines(getEmptyEnginesArray());
             panel.setModelDescription(defaultBioimageioModelDescription, true);
     	}
+
+    	int selectedIndex = panel.getModelsComboBox().getComboBox().getSelectedIndex();
+    	String selectedString = (String) panel.getModelsComboBox().getComboBox().getSelectedItem();
+        updateGUIDependingOnModel(selectedIndex, selectedString);
     }
 
     /**
@@ -550,24 +554,28 @@ public class ModelSelectionPanelController
             JComboBox comboBox = (JComboBox) e.getSource();
             // The first index is an auxiliary string to encourage selecting a model. See {@link #onImportBioimageioButton()}
             int selectedIndex = (int) comboBox.getSelectedIndex();
-            int modelIndex = selectedIndex - 1;
             String selectedString = (String) comboBox.getSelectedItem();
-            if (selectedIndex != 0 && panel.isImportButtonSelected()) 
-            {
-            	prepareGuiLocalModelSelected(modelIndex);
-            }
-            else if (selectedIndex != 0 && panel.isBioimageioButtonSelected()) 
-            {
-            	prepareGuiBioImageIoModelSelected(modelIndex);
-            }
-            else if (selectedString.contentEquals(PLEASE_SELECT_LOCAL_MODEL))
-            {
-            	noModelSelected(defaultLocalModelDescription);
-            }
-            else if (selectedString.contentEquals(PLEASE_SELECT_BMZ_MODEL))
-            {
-            	noModelSelected(defaultBioimageioModelDescription);
-            }
+            updateGUIDependingOnModel(selectedIndex, selectedString);
+        }
+    }
+    
+    private void updateGUIDependingOnModel(int selectedIndex, String selectedString) {
+        int modelIndex = selectedIndex - 1;
+        if (selectedIndex != 0 && panel.isImportButtonSelected()) 
+        {
+        	prepareGuiLocalModelSelected(modelIndex);
+        }
+        else if (selectedIndex != 0 && panel.isBioimageioButtonSelected()) 
+        {
+        	prepareGuiBioImageIoModelSelected(modelIndex);
+        }
+        else if (selectedString.contentEquals(PLEASE_SELECT_LOCAL_MODEL))
+        {
+        	noModelSelected(defaultLocalModelDescription);
+        }
+        else if (selectedString.contentEquals(PLEASE_SELECT_BMZ_MODEL))
+        {
+        	noModelSelected(defaultBioimageioModelDescription);
         }
     }
     
@@ -579,6 +587,7 @@ public class ModelSelectionPanelController
     private void prepareGuiLocalModelSelected(int modelIndex) {
     	SwingUtilities.invokeLater(() -> {
         	panel.getTestModelButton().setEnabled(true);
+        	panel.setNextEnabled(true);
             Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
             setEnginesList(selectedModel);
             panel.setModelDescription(selectedModel.getValue().buildInfo(), true);

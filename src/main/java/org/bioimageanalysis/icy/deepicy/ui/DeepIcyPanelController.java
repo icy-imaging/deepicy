@@ -138,6 +138,8 @@ public class DeepIcyPanelController
             // Read available models
             modelSelectionPanel.setEnabled(false);
             modelSelectionPanelController.refreshAvailableModels();
+            modelSelectionPanel.setNextEnabled(false);
+            modelSelectionPanel.getTestModelButton().setEnabled(false);
         }
     }
 
