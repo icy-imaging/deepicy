@@ -54,6 +54,7 @@ import io.bioimage.modelrunner.utils.YAMLUtils;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
+import net.imglib2.util.Cast;
 
 /**
  * Controller associated to {@link DeepIcyPanel}s.
@@ -173,52 +174,6 @@ public class DeepIcyPanelController
         this.setModelExecutionPanel();
         this.modelExecutionPanelController.startExecution();
     }
-    
-    private void checkPythonRequiredAndInstall(ModelDescriptor model) throws IOException, InterruptedException, 
-    														ArchiveException, URISyntaxException, MambaInstallException {
-    	for (TensorSpec tt : model.getInputTensors()) {
-    		for (TransformSpec transform : tt.getPreprocessing()) {
-    			checkTransformationRequiresPython(transform, true);
-    		}
-    	}
-    	for (TensorSpec tt : model.getOutputTensors()) {
-    		for (TransformSpec transform : tt.getPostprocessing()) {
-    			checkTransformationRequiresPython(transform, false);
-    		}
-    	}
-    }
-    
-    private void checkTransformationRequiresPython(TransformSpec transform, boolean isPre) throws IOException, InterruptedException, 
-    																	ArchiveException, URISyntaxException, MambaInstallException {
-		if (!transform.getName().equals(Constants.PYTHON_PROCESSING_NAME)) return;
-		String mambapath = new File("appose_" + PlatformDetection.getArch()).toString();
-		Mamba mamba = new Mamba(mambapath);
-		if (!mamba.checkMambaInstalled()) {
-			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
-					"This model requires Python, do you want to install Python with Mamba?", ConfirmDialog.YES_NO_OPTION);
-			if (answer) mamba.installMicromamba();
-			else throw new IllegalArgumentException("Python is required to run this model");
-		}
-		String envFile = (String) transform.getKwargs().get(PythonTransformation.ENV_YAML_KEY);
-        String envName = (String) YAMLUtils.load(envFile).get("name");
-        if (!(new File(mambapath + File.separator + "envs" + File.separator + envName).isDirectory())) {
-        	boolean answer = ConfirmDialog.confirm("Install " + (isPre ? "pre" : "post") + "-processing dependencies", 
-					"Install the rest of dependencies needed?", ConfirmDialog.YES_NO_OPTION);
-			if (!answer)
-				throw new IllegalArgumentException((isPre ? "Pre" : "Post") + "-processing cannot be executed if the "
-						+ "requried Python dependencies are not installed.");
-			installEnvironment(mamba, envName, envFile);
-	        transform.getKwargs().put(PythonTransformation.SCRIPT_FILE_PATH_KEY, modelDescriptor.getModelPath());
-	        transform.getKwargs().put(PythonTransformation.ENV_PATH_KEY, Paths.get(mambapath, "envs", envName).toString());
-        }
-    }
-    
-    private void installEnvironment(Mamba mamba, String envName, String envFile) throws IOException, InterruptedException, MambaInstallException {
-    	InstallEnvPanel panel = InstallEnvPanel.build();
-    	mamba.setConsoleOutputConsumer(panel.getInstallationProgressConsumer());
-    	mamba.createWithYaml(envName, envFile);
-    }
-
 
     /** TODO optimize method
      * Listener method to set test the selected model on a sample image
@@ -247,43 +202,72 @@ public class DeepIcyPanelController
         	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;
 		}
+        Thread thread = new Thread(() -> {
+        	List<Sequence> seq = displayTestImages();
+	        if (seq.size() == 0) {
+	        	SwingUtilities.invokeLater(() -> MessageDialog.showDialog("No test images avaialble", 
+	        			"There are no available images for testing, please test on one of your own images", MessageDialog.ERROR_MESSAGE));
+	        	return;
+	        } else if (seq.size() < this.modelDescriptor.getInputTensors().size()) {
+	        	SwingUtilities.invokeLater(() -> MessageDialog.showDialog("Not enough test images avaialble", 
+	        			"There are not enough available images for testing, please test on your own images", MessageDialog.ERROR_MESSAGE));
+	        	return;
+	        }
+	        LinkedHashMap<String, Sequence> map = new LinkedHashMap<String, Sequence>();
+	        for (int i = 0; i < this.modelDescriptor.getInputTensors().size(); i ++) {
+	        	map.put(modelDescriptor.getInputTensors().get(i).getName(), seq.get(i));
+	        }
+	        try {
+	        	checkPythonRequiredAndInstall(modelDescriptor);
+			} catch (IOException | InterruptedException | 
+					ArchiveException | URISyntaxException | MambaInstallException |IllegalArgumentException e) {
+	        	MessageDialog.showDialog("Error", e.getMessage(), MessageDialog.ERROR_MESSAGE);
+	        	return;
+			}
+	        this.modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
+	        this.modelExecutionPanelController.setInputImages(map);
+	        this.setModelExecutionPanel();
+	        this.modelExecutionPanelController.startExecution();
+        });
+        thread.start();
+    }
+    
+    private List<Sequence> displayTestImages() {
+    	List<Sequence> seq = new ArrayList<Sequence>();
         List<Path> samplesList = getTestSamplePaths();
         List<Path> npyList = getTestNpyPaths();
-        List<Sequence> seq = new ArrayList<Sequence>();
         if (samplesList.size() == 0 && npyList.size() == 0) {
-        	MessageDialog.showDialog("The model folder does not contain the sample or test inputs needed to"
+        	String errMsg = "The model folder does not contain the sample or test inputs needed to"
         			+ " test the model" + System.lineSeparator()
         			+ "Either those files do not come with the model or are not defined\n"
         			+ "in the rdf.yaml model specs file or have been deleted or are not in any of the" + System.lineSeparator()
         			+ "supported formats (" + SampleImage.getAllowedExtensions().toString() + " or "
         			+  TestArtifact.getAllowedExtensions() + ")." + System.lineSeparator()
-        			+ "-" + modelBasePath.toString(), MessageDialog.ERROR_MESSAGE);
-        	return;
+        			+ "-" + modelBasePath.toString();
+        	MessageDialog.showDialog(errMsg, MessageDialog.ERROR_MESSAGE);
+        	return seq;
         }
     	for (int i = 0; i < samplesList.size(); i ++) {
-        	seq.add(Loader.loadSequence(samplesList.get(i).toString(), 0, false));
-        	Icy.getMainInterface().addSequence(seq.get(i));
+    		Sequence ss = Loader.loadSequence(samplesList.get(i).toString(), 0, false);
+    		seq.add(ss);
+        	SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(ss));
     	}
     	if (samplesList.size() == 0) {
     		List<TensorSpec> specs = modelDescriptor.getInputTensors();
 	    	for (int i = 0; i < npyList.size(); i ++) {
 	    		try {
-					seq.add(ImgLib2ToSequence.build(
-							(RandomAccessibleInterval<T>) DecodeNumpy.retrieveImgLib2FromNpy(npyList.get(i).toString()), 
-							specs.get(i).getAxesOrder()));
-		        	seq.get(i).setName(npyList.get(i).getFileName().toString());
-		        	Icy.getMainInterface().addSequence(seq.get(i));
+	    			Sequence ss = ImgLib2ToSequence.build(
+							Cast.unchecked(DecodeNumpy.retrieveImgLib2FromNpy(npyList.get(i).toString())), 
+							specs.get(i).getAxesOrder());
+					seq.add(ss);
+		        	ss.setName(npyList.get(i).getFileName().toString());
+	            	SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(ss));
 				} catch (IOException e) {
-					// TODO Auto-generated catch block
 					e.printStackTrace();
 				}
 	    	}
     	}
-        	
-        if (seq.size() == 0)
-        	return;
-        	
-        // getParamsAndRunModel();
+    	return seq;
     }
     
     /**
@@ -305,42 +289,6 @@ public class DeepIcyPanelController
     			.filter(i -> i.getLocalPath() != null && i.getLocalPath().toFile().isFile())
     			.map(i -> i.getLocalPath()).collect(Collectors.toList());
     }
-    
-    /** TODO
-     * Retrieve the parameters from the model selection panel controller and call the execution panel
-    private void getParamsAndRunModel() {
-    	ExecutorService executorService = Executors.newSingleThreadExecutor();
-    	executorService.submit(() -> {
-    		SwingUtilities.invokeLater(() -> {this.deepIcyPanel.getCurrentPanel().setEnabled(false);});
-            if (modelParameterSelectionPanelController.validateParameters())
-            {
-                System.out.println(Log.getCurrentTime() + " :Valid parameters");
-                // Get the image and patch size associated to every tensor 
-                Map<String, Map<String, Object>> inpParameters =
-                        modelParameterSelectionPanelController.getInputTensorsParameters();
-                Map<String, Map<String, Object>> outParameters =
-                        modelParameterSelectionPanelController.getOutputTensorsParameters();
-                // Set the image and patch size associated to every tensor 
-                modelExecutionPanelController.setModelExecutionParameters(inpParameters, outParameters);
-                SwingUtilities.invokeLater(() -> {
-                    // Set the model and its corresponding path
-                	deepIcyPanel.getCurrentPanel().setEnabled(true);
-                    modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
-                    modelExecutionPanelController.resetLog();
-                    modelExecutionPanelController.resetProgress();
-                    setModelExecutionPanel();
-                    modelExecutionPanelController.startExecution();
-                });
-            }
-            else
-            {
-        		SwingUtilities.invokeLater(() -> {this.deepIcyPanel.getCurrentPanel().setEnabled(true);});
-                System.out.println(Log.getCurrentTime() + ": Invalid parameters");
-            }
-    	});
-    	executorService.shutdown();
-    }
-     */
 
     private ModelExecutionPanel modelExecutionPanel;
     private ModelExecutionPanelController modelExecutionPanelController;
@@ -521,5 +469,50 @@ public class DeepIcyPanelController
     	if (GPU_INFO == null)
             GPU_INFO = GPUInfo.build();
     	return GPU_INFO;
+    }
+    
+    private void checkPythonRequiredAndInstall(ModelDescriptor model) throws IOException, InterruptedException, 
+    														ArchiveException, URISyntaxException, MambaInstallException {
+    	for (TensorSpec tt : model.getInputTensors()) {
+    		for (TransformSpec transform : tt.getPreprocessing()) {
+    			checkTransformationRequiresPython(transform, true);
+    		}
+    	}
+    	for (TensorSpec tt : model.getOutputTensors()) {
+    		for (TransformSpec transform : tt.getPostprocessing()) {
+    			checkTransformationRequiresPython(transform, false);
+    		}
+    	}
+    }
+    
+    private void checkTransformationRequiresPython(TransformSpec transform, boolean isPre) throws IOException, InterruptedException, 
+    																	ArchiveException, URISyntaxException, MambaInstallException {
+		if (!transform.getName().equals(Constants.PYTHON_PROCESSING_NAME)) return;
+		String mambapath = new File("appose_" + PlatformDetection.getArch()).toString();
+		Mamba mamba = new Mamba(mambapath);
+		if (!mamba.checkMambaInstalled()) {
+			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
+					"This model requires Python, do you want to install Python with Mamba?", ConfirmDialog.YES_NO_OPTION);
+			if (answer) mamba.installMicromamba();
+			else throw new IllegalArgumentException("Python is required to run this model");
+		}
+		String envFile = (String) transform.getKwargs().get(PythonTransformation.ENV_YAML_KEY);
+        String envName = (String) YAMLUtils.load(envFile).get("name");
+        if (!(new File(mambapath + File.separator + "envs" + File.separator + envName).isDirectory())) {
+        	boolean answer = ConfirmDialog.confirm("Install " + (isPre ? "pre" : "post") + "-processing dependencies", 
+					"Install the rest of dependencies needed?", ConfirmDialog.YES_NO_OPTION);
+			if (!answer)
+				throw new IllegalArgumentException((isPre ? "Pre" : "Post") + "-processing cannot be executed if the "
+						+ "requried Python dependencies are not installed.");
+			installEnvironment(mamba, envName, envFile);
+        }
+        transform.getKwargs().put(PythonTransformation.SCRIPT_FILE_PATH_KEY, modelDescriptor.getModelPath());
+        transform.getKwargs().put(PythonTransformation.ENV_PATH_KEY, Paths.get(mambapath, "envs", envName).toString());
+    }
+    
+    private void installEnvironment(Mamba mamba, String envName, String envFile) throws IOException, InterruptedException, MambaInstallException {
+    	InstallEnvPanel panel = InstallEnvPanel.build();
+    	mamba.setConsoleOutputConsumer(panel.getInstallationProgressConsumer());
+    	mamba.createWithYaml(envName, envFile);
     }
 }

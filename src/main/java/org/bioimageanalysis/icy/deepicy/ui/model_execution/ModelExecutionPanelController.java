@@ -8,6 +8,7 @@ import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,11 +32,12 @@ import org.bioimageanalysis.icy.deepicy.tools.listener.MessageProgressListener;
 import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
+import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.bioimageio.description.weights.WeightFormat;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.tensor.Tensor;
-
+import io.bioimage.modelrunner.transformations.PythonTransformation;
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
@@ -100,9 +102,9 @@ public class ModelExecutionPanelController
      */
     private LinkedHashMap<String, Sequence> inputImages;
     /**
-     * Pool of threads where the model is goinf to be executed
+     * Thread where teh model execution is happening
      */
-    private ForkJoinPool threadPool;
+    private Thread execThread;
     /**
      * Timer to measure the execution time
      */
@@ -182,33 +184,43 @@ public class ModelExecutionPanelController
     	});
         chronometers = new ArrayList<>();
         
-        Thread thread = new Thread(() -> {
-            Chronometer generalChrono = new Chronometer("Complete Execution");
-			try {
-				initModel();
-			} catch (Exception e) {
-				e.printStackTrace();
-				notifyError(e.toString());
-                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-                stopExecution();
-                return;
-			}
-			prepareModelExecution(); // Creates model execution environment
-            try {
-				runModel(); // Pre-process inputs, executes model and executes post-processing
-			} catch (Exception e) {
-				e.printStackTrace();
-				notifyError(e.toString());
-                chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-                stopExecution();
-                return;
-			}
-            notifyExecutionFinished();
-            showResults();
+        if (SwingUtilities.isEventDispatchThread()) {
+            execThread = new Thread(() -> {
+            	execute();
+            });
+            execThread.start();
+        } else {
+        	execThread = Thread.currentThread();
+        	execute();
+        }
+        
+    }
+    
+    private void execute() {
+        Chronometer generalChrono = new Chronometer("Complete Execution");
+		try {
+			initModel();
+		} catch (Exception e) {
+			e.printStackTrace();
+			notifyError(e.toString());
             chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
-    		stopExecution();
-        });
-        thread.start();
+            stopExecution();
+            return;
+		}
+		prepareModelExecution(); // Creates model execution environment
+        try {
+			runModel(); // Pre-process inputs, executes model and executes post-processing
+		} catch (Exception e) {
+			e.printStackTrace();
+			notifyError(e.toString());
+            chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
+            stopExecution();
+            return;
+		}
+        notifyExecutionFinished();
+        showResults();
+        chronometers.add(CollectionUtils.createEntry("Complete execution", generalChrono.getNanos()));
+		stopExecution();
     }
     
     private void stopExecution() {
@@ -364,6 +376,28 @@ public class ModelExecutionPanelController
     									image.getSizeT(), image.getSizeC()};
 			int[] optimal = tt.getOptimalTileSizeForTiling(imSize, "xyztc", this.modelDescriptor.isTilingAllowed());
 			tt.setTileSize(optimal);
+			TensorSpec ogtt = this.modelDescriptor.getInputTensors().stream()
+					.filter(t -> t.getName().equals(tt.getName())).findFirst().orElse(null);
+			for (int i = 0; i < tt.getPreprocessing().size(); i ++) {
+				Map<String, Object> kwargs = tt.getPreprocessing().get(i).getKwargs();
+				Map<String, Object> ogkwargs = ogtt.getPreprocessing().get(i).getKwargs();
+				if (ogkwargs.get(PythonTransformation.SCRIPT_FILE_PATH_KEY) != null)
+					kwargs.put(PythonTransformation.SCRIPT_FILE_PATH_KEY, ogkwargs.get(PythonTransformation.SCRIPT_FILE_PATH_KEY));
+				if (ogkwargs.get(PythonTransformation.ENV_PATH_KEY) != null)
+					kwargs.put(PythonTransformation.ENV_PATH_KEY, ogkwargs.get(PythonTransformation.ENV_PATH_KEY));
+			}
+    	}
+    	for (TensorSpec tt : this.dlModel.getModel().getBioimageioSpecs().getOutputTensors()) {
+			TensorSpec ogtt = this.modelDescriptor.getOutputTensors().stream()
+					.filter(t -> t.getName().equals(tt.getName())).findFirst().orElse(null);
+			for (int i = 0; i < tt.getPostprocessing().size(); i ++) {
+				Map<String, Object> kwargs = tt.getPostprocessing().get(i).getKwargs();
+				Map<String, Object> ogkwargs = ogtt.getPostprocessing().get(i).getKwargs();
+				if (ogkwargs.get(PythonTransformation.SCRIPT_FILE_PATH_KEY) != null)
+					kwargs.put(PythonTransformation.SCRIPT_FILE_PATH_KEY, ogkwargs.get(PythonTransformation.SCRIPT_FILE_PATH_KEY));
+				if (ogkwargs.get(PythonTransformation.ENV_PATH_KEY) != null)
+					kwargs.put(PythonTransformation.ENV_PATH_KEY, ogkwargs.get(PythonTransformation.ENV_PATH_KEY));
+			}
     	}
     }
 
@@ -445,7 +479,7 @@ public class ModelExecutionPanelController
         notifyProgress(1, "Stopping the execution." + System.lineSeparator()
         					+ "If the model is being loaded or run, "
         					+ "you will have to wait until the end of the process.");
-        this.threadPool.shutdownNow();
+        this.execThread.interrupt();
     }
 
     private void notifyProgress(double progress, String message)
@@ -463,21 +497,10 @@ public class ModelExecutionPanelController
      */
     public void cleanReferences()
     {
-        if (threadPool != null)
+        if (execThread != null && !execThread.isInterrupted())
         {
-            threadPool.shutdownNow();
-            try
-            {
-                threadPool.awaitTermination(3, TimeUnit.SECONDS);
-            }
-            catch (InterruptedException e)
-            {
-                MessageDialog.showDialog("Error interrupting execution", e.getMessage(), MessageDialog.ERROR_MESSAGE);
-            }
-            finally
-            {
-                threadPool = null;
-            }
+        	execThread.interrupt();
+        	execThread = null;
         }
         if (dlModel != null)
         {
