@@ -172,11 +172,14 @@ public class ModelExecutionPanelController
      */
     public void startExecution()
     {
-        panel.getBtnStop().addActionListener(this::onStopExecutionRequested);
-        panel.getBtnStop().setEnabled(true);
-        panel.getBtnEditParameters().setEnabled(false);
-        panel.getBtnClose().setEnabled(false);
-        panel.notifyProgress(0, null);
+    	SwingUtilities.invokeLater(() -> {
+            panel.getBtnStop().addActionListener(this::onStopExecutionRequested);
+            panel.getBtnStop().setEnabled(true);
+            panel.getBtnEditParameters().setEnabled(false);
+            panel.getBtnClose().setEnabled(false);
+            panel.notifyProgress(0, null);
+            panel.getTextAreaLog().setText("");
+    	});
         chronometers = new ArrayList<>();
         
         Thread thread = new Thread(() -> {
@@ -336,6 +339,8 @@ public class ModelExecutionPanelController
     private boolean isModelEqualToLoadedModel(Path basePath, ModelDescriptor descriptor) throws IOException
     {
     	ModelWeight weights = descriptor.getWeights();
+    	if (weights.getSelectedWeights() == null)
+    		return false;
     	String modelSource = weights.getSelectedWeights().getSource();
     	boolean check1 = dlModel.getName().equals(descriptor.getName());
     	boolean check2 = dlModel.getBasePath().equals(basePath.toString());

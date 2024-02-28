@@ -2,8 +2,11 @@ package org.bioimageanalysis.icy.deepicy.ui;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.File;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,17 +16,22 @@ import java.util.stream.Collectors;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+import io.bioimage.modelrunner.apposed.appose.Mamba;
+import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.SampleImage;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 
+import org.apache.commons.compress.archivers.ArchiveException;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
+import org.bioimageanalysis.icy.deepicy.ui.install_env.InstallEnvPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_results.ModelResultsPanel;
@@ -32,11 +40,17 @@ import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
 
 import icy.file.Loader;
+import icy.gui.dialog.ConfirmDialog;
 import icy.gui.dialog.MessageDialog;
 import icy.main.Icy;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.bioimageio.description.TestArtifact;
+import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
 import io.bioimage.modelrunner.numpy.DecodeNumpy;
+import io.bioimage.modelrunner.system.PlatformDetection;
+import io.bioimage.modelrunner.transformations.PythonTransformation;
+import io.bioimage.modelrunner.utils.Constants;
+import io.bioimage.modelrunner.utils.YAMLUtils;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
@@ -148,7 +162,9 @@ public class DeepIcyPanelController
         try {
             modelSelectionPanelController.getSelectedEngine();
             inputs = modelSelectionPanelController.getSelectedImages();
-		} catch (IllegalArgumentException e) {
+        	checkPythonRequiredAndInstall(modelDescriptor);
+		} catch (IOException | InterruptedException | 
+				ArchiveException | URISyntaxException | MambaInstallException |IllegalArgumentException e) {
         	MessageDialog.showDialog("Error", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;
 		}
@@ -157,6 +173,52 @@ public class DeepIcyPanelController
         this.setModelExecutionPanel();
         this.modelExecutionPanelController.startExecution();
     }
+    
+    private void checkPythonRequiredAndInstall(ModelDescriptor model) throws IOException, InterruptedException, 
+    														ArchiveException, URISyntaxException, MambaInstallException {
+    	for (TensorSpec tt : model.getInputTensors()) {
+    		for (TransformSpec transform : tt.getPreprocessing()) {
+    			checkTransformationRequiresPython(transform, true);
+    		}
+    	}
+    	for (TensorSpec tt : model.getOutputTensors()) {
+    		for (TransformSpec transform : tt.getPostprocessing()) {
+    			checkTransformationRequiresPython(transform, false);
+    		}
+    	}
+    }
+    
+    private void checkTransformationRequiresPython(TransformSpec transform, boolean isPre) throws IOException, InterruptedException, 
+    																	ArchiveException, URISyntaxException, MambaInstallException {
+		if (!transform.getName().equals(Constants.PYTHON_PROCESSING_NAME)) return;
+		String mambapath = new File("appose_" + PlatformDetection.getArch()).toString();
+		Mamba mamba = new Mamba(mambapath);
+		if (!mamba.checkMambaInstalled()) {
+			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
+					"This model requires Python, do you want to install Python with Mamba?", ConfirmDialog.YES_NO_OPTION);
+			if (answer) mamba.installMicromamba();
+			else throw new IllegalArgumentException("Python is required to run this model");
+		}
+		String envFile = (String) transform.getKwargs().get(PythonTransformation.ENV_YAML_KEY);
+        String envName = (String) YAMLUtils.load(envFile).get("name");
+        if (!(new File(mambapath + File.separator + "envs" + File.separator + envName).isDirectory())) {
+        	boolean answer = ConfirmDialog.confirm("Install " + (isPre ? "pre" : "post") + "-processing dependencies", 
+					"Install the rest of dependencies needed?", ConfirmDialog.YES_NO_OPTION);
+			if (!answer)
+				throw new IllegalArgumentException((isPre ? "Pre" : "Post") + "-processing cannot be executed if the "
+						+ "requried Python dependencies are not installed.");
+			installEnvironment(mamba, envName, envFile);
+	        transform.getKwargs().put(PythonTransformation.SCRIPT_FILE_PATH_KEY, modelDescriptor.getModelPath());
+	        transform.getKwargs().put(PythonTransformation.ENV_PATH_KEY, Paths.get(mambapath, "envs", envName).toString());
+        }
+    }
+    
+    private void installEnvironment(Mamba mamba, String envName, String envFile) throws IOException, InterruptedException, MambaInstallException {
+    	InstallEnvPanel panel = InstallEnvPanel.build();
+    	mamba.setConsoleOutputConsumer(panel.getInstallationProgressConsumer());
+    	mamba.createWithYaml(envName, envFile);
+    }
+
 
     /** TODO optimize method
      * Listener method to set test the selected model on a sample image

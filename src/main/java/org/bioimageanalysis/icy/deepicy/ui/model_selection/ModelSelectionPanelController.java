@@ -363,7 +363,7 @@ public class ModelSelectionPanelController
      */
     public LinkedHashMap<String, Sequence> getSelectedImages() {
     	LinkedHashMap<String, Sequence> inputsMap = new LinkedHashMap<String, Sequence>();
-    	int modelIndex = panel.getSelectedModelIndex();
+    	int modelIndex = panel.getSelectedModelIndex() - 1;
     	ModelDescriptor selectedModel;
     	if (panel.isImportButtonSelected()) 
             selectedModel = availableLocalModels.get(modelIndex).getValue();
