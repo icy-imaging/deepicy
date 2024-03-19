@@ -4,6 +4,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -14,9 +15,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.Objects;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.function.Consumer;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -30,7 +28,6 @@ import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import org.apache.commons.compress.archivers.ArchiveException;
 import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
-import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
 import org.bioimageanalysis.icy.deepicy.ui.install_env.InstallEnvPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
@@ -51,7 +48,6 @@ import io.bioimage.modelrunner.system.PlatformDetection;
 import io.bioimage.modelrunner.transformations.PythonTransformation;
 import io.bioimage.modelrunner.utils.Constants;
 import io.bioimage.modelrunner.utils.YAMLUtils;
-import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.util.Cast;
@@ -249,11 +245,20 @@ public class DeepIcyPanelController
         	MessageDialog.showDialog(errMsg, MessageDialog.ERROR_MESSAGE);
         	return seq;
         }
-    	for (int i = 0; i < samplesList.size(); i ++) {
-    		Sequence ss = Loader.loadSequence(samplesList.get(i).toString(), 0, false);
-    		seq.add(ss);
-        	SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(ss));
-    	}
+        if (samplesList.size() > 0) {
+        	try {
+				SwingUtilities.invokeAndWait(() -> {
+					for (int i = 0; i < samplesList.size(); i ++) {
+						Sequence ss = Loader.loadSequence(samplesList.get(i).toString(), 0, false);
+						seq.add(ss);
+						Icy.getMainInterface().addSequence(ss);
+					}
+				});
+	        	return seq;
+			} catch (InvocationTargetException | InterruptedException e) {
+			}
+        }
+        
     	if (samplesList.size() == 0) {
     		List<TensorSpec> specs = modelDescriptor.getInputTensors();
 	    	for (int i = 0; i < npyList.size(); i ++) {
