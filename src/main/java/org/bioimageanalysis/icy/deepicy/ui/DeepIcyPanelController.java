@@ -268,8 +268,8 @@ public class DeepIcyPanelController
 							specs.get(i).getAxesOrder());
 					seq.add(ss);
 		        	ss.setName(npyList.get(i).getFileName().toString());
-	            	SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(ss));
-				} catch (IOException e) {
+	            	SwingUtilities.invokeAndWait(() -> Icy.getMainInterface().addSequence(ss));
+				} catch (IOException | InvocationTargetException | InterruptedException e) {
 					e.printStackTrace();
 				}
 	    	}
