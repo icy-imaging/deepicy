@@ -34,11 +34,9 @@ import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
-import io.bioimage.modelrunner.bioimageio.description.deepimagej.DeepImageJProcessing;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
 import io.bioimage.modelrunner.system.PlatformDetection;
 import io.bioimage.modelrunner.transformations.PythonTransformation;
-import io.bioimage.modelrunner.versionmanagement.AvailableEngines;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarBoolean;
@@ -579,10 +577,6 @@ public class DeepIcy extends PluginActionable implements Block
     	// Create copy of the list to avoid modifying original list
     	List<TransformSpec> transformations = 
     			new ArrayList<TransformSpec>(isInput ? tensor.getPreprocessing() : tensor.getPostprocessing());
-    	DeepImageJProcessing dij = null;
-    			// TODO ModelParameterSelectionPanelController.getDIJProcessingAsTransformSpec(isInput, model);
-    	if (transformations.size() == 0 && dij != null && dij.getMacros().size() > 0)
-    		transformations.add(TransformSpec.createTransformForDIJ(dij));
     	if (model.getConfig().getSpecMap().get("stardist") != null && !isInput && transformations.size() > 0) {
         	Map<String, Object> prepMap = transformations.get(0).getKwargs();
             String mambapath = new File("appose_" + PlatformDetection.getArch()).toString();
@@ -590,10 +584,6 @@ public class DeepIcy extends PluginActionable implements Block
             String envName = (String) YAMLUtils.load(envFile).get("name");
             prepMap.put(PythonTransformation.ENV_PATH_KEY, mambapath + File.separator + "envs" + File.separator + envName);
     	}
-    	if (isInput)
-    		modelExecution.addPreprocessing(tensor.getName(), transformations);
-    	else
-    		modelExecution.addPostprocessing(tensor.getName(), transformations);
     }
 
     /**
