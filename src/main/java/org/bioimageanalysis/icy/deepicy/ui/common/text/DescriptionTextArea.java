@@ -24,7 +24,7 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.html.HTMLDocument;
 import javax.swing.text.html.HTMLEditorKit;
 
-import io.bioimage.modelrunner.apposed.appose.Conda;
+import io.bioimage.modelrunner.apposed.appose.Mamba;
 
 /**
  * A description text area that holds html formatted text. It also holds a scrolling pane in case the text is longer that the component visual capacity.
@@ -220,8 +220,8 @@ public class DescriptionTextArea extends JPanel
 	            .replace("  ", "&ensp;")
 	            .replace(" ", "&nbsp;");
 	
-	    if (html.startsWith(Conda.ERR_STREAM_UUUID)) {
-	    	html = "<span style=\"color: red;\">" + html.replace(Conda.ERR_STREAM_UUUID, "") + "</span>";
+	    if (html.startsWith(Mamba.ERR_STREAM_UUUID)) {
+	    	html = "<span style=\"color: red;\">" + html.replace(Mamba.ERR_STREAM_UUUID, "") + "</span>";
 	    } else {
 	    	html = "<span style=\"color: black;\">" + html + "</span>";
 	    }
