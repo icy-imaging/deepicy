@@ -184,7 +184,7 @@ public class ImgLib2ToSequence {
         	for (int i = 0; i < cursorPos.length; i ++) {
         		auxInd[i] = (int) cursorPos[i];
         	}
-        	byte val = tensorCursor.get().getByte();
+        	byte val = tensorCursor.get().get();
         	// TODO remove
         	int[] icyInd = {auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]]};
         	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
@@ -240,7 +240,7 @@ public class ImgLib2ToSequence {
         	for (int i = 0; i < cursorPos.length; i ++) {
         		auxInd[i] = (int) cursorPos[i];
         	}
-        	float val = tensorCursor.get().getRealFloat();
+        	float val = tensorCursor.get().get();
         	// TODO remove
         	int[] icyInd = {auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]]};
         	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
@@ -296,7 +296,7 @@ public class ImgLib2ToSequence {
         	for (int i = 0; i < cursorPos.length; i ++) {
         		auxInd[i] = (int) cursorPos[i];
         	}
-        	double val = tensorCursor.get().getRealDouble();
+        	double val = tensorCursor.get().get();
         	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
 		}
 		cursor.commitChanges();
@@ -350,7 +350,7 @@ public class ImgLib2ToSequence {
         	for (int i = 0; i < cursorPos.length; i ++) {
         		auxInd[i] = (int) cursorPos[i];
         	}
-        	int val = tensorCursor.get().getInteger();
+        	int val = tensorCursor.get().get();
         	cursor.set(auxInd[seqDimOrder[0]], auxInd[seqDimOrder[1]], auxInd[seqDimOrder[3]], auxInd[seqDimOrder[4]], auxInd[seqDimOrder[2]], val);
 		}
 		cursor.commitChanges();

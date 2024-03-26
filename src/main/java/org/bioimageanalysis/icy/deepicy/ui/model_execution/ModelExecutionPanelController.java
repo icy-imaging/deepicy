@@ -369,7 +369,10 @@ public class ModelExecutionPanelController
     		Sequence image = inputImages.get(tt.getName());
     		int[] imSize = new int[] {image.getSizeX(), image.getSizeY(), image.getSizeZ(), 
     									image.getSizeT(), image.getSizeC()};
-			int[] optimal = tt.getOptimalTileSizeForTiling(imSize, "xyztc", this.modelDescriptor.isTilingAllowed());
+    		TensorSpec affectedTensor = modelDescriptor.getOutputTensors().stream()
+    					.filter(ten -> ten.getShape().getReferenceInput() != null && ten.getShape().getReferenceInput().equals(tt.getName()))
+    					.findFirst().orElse(null);
+			int[] optimal = tt.getOptimalTileSizeForTiling(imSize, "xyztc", this.modelDescriptor.isTilingAllowed(), affectedTensor);
 			tt.setTileSize(optimal);
 			TensorSpec ogtt = this.modelDescriptor.getInputTensors().stream()
 					.filter(t -> t.getName().equals(tt.getName())).findFirst().orElse(null);
