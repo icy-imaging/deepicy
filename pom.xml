@@ -30,15 +30,20 @@
         </plugins>
     </build>
 	<properties>
-		<artifact-to-extract>commons-compress,jna-platform,jackson-dataformat-msgpack</artifact-to-extract>
+		<artifact-to-extract>commons-compress,jna,jna-platform,jackson-dataformat-msgpack</artifact-to-extract>
 	</properties>
 
     <dependencies>
-        <dependency>
-            <groupId>org.bioimageanalysis.icy</groupId>
-            <artifactId>dl-modelrunner</artifactId>
-            <version>0.5.3</version>
-        </dependency>
+		<dependency>
+			<groupId>org.bioimageanalysis.icy</groupId>
+			<artifactId>dl-modelrunner</artifactId>
+			<version>0.5.6</version>
+		</dependency>
+		<dependency>
+  			<groupId>org.bioimageanalysis.icy</groupId>
+  			<artifactId>imglib2-icy</artifactId>
+  			<version>6.2.0</version>
+		</dependency>
         <dependency>
             <groupId>org.bioimageanalysis.icy</groupId>
             <artifactId>deep-learning-manager</artifactId>
@@ -58,10 +63,6 @@
 			<artifactId>workbooks</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>org.bioimageanalysis.icy</groupId>
-			<artifactId>jna</artifactId>
-		</dependency>
-		<dependency>
 		    <groupId>org.apache.commons</groupId>
 		    <artifactId>commons-compress</artifactId>
 		    <version>1.24.0</version>
@@ -73,12 +74,17 @@
 			<artifactId>jna-platform</artifactId>
 			<version>5.13.0</version>
 		</dependency>
-		<!-- Dep for development
+		<dependency>
+			<groupId>net.java.dev.jna</groupId>
+			<artifactId>jna</artifactId>
+			<version>5.13.0</version>
+		</dependency>
+		<!-- Dep for development -->
 		<dependency>
 		    <groupId>com.nativelibs4java</groupId>
 		    <artifactId>ochafik-swing</artifactId>
 		    <version>0.12</version>
-		</dependency>-->
+		</dependency>
     </dependencies>
     
     <repositories>
@@ -86,5 +92,9 @@
             <id>icy</id>
             <url>https://icy-nexus.pasteur.fr/repository/Icy/</url>
         </repository>
+		<repository>
+		  <id>scijava.public</id>
+		  <url>https://maven.scijava.org/content/groups/public</url>
+		</repository>
     </repositories>
 </project>
