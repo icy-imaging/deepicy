@@ -1,4 +1,4 @@
-package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
+package org.bioimageanalysis.icy.deepicy.tensor;
 
 
 import java.util.HashMap;

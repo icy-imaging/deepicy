@@ -1,4 +1,4 @@
-package org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor;
+package org.bioimageanalysis.icy.deepicy.tensor;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
