@@ -1,18 +1,17 @@
 package plugins.carlosuc3m.deepicy;
 
-import java.awt.Dimension;
 import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import javax.swing.SwingUtilities;
+
 import org.bioimageanalysis.icy.deepicy.engines.EnginesManager;
+import org.bioimageanalysis.icy.deepicy.gui.Gui;
 
 import icy.gui.dialog.MessageDialog;
 import icy.gui.frame.IcyFrame;
@@ -21,13 +20,11 @@ import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
-import io.bioimage.modelrunner.bioimageio.bioengine.BioEngineAvailableModels;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
-import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
-import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptorFactory;
 import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
-import io.bioimage.modelrunner.system.PlatformDetection;
-import io.bioimage.modelrunner.transformations.PythonTransformation;
+import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
+import io.bioimage.modelrunner.engine.installation.EngineInstall;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarBoolean;
@@ -49,10 +46,10 @@ public class DeepIcy extends PluginActionable implements Block
 	/**
 	 * VARIABLES FOR THE ICY PLUGIN GIU
 	 */
-    /**
-     * Plugin frame for DeepIcy
-     */
-    private IcyFrame pluginIcyFrame;
+	
+	private static final String MODELS_DIR = new File("engines").getAbsolutePath();
+
+	private Map<String, TwoParameterConsumer<String, Double>> consumersMap;
     
     ///////////////////////////////////////////////////
     
@@ -166,12 +163,56 @@ public class DeepIcy extends PluginActionable implements Block
     public void run()
     {
     	if (!isProtocolBlock) {
-	        
+    		display();
     	} else {
     		if (!checkBlockInputs())
     			return;
     		runProtocolBlock();
     	}
+    }
+    
+    private void display() {
+		long tt = System.currentTimeMillis();
+		File modelsDir = new File("models");
+		if (!modelsDir.isDirectory() && !modelsDir.mkdir())
+			throw new RuntimeException("Unable to create 'models' folder inside ImageJ/Fiji directory. Please create it yourself.");
+	    final Gui[] guiRef = new Gui[1];
+	    if (SwingUtilities.isEventDispatchThread()) {
+	    	guiRef[0] = new Gui();
+	        addIcyFrame(guiRef[0]);
+	    } else {
+		    SwingUtilities.invokeLater(() -> {
+		        guiRef[0] = new Gui();
+		        addIcyFrame(guiRef[0]);
+		    });
+	    }
+
+	    new Thread(() -> {
+	        List<ModelDescriptor> models = ModelDescriptorFactory.getModelsAtLocalRepo(modelsDir.getAbsolutePath());
+            if (guiRef[0] != null)
+                guiRef[0].setModels(models);
+            System.out.println(System.currentTimeMillis() - tt);
+	    }).start();
+	    
+	    
+
+	    new Thread(() -> {
+	        EngineInstall installer = EngineInstall.createInstaller(MODELS_DIR);
+	        installer.checkBasicEngineInstallation();
+	        consumersMap = installer.getBasicEnginesProgress();
+	        installer.basicEngineInstallation();
+	    }).start();
+	    
+	    new Thread(() -> {
+	    	while (guiRef[0] == null || consumersMap == null) {
+	    		try {
+					Thread.sleep(100);
+				} catch (InterruptedException e) {
+					return;
+				}
+	    	}
+	        guiRef[0].trackEngineInstallation(consumersMap);
+	    }).start();
     }
 
     public static void main(String[] args)
@@ -253,15 +294,7 @@ public class DeepIcy extends PluginActionable implements Block
 	private void updateBlockForModel(ModelDescriptor model) {
 		selectModelName.getVariable().setValue(model.getName());
 		selectEngine.getVariable().setValue(false);
-		// TODO adapt for several inputs
-		dimensionsInfo.getVariable().setValue(model.getInputTensors().get(0).getDisplayableAxesOrder());
-		if (selectImage.getValue() != null) {
-			Sequence seq = selectImage.getValue();
-			int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
-        			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
-			inputSizeSelection.setValue(model.getInputTensors().get(0)
-					.getDisplayableOptimalTile(seqSize, "xyzbc"));
-		}
+		// TODO
 	}
 	
 	/**
@@ -276,8 +309,7 @@ public class DeepIcy extends PluginActionable implements Block
 		Sequence seq = selectImage.getValue();
 		int[] seqSize = new int[] {seq.getWidth(), seq.getHeight(), seq.getDimension5D().sizeC,
     			seq.getDimension5D().sizeZ, seq.getDimension5D().sizeT};
-		inputSizeSelection.setValue(
-				model.getInputTensors().get(0).getDisplayableOptimalTile(seqSize, "xyzbc"));
+		// TODO
 	}
 	
 	/**

@@ -67,7 +67,7 @@ public class Gui extends IcyFrame {
 
     public Gui() {
         super("DeepIcy Plugin");
-        setSize(800, 900);
+        setSize(650, 750);
         setLayout(layout);
 
         // Initialize UI components
@@ -115,15 +115,17 @@ public class Gui extends IcyFrame {
     private void initFooterPanel() {
         footerPanel = new JPanel(new BorderLayout());
         footerPanel.setBackground(new Color(45, 62, 80));
-        footerPanel.setBorder(new EmptyBorder(10, 5, 10, 5));
+        footerPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
         footerPanel.setPreferredSize(new Dimension(this.getWidth(), (int) (this.getHeight() * FOOTER_VRATIO)));
 
         JPanel runButtonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
         runButtonPanel.setBackground(new Color(45, 62, 80));
 
         runOnTestButton = new JButton(RUN_ON_TEST_STR);
+        runOnTestButton.setFont(new Font("SansSerif", Font.PLAIN, 12));
         runOnTestButton.addActionListener(e -> runTestOrInstall());
         runButton = new JButton(RUN_STR);
+        runButton.setFont(new Font("SansSerif", Font.PLAIN, 12));
         runButton.addActionListener(e -> runModel());
 
         styleButton(runOnTestButton);
@@ -210,6 +212,8 @@ public class Gui extends IcyFrame {
     
     public void setModels(List<ModelDescriptor> models) {
     	currentIndex = 0;
+    	if (models.size() == 0)
+    		models = createArrayOfNulls(1);
     	this.modelSelectionPanel.setModels(models);
         // Update example image and model info
         int logoHeight = (int) (getHeight() * 0.3);
