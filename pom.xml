@@ -35,9 +35,9 @@
 
     <dependencies>
 		<dependency>
-			<groupId>org.bioimageanalysis.icy</groupId>
+			<groupId>io.bioimage</groupId>
 			<artifactId>dl-modelrunner</artifactId>
-			<version>0.5.6</version>
+			<version>0.5.10-SNAPSHOT</version>
 		</dependency>
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
