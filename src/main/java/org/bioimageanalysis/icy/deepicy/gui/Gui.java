@@ -57,7 +57,7 @@ public class Gui extends IcyFrame {
 
     protected static final String LOADING_STR = "loading...";
     protected static final String LOADING_GIF_PATH = "loading...";
-    protected static final String DIJ_ICON_PATH = "deepicy_imgs/deepicy_icon.png";
+    protected static final String DIJ_ICON_PATH = "deepicy_imgs/icy_logo.png";
     protected static final String LOCAL_STR = "Local";
     protected static final String BIOIMAGEIO_STR = "Bioimage.io";
     protected static final String RUN_STR = "Run";

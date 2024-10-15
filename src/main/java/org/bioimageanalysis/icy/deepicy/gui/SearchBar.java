@@ -42,7 +42,7 @@ public class SearchBar extends JPanel {
     private static final double SEARCH_HRATIO = 0.15;
     private static final double SWITCH_VRATIO = 1.0;
     private static final double SWITCH_HRATIO = 0.15;
-    protected static final String SEARCH_ICON_PATH = "dij_imgs/search_logo.png";
+    protected static final String SEARCH_ICON_PATH = "deepicy_imgs/search_logo.png";
     
 
     protected SearchBar(long parentWidth, long parentHeight) {
