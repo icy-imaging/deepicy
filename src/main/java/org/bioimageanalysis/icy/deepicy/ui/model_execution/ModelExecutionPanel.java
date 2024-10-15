@@ -6,6 +6,7 @@ import javax.swing.JLabel;
 import java.awt.GridBagConstraints;
 import java.awt.Font;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.JProgressBar;
 import java.awt.Insets;
 import javax.swing.JTextArea;
@@ -173,45 +174,58 @@ public class ModelExecutionPanel extends JPanel
 
     public void setEnabled(boolean enabled)
     {
-        super.setEnabled(enabled);
-        progressBar.setEnabled(enabled);
-        textAreaLog.setEnabled(enabled);
-        btnStop.setEnabled(enabled);
-        btnEditParameters.setEnabled(enabled);
-        btnClose.setEnabled(enabled);
+    	SwingUtilities.invokeLater(() -> {
+            super.setEnabled(enabled);
+            progressBar.setEnabled(enabled);
+            textAreaLog.setEnabled(enabled);
+            btnStop.setEnabled(enabled);
+            btnEditParameters.setEnabled(enabled);
+            btnClose.setEnabled(enabled);
+    	});
     }
 
     public void resetLog()
     {
-        this.textAreaLog.setText("");
+    	SwingUtilities.invokeLater(() -> {
+    		textAreaLog.setText("");
+    	});
     }
 
     public void resetProgress()
     {
-        this.progressBar.setIndeterminate(false);
-        this.progressBar.setValue(0);
+    	SwingUtilities.invokeLater(() -> {
+            this.progressBar.setIndeterminate(false);
+            this.progressBar.setValue(0);
+    	});
     }
 
     public void notifyProgress(double progress, String message)
     {
-        if (Double.isNaN(progress))
-        {
-            progressBar.setIndeterminate(true);
-        }
-        else if (progress >= 0d)
-        {
-            progressBar.setIndeterminate(false);
-            progressBar.setValue((int) Math.floor(progress * 100));
-        }
+    	SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                if (Double.isNaN(progress))
+                {
+                    progressBar.setIndeterminate(true);
+                }
+                else if (progress >= 0d)
+                {
+                    progressBar.setIndeterminate(false);
+                    progressBar.setValue((int) Math.floor(progress * 100));
+                }
 
-        if (message != null)
-        {
-            textAreaLog.append(message);
-        }
+                if (message != null)
+                {
+                    textAreaLog.append(message);
+                }
+            }
+    	});
     }
 
     public void notifyError(String message)
     {
-        textAreaLog.append("\nERROR: " + message);
+    	SwingUtilities.invokeLater(() -> {
+    		textAreaLog.append(System.lineSeparator() + "ERROR: " + message);
+    	});
     }
 }

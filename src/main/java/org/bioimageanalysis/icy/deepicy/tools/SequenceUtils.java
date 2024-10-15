@@ -2,8 +2,6 @@ package org.bioimageanalysis.icy.deepicy.tools;
 
 import java.util.stream.IntStream;
 
-import ai.djl.ndarray.NDArray;
-import ai.djl.ndarray.NDManager;
 import icy.image.IcyBufferedImage;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceCursor;
@@ -13,7 +11,7 @@ import icy.type.DataType;
 /**
  * Utility class for {@link Sequence} objects.
  * 
- * @author Daniel Felipe Gonzalez Obando
+ * @author Daniel Felipe Gonzalez Obando and Carlos GArcia Lopez de Haro
  */
 public final class SequenceUtils
 {
@@ -387,25 +385,30 @@ public final class SequenceUtils
 	 * @param type
 	 * 	the target data type of the array as a String
 	 * @return the NDArray of the wanted data type
+	 * @throws InterruptedException 
 	 */
     // TODO be careful with type conversion
-	public static Sequence convertToType(Sequence seq, String type) throws IllegalArgumentException {
-		if (type.toLowerCase().equals("float64")) {
-			return SequenceUtil.convertToType(seq, DataType.DOUBLE, false);
-    	} else if (type.toLowerCase().equals("int8")) {
+	public static Sequence convertToType(Sequence seq, String type) throws IllegalArgumentException, InterruptedException {
+		if (type.toLowerCase().equals("int8")) {
     		return SequenceUtil.convertToType(seq, DataType.BYTE, false);
     	} else if (type.toLowerCase().equals("uint8")) {
     		return SequenceUtil.convertToType(seq, DataType.UINT, false);
-    	} else if (type.toLowerCase().equals("float32")) {
-    		return SequenceUtil.convertToType(seq, DataType.FLOAT, false);
+    	} else if (type.toLowerCase().equals("int16")) {
+    		return SequenceUtil.convertToType(seq, DataType.SHORT, false);
+    	} else if (type.toLowerCase().equals("uint16")) {
+    		return SequenceUtil.convertToType(seq, DataType.USHORT, false);
     	} else if (type.toLowerCase().equals("int32")) {
     		return SequenceUtil.convertToType(seq, DataType.INT, false);
     	} else if (type.toLowerCase().equals("int64")) {
     		return SequenceUtil.convertToType(seq, DataType.LONG, false);
+    	} else if (type.toLowerCase().equals("float32")) {
+    		return SequenceUtil.convertToType(seq, DataType.FLOAT, false);
+    	} else if (type.toLowerCase().equals("float64")) {
+			return SequenceUtil.convertToType(seq, DataType.DOUBLE, false);
     	} else {
     		throw new IllegalArgumentException("The only supported types for DeepIcy models are: "
     				+ DataType.DOUBLE.toString() + ", " + DataType.BYTE.toString() + ", "
-					+ DataType.UINT.toString() + ", " + DataType.FLOAT.toString() + ", "
+					+ DataType.SHORT.toString() + ", " + DataType.USHORT.toString() + ", "
 					+ DataType.INT.toString() + ", " + DataType.LONG.toString() + ".");
     	}
 	}
@@ -417,8 +420,9 @@ public final class SequenceUtils
 	 * @param type
 	 * 	the target data type of the array
 	 * @return the NDArray of the wanted data type
+	 * @throws InterruptedException 
 	 */
-	public static void convertToType(Sequence seq, DataType type) throws IllegalArgumentException {
+	public static void convertToType(Sequence seq, DataType type) throws IllegalArgumentException, InterruptedException {
 		if (type == DataType.DOUBLE || type == DataType.BYTE || type == DataType.FLOAT
 				|| type == DataType.INT || type == DataType.LONG) {
 			SequenceUtil.convertToType(seq, type, false);

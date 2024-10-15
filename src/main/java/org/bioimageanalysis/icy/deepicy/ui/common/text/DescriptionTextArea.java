@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.ui.common.text;
 
 import javax.swing.JPanel;
+
 import java.awt.GridBagLayout;
 import javax.swing.JLabel;
 
@@ -10,12 +11,20 @@ import javax.swing.JScrollPane;
 import java.awt.Insets;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Objects;
 
 import javax.swing.JEditorPane;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.html.HTMLDocument;
+import javax.swing.text.html.HTMLEditorKit;
+
+import io.bioimage.modelrunner.apposed.appose.Mamba;
 
 /**
  * A description text area that holds html formatted text. It also holds a scrolling pane in case the text is longer that the component visual capacity.
@@ -27,6 +36,19 @@ public class DescriptionTextArea extends JPanel
     private static final long serialVersionUID = 1828357211515435743L;
     private JLabel lblTitle;
     private JEditorPane textHtml;
+    String text = "";
+    private int waitingIter = 0;
+    
+    private static String INITIAL_HTML = "<html><head>" +
+            "<style>" +
+            ".red-text { color: red; }" +
+            ".black-text { color: black; }" +
+            "</style></head><body>";
+    private static String CLOSING_HTML = "</body></html>";
+    /**
+     * Look to avoid concurrency problems when updating the editor pane
+     */
+    private SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss");
 
     /**
      * Creates the panel.
@@ -65,7 +87,7 @@ public class DescriptionTextArea extends JPanel
 
     private void addTextHtml()
     {
-        JScrollPane scrollPaneHtml = new JScrollPane();
+    	JScrollPane scrollPaneHtml = new JScrollPane();
         scrollPaneHtml.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         GridBagConstraints gbc_scrollPaneHtml = new GridBagConstraints();
         gbc_scrollPaneHtml.gridwidth = 2;
@@ -77,8 +99,9 @@ public class DescriptionTextArea extends JPanel
         textHtml = new JEditorPane();
         textHtml.setEditable(false);
         textHtml.setContentType("text/html; charset=UTF-8");
+        textHtml.setText(INITIAL_HTML + CLOSING_HTML); 
         scrollPaneHtml.setViewportView(textHtml);
-
+        text = textHtml.getText();
         enableHyperlinks();
     }
 
@@ -138,8 +161,28 @@ public class DescriptionTextArea extends JPanel
     public void setHtml(String html) throws NullPointerException
     {
         Objects.requireNonNull(html, "HTML text is null");
-        textHtml.setText(html);
+        textHtml.setText(formatHTML(html));
         textHtml.setCaretPosition(0);
+    }
+
+    /**
+     * Sets the HTML text to be displayed and moves the caret until the end of the text
+     * 
+     * @param html
+     *        HTML text.
+     * @throws NullPointerException
+     *         If the HTML text is null.
+     */
+    public void setHtmlAndDontMoveCaret(String html) throws NullPointerException {
+        Objects.requireNonNull(html, "HTML text is null");
+        HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+        HTMLEditorKit editorKit = (HTMLEditorKit) textHtml.getEditorKit();
+        try {
+            doc.remove(0, doc.getLength());
+            editorKit.insertHTML(doc, doc.getLength(), formatHTML(html), 0, 0, null);
+        } catch (BadLocationException | IOException e) {
+            e.printStackTrace();
+        }
     }
 
     /**
@@ -148,6 +191,73 @@ public class DescriptionTextArea extends JPanel
     public String getHtml()
     {
         return textHtml.getText();
+    }
+
+    public void addHtml(String html) {
+        if (html == null) return;
+        if (html.trim().isEmpty()) {
+        	html = manageEmptyMessage(html);
+        } else {
+        	waitingIter = 0;
+        }
+        String nContent = formatHTML(html);
+        
+        SwingUtilities.invokeLater(() -> {
+            try {
+                HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+                HTMLEditorKit editorKit = (HTMLEditorKit) textHtml.getEditorKit();
+            	editorKit.insertHTML(doc, doc.getLength(), nContent, 0, 0, null);
+                textHtml.setCaretPosition(doc.getLength());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+    }
+    
+    public static String formatHTML(String html) {
+	    html = html.replace(System.lineSeparator(), "<br>")
+	            .replace("    ", "&emsp;")
+	            .replace("  ", "&ensp;")
+	            .replace(" ", "&nbsp;");
+	
+	    if (html.startsWith(Mamba.ERR_STREAM_UUUID)) {
+	    	html = "<span style=\"color: red;\">" + html.replace(Mamba.ERR_STREAM_UUUID, "") + "</span>";
+	    } else {
+	    	html = "<span style=\"color: black;\">" + html + "</span>";
+	    }
+	    return html;
+    }
+    
+    private String manageEmptyMessage(String html) {
+    	if (html.trim().isEmpty() && waitingIter == 0) {
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working, this operation migh take several minutes .";
+        	waitingIter += 1;
+        } else if (html.trim().isEmpty() && waitingIter % 3 == 1) {
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working, this operation migh take several minutes . .";
+        	int len = html.length() - (" .").length() + System.lineSeparator().length();
+        	SwingUtilities.invokeLater(() -> {
+        		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+        		try {doc.remove(doc.getLength() - len, len);} catch (BadLocationException e) {}
+        	});
+        	waitingIter += 1;
+        } else if (html.trim().isEmpty() && waitingIter % 3 == 2) {
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working, this operation migh take several minutes . . .";
+        	int len = html.length() - (" .").length() + System.lineSeparator().length();
+        	SwingUtilities.invokeLater(() -> {
+        		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+        		try {doc.remove(doc.getLength() - len, len);} catch (BadLocationException e) {}
+        	});
+        	waitingIter += 1;
+        } else if (html.trim().isEmpty() && waitingIter % 3 == 0) {
+        	html = sdf.format(Calendar.getInstance().getTime()) + " -- Working, this operation migh take several minutes .";
+        	int len = html.length() + (" . .").length() + System.lineSeparator().length();
+        	SwingUtilities.invokeLater(() -> {
+        		HTMLDocument doc = (HTMLDocument) textHtml.getDocument();
+        		try {doc.remove(doc.getLength() - len, len);} catch (BadLocationException e) {}
+        	});
+        	waitingIter += 1;
+        }
+    	return html;
     }
 
 }

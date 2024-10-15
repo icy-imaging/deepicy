@@ -100,4 +100,12 @@ public class TextBox extends JPanel
         return textString.getText();
     }
 
+    /**
+     * @return return the text field component.
+     */
+    public JTextField getTextField()
+    {
+        return textString;
+    }
+
 }

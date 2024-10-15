@@ -8,7 +8,7 @@ import java.awt.Insets;
 import javax.swing.JPanel;
 
 /**
- * The Deep Icy panel UI component. 
+ * The DeepIcy panel UI component. 
  * It is a simple {@link JPanel} with a grid bag layout that contains the current state panel.
  * 
  * @author Daniel Felipe Gonzalez Obando
@@ -31,7 +31,7 @@ public class DeepIcyPanel extends JPanel
     private void createUI()
     {
         setGridBagLayout();
-        setPreferredSize(new Dimension(500, 400));
+        setPreferredSize(new Dimension(600, 500));
     }
 
     /**
@@ -72,5 +72,9 @@ public class DeepIcyPanel extends JPanel
         currentPanel = panel;
         revalidate();
         repaint();
+    }
+    
+    public JPanel getCurrentPanel() {
+    	return this.currentPanel;
     }
 }

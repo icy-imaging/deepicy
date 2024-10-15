@@ -12,7 +12,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
+
 
 /**
  * Class containing the tools needed to know if there is a GPU and CUDA available or not
@@ -90,7 +91,6 @@ public class GPUInfo {
 	 * Constructor to handle the CUDA/GPU usage
 	 */
 	private GPUInfo() {
-		installedCUDAs = getInstalledCUDA();
 	}
 	
 	/**
@@ -165,7 +165,7 @@ public class GPUInfo {
 	 */
 	public boolean checkTfCUDACompatibility() {
 		List<String> compatibleCUDAs = getListOfCompatibleCUDA(engine, version);
-		long matches = installedCUDAs.stream().filter(i -> compatibleCUDAs.contains(i)).count();
+		long matches = this.getInstalledCUDA().stream().filter(i -> compatibleCUDAs.contains(i)).count();
 		return (matches > 0);
 	}
 	
@@ -324,9 +324,31 @@ public class GPUInfo {
 	 * Find environment variables corresponding to CUDA files.
 	 * If they are present and correspond to the needed CUDA vesion
 	 * for the installed TF or Pytorch version, it is possible that
-	 * we are using a GPU
+	 * we are using a GPU.
+	 * The list is created when the object is first instantiated
 	 */
-	public static List<String> getInstalledCUDA() {
+	public List<String> getInstalledCUDA() {
+		if (this.installedCUDAs != null)
+			return installedCUDAs;
+		String os = System.getProperty("os.name").toLowerCase();
+		if (os.contains("win"))
+			return getCUDAInstallationWin();
+		else if (os.contains("linux") || os.contains("unix"))
+			return getCUDAInstallationLinux();
+		else if (os.contains("mac"))
+			return new ArrayList<String>();
+		else 
+			return new ArrayList<String>();
+	}
+
+	/*
+	 * Find environment variables corresponding to CUDA files.
+	 * If they are present and correspond to the needed CUDA vesion
+	 * for the installed TF or Pytorch version, it is possible that
+	 * we are using a GPU.
+	 * The List is calculated each time the method is created
+	 */
+	public static List<String> findInstalledCUDA() {
 		String os = System.getProperty("os.name").toLowerCase();
 		if (os.contains("win"))
 			return getCUDAInstallationWin();
@@ -537,8 +559,13 @@ public class GPUInfo {
 		String cudaPath = System.getenv("CUDA_PATH");
 		if (cudaPath == null || !(new File(cudaPath).exists()))
 			return cuda;
-		checkCuDNNInstalled(cudaPath);
-		checkCuDNNEnvironment(cudaPath);
+		try {
+			checkCuDNNInstalled(cudaPath);
+			checkCuDNNEnvironment(cudaPath);
+		} catch (IllegalArgumentException ex) {
+			ex.printStackTrace();
+			return cuda;
+		}
 		cuda.add(new File(cudaPath).getName());
 		return cuda;
 	}

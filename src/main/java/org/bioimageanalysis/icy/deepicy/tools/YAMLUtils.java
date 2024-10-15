@@ -131,7 +131,23 @@ public class YAMLUtils
             int c = 0;
             for (Object in : list)
             {
-                array[c++] = Float.parseFloat(in.toString());
+            	if (in instanceof String) {
+                    array[c++] = Float.parseFloat((String) in);
+            	} else if (in instanceof Integer) {
+                    array[c++] = ((Integer) in).floatValue();
+            	} else if (in instanceof Double) {
+                    array[c++] = ((Double) in).floatValue();
+            	} else if (in instanceof Float) {
+                    array[c++] = ((Float) in).floatValue();
+            	} else if (in instanceof Long) {
+                    array[c++] = ((Long) in).floatValue();
+            	} else if (in instanceof Number) {
+                    array[c++] = ((Number) in).floatValue();
+            	} else if (in instanceof Byte) {
+                    array[c++] = ((Byte) in).floatValue();
+            	} else {
+            		throw new IllegalArgumentException("Unsupported type for list of Objects:" + in.getClass());
+            	}
             }
             return array;
         }

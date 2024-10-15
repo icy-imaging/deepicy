@@ -3,16 +3,21 @@ package org.bioimageanalysis.icy.deepicy.model.execution.processing;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToNDArray;
-import org.bioimageanalysis.icy.deepicy.model.description.TensorSpec;
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
-import org.bioimageanalysis.icy.deeplearning.tensor.TensorManager;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.SequenceToImgLib2;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
+import io.bioimage.modelrunner.tensor.Tensor;
 
-import ai.djl.ndarray.NDArray;
 import icy.sequence.Sequence;
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.NativeType;
+import net.imglib2.type.Type;
+import net.imglib2.type.numeric.RealType;
 
 /**
  * Class that handles the Java pre-processing transformations.
@@ -24,11 +29,6 @@ import icy.sequence.Sequence;
  *
  */
 public class JavaProcessing {
-	/**
-	 * Manager needed to handle NDArrays that are the backend of Icy Tensors and 
-	 * are used in the Java pre-processing
-	 */
-	private TensorManager manager;
 	/**
 	 * Transformation as specified in the rdf.yaml
 	 */
@@ -58,14 +58,14 @@ public class JavaProcessing {
 	 */
 	private TensorSpec tensorSpec;
 	/**
-	 * NDArray containing all the information of the input tensor to which this
+	 * INDArray containing all the information of the input tensor to which this
 	 * pre-processing transformation corresponds
 	 */
-	private NDArray tensor;
+	private Tensor tensor;
 	/**
 	 * Package where the BioImage.io transformations are.
 	 */
-	private static String bioimageIoTransformationsPackage = "io.bioimage.specification.transformation.";
+	private static String bioimageIoTransformationsPackage = "io.bioimage.modelrunner.transformations.";
 	/**
 	 * Name of the standard method used by the BioImage.io transformations to call the 
 	 * pre-processing routine
@@ -78,16 +78,11 @@ public class JavaProcessing {
 	 * 	file that contains the Icy protocols to run pre-processing
 	 * @param args
 	 * 	args of the pre-processing specified in the rdf.yaml
-	 * @param manager
-	 * 	manager containing the NDMananger needed to handle NDArrays
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found in the classpath
 	 */
-	private JavaProcessing(String javaMethod, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
+	private JavaProcessing(String javaMethod, Map<String, Object> args) throws ClassNotFoundException {
 		this.rdfSpec = javaMethod;
 		this.args = args;
-		if (manager == null)
-			manager = TensorManager.build(true);
-		this.manager = manager;
 		checkMethodExists();
 	}
 	
@@ -97,13 +92,11 @@ public class JavaProcessing {
 	 * 	name of the Java method for pre-processing
 	 * @param args
 	 * 	arguments of the Java method
-	 * @param manager
-	 * 	manager containing the NDMananger needed to handle NDArrays
-	 * @return result of runnning Java pre-processing on the tensor
+	* @return result of runnning Java pre-processing on the tensor
 	 * @throws ClassNotFoundException if the pre-processing transformation is not found
 	 */
-	public static JavaProcessing definePreprocessing(String methodName, Map<String, Object> args, TensorManager manager) throws ClassNotFoundException {
-		return new JavaProcessing(methodName, args, manager);
+	public static JavaProcessing definePreprocessing(String methodName, Map<String, Object> args) throws ClassNotFoundException {
+		return new JavaProcessing(methodName, args);
 	}
 	
 	/**
@@ -117,13 +110,13 @@ public class JavaProcessing {
 	 * 	the inputs provided in the input map too.
 	 * @throws IllegalArgumentException if the tensor that the pre-processing refers to is not found
 	 */
-	public Map<String, Object> execute(TensorSpec tensorSpec, Map<String, Object> inputMap)
+	public LinkedHashMap<String, Object> execute(TensorSpec tensorSpec, Map<String, Object> inputMap)
 			 throws IllegalArgumentException {
 		this.tensorSpec = tensorSpec;
 		this.tensorName = tensorSpec.getName();
 		addTensorToInputs(inputMap);
 		fillArgs(inputMap);
-		Map<String, Object> resultsMap = executeJavaTransformation();
+		LinkedHashMap<String, Object> resultsMap = executeJavaTransformation();
 		for (String kk : inputMap.keySet()) {
 			if (!resultsMap.keySet().contains(kk))
 				resultsMap.put(kk, inputMap.get(kk));
@@ -157,22 +150,21 @@ public class JavaProcessing {
 	 * 	map of input tensors for the model
 	 * @throws IllegalArgumentException if the tensor that the pre-processing refers to is not found
 	 */
-	private void addTensorToInputs(Map<String, Object> inputMap) throws IllegalArgumentException {
+	private < T extends RealType< T > & NativeType< T > > void addTensorToInputs(Map<String, Object> inputMap) throws IllegalArgumentException {
 		Object inputTensor = inputMap.get(this.tensorName);
 		if (inputTensor == null) {
 			throw new IllegalArgumentException("There should be an input tensor called '" +
 					tensorName + "', but no object referring to it has been found.");
 		}
 		
-		if (inputTensor instanceof NDArray) {
-			this.tensor = (NDArray) inputTensor;
+		if (inputTensor instanceof RandomAccessibleInterval) {
+			this.tensor = Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), (RandomAccessibleInterval<T>) inputTensor);
 		} else if (inputTensor instanceof Sequence) {
-			// Axes order of an Icy Sequence
 			String tensorAxesOrder = tensorSpec.getAxesOrder();
-			int[] tensorAxesOrderInt = Tensor.convertToTensorDimOrder(tensorAxesOrder);
-			this.tensor = SequenceToNDArray.build((Sequence) inputTensor, tensorAxesOrderInt, manager);
+			RandomAccessibleInterval<T> data = (RandomAccessibleInterval<T>) SequenceToImgLib2.build((Sequence) inputTensor, tensorAxesOrder);
+			this.tensor = Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), data);
 		} else if (inputTensor instanceof Tensor) {
-			this.tensor = ((Tensor) inputTensor).getDataAsNDArray();
+			this.tensor = ((Tensor) inputTensor);
 		}
 	}
 	
@@ -234,46 +226,51 @@ public class JavaProcessing {
 	 * @throws IllegalArgumentException if the transformation is not correctly defined,
 	 * 	does not exist or is missing any argument
 	 */
-	private Map<String, Object> executeJavaTransformation() throws IllegalArgumentException {
+	private LinkedHashMap<String, Object> executeJavaTransformation() throws IllegalArgumentException {
 		try {
 			 return runJavaTransformationWithArgs();
 			
 		} catch (ClassNotFoundException e) {
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' not found"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' not found"
 					+ " in the BioImage.io Java Core Transformations or in the Java Classpath: "
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/model-runner-java/tree/nd4j/src/main/java/org/bioimageanalysis/icy/deeplearning/transformations"
+					+ ". " + System.lineSeparator() + e.getCause());
 		} catch (InstantiationException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " due to an error instantiating the class that defines the transformation ("
-					+ this.javaClassName + "). Remember that the class should always be instantiaded"
-					+ " with the input tensor. Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ this.javaClassName + "). Go to the following link to see valid transformations:"
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + System.lineSeparator() + e.getCause());
 		} catch (IllegalAccessException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an IllegalAccessException."
 					+ " Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + System.lineSeparator() + e.getCause());
 		} catch (InvocationTargetException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an InvocationTargetException."
 					+ " Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + System.lineSeparator() + System.lineSeparator() + e.getCause());
 		} catch (NoSuchMethodException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " because the method needed to call the transformation (" + this.javaMethodName 
 					+ ") was not found in the transformation class ("
 					+ this.javaClassName + "). Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + System.lineSeparator() + e.getCause());
 		} catch (SecurityException e) {
 			e.printStackTrace();
-			throw new IllegalArgumentException("Pre-processing method '" + this.rdfSpec +"' failed"
+			throw new IllegalArgumentException("Processing method '" + this.rdfSpec +"' failed"
 					+ " throwing an SecurityException."
 					+ " Go to the following link to see valid transformations:"
-					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation");
+					+ "https://github.com/bioimage-io/core-bioimage-io-java/tree/master/src/main/java/io/bioimage/specification/transformation"
+					+ ". " + System.lineSeparator() + e.getCause());
 		}
 	}
 	
@@ -287,8 +284,8 @@ public class JavaProcessing {
 	 * @throws NoSuchMethodException if the method tried to run does not exist
 	 * @throws ClassNotFoundException if the class referenced for the transformation does not exist
 	 */
-	private Map<String, Object> runJavaTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, ClassNotFoundException {
-		this.transformationClass = ClassLoader.getSystemClassLoader().loadClass(this.javaClassName);
+	private LinkedHashMap<String, Object> runJavaTransformationWithArgs() throws InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, ClassNotFoundException {
+		this.transformationClass = getClass().getClassLoader().loadClass(this.javaClassName);
 		Method[] publicMethods = this.transformationClass.getMethods();
 		Method transformationMethod = null;
 		for (Method mm : publicMethods) {
@@ -315,29 +312,29 @@ public class JavaProcessing {
 	 * @throws SecurityException if there is any security violation
 	 * @throws NoSuchMethodException if the constructor with the needed argument does not exist
 	 */
-	private Map<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
+	private <T extends Type<T>> LinkedHashMap<String, Object> executeMethodWithArgs(Method mm) throws InstantiationException, 
 																	IllegalAccessException, 
 																	IllegalArgumentException, 
 																	InvocationTargetException, NoSuchMethodException, SecurityException {
 		
 		
-		Map<String, Object> resultsMap = new HashMap<String, Object>();
+		LinkedHashMap<String, Object> resultsMap = new LinkedHashMap<String, Object>();
 		Object instance = createInstanceWitArgs();
 
 		if (mm.getReturnType().equals(Void.TYPE)) {
-			mm.invoke(instance);
+			mm.invoke(instance, tensor);
 			resultsMap.put(tensorName, tensor);
 		} else {
-			Object returnObject = mm.invoke(instance);
+			Object returnObject = mm.invoke(instance, tensor);
 			// Depending on what the output is, do one thing or another
 			if ((returnObject instanceof HashMap) || (returnObject instanceof HashMap)) {
 				// If the output is a HashMap, assume the pre-processing already provides
 				// the inputs map of the model
-				resultsMap = (Map<String, Object>) returnObject;
+				resultsMap = (LinkedHashMap<String, Object>) returnObject;
 			} else if (returnObject instanceof Sequence) {
 				resultsMap.put(this.tensorName, returnObject);
-			} else if (returnObject instanceof NDArray) {
-				resultsMap.put(tensorName, (NDArray) returnObject);
+			} else if (returnObject instanceof RandomAccessibleInterval) {
+				resultsMap.put(tensorName, (RandomAccessibleInterval<T>) returnObject);
 			} else if (returnObject instanceof Tensor) {
 				resultsMap.put(tensorName, (Tensor) returnObject);
 			} else {
@@ -365,7 +362,7 @@ public class JavaProcessing {
 	public Object createInstanceWitArgs() throws IllegalArgumentException, IllegalAccessException, InvocationTargetException, InstantiationException, NoSuchMethodException, SecurityException {
 		// The instance of the pre-processing transformation should be initialized 
 		// with the corresponding input tensor
-		Object transformationObject = transformationClass.getDeclaredConstructor(NDArray.class).newInstance(tensor);
+		Object transformationObject = transformationClass.getConstructor().newInstance();
 		for (String arg : this.args.keySet()) {
 			setArg(transformationObject, arg);
 		}
@@ -405,7 +402,7 @@ public class JavaProcessing {
 			if (mm.getName().equals(mName))
 				return mName;
 		}
-		throw new IllegalArgumentException("Setter for argument '" + argName + "' of the pre-processing "
+		throw new IllegalArgumentException("Setter for argument '" + argName + "' of the processing "
 				+ "transformation '" + rdfSpec + "' of tensor '" + tensorName
 				+ "' not found in the Java transformation class '" + this.javaClassName + "'. "
 				+ "A method called '" + mName + "' should be present.");
@@ -423,42 +420,21 @@ public class JavaProcessing {
 	private Method checkArgType(String argName, String mName) throws IllegalArgumentException {
 		Object arg = this.args.get(argName);
 		Method[] methods = this.transformationClass.getMethods();
-		Method method = null;
+		List<Method> possibleMethods = new ArrayList<Method>();
 		for (Method mm : methods) {
-			if (mm.getName().equals(mName)) {
-				method = mm;
-				break;
-			}
+			if (mm.getName().equals(mName)) 
+				possibleMethods.add(mm);
 		}
-		if (method == null)
+		if (possibleMethods.size() == 0)
 			getArgumentSetterName(argName);
-		Parameter[] pps = method.getParameters();
-		if (pps.length != 1) {
-			throw new IllegalArgumentException("The method '" + mName + "' from the processing transformation class"
-					+ " '" + transformationClass + "' must have exactly one argument for the processing "
-					+ "argument '" + argName + "'.");
+		for (Method mm : possibleMethods) {
+			Parameter[] pps = mm.getParameters();
+			if (pps.length != 1) {
+				continue;
+			}
+			if (pps[0].getType() == Object.class)
+				return mm;
 		}
-		Parameter pp = pps[0];
-		Class<?> paramClass = pp.getType();
-		 if (paramClass.isAssignableFrom(Integer.class) && (arg instanceof String)) {
-			this.args.put(argName, Integer.parseInt((String) arg));
-		} else if (paramClass.isAssignableFrom(Double.class) && (arg instanceof String)) {
-			this.args.put(argName, Double.parseDouble((String) arg));
-		} else if (paramClass.isAssignableFrom(Float.class) && (arg instanceof String)) {
-			this.args.put(argName, Float.parseFloat((String) arg));
-		} else if (paramClass.isAssignableFrom(Long.class) && (arg instanceof String)) {
-			this.args.put(argName, Long.parseLong((String) arg));
-		} else if (paramClass.isAssignableFrom(Short.class) && (arg instanceof String)) {
-			this.args.put(argName, Short.parseShort((String) arg));
-		} else if (paramClass.isAssignableFrom(Boolean.class) && (arg instanceof String)) {
-			this.args.put(argName, Boolean.parseBoolean((String) arg));
-		} else if (!paramClass.isAssignableFrom(arg.getClass())) {
-			throw new IllegalArgumentException("The type of the argument '" + argName 
-					+ "' provided in the rdf.yaml for the pre-processing"
-					+ " of input tensor '" + this.tensorName + "' is not correct. The tranformation "
-					+ "'" + this.rdfSpec + "' requires the argument to be a " 
-					+ pp.getType().toString());
-		}
-		 return method;
+		throw new IllegalArgumentException("Setter '" + mName + "' should have only one input parameter with type Object.class.");
 	}
 }

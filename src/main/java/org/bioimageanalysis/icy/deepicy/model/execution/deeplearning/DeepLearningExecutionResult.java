@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.bioimageanalysis.icy.deeplearning.tensor.Tensor;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToWorkBook;
+import io.bioimage.modelrunner.tensor.Tensor;
 
 import icy.sequence.Sequence;
 
@@ -69,25 +72,6 @@ public class DeepLearningExecutionResult
         return this.resultMap.keySet();
     }
 
-    /**
-     * Retrieves the tensor with the provided name and converts it into a {@link Sequence}.
-     * 
-     * @param name
-     *        The tensor name.
-     * @return A sequence made out of the tensor.
-     */
-    public Sequence getSequence(String name)
-    {/*
-        NDArray tensor = this.resultMap.get(name);
-        if (tensor == null)
-            throw new IllegalArgumentException("Tensor with name \"" + name + "\" is not present.");
-
-        Sequence outputSequence = SequenceBuilder.build(tensor,
-                convertToTensorDimOrder(model.getOutputTensorShape(name)));
-                */
-        return null;
-    }
-
     public Set<String> getAvailableObjectOutputs()
     {
         return this.resultObjectMap.keySet();
@@ -95,7 +79,17 @@ public class DeepLearningExecutionResult
 
     public void setResultObject(String name, Object value)
     {
-        resultObjectMap.put(name, value);
+    	if (value instanceof Sequence) {
+    		((Sequence) value).updateChannelsBounds();
+    		resultObjectMap.put(name, value);
+    	} else if (value instanceof Tensor && ((Tensor) value).isImage()) {
+    		Sequence seq = ImgLib2ToSequence.build((Tensor) value);
+    		seq.updateChannelsBounds();
+    		resultObjectMap.put(name, seq);
+    	} else if (value instanceof Tensor && !((Tensor) value).isImage()) {
+    		Workbook wb = ImgLib2ToWorkBook.build((Tensor) value);
+    		resultObjectMap.put(name, wb);
+    	}
     }
 
     public Object getResultObject(String name)

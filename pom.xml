@@ -1,74 +1,100 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-	<modelVersion>4.0.0</modelVersion>
-	<parent>
-		<groupId>org.bioimageanalysis.icy</groupId>
-		<artifactId>parent-pom-plugin</artifactId>
-		<version>1.0.6</version>
-	</parent>
-	<artifactId>deep-icy</artifactId>
-	<version>1.0.0-SNAPSHOT</version>
-	<name>Deep Learning plugin for Icy using TensorFlow 1</name>
-	<description>This project holds the code allowing Icy to load and process pre-trained deep learning models.
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.bioimageanalysis.icy</groupId>
+        <artifactId>pom-icy</artifactId>
+        <version>2.1.6</version>
+    </parent>
+
+    <artifactId>deepicy</artifactId>
+    <version>1.0.0</version>
+
+    <name>DPLugin to run Deep Learning models in Icy</name>
+    <description>This project holds the code allowing Icy to load and process pre-trained deep learning models.
 	</description>
-	<build>
-		<plugins>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-javadoc-plugin</artifactId>
-				<configuration>
-					<additionalOptions>
-						<additionalOption>-Xdoclint:none</additionalOption>
-					</additionalOptions>
-				</configuration>
-			</plugin>
-		</plugins>
-	</build>
-	<dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <additionalOptions>
+                        <additionalOption>-Xdoclint:none</additionalOption>
+                    </additionalOptions>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+	<properties>
+		<artifact-to-extract>commons-compress,jna,jna-platform,jackson-dataformat-msgpack</artifact-to-extract>
+	</properties>
+
+    <dependencies>
 		<dependency>
 			<groupId>org.bioimageanalysis.icy</groupId>
-			<artifactId>ezplug</artifactId>
+			<artifactId>dl-modelrunner</artifactId>
+			<version>0.5.6</version>
 		</dependency>
 		<dependency>
-			<groupId>org.bioimageanalysis.icy</groupId>
-			<artifactId>protocols</artifactId>
+  			<groupId>org.bioimageanalysis.icy</groupId>
+  			<artifactId>imglib2-icy</artifactId>
+  			<version>6.2.0</version>
 		</dependency>
-		<dependency>
-			<groupId>org.yaml</groupId>
-			<artifactId>snakeyaml</artifactId>
-			<version>1.27</version>
-		</dependency>
-		<!-- TensorFlow manager
-		<dependency>
-			<groupId>org.bioimageanalysis.icy</groupId>
-			<artifactId>tensor-flow-manager</artifactId>
-			<version>1.0.0</version>
-		</dependency> -->
         <dependency>
-            <groupId>com.google.code.gson</groupId>
-            <artifactId>gson</artifactId>
-            <version>2.8.6</version>
+            <groupId>org.bioimageanalysis.icy</groupId>
+            <artifactId>deep-learning-manager</artifactId>
+            <version>1.0.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.bioimageanalysis.icy</groupId>
+            <artifactId>snake-yaml</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.msgpack</groupId>
+            <artifactId>jackson-dataformat-msgpack</artifactId>
+            <version>0.9.0</version>
         </dependency>
 		<dependency>
-		   <groupId>org.msgpack</groupId>
-		   <artifactId>jackson-dataformat-msgpack</artifactId>
-		   <version>0.9.0</version>
+			<groupId>org.bioimageanalysis.icy</groupId>
+			<artifactId>workbooks</artifactId>
 		</dependency>
-		<!-- <dependency>
-		    <groupId>ai.djl</groupId>
-		    <artifactId>api</artifactId>
-		    <version>0.10.0</version>
-		</dependency> -->
 		<dependency>
-			<groupId>org.nd4j</groupId>
-			<artifactId>nd4j-native</artifactId>
-			<version>1.0.0-M2</version>
+		    <groupId>org.apache.commons</groupId>
+		    <artifactId>commons-compress</artifactId>
+		    <version>1.24.0</version>
 		</dependency>
-	</dependencies>
-	<repositories>
+
+		<!-- Native shared memory APIs -->
+		<dependency>
+			<groupId>net.java.dev.jna</groupId>
+			<artifactId>jna-platform</artifactId>
+			<version>5.13.0</version>
+		</dependency>
+		<dependency>
+			<groupId>net.java.dev.jna</groupId>
+			<artifactId>jna</artifactId>
+			<version>5.13.0</version>
+		</dependency>
+		<!-- Dep for development -->
+		<dependency>
+		    <groupId>com.nativelibs4java</groupId>
+		    <artifactId>ochafik-swing</artifactId>
+		    <version>0.12</version>
+		</dependency>
+    </dependencies>
+    
+    <repositories>
+        <repository>
+            <id>icy</id>
+            <url>https://icy-nexus.pasteur.fr/repository/Icy/</url>
+        </repository>
 		<repository>
-			<id>icy</id>
-			<url>https://icy-nexus.pasteur.fr/repository/Icy/</url>
+		  <id>scijava.public</id>
+		  <url>https://maven.scijava.org/content/groups/public</url>
 		</repository>
-	</repositories>
+    </repositories>
 </project>

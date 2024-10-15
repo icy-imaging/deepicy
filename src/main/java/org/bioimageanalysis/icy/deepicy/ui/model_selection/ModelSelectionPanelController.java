@@ -7,31 +7,55 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.text.SimpleDateFormat;
+import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.SwingUtilities;
 
-import org.bioimageanalysis.icy.deepicy.model.bioimageio.ModelRepo;
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.bioimageanalysis.icy.deepicy.model.description.weights.ModelWeight;
+import org.bioimageanalysis.icy.deepicy.engines.EngineInstaller;
+import org.bioimageanalysis.icy.deepicy.engines.EnginesManager;
 import org.bioimageanalysis.icy.deepicy.tools.CollectionUtils;
 import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
+import org.bioimageanalysis.icy.deepicy.ui.DeepIcyPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
-import org.bioimageanalysis.icy.deeplearning.versionmanager.version.AvailableDeepLearningVersions;
-import org.bioimageanalysis.icy.deeplearning.versionmanager.version.DeepLearningVersion;
+import org.bioimageanalysis.icy.deepicy.ui.common.selector.SequenceSelector;
+
+import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
+import io.bioimage.modelrunner.bioimageio.description.exceptions.ModelSpecsException;
+import io.bioimage.modelrunner.bioimageio.description.weights.ModelWeight;
+import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
+import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
+import io.bioimage.modelrunner.engine.installation.EngineInstall;
+import io.bioimage.modelrunner.utils.Constants;
+import io.bioimage.modelrunner.versionmanagement.AvailableEngines;
+import io.bioimage.modelrunner.versionmanagement.DeepLearningVersion;
+import io.bioimage.modelrunner.versionmanagement.InstalledEngines;
 
 import icy.gui.dialog.MessageDialog;
 import icy.plugin.PluginDescriptor;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
+import icy.sequence.Sequence;
 import plugins.danyfel80.deeplearningdownloader.DeepLearningVersionSelector;
 
 /**
@@ -76,6 +100,9 @@ public class ModelSelectionPanelController
             panel.addImportButtonListener(controller::onImportBioimageioButton);
             panel.addBioimageioButtonListener(controller::onImportBioimageioButton);
             panel.addDownloadEngineButtonActionListener(controller::onDownloadEngineButton);
+            panel.getDownloadModelButton().addActionListener(controller::onDownloadModelButton);
+            panel.getStopDownloadModelButton().addActionListener(controller::onStopDownloadButton);
+            panel.addCancelButtonListener(controller::onCancelButton);
             return controller;
         }
     }
@@ -89,23 +116,15 @@ public class ModelSelectionPanelController
      * List of all Bioimage.io models available in the Bioimage.io
      * and compatible with DeepIcy
      */
-    private List<Map.Entry<Path, ModelDescriptor>> availableBioimageioModels;
-    /**
-     * Sentence used to encourage the user to selet a model from the local repo
-     */
-    private static String selectLocalModel = "Select a model from your local repo";
-    /**
-     * Sentence used to encourage the user to selet a model from the Bioimage.io model Zoo
-     */
-    private static String selectBioimageioModel = "Select a model from the BioImage.io";
+    private List<Entry<Path, ModelDescriptor>> availableBioimageioModels;
     /**
      * Auxiliary String in the combo box that encourages users to select a local model
      */
-    private static String pleaseSelectLocalModel = "Please select a local model from the list";
+    private static final String PLEASE_SELECT_LOCAL_MODEL = "Please select a local model from the list";
     /**
      * Auxiliary String in the combo box that encourages users to select a Bioimage.io
      */
-    private static String pleaseSelectBioimageioModel = "Please select a Bioimage.io model from the list";
+    private static final String PLEASE_SELECT_BMZ_MODEL = "Please select a Bioimage.io model from the list";
     /**
      * Description that appears by default when the local button is selected, but no model is selected
      */
@@ -117,11 +136,33 @@ public class ModelSelectionPanelController
     /**
      * Default message used to ask the user to select a Deep Learning framework
      */
-    private static String selectEngineDefault = "Please select a Deep Learning framework";
+    private static final String SELECT_ENGINE_DEFAULT = "Please select a Deep Learning framework";
+    /**
+     * Default message used to ask the user to select a Deep Learning framework
+     */
+    private static final String NO_ENGINES_FOR_THIS_MODEL = "DeepIcy cannot run this model";
     /**
      * Object containing all the info about the models in the Bioimage.io
      */
-    private ModelRepo modelRepo;
+    private BioimageioRepo modelRepo;
+    /**
+     * Thread that handles retrieving models from the bioimage.io repo
+     */
+    private Thread threadBioimageio;
+    /**
+     * Thread that checks if the minimum requried engines are installed and installs them otherwise
+     */
+    private Thread threadInstall;
+    /**
+     * Thread that handles retrieving models from the local repo
+     */
+    private Thread threadLocal;
+    private ExecutorService executorModel;
+    private ExecutorService executorProgress;
+    
+    private AtomicBoolean enginesInstalled = new AtomicBoolean(false);
+    private AtomicBoolean retrievedLocalModels = new AtomicBoolean(false);
+    private AtomicBoolean retrievedBioimageModels = new AtomicBoolean(false);
 
     /**
      * Used by the builder.
@@ -140,21 +181,28 @@ public class ModelSelectionPanelController
     public void refreshAvailableModels() {
     	// Get the date to be able to log with the time
 		System.out.println(Log.getCurrentTime() + " -- LOADING MODELS\n");
-		modelRepo = ModelRepo.connect();
+		modelRepo = BioimageioRepo.connect();
     	// Look for models in the local directory
-    	Thread threadLocal = new Thread(){
+    	threadLocal = new Thread(){
     		public void run(){
     	    	refreshAvailableLocalModels();
     	    }
     	};
     	threadLocal.start();
     	// Look for models in the Bioimage.io directory
-    	Thread threadBioimageio = new Thread(){
+    	threadBioimageio = new Thread(){
     		public void run(){
     			refreshAvailableBioimageioModels();
     	    }
     	};
     	threadBioimageio.start();
+    	// Look for models in the Bioimage.io directory
+    	threadInstall = new Thread(){
+    		public void run(){
+    			installMinimumRequiredEngines();
+    	    }
+    	};
+    	threadInstall.start();
     	
     }
 
@@ -170,16 +218,20 @@ public class ModelSelectionPanelController
         List<String> modelNames = getLocalModelsList();
 		// Add a selection String at the beginning of the array, please note that 
 		// all elements are now shifted
-		modelNames.add(0, pleaseSelectLocalModel);
+		modelNames.add(0, PLEASE_SELECT_LOCAL_MODEL);
         panel.setAvailableModels(modelNames);
         panel.setSelectedModel(modelNames.get(0));
         // Set the available engines empty
         panel.setAvailableEngines(getEmptyEnginesArray());
-        panel.setModelDescription(defaultLocalModelDescription);
-        // Activate the import button once the models are loaded
-        panel.setImportButtonEnabled(true);
         // By default always select Local button at first
         panel.setImportButtonSelected(true);
+        
+        this.retrievedLocalModels.set(true);
+        if (enginesInstalled.get()) {
+        	panel.setEnabledWithoutBioimageImport(true);
+            panel.setModelDescription(defaultLocalModelDescription, true);
+            panel.setBioimageioButtonEnabled(this.retrievedBioimageModels.get());
+        }
     }
 
     /**
@@ -188,9 +240,11 @@ public class ModelSelectionPanelController
     public void refreshAvailableBioimageioModels()
     {
     	System.out.println(Log.getCurrentTime() + " -- Bioimage.io: Looking for models in the Bioimage.io model Zoo");
-    	availableBioimageioModels = modelRepo.listAllModels();
+    	availableBioimageioModels = modelRepo.listAllModels(true).entrySet().stream().collect(Collectors.toList());;
         // Activate the download button once the models are loaded
-        panel.setBioimageioButtonEnabled(true);
+    	retrievedBioimageModels.set(true);
+    	if (this.enginesInstalled.get() && this.retrievedBioimageModels.get())
+    		panel.setBioimageioButtonEnabled(true);
         
     }
     
@@ -201,35 +255,39 @@ public class ModelSelectionPanelController
      */
     public void getLocalModels() {
     	// Get the date to be able to log with the time
-    	Path modelsDirectory = new File(MODELS_PATH).getAbsoluteFile().toPath();
-        System.out.println(Log.getCurrentTime() + " -- LOCAL: Looking for models in " + modelsDirectory.toString());
-        List<Path> modelDirectories;
-        try
-        {
-            modelDirectories = Files.list(modelsDirectory)
-                    .filter(Files::isDirectory)
+    	Path modelsDirectory = getLocalModelsPath();
+        System.out.println(Log.getCurrentTime() + " -- LOCAL: Looking for models at " + modelsDirectory.toString());
+        availableLocalModels = retrieveLocalModelsAndInfo(modelsDirectory);
+        System.out.println(Log.getCurrentTime() + " -- LOCAL: Found " + availableLocalModels.size() + " model folders");
+        availableLocalModels.addAll(ModelDescriptor.addSampleBioEngineModels());
+    }
+    
+    /**
+     * Static method that returns a list of the local available models with their corresponding
+     * info
+     * @return
+     */
+    public static List<Entry<Path, ModelDescriptor>> retrieveLocalModelsAndInfo(Path modelsDirectory) {
+    	List<Path> modelDirectories = Collections.emptyList();
+        try {
+            modelDirectories = Files.list(modelsDirectory).filter(Files::isDirectory)
                     .filter(dir -> (Files.exists(dir.resolve("rdf.yaml")) || Files.exists(dir.resolve("model.yaml"))))
                     .collect(Collectors.toList());
-        }
-        catch (IOException e)
-        {
+        } catch (IOException e) {
             MessageDialog.showDialog("Error updating available models",
                     "Could not retrieve models directory at " + modelsDirectory, MessageDialog.ERROR_MESSAGE);
             e.printStackTrace();
-            modelDirectories = Collections.emptyList();
         }
-
-        System.out.println(Log.getCurrentTime() + " -- LOCAL: Found " + modelDirectories.size() + " model folders");
-        availableLocalModels = modelDirectories.stream()
+        
+        List<Entry<Path, ModelDescriptor>> modelsList = modelDirectories.stream()
                 .map(dir -> {
-                    try
-                    {
+                    try {
                     	if (Files.exists(dir.resolve("rdf.yaml"))) {
                     		return CollectionUtils.createEntry(dir, 
-                    				ModelDescriptor.loadFromLocalFile(dir.resolve("rdf.yaml").toString()));
+                    				ModelDescriptor.readFromLocalFile(dir.resolve("rdf.yaml").toString()));
                     	} else if (Files.exists(dir.resolve("model.yaml"))) {
                     		return CollectionUtils.createEntry(dir, 
-                    				ModelDescriptor.loadFromLocalFile(dir.resolve("model.yaml").toString()));
+                    				ModelDescriptor.readFromLocalFile(dir.resolve("model.yaml").toString()));
                     	}
                     	return null;
                     } catch (Exception e) {
@@ -238,9 +296,8 @@ public class ModelSelectionPanelController
                         return null;
                     }
                 })
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-        availableLocalModels.addAll(ModelDescriptor.addSampleBioEngineModels());
+                .filter(Objects::nonNull).collect(Collectors.toList());
+        return modelsList;
     }
 
     /**
@@ -250,10 +307,9 @@ public class ModelSelectionPanelController
      */
     public Map.Entry<Path, ModelDescriptor> getSelectedModel()
     {
-    	// Substract one because the first index is an informative String
+    	// Subtract one because the first index is an informative String
 		if (panel.isBioimageioButtonSelected()) {
     		Map.Entry<Path, ModelDescriptor> model = availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
-    		model.getValue().setDownloaded(false);
     		return model;
 		} else {
     		return availableLocalModels.get(panel.getSelectedModelIndex() - 1);
@@ -267,39 +323,65 @@ public class ModelSelectionPanelController
      * @return the name of the engine selected without the tag saying whether the
      * engine is pre-downloaded or not
      * @throws IllegalArgumentException if the selected engine is not valid or no engine was selected
-     * @throws IOException 
      */
-    public String getSelectedEngine() throws IllegalArgumentException, IOException{
+    public void getSelectedEngine() throws IllegalArgumentException{
     	String selection = panel.getSelectedEngineName();
-    	// TODO cannot be null
-    	if (selection.equals(selectEngineDefault)) {
-    		throw new IllegalArgumentException("No Deep Learning engine was selected. Please,"
-    				+ " select a valid one.");
-    	}
-    	String engineV;
+    	if (selection.equals(SELECT_ENGINE_DEFAULT)) 
+    		throw new IllegalArgumentException("No Deep Learning engine was selected. Please, select a valid one.");
+    	else if (selection.equals(NO_ENGINES_FOR_THIS_MODEL))
+    		throw new IllegalArgumentException("Sorry, DeepIcy cannot run this model, try with another one.");
     	int modelIndex = panel.getSelectedModelIndex() - 1;
-    	Entry<Path, ModelDescriptor> selectedModel;
-    	if (panel.isImportButtonSelected()) {
-            selectedModel = availableLocalModels.get(modelIndex);
-            engineV = selectedModel.getValue().getWeights().getDownloadedEnginesMap().get(selection);
-    	} else {
-            selectedModel = availableBioimageioModels.get(modelIndex);
-            engineV = selectedModel.getValue().getWeights().getDownloadedEnginesMap().get(selection);
+    	ModelDescriptor selectedModel;
+    	if (panel.isImportButtonSelected()) 
+            selectedModel = availableLocalModels.get(modelIndex).getValue();
+    	else
+            selectedModel = availableBioimageioModels.get(modelIndex).getValue();
+    	if (selection.equals(ModelWeight.getBioengineID())) {
+        	selectedModel.getWeights().setSelectedWeightsFormat(selection, null);
+    		return;
     	}
-    	String tag = selection.substring(engineV.length());
-    	if (tag.equals(ModelWeight.getMissingEngineTag()))
-    		throw new IllegalArgumentException("The selected engine does not exist in the local repository."
-    				+ " Please download the wanted engine or select another one.");
-    	else if (tag.equals(ModelWeight.getNotSupportedEngineTag()))
+    	String weightsNameDeepIcy = selection.substring(0, selection.indexOf(" ")).trim();
+    	String version = selection.substring(weightsNameDeepIcy.length()).trim();
+    	if (version.endsWith(EnginesManager.getGPUSuffix()))
+    		version = version.substring(0, version.length() - EnginesManager.getGPUSuffix().length()).trim();
+    	/**
+    	 * TODO remove
+    	 */
+    	if (selection.endsWith(EnginesManager.getNotSupportedEngineTag()))
     		throw new IllegalArgumentException("The selected engine is not supported by DeepIcy yet."
     				+ " Please select another engine.");
-    	
-    	if (tag.equals(ModelWeight.getGPUSuffix()))
-    		selectedModel.getValue().getWeights().getWeightsByIdentifier(engineV).supportGPU(true);
-    	else 
-    		selectedModel.getValue().getWeights().getWeightsByIdentifier(engineV).supportGPU(false);
-    		
-    	return engineV;
+    	else if (selection.endsWith(EnginesManager.getAlreadyLoadedEngineTag()))
+    		throw new IllegalArgumentException("Cannot load the selected engine because another version "
+    				+ "of the same Deep Learning framework has already been loaded in this session. "
+    				+ "In order to be able to load the wanted engine, please restart Icy.");
+    	selectedModel.getWeights().setSelectedWeightsFormat(AvailableEngines.modelRunnerToBioimageioKeysMap().get(weightsNameDeepIcy), version);
+    }
+    
+    /**
+     * Get the images selected for each of the model inputs
+     * @return a {@link LinkedHashMap} containing the images selected for each input
+     */
+    public LinkedHashMap<String, Sequence> getSelectedImages() {
+    	LinkedHashMap<String, Sequence> inputsMap = new LinkedHashMap<String, Sequence>();
+    	int modelIndex = panel.getSelectedModelIndex() - 1;
+    	ModelDescriptor selectedModel;
+    	if (panel.isImportButtonSelected()) 
+            selectedModel = availableLocalModels.get(modelIndex).getValue();
+    	else
+            selectedModel = availableBioimageioModels.get(modelIndex).getValue();
+    	for (TensorSpec tt : selectedModel.getInputTensors()) {
+    		SequenceSelector seqSel;
+			try {
+				seqSel = (SequenceSelector) panel.getSelectorList().getSelectorByName(tt.getName());
+			} catch (Exception e) {
+				throw new IllegalArgumentException("Error in the model specifications file (rdf.yaml). Please contact the model authors "
+						+ "at bioimage.io.");
+			}
+			if (seqSel.getSequenceChooser().getSelectedSequence() == null)
+				throw new IllegalArgumentException("No image has been selected for the input combobox with name '" + tt.getName() + "'");
+    		inputsMap.put(tt.getName(), seqSel.getSequenceChooser().getSelectedSequence());
+    	}
+    	return inputsMap;
     }
 
     /**
@@ -315,24 +397,101 @@ public class ModelSelectionPanelController
         panel.setBioimageioButtonSelected(btn.getText().contentEquals(panel.getBioimageioButtonLabel()));
     	
     	if (btn.getText().contentEquals(panel.getImportButtonLabel())) {
+        	panel.setEnabled(true);
+        	panel.getDownloadModelButton().setEnabled(false);
+        	panel.getProgressBar().setEnabled(false);
     		List<String> modelNames = getLocalModelsList();
     		// Add a selection String at the beginning of the array, please note that 
     		// all elements are now shifted
-    		modelNames.add(0, pleaseSelectLocalModel);
+    		modelNames.add(0, PLEASE_SELECT_LOCAL_MODEL);
             panel.setAvailableModels(modelNames);
             panel.setSelectedModel(modelNames.get(0));
             panel.setAvailableEngines(getEmptyEnginesArray());
-            panel.setModelDescription(defaultLocalModelDescription);
+            panel.setModelDescription(defaultLocalModelDescription, true);
     	} else if (btn.getText().contentEquals(panel.getBioimageioButtonLabel())) {
+        	panel.setNextEnabled(false);
     		List<String> modelNames = getBioimageioModelsList();
     		// Add a selection String at the beginning of the array, please note that 
     		// all elements are now shifted
-    		modelNames.add(0, pleaseSelectBioimageioModel);
+    		modelNames.add(0, PLEASE_SELECT_BMZ_MODEL);
             panel.setAvailableModels(modelNames);
             panel.setSelectedModel(modelNames.get(0));
             panel.setAvailableEngines(getEmptyEnginesArray());
-            panel.setModelDescription(defaultBioimageioModelDescription);
+            panel.setModelDescription(defaultBioimageioModelDescription, true);
     	}
+
+    	int selectedIndex = panel.getModelsComboBox().getComboBox().getSelectedIndex();
+    	String selectedString = (String) panel.getModelsComboBox().getComboBox().getSelectedItem();
+        updateGUIDependingOnModel(selectedIndex, selectedString);
+    }
+
+    /**
+     * Listener method called when the download model button is clicked
+     * 
+     * @param e
+     *        The action event.
+     */
+    private void onDownloadModelButton(ActionEvent e)
+    {
+    	panel.prepareDownloadModelStart();
+    	TwoParameterConsumer<String, Double> dwnldProgress = DownloadTracker.createConsumerProgress();
+    	executorModel = Executors.newSingleThreadExecutor();
+    	executorProgress = Executors.newSingleThreadExecutor();
+    	Future<?> future = executorModel.submit(new Runnable() {
+			@Override
+			public void run() {
+				ModelDescriptor modelDescriptor = getSelectedModel().getValue();
+				String modelFile;
+				try {
+					modelFile = BioimageioRepo.downloadModel(modelDescriptor, 
+							new File(MODELS_PATH).getAbsolutePath(), dwnldProgress);
+	            	modifyEntryAfterDownload(Paths.get(modelFile));
+	            	markAsDownloaded(getSelectedModel().getValue());
+	            	if (getSelectedModel().getValue().isModelInLocalRepo())
+	            		getLocalModels();
+				} catch (IOException | ModelSpecsException e) {
+					e.printStackTrace();
+				} catch (InterruptedException e) {
+				}
+		    	SwingUtilities.invokeLater(() -> panel.prepareDownloadModelEnd());
+			}
+    	});
+    	executorProgress.submit(new Runnable() {
+			@Override
+			public void run() {
+				while (!future.isDone()) {
+					try { Thread.sleep(30); } catch (InterruptedException e) {}
+					update();
+				}
+				update();
+			}
+			
+			public void update() {
+				double progress;
+				if (dwnldProgress.get().get("total") != null) progress = dwnldProgress.get().get("total") * 100;
+				else progress = 1;
+				SwingUtilities.invokeLater(() -> panel.notifyProgress(progress >= 1 ? progress : 1));
+			}
+    	});
+    	executorModel.shutdown();
+    	executorProgress.shutdown();
+    }
+    
+    /**
+     * Modify the entry of a model after the model is downloaded, pointing to the path where it
+     * was downloaded
+     * @param nPath
+     * 	Path to where the model has been downloaded
+     * @throws ModelSpecsException 
+     */
+    private void modifyEntryAfterDownload(Path nPath) throws ModelSpecsException {
+    	Map.Entry<Path, ModelDescriptor> model = availableBioimageioModels.get(panel.getSelectedModelIndex() - 1);
+    	ModelDescriptor descriptor = ModelDescriptor.readFromLocalFile(nPath + File.separator + Constants.RDF_FNAME);
+    	model.setValue(descriptor);
+    	Map.Entry<Path, ModelDescriptor> entry =
+    		    new AbstractMap.SimpleEntry<Path, ModelDescriptor>(nPath, descriptor);
+    	availableBioimageioModels.remove(panel.getSelectedModelIndex() - 1);
+    	availableBioimageioModels.add(panel.getSelectedModelIndex() - 1, entry);
     }
     
     /**
@@ -348,7 +507,7 @@ public class ModelSelectionPanelController
     	PluginDescriptor engineDownloadPlugin = PluginLoader.getPlugin(DeepLearningVersionSelector.class.getName());
     	PluginLauncher.start(engineDownloadPlugin);
     	// Update the list of engines available
-    	int modelIndex = panel.getSelectedEngineIndex() - 1;
+    	int modelIndex = panel.getSelectedModelIndex() - 1;
     	if (modelIndex < 0)
     		return;
     	Entry<Path, ModelDescriptor> selectedModel;
@@ -357,6 +516,28 @@ public class ModelSelectionPanelController
         else
         	selectedModel = availableBioimageioModels.get(modelIndex);
         setEnginesList(selectedModel);
+    }
+    
+    /**
+     * Stop the download of a model when stop is clicked
+     * @param e
+     */
+    private void onStopDownloadButton(ActionEvent e) {
+    	if (executorModel != null && !executorModel.isTerminated())
+    		executorModel.shutdownNow();
+    }
+    
+    /**
+     * Close the plugin. Stop the download and threads that retrieve local
+     * and bioimage.io models if the button is clicked
+     * @param e
+     */
+    private void onCancelButton(ActionEvent e) {
+    	onStopDownloadButton(e);
+    	if (threadBioimageio != null && threadBioimageio.isAlive())
+    		threadBioimageio.interrupt();
+    	if (threadLocal != null && threadLocal.isAlive())
+    		threadLocal.interrupt();
     }
 
     /**
@@ -373,39 +554,116 @@ public class ModelSelectionPanelController
             JComboBox comboBox = (JComboBox) e.getSource();
             // The first index is an auxiliary string to encourage selecting a model. See {@link #onImportBioimageioButton()}
             int selectedIndex = (int) comboBox.getSelectedIndex();
-            int modelIndex = selectedIndex - 1;
             String selectedString = (String) comboBox.getSelectedItem();
-            if (selectedIndex != 0 && panel.isImportButtonSelected()) 
-            {
-                Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
-                setEnginesList(selectedModel);
-                panel.setModelDescription(selectedModel.getValue().buildInfo());
-            }
-            else if (selectedIndex != 0 && panel.isBioimageioButtonSelected()) 
-            {
-                Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
-                setEnginesList(selectedModel);
-                panel.setModelDescription(selectedModel.getValue().buildInfo());
-            }
-            else if (selectedString.contentEquals(selectLocalModel))
-            {
-            	panel.setAvailableEngines(new ArrayList<String>());
-                panel.setModelDescription(defaultLocalModelDescription);
-            }
-            else if (selectedString.contentEquals(selectBioimageioModel))
-            {
-            	panel.setAvailableEngines(new ArrayList<String>());
-                panel.setModelDescription(defaultBioimageioModelDescription);
-            }
+            updateGUIDependingOnModel(selectedIndex, selectedString);
         }
-        else if (e.getStateChange() == ItemEvent.DESELECTED && panel.isImportButtonSelected())
+    }
+    
+    private void updateGUIDependingOnModel(int selectedIndex, String selectedString) {
+        int modelIndex = selectedIndex - 1;
+        if (selectedIndex != 0 && panel.isImportButtonSelected()) 
         {
-            panel.setModelDescription(defaultLocalModelDescription);
+        	prepareGuiLocalModelSelected(modelIndex);
         }
-        else if (e.getStateChange() == ItemEvent.DESELECTED && panel.isBioimageioButtonSelected())
+        else if (selectedIndex != 0 && panel.isBioimageioButtonSelected()) 
         {
-            panel.setModelDescription(defaultLocalModelDescription);
+        	prepareGuiBioImageIoModelSelected(modelIndex);
         }
+        else if (selectedString.contentEquals(PLEASE_SELECT_LOCAL_MODEL))
+        {
+        	noModelSelected(defaultLocalModelDescription);
+        }
+        else if (selectedString.contentEquals(PLEASE_SELECT_BMZ_MODEL))
+        {
+        	noModelSelected(defaultBioimageioModelDescription);
+        }
+    }
+    
+    /**
+     * Perform the needed changes on the GUI when a local model is selected
+     * @param modelIndex
+     * 	the index of the model selected
+     */
+    private void prepareGuiLocalModelSelected(int modelIndex) {
+    	SwingUtilities.invokeLater(() -> {
+        	panel.getTestModelButton().setEnabled(true);
+        	panel.setNextEnabled(true);
+            Entry<Path, ModelDescriptor> selectedModel = availableLocalModels.get(modelIndex);
+            setEnginesList(selectedModel);
+            panel.setModelDescription(selectedModel.getValue().buildInfo(), true);
+            panel.getSelectorList().removeAllSelectors();
+            for (TensorSpec tt : selectedModel.getValue().getInputTensors()) {
+                SequenceSelector seqSel = new SequenceSelector();
+                seqSel.setTitle(tt.getName());
+                panel.getSelectorList().addSelector(seqSel);
+            }
+    	});
+    }
+    
+    /**
+     * Perform the needed changes on the GUI when a BioImage.io model is selected
+     * @param modelIndex
+     * 	the index of the model selected
+     */
+    private void prepareGuiBioImageIoModelSelected(int modelIndex) {
+    	SwingUtilities.invokeLater(() -> {
+        	panel.getTestModelButton().setEnabled(true);
+        	panel.getDownloadModelButton().setEnabled(true);
+        	panel.getProgressBar().setEnabled(true);
+        	panel.getProgressBar().setValue(0);
+        	panel.getStopDownloadModelButton().setEnabled(false);
+            Entry<Path, ModelDescriptor> selectedModel = availableBioimageioModels.get(modelIndex);
+            setEnginesList(selectedModel);
+            markAsDownloaded(selectedModel.getValue());
+            panel.setModelDescription(selectedModel.getValue().buildInfo(), true);
+            panel.getSelectorList().removeAllSelectors();
+            for (TensorSpec tt : selectedModel.getValue().getInputTensors()) {
+                SequenceSelector seqSel = new SequenceSelector();
+                seqSel.setTitle(tt.getName());
+                panel.getSelectorList().addSelector(seqSel);
+            }
+    	});
+    }
+    
+    /**
+     * Perform the needed changes on the GUI when no model is selected
+     * @param defaultText
+     * 	the text to write in the default description
+     */
+    private void noModelSelected(String defaultText) {
+    	SwingUtilities.invokeLater(() -> {
+    	    	panel.getProgressBar().setValue(0);
+		    	panel.getTestModelButton().setEnabled(false);
+		    	panel.getDownloadModelButton().setEnabled(false);
+		    	panel.getProgressBar().setEnabled(false);
+		    	panel.setAvailableEngines(Arrays.asList(new String[] {SELECT_ENGINE_DEFAULT}));
+		        panel.setModelDescription(defaultText, true);
+		    	panel.setNextEnabled(false);
+		    	panel.getSelectorList().removeAllSelectors();
+		    	panel.getSelectorList().repaint();
+    	});
+    }
+    
+    /**
+     * If a model from the BioImage.io has already been downloaded, do not let download again
+     * @param descriptor
+     * 	info of the model
+     */
+    private void markAsDownloaded(ModelDescriptor descriptor) {
+    	if (descriptor.isModelInLocalRepo()) {
+        	SwingUtilities.invokeLater(() -> {
+        		panel.getProgressBar().setValue(100);
+    	    	panel.getDownloadModelButton().setEnabled(false);
+    	    	panel.getTestModelButton().setEnabled(true);
+    	    	panel.setNextEnabled(true);
+        	});
+    	} else {
+        	SwingUtilities.invokeLater(() -> {
+        		panel.getProgressBar().setValue(0);
+    	    	panel.getDownloadModelButton().setEnabled(true);
+    	    	panel.getTestModelButton().setEnabled(false);
+        	});
+    	}
     }
     
     /**
@@ -414,7 +672,7 @@ public class ModelSelectionPanelController
      */
     private ArrayList<String> getEmptyEnginesArray() {
         ArrayList<String> emptyEngines = new ArrayList<String>();
-        emptyEngines.add(selectEngineDefault);
+        emptyEngines.add(SELECT_ENGINE_DEFAULT);
         return emptyEngines;
     }
     
@@ -446,9 +704,11 @@ public class ModelSelectionPanelController
     public void setEnginesList(Entry<Path, ModelDescriptor> selectedModel) {
     	if (selectedModel == null)
     		return;
-    	Map<String, String> engines = selectedModel.getValue().getWeights().getDownloadedEnginesMap();
-        List<String> enginesList = engines.keySet().stream().collect(Collectors.toList());
-        enginesList.add(0, selectEngineDefault);
+    	List<String> enginesList = EnginesManager.createDeepIcyEnginesList(selectedModel.getValue().getWeights());
+        if (selectedModel.getValue().canRunOnBioengine())
+        	enginesList.add(ModelWeight.getBioengineID());
+        if (enginesList.size() == 0)
+        	enginesList = Arrays.stream(new String[] {NO_ENGINES_FOR_THIS_MODEL}).collect(Collectors.toList());
         panel.setAvailableEngines(enginesList);
     }
 
@@ -483,6 +743,17 @@ public class ModelSelectionPanelController
     public void addNextActionListener(ActionListener listener)
     {
         panel.addNextButtonListener(listener);
+    }
+
+    /**
+     * Adds a listener called when the next button is pressed.
+     * 
+     * @param listener
+     *        The listener.
+     */
+    public void addTestButtonListener(ActionListener listener)
+    {
+        panel.getTestModelButton().addActionListener(listener);
     }
 
     /**
@@ -522,7 +793,7 @@ public class ModelSelectionPanelController
      * @return an informative String about the installed CUDAs
      */
     private static String installedCUDAs() {
-    	List<String> installedCudas = GPUInfo.getInstalledCUDA();
+    	List<String> installedCudas = DeepIcyPanelController.getGPUInfo().getInstalledCUDA();
     	String availableCUDA = "No CUDA installation found, the models will only be run on the CPU." + "<br>";
     	if (installedCudas.size() > 0) {
     		availableCUDA = "Found the following CUDA installations:" + "<br>";
@@ -539,13 +810,20 @@ public class ModelSelectionPanelController
      * @return an informative String about the installed engines
      */
     private static String installedEngines() {
-    	List<DeepLearningVersion> versions = AvailableDeepLearningVersions.loadDownloadedCompatible();
+    	List<DeepLearningVersion> versions = new ArrayList<DeepLearningVersion>();
+		try {
+			InstalledEngines installed = InstalledEngines.buildEnginesFinder();
+	    	versions = installed.getDownloadedForOS();
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
     	String enginesInstalled = "Found the following Deep Learning engines installed in Icy:" + "<br>";
     	for (DeepLearningVersion vv : versions) {
-    		enginesInstalled += " -" + vv.getEngine() + " " + vv.getPythonVersion()
+    		enginesInstalled += " -" + vv.getFramework() + " " + vv.getPythonVersion()
     				+ " " + vv.getOsShort() + " CPU: " + (vv.getCPU() ? "YES" : "NO");
     		if (vv.getGPU()) {
-    			List<String> cudas = GPUInfo.getListOfCompatibleCUDA(vv.getEngine(), vv.getPythonVersion());
+    			List<String> cudas = GPUInfo.getListOfCompatibleCUDA(vv.getFramework(), vv.getPythonVersion());
     			if (cudas.size() == 0)
     				cudas.add("UNKNOWN");
     			enginesInstalled += " GPU: " + "YES (CUDA " + cudas.toString() + ")" + "<br>";
@@ -554,6 +832,49 @@ public class ModelSelectionPanelController
     		}
     	}
     	return enginesInstalled;
+    }
+    
+    public static Path getLocalModelsPath() {
+    	Path modelsDirectory = new File(MODELS_PATH).getAbsoluteFile().toPath();
+    	if (!modelsDirectory.toFile().isDirectory())
+    		modelsDirectory.toFile().mkdirs();
+    	return modelsDirectory;
+    }
+    
+    /**
+     * TODO adapt the scroll pane so the user can move it and it is not required to always 
+     * see the last thing that was done and he can see the history of downloads
+     */
+    private void installMinimumRequiredEngines() {
+		// FOrmat for the date
+		String str = " - " + new SimpleDateFormat("HH:mm:ss").format(new Date()) 
+				+ " -- CHECKING THE REQUIRED ENGINES ARE INSTALLED" + System.lineSeparator();
+		SwingUtilities.invokeLater(() -> panel.setModelDescription(str, true));
+		
+		EngineInstall engineManager = EngineInstall.createInstaller();
+		Map<String, TwoParameterConsumer<String, Double>> consumers = 
+				new LinkedHashMap<String, TwoParameterConsumer<String, Double>>();
+		Thread checkAndInstallMissingEngines = new Thread(() -> {
+			consumers.putAll(engineManager.getBasicEnginesProgress());
+			engineManager.basicEngineInstallation();
+        });
+		System.out.println("[DEBUG] Checking and installing missing engines");
+		checkAndInstallMissingEngines.start();
+		
+		EngineInstaller installerInfo = new EngineInstaller();
+		while (!engineManager.isInstallationFinished()) {
+				try {Thread.sleep(300);} catch (InterruptedException e) {}
+			if (consumers.keySet().size() != 0) {
+				String progress = installerInfo.basicEnginesInstallationProgress(consumers) + System.lineSeparator();
+				SwingUtilities.invokeLater(() -> panel.setModelDescription(str + progress, false));
+			}
+		}
+		this.enginesInstalled.set(true);
+		if (this.retrievedLocalModels.get()) {
+			panel.setEnabledWithoutBioimageImport(true);
+            panel.setModelDescription(defaultLocalModelDescription, true);
+            panel.setBioimageioButtonEnabled(this.retrievedBioimageModels.get());
+		}
     }
 
 }

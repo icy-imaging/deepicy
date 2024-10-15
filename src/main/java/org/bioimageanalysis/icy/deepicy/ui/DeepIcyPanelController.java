@@ -2,31 +2,59 @@ package org.bioimageanalysis.icy.deepicy.ui;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.net.URISyntaxException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.stream.Collectors;
 import java.util.Objects;
 
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
-import org.bioimageanalysis.icy.deepicy.model.description.ModelDescriptor;
-import org.bioimageanalysis.icy.deepicy.ui.common.logger.Log;
+import io.bioimage.modelrunner.apposed.appose.Mamba;
+import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
+import io.bioimage.modelrunner.bioimageio.description.SampleImage;
+import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
+
+import org.apache.commons.compress.archivers.ArchiveException;
+import org.bioimageanalysis.icy.deepicy.model.deeplearning.tensor.ImgLib2ToSequence;
+import org.bioimageanalysis.icy.deepicy.tools.GPUInfo;
+import org.bioimageanalysis.icy.deepicy.ui.install_env.InstallEnvPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_execution.ModelExecutionPanelController;
-import org.bioimageanalysis.icy.deepicy.ui.model_parameters.ModelParameterSelectionPanel;
-import org.bioimageanalysis.icy.deepicy.ui.model_parameters.ModelParameterSelectionPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_results.ModelResultsPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_results.ModelResultsPanelController;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanel;
 import org.bioimageanalysis.icy.deepicy.ui.model_selection.ModelSelectionPanelController;
 
+import icy.file.Loader;
+import icy.gui.dialog.ConfirmDialog;
 import icy.gui.dialog.MessageDialog;
+import icy.main.Icy;
+import icy.sequence.Sequence;
+import io.bioimage.modelrunner.bioimageio.description.TestArtifact;
+import io.bioimage.modelrunner.bioimageio.description.TransformSpec;
+import io.bioimage.modelrunner.numpy.DecodeNumpy;
+import io.bioimage.modelrunner.system.PlatformDetection;
+import io.bioimage.modelrunner.transformations.PythonTransformation;
+import io.bioimage.modelrunner.utils.Constants;
+import io.bioimage.modelrunner.utils.YAMLUtils;
+import net.imglib2.type.NativeType;
+import net.imglib2.type.numeric.RealType;
+import net.imglib2.util.Cast;
 
 /**
  * Controller associated to {@link DeepIcyPanel}s.
- * It controls the steps involved on the deep icy workflow (Select model, select parameters, execute and results).
+ * It controls the steps involved on the DeepIcy workflow (Select model, select parameters, execute and results).
  * According to the current step and the actions the UI is set accordingly.
  * 
  * @author Daniel Felipe Gonzalez Obando and Carlos Javier Garcia Lopez de Haro
@@ -51,7 +79,7 @@ public class DeepIcyPanelController
          */
         public Builder(DeepIcyPanel panel)
         {
-            Objects.requireNonNull(panel, "Deep Icy panel is null");
+            Objects.requireNonNull(panel, "DeepIcy panel is null");
             this.deepIcyPanel = panel;
         }
 
@@ -78,11 +106,11 @@ public class DeepIcyPanelController
     {
         // Prepare step panels
         prepareModelSelectionPanel();
-        prepareModelParameterSelectionPanel();
         prepareModelExecutionPanel();
         prepareModelResultsPanel();
     }
 
+    private static GPUInfo GPU_INFO;
     private ModelSelectionPanel modelSelectionPanel;
     private ModelSelectionPanelController modelSelectionPanelController;
 
@@ -102,8 +130,12 @@ public class DeepIcyPanelController
             modelSelectionPanelController = new ModelSelectionPanelController.Builder(modelSelectionPanel).build();
             // Set next button action listener
             modelSelectionPanelController.addNextActionListener(this::onModelSelectionNext);
+            modelSelectionPanelController.addTestButtonListener(this::onTestModel);
             // Read available models
+            modelSelectionPanel.setEnabled(false);
             modelSelectionPanelController.refreshAvailableModels();
+            modelSelectionPanel.setNextEnabled(false);
+            modelSelectionPanel.getTestModelButton().setEnabled(false);
         }
     }
 
@@ -118,87 +150,151 @@ public class DeepIcyPanelController
      */
     private void onModelSelectionNext(ActionEvent event)
     {
+    	if (modelSelectionPanel.getSelectedModelIndex() == 0) {
+        	MessageDialog.showDialog("Please select a model first.", MessageDialog.ERROR_MESSAGE);
+        	return;
+    	}
         Entry<Path, ModelDescriptor> selectedModel = modelSelectionPanelController.getSelectedModel();
         modelBasePath = selectedModel.getKey();
         modelDescriptor = selectedModel.getValue();
+        LinkedHashMap<String, Sequence> inputs;
         try {
-            String selectedWeights = modelSelectionPanelController.getSelectedEngine();
-			modelDescriptor.getWeights().setSelectedWeightsFormat(selectedWeights);
-		} catch (IOException e) {
-        	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
+            modelSelectionPanelController.getSelectedEngine();
+            inputs = modelSelectionPanelController.getSelectedImages();
+        	checkPythonRequiredAndInstall(modelDescriptor);
+		} catch (IOException | InterruptedException | 
+				ArchiveException | URISyntaxException | MambaInstallException |IllegalArgumentException e) {
+        	MessageDialog.showDialog("Error", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;
+		}
+        this.modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
+        this.modelExecutionPanelController.setInputImages(inputs);
+        this.setModelExecutionPanel();
+        this.modelExecutionPanelController.startExecution();
+    }
+
+    /** TODO optimize method
+     * Listener method to set test the selected model on a sample image
+     * 
+     * @param event
+     *        Not used.
+     * @throws  
+     */
+    private < T extends RealType< T > & NativeType< T > >
+    		void onTestModel(ActionEvent event)
+    {
+    	if (modelSelectionPanel.getSelectedModelIndex() == 0) {
+        	MessageDialog.showDialog("Please select a model first.", MessageDialog.ERROR_MESSAGE);
+        	return;
+    	}
+        Entry<Path, ModelDescriptor> selectedModel = modelSelectionPanelController.getSelectedModel();
+        modelBasePath = selectedModel.getKey();
+        modelDescriptor = selectedModel.getValue();
+        if (!modelDescriptor.isModelInLocalRepo()) {
+        	MessageDialog.showDialog("Please download the model first.", MessageDialog.ERROR_MESSAGE);
+        	return;
+        }
+        try {
+            modelSelectionPanelController.getSelectedEngine();
 		} catch (IllegalArgumentException e) {
         	MessageDialog.showDialog("Select a valid engine", e.getMessage(), MessageDialog.ERROR_MESSAGE);
         	return;
 		}
-        modelParameterSelectionPanelController.setModel(modelBasePath, modelDescriptor);
-        setModelParameterSelectionPanel();
+        Thread thread = new Thread(() -> {
+        	List<Sequence> seq = displayTestImages();
+	        if (seq.size() == 0) {
+	        	SwingUtilities.invokeLater(() -> MessageDialog.showDialog("No test images avaialble", 
+	        			"There are no available images for testing, please test on one of your own images", MessageDialog.ERROR_MESSAGE));
+	        	return;
+	        } else if (seq.size() < this.modelDescriptor.getInputTensors().size()) {
+	        	SwingUtilities.invokeLater(() -> MessageDialog.showDialog("Not enough test images avaialble", 
+	        			"There are not enough available images for testing, please test on your own images", MessageDialog.ERROR_MESSAGE));
+	        	return;
+	        }
+	        LinkedHashMap<String, Sequence> map = new LinkedHashMap<String, Sequence>();
+	        for (int i = 0; i < this.modelDescriptor.getInputTensors().size(); i ++) {
+	        	map.put(modelDescriptor.getInputTensors().get(i).getName(), seq.get(i));
+	        }
+	        try {
+	        	checkPythonRequiredAndInstall(modelDescriptor);
+			} catch (IOException | InterruptedException | 
+					ArchiveException | URISyntaxException | MambaInstallException |IllegalArgumentException e) {
+	        	MessageDialog.showDialog("Error", e.getMessage(), MessageDialog.ERROR_MESSAGE);
+	        	return;
+			}
+	        this.modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
+	        this.modelExecutionPanelController.setInputImages(map);
+	        this.setModelExecutionPanel();
+	        this.modelExecutionPanelController.startExecution();
+        });
+        thread.start();
     }
-
-    private ModelParameterSelectionPanel modelParameterSelectionPanel;
-    private ModelParameterSelectionPanelController modelParameterSelectionPanelController;
-
-    /**
-     * Creates the panel and sets the controller for the model parameterization step.
-     */
-    private void prepareModelParameterSelectionPanel()
-    {
-        if (modelParameterSelectionPanel == null)
-            modelParameterSelectionPanel = new ModelParameterSelectionPanel();
-
-        if (modelParameterSelectionPanelController == null)
-        {
-            // Create paramater selection controller.
-            modelParameterSelectionPanelController = new ModelParameterSelectionPanelController.Builder(
-                    modelParameterSelectionPanel).build();
-            // Add event listener for back button
-            modelParameterSelectionPanelController.addBackActionListener(this::onModelParameterSelectionBack);
-            // Add event listener for next button
-            modelParameterSelectionPanelController.addNextActionListener(this::onModelParameterSelectionNext);
+    
+    private List<Sequence> displayTestImages() {
+    	List<Sequence> seq = new ArrayList<Sequence>();
+        List<Path> samplesList = getTestSamplePaths();
+        List<Path> npyList = getTestNpyPaths();
+        if (samplesList.size() == 0 && npyList.size() == 0) {
+        	String errMsg = "The model folder does not contain the sample or test inputs needed to"
+        			+ " test the model" + System.lineSeparator()
+        			+ "Either those files do not come with the model or are not defined\n"
+        			+ "in the rdf.yaml model specs file or have been deleted or are not in any of the" + System.lineSeparator()
+        			+ "supported formats (" + SampleImage.getAllowedExtensions().toString() + " or "
+        			+  TestArtifact.getAllowedExtensions() + ")." + System.lineSeparator()
+        			+ "-" + modelBasePath.toString();
+        	MessageDialog.showDialog(errMsg, MessageDialog.ERROR_MESSAGE);
+        	return seq;
         }
+        if (samplesList.size() > 0) {
+        	try {
+				SwingUtilities.invokeAndWait(() -> {
+					for (int i = 0; i < samplesList.size(); i ++) {
+						Sequence ss = Loader.loadSequence(samplesList.get(i).toString(), 0, false);
+						seq.add(ss);
+						Icy.getMainInterface().addSequence(ss);
+					}
+				});
+	        	return seq;
+			} catch (InvocationTargetException | InterruptedException e) {
+			}
+        }
+        
+    	if (samplesList.size() == 0) {
+    		List<TensorSpec> specs = modelDescriptor.getInputTensors();
+	    	for (int i = 0; i < npyList.size(); i ++) {
+	    		try {
+	    			Sequence ss = ImgLib2ToSequence.build(
+							Cast.unchecked(DecodeNumpy.retrieveImgLib2FromNpy(npyList.get(i).toString())), 
+							specs.get(i).getAxesOrder());
+					seq.add(ss);
+		        	ss.setName(npyList.get(i).getFileName().toString());
+	            	SwingUtilities.invokeAndWait(() -> Icy.getMainInterface().addSequence(ss));
+				} catch (IOException | InvocationTargetException | InterruptedException e) {
+					e.printStackTrace();
+				}
+	    	}
+    	}
+    	return seq;
     }
-
+    
     /**
-     * Listener method to set the active panel as the model selection. Used when going back from the parameter selection panel.
-     * 
-     * @param event
-     *        Not used.
+     * return a list with the paths to the sample inputs
+     * @return a list of paths to the input test samples images
      */
-    private void onModelParameterSelectionBack(ActionEvent event)
-    {
-        setModelSelectionPanel();
+    private List<Path> getTestSamplePaths(){
+    	return modelDescriptor.getSampleInputs().stream()
+    			.filter(i -> i.getLocalPath() != null && i.getLocalPath().toFile().isFile())
+    			.map(i -> i.getLocalPath()).collect(Collectors.toList());
     }
-
+    
     /**
-     * Listener method to handle when the model parameters have been selected and the next button is pressed. Setting the model execution as active panel and
-     * starting the execution.
-     * 
-     * @param e
-     *        Not used.
+     * return a list with the paths to the npy inputs
+     * @return a list of paths to the input test artifacts
      */
-    private void onModelParameterSelectionNext(ActionEvent e)
-    {
-        if (modelParameterSelectionPanelController.validateParameters())
-        {
-            System.out.println(Log.getCurrentTime() + " :Valid parameters");
-            // Get the image and patch size associated to every tensor 
-            Map<String, Map<String, Object>> inpParameters =
-                    modelParameterSelectionPanelController.getInputTensorsParameters();
-            Map<String, Map<String, Object>> outParameters =
-                    modelParameterSelectionPanelController.getOutputTensorsParameters();
-            // Set the image and patch size associated to every tensor 
-            modelExecutionPanelController.setModelExecutionParameters(inpParameters, outParameters);
-            // Set the model and its corresponding path
-            modelExecutionPanelController.setModel(modelBasePath, modelDescriptor);
-            modelExecutionPanelController.resetLog();
-            modelExecutionPanelController.resetProgress();
-            setModelExecutionPanel();
-            modelExecutionPanelController.startExecution();
-        }
-        else
-        {
-            System.out.println(Log.getCurrentTime() + ": Invalid parameters");
-        }
+    private List<Path> getTestNpyPaths() {
+    	return modelDescriptor.getTestInputs().stream()
+    			.filter(i -> i.getLocalPath() != null && i.getLocalPath().toFile().isFile())
+    			.map(i -> i.getLocalPath()).collect(Collectors.toList());
     }
 
     private ModelExecutionPanel modelExecutionPanel;
@@ -219,6 +315,7 @@ public class DeepIcyPanelController
 
             modelExecutionPanel.getBtnEditParameters().addActionListener(this::onModelExecutionBack);
             modelExecutionPanelController.addExecutionFinishedListener(this::onModelExecutionFinished);
+            modelExecutionPanelController.setGPUInfo(GPU_INFO);
         }
     }
 
@@ -230,7 +327,8 @@ public class DeepIcyPanelController
      */
     private void onModelExecutionBack(ActionEvent e)
     {
-        setModelParameterSelectionPanel();
+    	modelExecutionPanelController.emptyInputsMap();
+        this.setModelSelectionPanel();
     }
 
     /**
@@ -294,7 +392,8 @@ public class DeepIcyPanelController
      */
     private void onModelEditRequested(ActionEvent e)
     {
-        setModelParameterSelectionPanel();
+    	modelExecutionPanelController.emptyInputsMap();
+    	setModelSelectionPanel();
     }
 
     /**
@@ -307,11 +406,11 @@ public class DeepIcyPanelController
 
     /**
      * Sets the currently visible panel to the model parameter selection panel.
-     */
     public void setModelParameterSelectionPanel()
     {
         setCurrentPanel(modelParameterSelectionPanel);
     }
+     */
 
     /**
      * Sets the currently visible panel to the model execution panel.
@@ -330,7 +429,7 @@ public class DeepIcyPanelController
     }
 
     /**
-     * Sets the currently active panel in the deep icy panel.
+     * Sets the currently active panel in the DeepIcy panel.
      * 
      * @param panel
      *        Panel to be set as active.
@@ -367,5 +466,60 @@ public class DeepIcyPanelController
     private void cleanReferences()
     {
         modelExecutionPanelController.cleanReferences();
+    }
+    
+    /**
+     * MEthod that returns the GPU information of the system
+     * @return
+     */
+    public static GPUInfo getGPUInfo() {
+    	if (GPU_INFO == null)
+            GPU_INFO = GPUInfo.build();
+    	return GPU_INFO;
+    }
+    
+    private void checkPythonRequiredAndInstall(ModelDescriptor model) throws IOException, InterruptedException, 
+    														ArchiveException, URISyntaxException, MambaInstallException {
+    	for (TensorSpec tt : model.getInputTensors()) {
+    		for (TransformSpec transform : tt.getPreprocessing()) {
+    			checkTransformationRequiresPython(transform, true);
+    		}
+    	}
+    	for (TensorSpec tt : model.getOutputTensors()) {
+    		for (TransformSpec transform : tt.getPostprocessing()) {
+    			checkTransformationRequiresPython(transform, false);
+    		}
+    	}
+    }
+    
+    private void checkTransformationRequiresPython(TransformSpec transform, boolean isPre) throws IOException, InterruptedException, 
+    																	ArchiveException, URISyntaxException, MambaInstallException {
+		if (!transform.getName().equals(Constants.PYTHON_PROCESSING_NAME)) return;
+		String mambapath = new File("appose_" + PlatformDetection.getArch()).toString();
+		Mamba mamba = new Mamba(mambapath);
+		if (!mamba.checkMambaInstalled()) {
+			boolean answer = ConfirmDialog.confirm("Install Python with Mamba", 
+					"This model requires Python, do you want to install Python with Mamba?", ConfirmDialog.YES_NO_OPTION);
+			if (answer) mamba.installMicromamba();
+			else throw new IllegalArgumentException("Python is required to run this model");
+		}
+		String envFile = (String) transform.getKwargs().get(PythonTransformation.ENV_YAML_KEY);
+        String envName = (String) YAMLUtils.load(envFile).get("name");
+        if (!(new File(mambapath + File.separator + "envs" + File.separator + envName).isDirectory())) {
+        	boolean answer = ConfirmDialog.confirm("Install " + (isPre ? "pre" : "post") + "-processing dependencies", 
+					"Install the rest of dependencies needed?", ConfirmDialog.YES_NO_OPTION);
+			if (!answer)
+				throw new IllegalArgumentException((isPre ? "Pre" : "Post") + "-processing cannot be executed if the "
+						+ "requried Python dependencies are not installed.");
+			installEnvironment(mamba, envName, envFile);
+        }
+        transform.getKwargs().put(PythonTransformation.SCRIPT_FILE_PATH_KEY, modelDescriptor.getModelPath());
+        transform.getKwargs().put(PythonTransformation.ENV_PATH_KEY, Paths.get(mambapath, "envs", envName).toString());
+    }
+    
+    private void installEnvironment(Mamba mamba, String envName, String envFile) throws IOException, InterruptedException, MambaInstallException {
+    	InstallEnvPanel panel = InstallEnvPanel.build();
+    	mamba.setConsoleOutputConsumer(panel.getInstallationProgressConsumer());
+    	mamba.createWithYaml(envName, envFile);
     }
 }

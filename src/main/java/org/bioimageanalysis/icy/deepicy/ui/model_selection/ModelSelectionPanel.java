@@ -14,8 +14,11 @@ import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 
+import org.bioimageanalysis.icy.deepicy.ui.common.container.SelectorList;
 import org.bioimageanalysis.icy.deepicy.ui.common.selector.ComboBoxSelector;
 import org.bioimageanalysis.icy.deepicy.ui.common.text.DescriptionTextArea;
 
@@ -39,6 +42,7 @@ public class ModelSelectionPanel extends JPanel
     private JPanel panelModelButtons;
     private JButton btnImport;
     private JButton btnBioimageio;
+    // TODO remove engine installation
     private JButton btnDwnldEngines;
 
     private DescriptionTextArea descriptionTextArea;
@@ -46,6 +50,12 @@ public class ModelSelectionPanel extends JPanel
     private JPanel panelProcessButtons;
     private JButton btnNext;
     private JButton btnCancel;
+    private JButton btnDownloadModel;
+    private JButton btnStopDownloadModel;
+    private JButton btnTestModel;
+    private JProgressBar progressBar;
+
+	private SelectorList inpSelectorList;
 
     /**
      * Creates the panel.
@@ -62,7 +72,9 @@ public class ModelSelectionPanel extends JPanel
         addModelSelector();
         addEngineSelector();
         addModelButtons();
+        addImageSelectors();
         addModelDescription();
+        addProgressBar();
         addProcessButtons();
     }
 
@@ -70,9 +82,9 @@ public class ModelSelectionPanel extends JPanel
     {
         GridBagLayout gridBagLayout = new GridBagLayout();
         gridBagLayout.columnWidths = new int[] {0, 0};
-        gridBagLayout.rowHeights = new int[] {0, 0, 0, 0, 0, 0, 0};
+        gridBagLayout.rowHeights = new int[] {0, 0, 0, 0, 0, 0, 0, 0};
         gridBagLayout.columnWeights = new double[] {1.0, Double.MIN_VALUE};
-        gridBagLayout.rowWeights = new double[] {0.0, 0.0, 0.0, 0.0, 1.0, 0.0, Double.MIN_VALUE};
+        gridBagLayout.rowWeights = new double[] {0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 0.0, 0.0, Double.MIN_VALUE};
         setLayout(gridBagLayout);
     }
 
@@ -116,7 +128,7 @@ public class ModelSelectionPanel extends JPanel
     {
     	comboEngine = new ComboBoxSelector<String>();
         comboEngine.setTitle("Engine");
-    	btnDwnldEngines = new JButton("Download");
+    	btnDwnldEngines = new JButton("Install");
     	
     	GridBagLayout gblEngineSelect = new GridBagLayout();
         gblEngineSelect.columnWeights = new double[] {0.8, 0.2};
@@ -133,13 +145,32 @@ public class ModelSelectionPanel extends JPanel
         gbcButton.gridy = 0;
         gbcButton.insets = new Insets(0, 5, 5, 0);
         gbcButton.fill = GridBagConstraints.BOTH;
-        enginePn.add(btnDwnldEngines, gbcButton);
+        /**
+         * TODO remove engine installation button
+         * enginePn.add(btnDwnldEngines, gbcButton);
+         */
         GridBagConstraints gbcEngineSelector = new GridBagConstraints();
         gbcEngineSelector.insets = new Insets(0, 0, 5, 0);
         gbcEngineSelector.fill = GridBagConstraints.BOTH;
         gbcEngineSelector.gridx = 0;
         gbcEngineSelector.gridy = 3;
         add(enginePn, gbcEngineSelector);
+    }
+
+    /**
+     * Adds the engine (Deep Learning Framework) selection combo box.
+     */
+    private void addImageSelectors()
+    {
+    	inpSelectorList = new SelectorList();
+    	inpSelectorList.setTitle("Input images");
+        GridBagConstraints gbcEngineSelector = new GridBagConstraints();
+        gbcEngineSelector.insets = new Insets(0, 0, 5, 0);
+        gbcEngineSelector.fill = GridBagConstraints.BOTH;
+        gbcEngineSelector.gridx = 0;
+        gbcEngineSelector.gridy = 4;
+        add(inpSelectorList, gbcEngineSelector);
+
     }
 
     /**
@@ -207,8 +238,44 @@ public class ModelSelectionPanel extends JPanel
         gbc_descriptionTextArea.insets = new Insets(0, 0, 5, 0);
         gbc_descriptionTextArea.fill = GridBagConstraints.BOTH;
         gbc_descriptionTextArea.gridx = 0;
-        gbc_descriptionTextArea.gridy = 4;
+        gbc_descriptionTextArea.gridy = 5;
         add(descriptionTextArea, gbc_descriptionTextArea);
+    }
+
+    /**
+     * Add a progress bar for model download
+     */
+    private void addProgressBar()
+    {
+        JPanel panelDownload = new JPanel();
+        GridBagConstraints gbc_panelModelButtons = new GridBagConstraints();
+        gbc_panelModelButtons.insets = new Insets(0, 0, 5, 0);
+        gbc_panelModelButtons.fill = GridBagConstraints.BOTH;
+        gbc_panelModelButtons.gridx = 0;
+        gbc_panelModelButtons.gridy = 6;
+        add(panelDownload, gbc_panelModelButtons);
+
+        GridBagLayout gbl_panelModelButtons = new GridBagLayout();
+        gbl_panelModelButtons.columnWidths = new int[] {100, 10};
+        gbl_panelModelButtons.columnWeights = new double[] {1.0, Double.MIN_VALUE};
+        panelDownload.setLayout(gbl_panelModelButtons);
+
+        progressBar = new JProgressBar(0, 100);
+        progressBar.setEnabled(false);
+        progressBar.setIndeterminate(false);
+        GridBagConstraints gbc_progressBar = new GridBagConstraints();
+        gbc_progressBar.insets = new Insets(0, 0, 5, 0);
+        gbc_progressBar.fill = GridBagConstraints.HORIZONTAL;
+        gbc_progressBar.gridx = 0;
+        panelDownload.add(progressBar, gbc_progressBar);
+        
+        btnStopDownloadModel = new JButton("Stop");
+        btnStopDownloadModel.setEnabled(false);
+        GridBagConstraints gbc_stopDwnld = new GridBagConstraints();
+        gbc_stopDwnld.insets = new Insets(0, 5, 5, 5);
+        gbc_stopDwnld.fill = GridBagConstraints.HORIZONTAL;
+        gbc_progressBar.gridx = 1;
+        panelDownload.add(btnStopDownloadModel, gbc_stopDwnld);
     }
 
     /**
@@ -220,7 +287,7 @@ public class ModelSelectionPanel extends JPanel
         GridBagConstraints gbc_panelProcessButtons = new GridBagConstraints();
         gbc_panelProcessButtons.fill = GridBagConstraints.BOTH;
         gbc_panelProcessButtons.gridx = 0;
-        gbc_panelProcessButtons.gridy = 5;
+        gbc_panelProcessButtons.gridy = 7;
         add(panelProcessButtons, gbc_panelProcessButtons);
 
         GridBagLayout gbl_panelProcessButtons = new GridBagLayout();
@@ -230,8 +297,38 @@ public class ModelSelectionPanel extends JPanel
         gbl_panelProcessButtons.rowWeights = new double[] {0.0, Double.MIN_VALUE};
         panelProcessButtons.setLayout(gbl_panelProcessButtons);
 
+        addProcessDownloadModelButton();
+        addProcessTestModelButton();
         addProcessCancelButton();
         addProcessNextButton();
+    }
+
+    /**
+     * Adds the cancel button on the button area.
+     */
+    private void addProcessDownloadModelButton()
+    {
+        btnDownloadModel = new JButton("Download model");
+        btnDownloadModel.setEnabled(false);
+        GridBagConstraints gbc_btnDownload = new GridBagConstraints();
+        gbc_btnDownload.insets = new Insets(0, 0, 0, 5);
+        gbc_btnDownload.gridx = 1;
+        gbc_btnDownload.gridy = 0;
+        panelProcessButtons.add(btnDownloadModel, gbc_btnDownload);
+    }
+
+    /**
+     * Adds the test button on the button area.
+     */
+    private void addProcessTestModelButton()
+    {
+        btnTestModel = new JButton("Test on sample");
+        btnTestModel.setEnabled(false);
+        GridBagConstraints gbc_btnTest = new GridBagConstraints();
+        gbc_btnTest.insets = new Insets(0, 0, 0, 5);
+        gbc_btnTest.gridx = 2;
+        gbc_btnTest.gridy = 0;
+        panelProcessButtons.add(btnTestModel, gbc_btnTest);
     }
 
     /**
@@ -242,7 +339,7 @@ public class ModelSelectionPanel extends JPanel
         btnCancel = new JButton("Cancel");
         GridBagConstraints gbc_btnCancel = new GridBagConstraints();
         gbc_btnCancel.insets = new Insets(0, 0, 0, 5);
-        gbc_btnCancel.gridx = 1;
+        gbc_btnCancel.gridx = 3;
         gbc_btnCancel.gridy = 0;
         panelProcessButtons.add(btnCancel, gbc_btnCancel);
     }
@@ -254,9 +351,41 @@ public class ModelSelectionPanel extends JPanel
     {
         btnNext = new JButton("Next");
         GridBagConstraints gbc_btnNext = new GridBagConstraints();
-        gbc_btnNext.gridx = 2;
+        gbc_btnNext.gridx = 4;
         gbc_btnNext.gridy = 0;
         panelProcessButtons.add(btnNext, gbc_btnNext);
+    }
+    
+    /**
+     * Get the progress bar
+     * @return the progress bar
+     */
+    public JProgressBar getProgressBar() {
+    	return this.progressBar;
+    }
+    
+    /**
+     * Get the button used to download models from the BioImage.io
+     * @return the button to download models
+     */
+    public JButton getDownloadModelButton() {
+    	return this.btnDownloadModel;
+    }
+    
+    /**
+     * Get the button to test the model on a sample image
+     * @return the button to test models
+     */
+    public JButton getTestModelButton() {
+    	return this.btnTestModel;
+    }
+    
+    /**
+     * Get the button used to download models from the BioImage.io
+     * @return the button to download models
+     */
+    public JButton getStopDownloadModelButton() {
+    	return this.btnStopDownloadModel;
     }
 
     /**
@@ -502,11 +631,17 @@ public class ModelSelectionPanel extends JPanel
      * 
      * @param htmlDescription
      *        The description in HTML format.
+     * @param setCaretBegining
+     *        whether the caret is put at the begining
      */
-    public void setModelDescription(String htmlDescription)
+    public void setModelDescription(String htmlDescription, boolean setCaretBegining)
     {
-
-        descriptionTextArea.setHtml(htmlDescription);
+    	SwingUtilities.invokeLater(() -> {
+    	if (setCaretBegining)
+    		descriptionTextArea.setHtml(htmlDescription);
+    	else
+    		descriptionTextArea.setHtmlAndDontMoveCaret(htmlDescription);
+    	});
     }
 
     /**
@@ -553,19 +688,99 @@ public class ModelSelectionPanel extends JPanel
         btnCancel.removeActionListener(listener);
     }
 
+    public void notifyProgress(double progress)
+    {
+    	if (Double.isNaN(progress))
+        {
+            progressBar.setIndeterminate(true);
+        }
+        else if (progress >= 0d)
+        {
+            progressBar.setIndeterminate(false);
+            progressBar.setValue((int) Math.floor(progress));
+        }
+    }
+    
+    /**
+     * REturn the models combo box
+     * @return the models combobox
+     */
+    public ComboBoxSelector<String> getModelsComboBox() {
+    	return comboModel;
+    }
+    
+    /**
+     * REturn the models combo box
+     * @return the models combobox
+     */
+    public ComboBoxSelector<String> getEnginesComboBox() {
+    	return this.comboEngine;
+    }
+    
+    /**
+     * Block the GUI while the model is downloading
+     */
+    public void prepareDownloadModelStart() {
+    	this.btnStopDownloadModel.setEnabled(true);
+    	btnNext.setEnabled(false);
+    	this.btnTestModel.setEnabled(false);
+    	this.btnImport.setEnabled(false);
+    	this.btnBioimageio.setEnabled(false);
+    	this.comboEngine.getComboBox().setEnabled(false);
+    	this.comboModel.getComboBox().setEnabled(false);
+    	this.btnDownloadModel.setEnabled(false);
+    }
+    
+    /**
+     * Enabled and disable the next button
+     * @param enabled
+     * 	whether the ext button should be enabled or not
+     */
+    public void setNextEnabled(boolean enabled) {
+    	this.btnNext.setEnabled(enabled);
+    }
+    
+    /**
+     * Block the GUI while the model is downloading
+     */
+    public void prepareDownloadModelEnd() {
+    	this.btnStopDownloadModel.setEnabled(false);
+    	btnNext.setEnabled(true);
+    	this.btnImport.setEnabled(true);
+    	this.btnBioimageio.setEnabled(true);
+    	this.comboEngine.getComboBox().setEnabled(true);
+    	this.comboModel.getComboBox().setEnabled(true);
+    }
+
     @Override
     public void setEnabled(boolean enabled)
     {
         super.setEnabled(enabled);
 
-        this.btnDwnldEngines.setEnabled(enabled);
-        this.comboEngine.setEnabled(enabled);
-        this.comboModel.setEnabled(enabled);
+        //this.btnDwnldEngines.setEnabled(enabled);
+        //this.comboEngine.setEnabled(enabled);
+        this.comboModel.getComboBox().setEnabled(enabled);
         this.btnImport.setEnabled(enabled);
         this.btnBioimageio.setEnabled(enabled);
         this.descriptionTextArea.setEnabled(enabled);
         this.btnCancel.setEnabled(enabled);
         this.btnNext.setEnabled(enabled);
+        this.btnTestModel.setEnabled(enabled);
+    }
+
+    public void setEnabledWithoutBioimageImport(boolean enabled)
+    {
+        super.setEnabled(enabled);
+        this.comboModel.getComboBox().setEnabled(enabled);
+        this.btnImport.setEnabled(enabled);
+        this.descriptionTextArea.setEnabled(enabled);
+        this.btnCancel.setEnabled(enabled);
+        this.btnNext.setEnabled(enabled);
+        this.btnTestModel.setEnabled(enabled);
+    }
+    
+    public SelectorList getSelectorList() {
+    	return this.inpSelectorList;
     }
 
 }
