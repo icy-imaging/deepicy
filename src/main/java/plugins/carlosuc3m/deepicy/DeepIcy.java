@@ -47,11 +47,7 @@ public class DeepIcy extends PluginActionable implements Block
 	/**
 	 * VARIABLES FOR THE ICY PLUGIN GIU
 	 */
-	
-	private static final String MODELS_DIR = new File("engines").getAbsolutePath();
-
-	private Map<String, TwoParameterConsumer<String, Double>> consumersMap;
-    
+	    
     ///////////////////////////////////////////////////
     
     /**

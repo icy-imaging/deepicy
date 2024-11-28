@@ -54,8 +54,8 @@ public class Header extends JPanel {
         this.setPreferredSize(new Dimension(parentWidth, (int) (parentHeight * TITLE_VRATIO)));
 
         // Calculate dimensions for the logo based on the main interface size
-        int logoHeight = (int) (parentHeight * TITLE_VRATIO * LOGO_VRATIO);
-        int logoWidth = (int) (parentHeight * TITLE_HRATIO * LOGO_HRATIO);
+        int logoHeight = (int) (parentHeight * TITLE_VRATIO * LOGO_VRATIO) - 10;
+        int logoWidth = (int) (parentHeight * TITLE_HRATIO * LOGO_HRATIO) - 10;
 
         // Create logo label with the specified size
         ImageIcon logoIcon = DefaultIcon.getDefaultIcon(logoWidth, logoHeight);
@@ -88,15 +88,15 @@ public class Header extends JPanel {
         GridBagConstraints logoGbc = new GridBagConstraints();
         logoGbc.gridx = 0;
         logoGbc.gridy = 0;
-        logoGbc.anchor = GridBagConstraints.WEST;
-        logoGbc.insets = new Insets(0, 0, 0, this.getWidth() / 80);
+        logoGbc.weighty = 0.0;
+        logoGbc.insets = new Insets(0, 0, 0, 0);
         wrapperPanel.add(logoLabel, logoGbc);
 
         // GridBagConstraints for the text panel
         GridBagConstraints textGbc = new GridBagConstraints();
         textGbc.gridx = 1;
         textGbc.gridy = 0;
-        textGbc.anchor = GridBagConstraints.WEST;
+        //textGbc.anchor = GridBagConstraints.WEST;
         wrapperPanel.add(textPanel, textGbc);
 
         // Create progress panel
@@ -107,7 +107,7 @@ public class Header extends JPanel {
         progressPanelCard.add(progressPanel, "visible");
         progressPanelCard.add(new JPanel() {{ setOpaque(false); }}, "invisible");
         cardLayout.show(progressPanelCard, "invisible");
-        progressPanel.setPreferredSize(new Dimension((int)(this.parentWidth * PROGRESS_BAR_WIDTH_RATIO), (int) this.parentHeight));
+        //progressPanel.setPreferredSize(new Dimension((int)(this.parentWidth * PROGRESS_BAR_WIDTH_RATIO), (int) this.parentHeight));
         progressPanelCard.setOpaque(false);
         
         // Add components to the main panel with modified constraints
@@ -116,24 +116,31 @@ public class Header extends JPanel {
         gbc.gridx = 0;
         gbc.gridy = 0;
         gbc.weightx = PROGRESS_BAR_WIDTH_RATIO;
-        gbc.weighty = 1.0;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        this.add(new JPanel() {{ setOpaque(false); }}, gbc);
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weighty = 0.0;
+        gbc.insets = new Insets(5, 10, 5, 0);
+        logoGbc.anchor = GridBagConstraints.CENTER;
+        JPanel dummyPanel = new JPanel() {{ setOpaque(false); }};
+        this.add(dummyPanel, gbc);
         
         // Wrapper panel (logo + text) in center
         gbc.gridx = 1;
-        gbc.weightx = 0.0;
-        gbc.fill = GridBagConstraints.NONE;
-        gbc.anchor = GridBagConstraints.CENTER;
+        gbc.weightx = PROGRESS_BAR_WIDTH_RATIO * 2;
+        gbc.insets = new Insets(5, 0, 5, 0);
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weighty = 0.0;
         this.add(wrapperPanel, gbc);
         
         // Progress panel on right
         gbc.gridx = 2;
         gbc.weightx = PROGRESS_BAR_WIDTH_RATIO;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.anchor = GridBagConstraints.EAST;
-        gbc.insets = new Insets(5, 20, 5, 20);
+        gbc.insets = new Insets(5, 0, 5, 10);
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weighty = 0.0;
         this.add(progressPanelCard, gbc);
+        
+        this.revalidate();
+        this.repaint();
 	}
 	
 	private JPanel createProgressBar() {
@@ -142,17 +149,18 @@ public class Header extends JPanel {
         progressBar.setStringPainted(false);
         progressBar.setBackground(Color.LIGHT_GRAY);
         progressBar.setForeground(new Color(46, 204, 113)); // Modern green color
-        progressBar.setPreferredSize(new Dimension(
-                (int)(parentWidth * PROGRESS_BAR_WIDTH_RATIO), 25)); 
+        //progressBar.setPreferredSize(new Dimension((int)(parentWidth * PROGRESS_BAR_WIDTH_RATIO), 25));
+
+        progressBar.setMinimumSize(new Dimension((int) (100), progressBar.getPreferredSize().height));
+        //progressLabel.setPreferredSize(new Dimension((int) (100), progressLabel.getPreferredSize().height));
+        progressBar.setMaximumSize(new Dimension((int) (200), progressBar.getPreferredSize().height));
 
         // Create progress label
         progressLabel = new JLabel("Processing...");
-        //progressLabel.setForeground(Color.WHITE);
-        //progressLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
         progressLabel.setBackground(Color.gray);
         progressLabel.setOpaque(true);
         progressLabel.setMinimumSize(new Dimension((int) (100), progressLabel.getPreferredSize().height));
-        progressLabel.setPreferredSize(new Dimension((int) (100), progressLabel.getPreferredSize().height));
+        //progressLabel.setPreferredSize(new Dimension((int) (100), progressLabel.getPreferredSize().height));
         progressLabel.setMaximumSize(new Dimension((int) (100), progressLabel.getPreferredSize().height));
         progressLabel.setHorizontalAlignment(JLabel.CENTER);
 

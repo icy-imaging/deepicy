@@ -15,6 +15,9 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.io.File;
@@ -161,7 +164,7 @@ public class Gui extends IcyFrame {
 			public void icyFrameOpened(IcyFrameEvent arg0) {
 			}
         });
-
+        this.setResizable(false);
         this.pack();
         setVisible(true);
     }
@@ -237,7 +240,7 @@ public class Gui extends IcyFrame {
         JPanel mainContentPanel = new JPanel();
         Layout mainPanelLayout = Layout.createVertical(new double[] {0.45, 0.55});
         mainContentPanel.setLayout(mainPanelLayout);
-        mainContentPanel.setBackground(Color.WHITE);
+        //mainContentPanel.setBackground(Color.WHITE);
 
         // Add the model selection panel and content panel to the main content panel
         this.modelSelectionPanel = new ModelSelectionPanel(this.getWidth(), this.getHeight());
@@ -255,17 +258,30 @@ public class Gui extends IcyFrame {
     private void initFooterPanel() {
         footerPanel = new JPanel(new BorderLayout());
         footerPanel.setBackground(new Color(45, 62, 80));
-        footerPanel.setBorder(new EmptyBorder(10, 5, 10, 5));
+        footerPanel.setBorder(new EmptyBorder(5, 5, 2, 5));
         footerPanel.setPreferredSize(new Dimension(this.getWidth(), (int) (this.getHeight() * FOOTER_VRATIO)));
 
         JPanel runButtonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
         runButtonPanel.setBackground(new Color(45, 62, 80));
-
+        
+        JPanel wraper = new JPanel(new GridBagLayout());
+        wraper.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
         runOnTestButton = new JButton(RUN_ON_TEST_STR);
         runOnTestButton.addActionListener(e -> runTestOrInstall());
+        runOnTestButton.setPreferredSize(new Dimension(getWidth() / 4, (int) (this.getHeight() * FOOTER_VRATIO * 2 / 3)));
         runButton = new JButton(RUN_STR);
+        runButton.setPreferredSize(new Dimension(getWidth() / 6, (int) (this.getHeight() * FOOTER_VRATIO * 2 / 3)));
         runButton.addActionListener(e -> runModel());
+        gbc.gridy = 0;
+        gbc.gridx = 0;
+        gbc.insets = new Insets(0, 0, 0, 2);
+        wraper.add(runOnTestButton, gbc);
+        gbc.gridx = 1;
+        gbc.insets = new Insets(0, 2, 0, 0);
+        wraper.add(runButton, gbc);
         cancelButton = new JButton(CANCEL_STR);
+        cancelButton.setPreferredSize(new Dimension(getWidth() / 6, (int) (this.getHeight() * FOOTER_VRATIO * 2 / 3)));
         cancelButton.addActionListener(e -> cancel());
 
         styleButton(runOnTestButton, "blue");
@@ -273,8 +289,9 @@ public class Gui extends IcyFrame {
         styleButton(cancelButton, "red");
 
         runButtonPanel.add(cancelButton);
-        runButtonPanel.add(runOnTestButton);
-        runButtonPanel.add(runButton);
+        runButtonPanel.add(wraper);
+        //runButtonPanel.add(runOnTestButton);
+        //runButtonPanel.add(runButton);
 
         JLabel copyrightLabel = new JLabel("© 2024 " + Constants.DEEPICY_NAME + " and JDLL");
         copyrightLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
