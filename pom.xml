@@ -28,6 +28,19 @@
                 </configuration>
             </plugin>
         </plugins>
+  		<resources>
+    		<resource>
+      			<directory>src/main/resources</directory>
+      			<filtering>false</filtering>
+    		</resource>
+    		<resource>
+      			<directory>src/main/resources</directory>
+      			<filtering>true</filtering>
+      			<includes>
+        			<include>.deepicy_properties</include>
+      			</includes>
+    		</resource>
+  		</resources>
     </build>
 	<properties>
 		<artifact-to-extract>commons-compress,jna,jna-platform,jackson-dataformat-msgpack</artifact-to-extract>
