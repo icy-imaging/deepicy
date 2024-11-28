@@ -43,7 +43,7 @@ public class SearchBar extends JPanel {
     private static final double SEARCH_VRATIO = 1.0;
     private static final double SEARCH_HRATIO = 0.15;
     private static final double SWITCH_VRATIO = 1.0;
-    private static final double SWITCH_HRATIO = 0.15;
+    private static final double SWITCH_HRATIO = 0.2;
     protected static final String SEARCH_ICON_PATH = "deepicy_imgs/search_logo.png";
     
 
@@ -84,7 +84,7 @@ public class SearchBar extends JPanel {
         int searchW = (int) (parentWidth * H_RATIO * SEARCH_HRATIO);
         searchButton.setPreferredSize(new Dimension(searchW, searchH));
         searchButton.setBackground(new Color(0, 120, 215));
-        searchButton.setForeground(Color.WHITE);
+        searchButton.setForeground(Color.BLACK);
         searchButton.setFocusPainted(false);
         searchButton.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
 
@@ -93,7 +93,7 @@ public class SearchBar extends JPanel {
         int switchH = (int) (parentHeight * V_RATIO * SWITCH_VRATIO);
         int switchW = (int) (parentWidth * H_RATIO * SWITCH_HRATIO);
         switchButton.setPreferredSize(new Dimension(switchW, switchH));
-        switchButton.setBackground(new Color(255, 140, 0));
+        switchButton.setBackground(new Color(79, 145, 182));
         switchButton.setForeground(Color.BLACK);
         switchButton.setFocusPainted(false);
         switchButton.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));

@@ -51,7 +51,7 @@ public class ModelSelectionPanel extends JPanel {
 	private static final String MAIN_ICON = "main";
 	private static final String NEXT_ICON = "next";
 
-    private static final double CARD_VRATIO = 0.8;
+    private static final double CARD_VRATIO = 0.75;
     private static final double CARD_HRATIO = 0.33;
     private static final double CARR_VRATIO = 0.95;
     private static final double SELECTION_PANE_VRATIO = 0.35;

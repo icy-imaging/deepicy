@@ -283,6 +283,9 @@ public class Gui extends IcyFrame {
         cancelButton = new JButton(CANCEL_STR);
         cancelButton.setPreferredSize(new Dimension(getWidth() / 6, (int) (this.getHeight() * FOOTER_VRATIO * 2 / 3)));
         cancelButton.addActionListener(e -> cancel());
+        runOnTestButton.setForeground(Color.black);
+        runButton.setForeground(Color.black);
+        cancelButton.setForeground(Color.black);
 
         styleButton(runOnTestButton, "blue");
         styleButton(runButton, "blue");
@@ -290,12 +293,11 @@ public class Gui extends IcyFrame {
 
         runButtonPanel.add(cancelButton);
         runButtonPanel.add(wraper);
-        //runButtonPanel.add(runOnTestButton);
-        //runButtonPanel.add(runButton);
+        runButtonPanel.setOpaque(false);
 
         JLabel copyrightLabel = new JLabel("© 2024 " + Constants.DEEPICY_NAME + " and JDLL");
         copyrightLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        copyrightLabel.setForeground(Color.WHITE);
+        copyrightLabel.setForeground(Color.black);
 
         footerPanel.add(runButtonPanel, BorderLayout.EAST);
         footerPanel.add(copyrightLabel, BorderLayout.WEST);
