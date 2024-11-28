@@ -12,6 +12,7 @@ import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.engines.EnginesManager;
 import org.bioimageanalysis.icy.deepicy.gui.Gui;
+import org.bioimageanalysis.icy.deepicy.utils.IcyAdapter;
 
 import icy.gui.dialog.MessageDialog;
 import icy.gui.frame.IcyFrame;
@@ -172,47 +173,19 @@ public class DeepIcy extends PluginActionable implements Block
     }
     
     private void display() {
-		long tt = System.currentTimeMillis();
 		File modelsDir = new File("models");
 		if (!modelsDir.isDirectory() && !modelsDir.mkdir())
 			throw new RuntimeException("Unable to create 'models' folder inside ImageJ/Fiji directory. Please create it yourself.");
-	    final Gui[] guiRef = new Gui[1];
+		final Gui[] guiRef = new Gui[1];
 	    if (SwingUtilities.isEventDispatchThread()) {
-	    	guiRef[0] = new Gui();
+	    	guiRef[0] = new Gui(new IcyAdapter());
 	        addIcyFrame(guiRef[0]);
 	    } else {
 		    SwingUtilities.invokeLater(() -> {
-		        guiRef[0] = new Gui();
+		        guiRef[0] = new Gui(new IcyAdapter());
 		        addIcyFrame(guiRef[0]);
 		    });
 	    }
-
-	    new Thread(() -> {
-	        List<ModelDescriptor> models = ModelDescriptorFactory.getModelsAtLocalRepo(modelsDir.getAbsolutePath());
-            if (guiRef[0] != null)
-                guiRef[0].setModels(models);
-            System.out.println(System.currentTimeMillis() - tt);
-	    }).start();
-	    
-	    
-
-	    new Thread(() -> {
-	        EngineInstall installer = EngineInstall.createInstaller(MODELS_DIR);
-	        installer.checkBasicEngineInstallation();
-	        consumersMap = installer.getBasicEnginesProgress();
-	        installer.basicEngineInstallation();
-	    }).start();
-	    
-	    new Thread(() -> {
-	    	while (guiRef[0] == null || consumersMap == null) {
-	    		try {
-					Thread.sleep(100);
-				} catch (InterruptedException e) {
-					return;
-				}
-	    	}
-	        guiRef[0].trackEngineInstallation(consumersMap);
-	    }).start();
     }
 
     public static void main(String[] args)

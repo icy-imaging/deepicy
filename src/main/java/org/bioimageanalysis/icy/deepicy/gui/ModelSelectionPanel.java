@@ -10,6 +10,9 @@ import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import javax.swing.BorderFactory;
@@ -27,6 +30,7 @@ public class ModelSelectionPanel extends JPanel {
 	
     private final long parentHeight;
     private final long parentWidth;
+    private String defaultString = Gui.LOADING_STR;
     private JPanel modelCarouselPanel;
     private ModelCard prevModelPanel;
     private ModelCard selectedModelPanel;
@@ -40,6 +44,12 @@ public class ModelSelectionPanel extends JPanel {
     private List<String> modelNicknames;
     private List<URL> modelImagePaths;
     private List<ModelDescriptor> models;
+	
+	protected static Map<String, URL> ICONS_DISPLAYED = new ConcurrentHashMap<>();
+	
+	private static final String PREV_ICON = "prev";
+	private static final String MAIN_ICON = "main";
+	private static final String NEXT_ICON = "next";
 
     private static final double CARD_VRATIO = 0.8;
     private static final double CARD_HRATIO = 0.33;
@@ -67,8 +77,11 @@ public class ModelSelectionPanel extends JPanel {
         int cardHeight = (int) (this.parentHeight * SELECTION_PANE_VRATIO * CARD_VRATIO);
         int cardWidth = (int) (parentWidth * CARD_HRATIO);
         prevModelPanel = ModelCard.createModelCard(cardWidth, cardHeight, SECOND_CARD_RT);
+        prevModelPanel.setOptionalID(PREV_ICON);
         selectedModelPanel = ModelCard.createModelCard(cardWidth, cardHeight, MAIN_CARD_RT);
+        selectedModelPanel.setOptionalID(MAIN_ICON);
         nextModelPanel = ModelCard.createModelCard(cardWidth, cardHeight, SECOND_CARD_RT);
+        nextModelPanel.setOptionalID(NEXT_ICON);
 
         modelCarouselPanel.add(prevModelPanel);
         modelCarouselPanel.add(selectedModelPanel);
@@ -113,11 +126,11 @@ public class ModelSelectionPanel extends JPanel {
 	}
     
     private void setCardsData() {
-    	this.modelNames = models.stream().map(mm -> mm == null ? Gui.LOADING_STR : mm.getName()).collect(Collectors.toList());
-    	this.modelNicknames = models.stream().map(mm -> mm == null ? Gui.LOADING_STR : mm.getNickname()).collect(Collectors.toList());
+    	this.modelNames = models.stream().map(mm -> mm == null ? defaultString : mm.getName()).collect(Collectors.toList());
+    	this.modelNicknames = models.stream().map(mm -> mm == null ? defaultString : mm.getNickname()).collect(Collectors.toList());
     	this.modelImagePaths = models.stream().map(mm -> {
     		if (mm == null || mm.getCovers() == null || mm.getCovers().size() == 0) 
-    			return this.getClass().getClassLoader().getResource(Gui.DIJ_ICON_PATH);
+    			return this.getClass().getClassLoader().getResource(DefaultIcon.DIJ_ICON_PATH);
     		File imFile = new File(mm.getCovers().get(0));
     		if (!imFile.exists() && mm.getModelPath() != null)
     			imFile = new File(mm.getModelPath() + File.separator + mm.getCovers().get(0));
@@ -128,11 +141,11 @@ public class ModelSelectionPanel extends JPanel {
 				}
     		}
     		if (!imFile.exists()) 
-    			return this.getClass().getClassLoader().getResource(Gui.DIJ_ICON_PATH);
+    			return this.getClass().getClassLoader().getResource(DefaultIcon.DIJ_ICON_PATH);
     		try {
 				return imFile.toURI().toURL();
 			} catch (MalformedURLException e) {
-				return this.getClass().getClassLoader().getResource(Gui.DIJ_ICON_PATH);
+				return this.getClass().getClassLoader().getResource(DefaultIcon.DIJ_ICON_PATH);
 			}
     	}).collect(Collectors.toList());
     }
@@ -146,13 +159,49 @@ public class ModelSelectionPanel extends JPanel {
     		SwingUtilities.invokeLater(() -> redrawModelCards(0));
     }
     
+    protected void setModelAt(ModelDescriptor model, int pos) {
+    	Objects.requireNonNull(model);
+    	if (pos > models.size())
+    		throw new IllegalArgumentException("Wanted position of the model (" + pos + ") out of range (" + models.size() + ").");
+    	this.models.set(pos, model);
+    	this.modelNames.set(pos, model.getName() == null ? defaultString : model.getName());
+    	this.modelNicknames.set(pos, model.getNickname() == null ? defaultString : model.getNickname());
+
+		if (model.getCovers() == null || model.getCovers().size() == 0) {
+			modelImagePaths.set(pos, this.getClass().getClassLoader().getResource(DefaultIcon.DIJ_ICON_PATH));
+			return;
+		}
+		File imFile = new File(model.getCovers().get(0));
+		if (!imFile.exists() && model.getModelPath() != null)
+			imFile = new File(model.getModelPath() + File.separator + model.getCovers().get(0));
+		else if (model.getModelPath() == null) {
+			try {
+				modelImagePaths.set(pos, new URL(model.getModelURL() + model.getCovers().get(0)));
+				return;
+			} catch (MalformedURLException e) {
+			}
+		}
+		if (!imFile.exists()) {
+			modelImagePaths.set(pos, this.getClass().getClassLoader().getResource(DefaultIcon.DIJ_ICON_PATH));
+			return;
+		}
+		try {
+			modelImagePaths.set(pos, imFile.toURI().toURL());
+		} catch (MalformedURLException e) {
+			modelImagePaths.set(pos, this.getClass().getClassLoader().getResource(DefaultIcon.DIJ_ICON_PATH));
+		}
+    }
+    
     protected void redrawModelCards(int currentIndex) {
+    	ICONS_DISPLAYED.put(PREV_ICON, modelImagePaths.get(getWrappedIndex(currentIndex - 1)));
         prevModelPanel.updateCard(modelNames.get(getWrappedIndex(currentIndex - 1)),
                 modelNicknames.get(getWrappedIndex(currentIndex - 1)),
                 modelImagePaths.get(getWrappedIndex(currentIndex - 1)));
+    	ICONS_DISPLAYED.put(MAIN_ICON, modelImagePaths.get(getWrappedIndex(currentIndex)));
         selectedModelPanel.updateCard(modelNames.get(currentIndex),
                 modelNicknames.get(currentIndex),
                 modelImagePaths.get(currentIndex));
+    	ICONS_DISPLAYED.put(NEXT_ICON, modelImagePaths.get(getWrappedIndex(currentIndex + 1)));
         nextModelPanel.updateCard(modelNames.get(getWrappedIndex(currentIndex + 1)),
                 modelNicknames.get(getWrappedIndex(currentIndex + 1)),
                 modelImagePaths.get(getWrappedIndex(currentIndex + 1)));
@@ -200,5 +249,13 @@ public class ModelSelectionPanel extends JPanel {
     
     public List<ModelDescriptor> getModels() {
     	return this.models;
+    }
+    
+    protected void setLoading() {
+    	defaultString = Gui.LOADING_STR;
+    }
+    
+    protected void setNotFound() {
+    	defaultString = Gui.NOT_FOUND_STR;
     }
 }

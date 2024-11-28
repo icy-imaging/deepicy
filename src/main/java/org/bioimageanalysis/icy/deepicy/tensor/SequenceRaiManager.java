@@ -1,30 +1,38 @@
 package org.bioimageanalysis.icy.deepicy.tensor;
 
-import ij.ImagePlus;
+import icy.sequence.Sequence;
 import io.bioimage.modelrunner.tensor.Utils;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.img.Img;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.view.Views;
+import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
 
-public class ImPlusRaiManager {
+public class SequenceRaiManager {
 	
-	private static final String IJ_AXES_ORDER = "xyczb";
+	private static final String ICY_AXES_ORDER = "xyzbc";
 
 	public static <T extends RealType<T> & NativeType<T>>
-	ImagePlus convert(RandomAccessibleInterval<T> rai, String axesOrder) {
-		String newImAxesOrder = removeExtraDims(rai, IJ_AXES_ORDER, axesOrder);
+	Sequence convert(RandomAccessibleInterval<T> rai, String axesOrder) {
+		String newImAxesOrder = removeExtraDims(rai, ICY_AXES_ORDER, axesOrder);
 		rai = transposeToAxesOrder(rai, axesOrder, newImAxesOrder);
-		return null;
+		return ImgLib2IcyFunctions.wrap(rai);
 	}
 
 	public static <T extends RealType<T> & NativeType<T>>
-	RandomAccessibleInterval<T> convert(ImagePlus imp, String axesOrder) {
-		RandomAccessibleInterval<T> rai = null;
+	RandomAccessibleInterval<T> convert(Sequence imp, String axesOrder) {
+		RandomAccessibleInterval<T> rai = ImgLib2IcyFunctions.wrap(imp);
 		String impAxesOrder = "";
-		String[] ijAxesOrder = IJ_AXES_ORDER.split("");
-		for (int i = 0; i < imp.getDimensions().length; i ++) {
-			if (imp.getDimensions()[i] != 1)
+		String[] ijAxesOrder = ICY_AXES_ORDER.split("");
+		int[] dims = new int[5];
+		dims[1] = imp.getHeight();
+		dims[0] = imp.getWidth();
+		dims[2] = (int) imp.getDimension5D().getSizeZ();
+		dims[2] = (int) imp.getDimension5D().getSizeT();
+		dims[2] = (int) imp.getDimension5D().getSizeC();
+		for (int i = 0; i < dims.length; i ++) {
+			if (dims[i] != 1)
 				impAxesOrder += ijAxesOrder[i];
 		}
 		String newImAxesOrder = addExtraDims(rai, impAxesOrder, axesOrder);
@@ -32,6 +40,15 @@ public class ImPlusRaiManager {
 			rai = Views.addDimension(rai, 0, 0);
 		rai = transposeToAxesOrder(rai, newImAxesOrder, axesOrder);
 		return rai;
+	}
+
+	public static <T extends RealType<T> & NativeType<T>>
+	RandomAccessibleInterval<T> permute(RandomAccessibleInterval<T> rai, String ogAxesOrder, String targetAxesOrder) {
+		String newImAxesOrder = addExtraDims(rai, ogAxesOrder, targetAxesOrder);
+		for (int i = 0; i < newImAxesOrder.length() - ogAxesOrder.length(); i ++)
+			rai = Views.addDimension(rai, 0, 0);
+		
+		return transposeToAxesOrder(rai, newImAxesOrder, targetAxesOrder);
 	}
 	
 	private static <T extends RealType<T> & NativeType<T>>
@@ -64,5 +81,4 @@ public class ImPlusRaiManager {
 		}
 		return Utils.rearangeAxes(rai, transformation);
 	}
-	
 }

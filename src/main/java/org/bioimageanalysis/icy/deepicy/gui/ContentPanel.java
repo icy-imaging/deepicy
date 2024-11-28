@@ -1,35 +1,49 @@
 package org.bioimageanalysis.icy.deepicy.gui;
 
+import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.net.URL;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
+import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.HyperlinkEvent;
+import javax.swing.event.HyperlinkListener;
+
+import org.bioimageanalysis.icy.deepicy.gui.ImageLoaderWorker.ImageLoadCallback;
+import org.bioimageanalysis.icy.deepicy.gui.ModelInfoWorker.TextLoadCallback;
+
+import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 
 public class ContentPanel extends JPanel {
 	
 	private JLabel exampleImageLabel;
-    private JTextArea modelInfoArea;
+    private JEditorPane modelInfoArea;
     private JProgressBar progressBar;
 	private JLabel progressInfoLabel;
+	private JPanel progressLabelPanel;
+	private JPanel progressPanel;
 	private JScrollPane infoScrollPane;
+	private CardLayout progressLabelLayout;
+    private ImageLoaderWorker imageWorker;
     private final long parentHeight;
     private final long parentWidth;
 
 	private final static double MODEL_VRATIO = 0.4;
-	private final static double PROGRESS_VRATIO = 0.01;
-	private final static double PROGRESS_HRATIO = 0.5;
+	private final static double PROGRESS_VRATIO = 0.2;
+	private final static double INFO_VRATIO = 0.7;
 	
 	private static final long serialVersionUID = -7691139174208436363L;
 
@@ -45,13 +59,13 @@ public class ContentPanel extends JPanel {
         JPanel exampleImagePanel = new JPanel(new GridBagLayout());
         exampleImagePanel.setBackground(Color.WHITE);
 
-        JLabel exampleTitleLabel = new JLabel("Example Image", JLabel.CENTER);
+        JLabel exampleTitleLabel = new JLabel("Cover Image", JLabel.CENTER);
         exampleTitleLabel.setFont(new Font("SansSerif", Font.BOLD, 18));
 
         // Calculate dimensions for the logo based on the main interface size
         int logoHeight = (int) (parentHeight * 0.3);
         int logoWidth = parentWidth / 3;
-        ImageIcon logoIcon = ImageLoader.getDefaultIcon(logoWidth, logoHeight);
+        ImageIcon logoIcon = DefaultIcon.getDefaultIcon(logoWidth, logoHeight);
         exampleImageLabel = new JLabel(logoIcon, JLabel.CENTER);
         
         GridBagConstraints gbc = new GridBagConstraints();
@@ -72,13 +86,22 @@ public class ContentPanel extends JPanel {
         JLabel infoTitleLabel = new JLabel("Model Information", JLabel.CENTER);
         infoTitleLabel.setFont(new Font("SansSerif", Font.BOLD, 18));
 
-        modelInfoArea = new JTextArea("Detailed model description...");
-        modelInfoArea.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        modelInfoArea.setLineWrap(true);
-        modelInfoArea.setWrapStyleWord(true);
+        modelInfoArea = new JEditorPane("text/html", "Detailed model description...");
         modelInfoArea.setEditable(false);
+        modelInfoArea.addHyperlinkListener(new HyperlinkListener() {
+            public void hyperlinkUpdate(HyperlinkEvent e) {
+                if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
+                    try {
+                        Desktop.getDesktop().browse(e.getURL().toURI());
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+            }
+        });
+        modelInfoArea.setPreferredSize(new Dimension(0, (int) (INFO_VRATIO * MODEL_VRATIO * this.parentHeight)));
         infoScrollPane = new JScrollPane(modelInfoArea);
-        infoScrollPane.setPreferredSize(new Dimension((int) (this.parentWidth * 0.5), (int) (this.parentHeight * 0.3)));
+        infoScrollPane.setMinimumSize(new Dimension(0, (int) (INFO_VRATIO * MODEL_VRATIO * this.parentHeight)));
 
         gbc.gridx = 0;
         gbc.weightx = 1.0;
@@ -90,10 +113,13 @@ public class ContentPanel extends JPanel {
         modelInfoPanel.add(infoTitleLabel, gbc);
         gbc.gridy = 1;
         gbc.weighty = 10;
+        gbc.fill = GridBagConstraints.BOTH;
         modelInfoPanel.add(infoScrollPane, gbc);
         gbc.gridy = 2;
-        gbc.weighty = 2;
-        modelInfoPanel.add(createProgressBar(), gbc);
+        gbc.weighty = 0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        createProgressBar();
+        modelInfoPanel.add(progressPanel, gbc);
 
         this.add(exampleImagePanel);
         this.add(modelInfoPanel);
@@ -105,9 +131,10 @@ public class ContentPanel extends JPanel {
 	
 	protected void setInfo(String text) {
 		this.modelInfoArea.setText(text);
+		modelInfoArea.setCaretPosition(0);
 	}
 	
-	private JPanel createProgressBar() {
+	private void createProgressBar() {
         // Create progress bar
         progressBar = new JProgressBar(0, 100);
         progressBar.setStringPainted(false);
@@ -118,12 +145,12 @@ public class ContentPanel extends JPanel {
         progressBar.setForeground(new Color(46, 204, 113)); // Modern green color
 
         // Create progress label
-        progressInfoLabel = new JLabel("");
-        progressInfoLabel.setForeground(Color.WHITE);
-        progressInfoLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        progressInfoLabel = new JLabel("Example text");
+        progressInfoLabel.setForeground(Color.black);
+        progressInfoLabel.setFont(new Font("SansSerif", Font.ITALIC, 14));
 
         // Panel to hold progress bar and label
-        JPanel progressPanel = new JPanel(new GridBagLayout());
+        progressPanel = new JPanel(new GridBagLayout());
         progressPanel.setOpaque(false);
 
         GridBagConstraints progressBarGbc = new GridBagConstraints();
@@ -138,9 +165,13 @@ public class ContentPanel extends JPanel {
         
 
         progressBarGbc.gridy = 1;
-        progressPanel.add(progressInfoLabel, progressBarGbc);
-        
-        return progressPanel;
+        progressLabelPanel = new JPanel();
+        progressLabelLayout = new CardLayout();
+        progressLabelPanel.setLayout(progressLabelLayout);
+        progressLabelPanel.add(progressInfoLabel, "visible");
+        progressLabelPanel.add(new JPanel(), "invisible");
+        progressLabelLayout.show(progressLabelPanel, "invisible");
+        progressPanel.add(progressLabelPanel, progressBarGbc);
 	}
 	
 	protected void setDeterminatePorgress(int progress) {
@@ -153,7 +184,61 @@ public class ContentPanel extends JPanel {
 		this.progressBar.setIndeterminate(indeterminate);
 	}
 	
-	protected void setProgressText(String text) {
+	protected void setProgressBarText(String text) {
+		this.progressBar.setString(text);
+	}
+	
+	protected int getProgress() {
+		return this.progressBar.getValue();
+	}
+	
+	protected String getProgressBarText() {
+		return this.progressBar.getString();
+	}
+	
+	protected void setProgressLabelText(String text) {
+		if (text == null || text.equals("")) {
+			progressLabelLayout.show(progressLabelPanel, "invisible");
+			return;
+		}
 		this.progressInfoLabel.setText(text);
+		progressLabelLayout.show(progressLabelPanel, "visible");
+	}
+
+	protected void update(ModelDescriptor modelDescriptor, URL path, int logoWidth, int logoHeight) {
+    	DefaultIcon.getLoadingIconWithCallback(logoWidth, logoHeight, icon -> {
+    		setIcon(icon);
+            revalidate();
+            repaint();
+        });
+    	ModelSelectionPanel.ICONS_DISPLAYED.put("main", path);
+    	TextLoadCallback callback = new TextLoadCallback() {
+    	    @Override
+    	    public void onTextLoaded(String infoText) {
+    	        if (!ModelSelectionPanel.ICONS_DISPLAYED.get("main").equals(path)) {
+    	            return;
+    	        }
+                setInfo(infoText);
+    	        revalidate();
+    	        repaint();
+    	    }
+    	};
+        ModelInfoWorker worker = new ModelInfoWorker(modelDescriptor, callback);
+        worker.execute();
+        if (imageWorker != null && !imageWorker.isDone())
+        	imageWorker.cancelBackground();
+
+    	ImageLoadCallback imageCallback = new ImageLoadCallback() {
+            @Override
+            public void onImageLoaded(ImageIcon icon) {
+            	if (ModelSelectionPanel.ICONS_DISPLAYED.get("main") != path)
+            		return;
+            	setIcon(icon);
+            	revalidate();
+            	repaint();
+            }
+        };
+        imageWorker = ImageLoaderWorker.create(path, logoWidth, logoHeight, imageCallback);
+        imageWorker.execute();
 	}
 }

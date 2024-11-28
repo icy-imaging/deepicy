@@ -2,14 +2,16 @@ package org.bioimageanalysis.icy.deepicy.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
@@ -27,7 +29,7 @@ import io.bioimage.modelrunner.utils.Constants;
 
 public class SearchBar extends JPanel {
     private static final long serialVersionUID = -1741389221668683293L;
-	private JTextField searchField;
+    protected JTextField searchField;
 	protected JButton searchButton;
     protected JButton switchButton;
     private long parentHeight;
@@ -57,8 +59,18 @@ public class SearchBar extends JPanel {
         URL iconPath = getClass().getClassLoader().getResource(SEARCH_ICON_PATH);
         int iconH = (int) (parentHeight * V_RATIO * ICON_VRATIO);
         int iconW = (int) (parentWidth * H_RATIO * ICON_HRATIO);
-        ImageIcon scaledImage = ImageLoader.createScaledIcon(iconPath, iconW, iconH);
+        ImageIcon scaledImage = ImageLoaderWorker.createScaledIcon(iconPath, iconW, iconH);
         JLabel iconLabel = new JLabel(scaledImage);
+        iconLabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                try {
+                	Desktop.getDesktop().browse(new URL("https://www.bioimage.io").toURI());
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
+        });
         iconLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
         // Create the search field
@@ -96,26 +108,22 @@ public class SearchBar extends JPanel {
         //add(searchButton, BorderLayout.EAST);
         add(wrapperPanel, BorderLayout.EAST);
 
-        // Add action listener to the search button
-        searchButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                performSearch();
-            }
-        });
     }
 
-    private void performSearch() {
-        String searchText = searchField.getText();
-        // Implement your search logic here
-        System.out.println("Searching for: " + searchText);
+    protected List<ModelDescriptor> performSearch() {
+        String searchText = searchField.getText().trim();
+        return this.bmzModels.stream().filter(mm -> {
+        	if (mm == null) return false;
+        	return mm.getName().contains(searchText) || mm.getDescription().contains(searchText)
+        			|| mm.getNickname().contains(searchText) || mm.getTags().contains(searchText);
+        }).collect(Collectors.toList());
     }
     
-    protected int countBMZModels() {
+    protected int countBMZModels() throws InterruptedException {
     	return countBMZModels(false);
     }
     
-    protected int countBMZModels(boolean recount) {
+    protected int countBMZModels(boolean recount) throws InterruptedException {
     	if (!recount)
     		return nModels;
     	BioimageioRepo.connect();
@@ -123,7 +131,7 @@ public class SearchBar extends JPanel {
     	return nModels;
     }
     
-    protected List<ModelDescriptor> findBMZModels() {
+    protected List<ModelDescriptor> findBMZModels() throws InterruptedException {
     	bmzModels = new ArrayList<ModelDescriptor>();
     	for (String url : BioimageioRepo.getModelIDs()) {
     		ModelDescriptor descriptor = BioimageioRepo.retreiveDescriptorFromURL(BioimageioRepo.getModelURL(url) + Constants.RDF_FNAME);
@@ -136,8 +144,12 @@ public class SearchBar extends JPanel {
     	bmzModels = ModelDescriptorFactory.getModelsAtLocalRepo(dir);
     }
     
-    protected List<ModelDescriptor> getBMZModels(){
+    protected List<ModelDescriptor> getBMZModels() {
     	return this.bmzModels;
+    }
+    
+    protected void setModels(List<ModelDescriptor> models) {
+    	this.bmzModels = models;
     }
     
     protected boolean isBMZPArsingDone() {

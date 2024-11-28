@@ -55,10 +55,11 @@ import java.util.stream.Collectors;
 
 import javax.swing.SwingUtilities;
 
-import org.bioimageanalysis.icy.deepicy.tensor.ImPlusRaiManager;
+import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
-import ij.IJ;
-import ij.ImagePlus;
+import icy.main.Icy;
+import icy.sequence.Sequence;
+import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.bioimageio.description.exceptions.ModelSpecsException;
@@ -87,13 +88,39 @@ public class Runner implements Closeable {
 		try {
 			this.model = Model.createBioimageioModel(new File(descriptor.getModelPath()).getAbsolutePath());
 		} catch (ModelSpecsException | LoadEngineException | IOException e) {
+			e.printStackTrace();
 			throw new IllegalArgumentException("Something has happened, the model wanted does not "
-					+ "seem to exist anymore or it has been moved.");
+					+ "seem to exist anymore or it has been moved." + System.lineSeparator()
+					+ Types.stackTrace(e));
 		}
+	}
+
+	private Runner(ModelDescriptor descriptor, String enginesPath) {
+		this.descriptor = descriptor;
+		try {
+			this.model = Model.createBioimageioModel(new File(descriptor.getModelPath()).getAbsolutePath(), enginesPath);
+		} catch (ModelSpecsException | LoadEngineException | IOException e) {
+			e.printStackTrace();
+			throw new IllegalArgumentException("Something has happened, the model wanted does not "
+					+ "seem to exist anymore or it has been moved." + System.lineSeparator()
+					+ Types.stackTrace(e));
+		}
+	}
+	
+	/**
+	 * 
+	 * @return the model descriptor
+	 */
+	public ModelDescriptor getDescriptor() {
+		return this.descriptor;
 	}
 	
 	public static Runner create(ModelDescriptor descriptor) {
 		return new Runner(descriptor);
+	}
+	
+	public static Runner create(ModelDescriptor descriptor, String enginesPath) {
+		return new Runner(descriptor, enginesPath);
 	}
 	
 	public void load() throws LoadModelException {
@@ -135,15 +162,16 @@ public class Runner implements Closeable {
 			if (input.getValue().endsWith(".npy")) {
 				try {
 					rai = DecodeNumpy.loadNpy(input.getValue());
-					ImagePlus image = ImPlusRaiManager.convert(rai, input.getKey().getAxesOrder());
-					SwingUtilities.invokeLater(() -> image.show()); 
+					Sequence image = SequenceRaiManager.convert(rai, input.getKey().getAxesOrder());
+					SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(image)); 
 				} catch (IOException e) {
 					throw new RuntimeException("Unexpected error reading .npy file.");
 				}
 			} else {
-				ImagePlus imp = IJ.openImage(input.getValue());
-				rai = ImPlusRaiManager.convert(imp, input.getKey().getAxesOrder());
-				SwingUtilities.invokeLater(() -> imp.show());
+				// TODO Sequence imp = Icy.(input.getValue());
+				Sequence imp = null;
+				rai = SequenceRaiManager.convert(imp, input.getKey().getAxesOrder());
+				SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(imp));
 			}
 			inputRais.put(input.getKey(), rai);
 		}
@@ -153,9 +181,9 @@ public class Runner implements Closeable {
 	private LinkedHashMap<TensorSpec, String> getTestInputs() {
 		LinkedHashMap<TensorSpec, String> testInputs = new LinkedHashMap<TensorSpec, String>();
 		for (TensorSpec tt : this.descriptor.getInputTensors()) {
-			String sampleFile = tt.getSampleTensorName();
+			String sampleFile = tt.getTestTensorName();
 			if (sampleFile == null)
-				sampleFile = tt.getTestTensorName();
+				sampleFile = tt.getSampleTensorName();
 			if (sampleFile == null)
 				throw new RuntimeException("Sample/Test files for input tensor '" + tt.getName() + "' are missing, please download them.");
 			File ff = new File(sampleFile);
@@ -182,7 +210,6 @@ public class Runner implements Closeable {
 	public void close() throws IOException {
 		model.close();
 		closed = true;
-		loaded = false;
-		
+		loaded = false;		
 	}
 }
