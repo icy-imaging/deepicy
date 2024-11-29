@@ -11,7 +11,7 @@ import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
 
 public class SequenceRaiManager {
 	
-	private static final String ICY_AXES_ORDER = "xyzbc";
+	private static final String ICY_AXES_ORDER = "xyczb";
 
 	public static <T extends RealType<T> & NativeType<T>>
 	Sequence convert(RandomAccessibleInterval<T> rai, String axesOrder) {
@@ -29,8 +29,8 @@ public class SequenceRaiManager {
 		dims[1] = imp.getHeight();
 		dims[0] = imp.getWidth();
 		dims[2] = (int) imp.getDimension5D().getSizeZ();
-		dims[2] = (int) imp.getDimension5D().getSizeT();
-		dims[2] = (int) imp.getDimension5D().getSizeC();
+		dims[3] = (int) imp.getDimension5D().getSizeT();
+		dims[4] = (int) imp.getDimension5D().getSizeC();
 		for (int i = 0; i < dims.length; i ++) {
 			if (dims[i] != 1)
 				impAxesOrder += ijAxesOrder[i];
