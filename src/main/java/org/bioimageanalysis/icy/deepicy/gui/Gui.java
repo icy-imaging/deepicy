@@ -240,7 +240,6 @@ public class Gui extends IcyFrame {
         JPanel mainContentPanel = new JPanel();
         Layout mainPanelLayout = Layout.createVertical(new double[] {0.45, 0.55});
         mainContentPanel.setLayout(mainPanelLayout);
-        //mainContentPanel.setBackground(Color.WHITE);
 
         // Add the model selection panel and content panel to the main content panel
         this.modelSelectionPanel = new ModelSelectionPanel(this.getWidth(), this.getHeight());
@@ -430,14 +429,13 @@ public class Gui extends IcyFrame {
     }
 
     private void styleButton(JButton button, String color) {
-        button.setFont(new Font("SansSerif", Font.BOLD, 14));
+        button.setFont(new Font("SansSerif", Font.PLAIN, 14));
         if (color.equals("red")) {
-            button.setBackground(new Color(255, 20, 20));
+            button.setBackground(new Color(255, 10, 10));
         } else {
             button.setBackground(new Color(52, 152, 219));
         }
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
+        //button.setFocusPainted(false);
         button.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
     }
     

@@ -30,6 +30,8 @@ public class ImageLoaderWorker extends SwingWorker<ImageIcon, Void> {
 	
 	private final int height;
 	
+	private DefaultImageLoaderWorker defaultWorker;
+	
 	private final ImageLoadCallback callback;
 	
 	private ImageLoaderWorker(URL url, int width, int height, ImageLoadCallback callback) {
@@ -89,10 +91,18 @@ public class ImageLoaderWorker extends SwingWorker<ImageIcon, Void> {
             if (icon == null) {
             	return;
             }
+            boolean isNull = this.defaultWorker != null;
+            if (isNull) {
+            	defaultWorker.cancelDone();
+            }
             SwingUtilities.invokeLater(() -> callback.onImageLoaded(icon));
         } catch (Exception e) {
         	e.printStackTrace();
         }
+    }
+    
+    public void setDefaultImageWorker(DefaultImageLoaderWorker defaultWorker) {
+    	this.defaultWorker = defaultWorker;
     }
 
     public boolean cancelBackground() {

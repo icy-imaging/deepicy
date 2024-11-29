@@ -206,10 +206,11 @@ public class ContentPanel extends JPanel {
 	}
 
 	protected void update(ModelDescriptor modelDescriptor, URL path, int logoWidth, int logoHeight) {
-    	DefaultIcon.getLoadingIconWithCallback(logoWidth, logoHeight, icon -> {
+
+    	DefaultImageLoaderWorker defaultWorker = DefaultImageLoaderWorker.create(logoWidth, logoHeight, icon -> {
     		setIcon(icon);
-            revalidate();
-            repaint();
+        	revalidate();
+        	repaint();
         });
     	ModelSelectionPanel.ICONS_DISPLAYED.put("main", path);
     	TextLoadCallback callback = new TextLoadCallback() {
@@ -239,6 +240,8 @@ public class ContentPanel extends JPanel {
             }
         };
         imageWorker = ImageLoaderWorker.create(path, logoWidth, logoHeight, imageCallback);
+        imageWorker.setDefaultImageWorker(defaultWorker);
+        defaultWorker.execute();
         imageWorker.execute();
 	}
 }

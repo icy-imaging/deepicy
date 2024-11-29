@@ -22,11 +22,11 @@ public class DefaultIcon {
 
     protected static final String DIJ_ICON_PATH = "deepicy_imgs/icy_logo.png";
     
-    private static final Map<Dimension, CompletableFuture<ImageIcon>> PENDING_ICONS = new ConcurrentHashMap<>();
-    private static Map<Dimension, ImageIcon> ICONS_CACHE = new ConcurrentHashMap<>();
-    private static final ExecutorService scaleExecutor = Executors.newFixedThreadPool(2);
+    protected static final Map<Dimension, CompletableFuture<ImageIcon>> PENDING_ICONS = new ConcurrentHashMap<>();
+    protected static Map<Dimension, ImageIcon> ICONS_CACHE = new ConcurrentHashMap<>();
+    protected static final ExecutorService scaleExecutor = Executors.newFixedThreadPool(2);
     // Approach 2: Cache single BufferedImage
-    private static final BufferedImage MASTER_IMAGE;
+    protected static final BufferedImage MASTER_IMAGE;
 
     
     // Initialize the loading icon once when the class is loaded
@@ -97,7 +97,7 @@ public class DefaultIcon {
         return createTransparentIcon(width, height);
     }
     
-    private static ImageIcon createTransparentIcon(int width, int height) {
+    protected static ImageIcon createTransparentIcon(int width, int height) {
         return new ImageIcon(new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
     }
     

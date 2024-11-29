@@ -28,6 +28,7 @@ public class ModelCard extends JPanel {
     private long cardHeight;
     private String id;
     private ImageLoaderWorker worker;
+    private DefaultImageLoaderWorker defaultWorker;
     private final double scale;
     
 
@@ -80,7 +81,9 @@ public class ModelCard extends JPanel {
     	int iconW = (int) (CARD_ICON_HRATIO * this.cardWidth * scale);
     	int iconH = (int) (this.cardHeight * CARD_ICON_VRATIO * scale);
     	
-    	DefaultIcon.getLoadingIconWithCallback(iconW, iconH, icon -> {
+    	defaultWorker = DefaultImageLoaderWorker.create(iconW, iconH, icon -> {
+    		if (defaultWorker.isDoneCancelled())
+    			return;
     		imageLabel.setIcon(icon);
             revalidate();
             repaint();
@@ -99,7 +102,9 @@ public class ModelCard extends JPanel {
             }
         };
     	worker = ImageLoaderWorker.create(imagePath, iconW, iconH, callback);
+    	worker.setDefaultImageWorker(defaultWorker);
     	worker.execute();
+    	defaultWorker.execute();
     }
     
     private static ImageIcon createEmptyIcon(int width, int height) {
