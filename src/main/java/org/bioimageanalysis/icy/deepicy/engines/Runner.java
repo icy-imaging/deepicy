@@ -98,7 +98,7 @@ public class Runner implements Closeable {
 	private Runner(ModelDescriptor descriptor, String enginesPath) {
 		this.descriptor = descriptor;
 		try {
-			this.model = Model.createBioimageioModel(new File(descriptor.getModelPath()).getAbsolutePath(), enginesPath);
+			this.model = Model.createBioimageioModel(new File(descriptor.getModelPath()).getAbsolutePath(), enginesPath, getClass().getClassLoader());
 		} catch (ModelSpecsException | LoadEngineException | IOException e) {
 			e.printStackTrace();
 			throw new IllegalArgumentException("Something has happened, the model wanted does not "
