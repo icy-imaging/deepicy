@@ -1,11 +1,14 @@
 package org.bioimageanalysis.icy.deepicy.gui;
 
+import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
 import io.bioimage.modelrunner.bioimageio.BioimageioRepo;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptorFactory;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker;
 import io.bioimage.modelrunner.bioimageio.download.DownloadTracker.TwoParameterConsumer;
 import io.bioimage.modelrunner.engine.installation.EngineInstall;
+import io.bioimage.modelrunner.model.stardist.Stardist2D;
+import io.bioimage.modelrunner.system.PlatformDetection;
 import io.bioimage.modelrunner.tensor.Tensor;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
@@ -22,6 +25,7 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.io.File;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Paths;
 
@@ -32,11 +36,14 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
+import org.apache.commons.compress.archivers.ArchiveException;
 import org.bioimageanalysis.icy.deepicy.engines.Runner;
 import org.bioimageanalysis.icy.deepicy.gui.adapter.ImageAdapter;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 import org.bioimageanalysis.icy.deepicy.utils.Constants;
 
+import icy.gui.dialog.ConfirmDialog;
+import icy.gui.dialog.MessageDialog;
 import icy.gui.frame.IcyFrame;
 import icy.gui.frame.IcyFrameEvent;
 import icy.gui.frame.IcyFrameListener;
@@ -63,6 +70,7 @@ public class Gui extends IcyFrame {
 	Thread finderThread;
 	Thread updaterThread;
 	Thread localModelsThread;
+	Thread installStardistThread;
 
     private SearchBar searchBar;
     private ContentPanel contentPanel;
@@ -326,7 +334,17 @@ public class Gui extends IcyFrame {
     			for (Tensor<T> tt : outs) {
     				if (!GuiUtils.isEDTAlive())
             			return;
-    				Sequence im = SequenceRaiManager.convert(tt.getData(), tt.getAxesOrderString());
+    				Sequence im;
+    				if (this.runner.getDescriptor().getName().toLowerCase().contains("stardist")
+    						&& this.runner.getDescriptor().getConfig().getSpecMap().keySet().contains("stardist")
+    						&& this.runner.getDescriptor().getInputTensors().get(0).getAxesOrder().contains("z")) {
+        				im = SequenceRaiManager.convert(tt.getData(), "xyz");
+    				} else if (this.runner.getDescriptor().getName().toLowerCase().contains("stardist")
+    						&& this.runner.getDescriptor().getConfig().getSpecMap().keySet().contains("stardist")) {
+        				im = SequenceRaiManager.convert(tt.getData(), "xy");
+    				} else {
+        				im = SequenceRaiManager.convert(tt.getData(), tt.getAxesOrderString());
+    				}
     				if (!GuiUtils.isEDTAlive())
             			return;
     				SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(im));
@@ -634,7 +652,34 @@ public class Gui extends IcyFrame {
     	this.modelSelectionPanel.setArrowsEnabled(false);
     	this.contentPanel.setProgressLabelText("Installing ...");
     	
+    	if (selectedModel.getName().toLowerCase().contains("stardist") 
+    			&& selectedModel.getConfig().getSpecMap().containsKey("stardist")) {
+    		boolean install = ConfirmDialog.confirm("Install full StarDist", "In order to get StarDist final results, DeepIcy needs to install"
+    				+ " a Python environment apart from the Bioimage.io model. This Python environment will take a lot of "
+    				+ "space and its installation might take up to 20-30 minutes. Do you want to proceed?");
+    		if (install) {
+    	    	this.contentPanel.setProgressLabelText("Installing StarDist env");
+    			installStardistThread = new Thread(() -> {
+        			Stardist2D.setInstallationDir("appose_" + PlatformDetection.getArch());
+        			try {
+						Stardist2D.installRequirements();
+					} catch (IOException | InterruptedException | RuntimeException | MambaInstallException
+							| ArchiveException | URISyntaxException e) {
+						e.printStackTrace();
+					}
+    			});
+    			installStardistThread.start();
+    		}
+    	}
+    	
     	dwnlThread = new Thread(() -> {
+    		while (this.installStardistThread != null && installStardistThread.isAlive()) {
+    			try {
+					Thread.sleep(150);
+				} catch (InterruptedException e) {
+					return;
+				}
+    		}
         	try {
     			String modelFolder = BioimageioRepo.downloadModel(selectedModel, new File(modelsDir).getAbsolutePath(), progress);
     			selectedModel.addModelPath(Paths.get(modelFolder));
@@ -651,6 +696,8 @@ public class Gui extends IcyFrame {
 				} catch (InterruptedException e) {
 					return;
 				}
+    			if (this.installStardistThread != null && installStardistThread.isAlive())
+    				continue;
     			Double val = progress.get().get("total");
     			long perc = Math.round((val == null ? 0.0 : val) * 100);
     			SwingUtilities.invokeLater(() -> contentPanel.setDeterminatePorgress((int) perc));
