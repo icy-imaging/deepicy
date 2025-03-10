@@ -45,11 +45,12 @@ public class CellposeAdapter extends SmallPluginAdapter {
 	
 	private void updateComboBox(Sequence imp) {
 		if (cbox == null) return;
-		if (imp.getDimension5D().sizeC == 3 && cbox.getItemCount() != 2) {
+		if (imp != null && imp.getDimension5D().sizeC == 3 && cbox.getItemCount() != 2) {
 	        cbox.setModel(new DefaultComboBoxModel<>(new String[] {"[2,3]", "[2,1]"}));
-		} else if (imp.getDimension5D().sizeC == 1 && cbox.getItemCount() != 1) {
+		} else if (imp != null && imp.getDimension5D().sizeC == 1 && cbox.getItemCount() != 1) {
 	        cbox.setModel(new DefaultComboBoxModel<>(new String[] {"[0,0]"}));
-		} else if (imp.getDimension5D().sizeC != 1 && imp.getDimension5D().sizeC == 3) {
+		} else if (imp == null 
+				|| (imp.getDimension5D().sizeC != 1 && imp.getDimension5D().sizeC == 3)) {
 	        cbox.setModel(new DefaultComboBoxModel<>(new String[] {"[0,0]", "[2,3]", "[2,1]"}));
 		}
 	}

@@ -47,17 +47,18 @@ public class StardistAdapter extends SmallPluginAdapter {
 		String firstItem = cbox.getItemAt(0);
 		String selected = (String) cbox.getSelectedItem();
 		int nItems = cbox.getItemCount();
-		if (imp.getDimension5D().sizeC == 3
+		if (imp != null && imp.getDimension5D().sizeC == 3
 				&& (nItems != 2 || !firstItem.equals("StarDist H&E Nuclei Segmentation"))) {
 	        cbox.setModel(new DefaultComboBoxModel<>(new String[] {"StarDist H&E Nuclei Segmentation", "your custom model"}));
 	        if (selected.equals("your custom model"))
 	        	cbox.setSelectedIndex(1);
-		} else if (imp.getDimension5D().sizeC == 1
+		} else if (imp != null && imp.getDimension5D().sizeC == 1
 				&& (nItems != 2 || !firstItem.equals("StarDist Fluorescence Nuclei Segmentation"))) {
 	        cbox.setModel(new DefaultComboBoxModel<>(new String[] {"StarDist Fluorescence Nuclei Segmentation", "your custom model"}));
 	        if (selected.equals("your custom model"))
 	        	cbox.setSelectedIndex(1);
-		} else if (imp.getDimension5D().sizeC != 1 && imp.getDimension5D().sizeC == 3 && nItems != 3) {
+		} else if (imp == null 
+				|| (imp.getDimension5D().sizeC != 1 && imp.getDimension5D().sizeC == 3 && nItems != 3)) {
 	        cbox.setModel(new DefaultComboBoxModel<>(new String[] {"StarDist Fluorescence Nuclei Segmentation", "StarDist H&E Nuclei Segmentation", "your custom model"}));
 	        if (selected.equals("your custom model"))
 	        	cbox.setSelectedIndex(2);

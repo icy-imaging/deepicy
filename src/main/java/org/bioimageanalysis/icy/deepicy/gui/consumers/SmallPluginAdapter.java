@@ -29,6 +29,7 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 	protected abstract void changeOnFocusGained(Sequence imp);
 	
 	public SmallPluginAdapter() {
+		Icy.getMainInterface().addActiveSequenceListener(this);
 	}
 
 	@Override
@@ -114,19 +115,16 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
 	@Override
 	public void sequenceActivated(Sequence sequence) {
-		// TODO Auto-generated method stub
+		changeOnFocusGained(sequence);
 		
 	}
 
 	@Override
 	public void sequenceDeactivated(Sequence sequence) {
-		// TODO Auto-generated method stub
 		
 	}
 
 	@Override
 	public void activeSequenceChanged(SequenceEvent event) {
-		// TODO Auto-generated method stub
-		
 	}
 }
