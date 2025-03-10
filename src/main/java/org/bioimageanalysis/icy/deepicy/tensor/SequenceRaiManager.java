@@ -3,7 +3,6 @@ package org.bioimageanalysis.icy.deepicy.tensor;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.tensor.Utils;
 import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.img.Img;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.view.Views;
@@ -28,9 +27,9 @@ public class SequenceRaiManager {
 		int[] dims = new int[5];
 		dims[1] = imp.getHeight();
 		dims[0] = imp.getWidth();
-		dims[2] = (int) imp.getDimension5D().getSizeZ();
-		dims[3] = (int) imp.getDimension5D().getSizeT();
-		dims[4] = (int) imp.getDimension5D().getSizeC();
+		dims[2] = (int) imp.getDimension5D().getSizeC();
+		dims[3] = (int) imp.getDimension5D().getSizeZ();
+		dims[4] = (int) imp.getDimension5D().getSizeT();
 		for (int i = 0; i < dims.length; i ++) {
 			if (dims[i] != 1)
 				impAxesOrder += ijAxesOrder[i];
