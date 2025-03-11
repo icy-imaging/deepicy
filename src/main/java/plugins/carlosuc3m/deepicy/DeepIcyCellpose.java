@@ -13,6 +13,8 @@ import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 
 import icy.gui.frame.IcyFrame;
+import icy.gui.frame.IcyFrameEvent;
+import icy.gui.frame.IcyFrameListener;
 import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
@@ -74,6 +76,32 @@ public class DeepIcyCellpose extends PluginActionable implements Block
 	    SwingUtilities.invokeLater(() -> {
 	    	CellposeGUI gui = new CellposeGUI(adapter);
 	    	IcyFrame frame = new IcyFrame("deepIcy Cellpose");
+	    	frame.addFrameListener(new IcyFrameListener() {
+
+				@Override
+				public void icyFrameClosed(IcyFrameEvent e) {
+					gui.close();
+				}
+
+				@Override
+				public void icyFrameOpened(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameClosing(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameIconified(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameDeiconified(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameActivated(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameDeactivated(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameInternalized(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameExternalized(IcyFrameEvent e) {}
+				
+	    	});
+	    	gui.setCancelCallback(() -> frame.dispose());
             frame.add(gui);
             frame.pack();
             frame.setVisible(true);
