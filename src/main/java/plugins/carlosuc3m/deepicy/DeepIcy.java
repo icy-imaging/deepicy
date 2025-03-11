@@ -2,23 +2,21 @@ package plugins.carlosuc3m.deepicy;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
 import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.engines.Runner;
-import org.bioimageanalysis.icy.deepicy.gui.Gui;
 import org.bioimageanalysis.icy.deepicy.gui.GuiUtils;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
-import org.bioimageanalysis.icy.deepicy.utils.IcyAdapter;
+import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 
 import icy.gui.dialog.MessageDialog;
+import icy.gui.frame.IcyFrame;
 import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
@@ -27,9 +25,9 @@ import icy.sequence.Sequence;
 import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptorFactory;
-import io.bioimage.modelrunner.bioimageio.description.exceptions.ModelSpecsException;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.exceptions.RunModelException;
+import io.bioimage.modelrunner.gui.Gui;
 import io.bioimage.modelrunner.tensor.Tensor;
 import io.bioimage.modelrunner.utils.Constants;
 import net.imglib2.type.NativeType;
@@ -137,16 +135,15 @@ public class DeepIcy extends PluginActionable implements Block
 		File modelsDir = new File("models");
 		if (!modelsDir.isDirectory() && !modelsDir.mkdir())
 			throw new RuntimeException("Unable to create 'models' folder inside ImageJ/Fiji directory. Please create it yourself.");
-		final Gui[] guiRef = new Gui[1];
-	    if (SwingUtilities.isEventDispatchThread()) {
-	    	guiRef[0] = new Gui(new IcyAdapter());
-	        addIcyFrame(guiRef[0]);
-	    } else {
-		    SwingUtilities.invokeLater(() -> {
-		        guiRef[0] = new Gui(new IcyAdapter());
-		        addIcyFrame(guiRef[0]);
-		    });
-	    }
+		SwingUtilities.invokeLater(() -> {
+			Gui gui = new Gui(new IcyGui());
+	    	IcyFrame frame = new IcyFrame("deepIcy");
+            frame.add(gui);
+            frame.pack();
+            frame.setVisible(true);
+            frame.setResizable(true);
+	        addIcyFrame(frame);
+	    });
     }
 
     public static void main(String[] args)
@@ -244,7 +241,7 @@ public class DeepIcy extends PluginActionable implements Block
 		Runner runner = Runner.create(model);
 		try {
 			runner.load();
-			List<Tensor<T>> list = new IcyAdapter().getInputTensors(runner.getDescriptor());
+			List<Tensor<T>> list = new IcyGui().getInputTensors(runner.getDescriptor());
 			List<Tensor<T>> outs = runner.run(list);
 			for (Tensor<T> tt : outs) {
 				if (!GuiUtils.isEDTAlive())
@@ -255,7 +252,7 @@ public class DeepIcy extends PluginActionable implements Block
         			return;
 				SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(im));
 			}
-		} catch (LoadModelException | ModelSpecsException | RunModelException | IOException e) {
+		} catch (LoadModelException | RunModelException | IOException e) {
 			e.printStackTrace();
 		}
     }
