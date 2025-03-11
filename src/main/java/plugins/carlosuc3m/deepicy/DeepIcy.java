@@ -34,9 +34,6 @@ import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
-import plugins.adufour.ezplug.EzVarBoolean;
-import plugins.adufour.ezplug.EzVarFolder;
-import plugins.adufour.ezplug.EzVarSequence;
 import plugins.adufour.ezplug.EzVarText;
 import plugins.adufour.vars.lang.Var;
 import plugins.adufour.vars.lang.VarSequence;
@@ -69,19 +66,7 @@ public class DeepIcy extends PluginActionable implements Block
     /**
      * Protocol Block GUI component that allows the user select the input image to which the model is applied
      */
-    private EzVarSequence selectImage;
-    /**
-     * Protocol Block GUI component that allows the user select the input folder with images to apply the model
-     */
-    private EzVarFolder folderInput;
-    /**
-     * Protocol Block GUI component that allows the user select the input folder with images to apply the model
-     */
-    private EzVarBoolean isSequence;
-    /**
-     * Protocol Block GUI component that allows the user select the input folder with images to apply the model
-     */
-    private EzVarBoolean install;
+    private VarSequence selectImage;
     /**
      * Protocol Block GUI component that returns the output image
      */
@@ -157,12 +142,9 @@ public class DeepIcy extends PluginActionable implements Block
 		isProtocolBlock = true;
 		initializeBlockVars();
 		selectModelFolder.getVariable().addListener(modelListener);
-		inputMap.add("inputImageSelector", selectImage.getVariable());
-		inputMap.add("folderInput", folderInput.getVariable());
-		inputMap.add("runOnSequence", isSequence.getVariable());
+		inputMap.add("inputImage", selectImage);
 		inputMap.add("modelFolderSelector", selectModelFolder.getVariable());
 		inputMap.add("modelNameSelector", selectModelName.getVariable());
-		inputMap.add("installRequired", install.getVariable());
 	}
 	
 	
@@ -176,10 +158,7 @@ public class DeepIcy extends PluginActionable implements Block
 		String[] modelsArr = modelsList.toArray(new String[modelsList.size()]);
 		selectModelFolder.setDefaultValues(modelsArr, 0, false);
 		selectModelName = new EzVarText("Model name", "", 1);
-		selectImage = new EzVarSequence("Input image");
-		folderInput = new EzVarFolder("Images folder", "Select folder");
-		install = new EzVarBoolean("Install if needed", true);
-		isSequence = new EzVarBoolean("Run on sequence", true);
+		selectImage = new VarSequence("Input image", null);
 		
 		modelsMap = new HashMap<String, ModelDescriptor>();
 		for (ModelDescriptor md : models) {
@@ -248,9 +227,6 @@ public class DeepIcy extends PluginActionable implements Block
         			return;
 				Sequence im = SequenceRaiManager.convert(tt.getData(), tt.getAxesOrderString());
 				this.outputImage.setValue(im);
-				if (!GuiUtils.isEDTAlive())
-        			return;
-				SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(im));
 			}
 		} catch (LoadModelException | RunModelException | IOException e) {
 			e.printStackTrace();

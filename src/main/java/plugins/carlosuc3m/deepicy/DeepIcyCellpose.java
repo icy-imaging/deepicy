@@ -11,7 +11,7 @@ import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
-import io.bioimage.modelrunner.gui.CellposeGUI;
+import io.bioimage.modelrunner.gui.custom.CellposeGUI;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 

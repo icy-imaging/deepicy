@@ -11,7 +11,7 @@ import icy.gui.main.ActiveSequenceListener;
 import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceEvent;
-import io.bioimage.modelrunner.gui.ConsumerInterface;
+import io.bioimage.modelrunner.gui.custom.ConsumerInterface;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
