@@ -15,7 +15,6 @@ import icy.main.Icy;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
-import io.bioimage.modelrunner.bioimageio.description.exceptions.ModelSpecsException;
 import io.bioimage.modelrunner.exceptions.LoadEngineException;
 import io.bioimage.modelrunner.gui.adapter.RunnerAdapter;
 import io.bioimage.modelrunner.numpy.DecodeNumpy;
@@ -25,20 +24,20 @@ import net.imglib2.type.numeric.RealType;
 
 public class Runner extends RunnerAdapter {
 
-	private Runner(ModelDescriptor descriptor) throws IOException, ModelSpecsException, LoadEngineException {
+	private Runner(ModelDescriptor descriptor) throws IOException, LoadEngineException {
 		super(descriptor);
 	}
 
 	private Runner(ModelDescriptor descriptor, String enginesPath) 
-			throws IOException, ModelSpecsException, LoadEngineException {
+			throws IOException, LoadEngineException {
 		super(descriptor, enginesPath);
 	}
 	
-	public static Runner create(ModelDescriptor descriptor) throws IOException, ModelSpecsException, LoadEngineException {
+	public static Runner create(ModelDescriptor descriptor) throws IOException, LoadEngineException {
 		return new Runner(descriptor);
 	}
 	
-	public static Runner create(ModelDescriptor descriptor, String enginesPath) throws IOException, ModelSpecsException, LoadEngineException {
+	public static Runner create(ModelDescriptor descriptor, String enginesPath) throws IOException, LoadEngineException {
 		return new Runner(descriptor, enginesPath);
 	}
 	
