@@ -39,7 +39,7 @@ import plugins.adufour.vars.lang.VarSequence;
  * @author Carlos Garcia Lopez de Haro
  */
 public class DeepIcyCellpose extends PluginActionable implements Block
-{	
+{
     /**
      * Differentiates whether the plugin is being executed in GUI mode or in Protocol Block mode
      */
@@ -90,7 +90,8 @@ public class DeepIcyCellpose extends PluginActionable implements Block
 	@Override
 	public void declareInput(VarList inputMap) {
 		selectImage = new VarSequence("Input image", null);
-		selectModelFolder = new EzVarText("Cellpose model", new String[] {"cyto3", "cyto2", "cyto", "nuclei"}, 0, true);
+		selectModelFolder = new EzVarText("Cellpose model", 
+				new String[] {"cyto3", "cyto2", "cyto", "nuclei", "your custom model (write the path to it)"}, 0, true);
 		isProtocolBlock = true;
 		inputMap.add("inputImage", selectImage);
 		inputMap.add("cellposeModel", selectModelFolder.getVariable());
