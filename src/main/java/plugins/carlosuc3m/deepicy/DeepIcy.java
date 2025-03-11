@@ -169,7 +169,6 @@ public class DeepIcy extends PluginActionable implements Block
 
 	@Override
 	public void declareOutput(VarList outputMap) {
-		// TODO is the next line correct??
 		outputImage = new VarSequence("Output image", null);
 		outputMap.add("outputImageSelector", outputImage);
 	}
