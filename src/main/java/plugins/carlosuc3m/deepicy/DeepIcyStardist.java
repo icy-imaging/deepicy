@@ -2,17 +2,16 @@ package plugins.carlosuc3m.deepicy;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.HashMap;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.function.Consumer;
 
 import javax.swing.SwingUtilities;
 
-import org.bioimageanalysis.icy.deepicy.engines.Runner;
-import org.bioimageanalysis.icy.deepicy.gui.GuiUtils;
+import org.apache.commons.compress.archivers.ArchiveException;
 import org.bioimageanalysis.icy.deepicy.gui.consumers.StardistAdapter;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
-import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 
 import icy.gui.frame.IcyFrame;
 import icy.gui.frame.IcyFrameEvent;
@@ -22,15 +21,21 @@ import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
-import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
-import io.bioimage.modelrunner.bioimageio.description.ModelDescriptorFactory;
+import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
+import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.gui.custom.StardistGUI;
+import io.bioimage.modelrunner.model.special.cellpose.Cellpose;
+import io.bioimage.modelrunner.model.special.stardist.Stardist2D;
+import io.bioimage.modelrunner.model.special.stardist.StardistAbstract;
 import io.bioimage.modelrunner.tensor.Tensor;
-import io.bioimage.modelrunner.utils.Constants;
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.img.array.ArrayImgs;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
+import net.imglib2.util.Cast;
+import net.imglib2.view.Views;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarText;
@@ -60,13 +65,23 @@ public class DeepIcyStardist extends PluginActionable implements Block
      * Protocol Block GUI component that returns the output image
      */
     private VarSequence outputImage;
+    
+    private static final String ONE_CHANNEL = "2D_versatile_fluo (1 channel)";
+    
+    private static final String THREE_CHANNEL = "2D_versatile_he (3 channel)";
+    
+    private static final String CUSTOM_STR = "your custom model (write the path to it)";
 
     @Override
     public void run()
     {
     	if (this.isProtocolBlock)
-    		this.runProtocolBlock();
-    	else
+			try {
+				this.runStardist();
+			} catch (IOException | RunModelException | LoadModelException | InterruptedException | RuntimeException | MambaInstallException | ArchiveException | URISyntaxException e) {
+				e.printStackTrace();
+			}
+		else
     		display();
     }
 
@@ -121,7 +136,7 @@ public class DeepIcyStardist extends PluginActionable implements Block
 	public void declareInput(VarList inputMap) {
 		selectImage = new VarSequence("Input image", null);
 		selectModelFolder = new EzVarText("StarDist model", 
-				new String[] {"2D_versatile_fluo (1 channel)", "2D_versatile_he (3 channel)", "your custom model (write the path to it)"}, 0, true);
+				new String[] {ONE_CHANNEL, THREE_CHANNEL, CUSTOM_STR}, 0, true);
 		isProtocolBlock = true;
 		inputMap.add("inputImage", selectImage);
 		inputMap.add("stardistModel", selectModelFolder.getVariable());
@@ -133,44 +148,72 @@ public class DeepIcyStardist extends PluginActionable implements Block
 		outputMap.add("outputImageSelector", outputImage);
 	}
     
-    private void runProtocolBlock() {
+    private < T extends RealType< T > & NativeType< T > > void runStardist() throws IOException, RunModelException, LoadModelException, InterruptedException, RuntimeException, MambaInstallException, ArchiveException, URISyntaxException {
+    	installStardist(weightsInstalled(), StardistAbstract.isInstalled());
+    	RandomAccessibleInterval<T> rai = SequenceRaiManager.convert(selectImage.getValue(), "xycz");
+    	if (rai == null) {
+    		throw new IOException("No image open");
+    	}
+    	String selectedModel = this.selectModelFolder.getValue();
+    	StardistAbstract model = null;
+    	if (selectedModel.equals(ONE_CHANNEL) || selectedModel.equals(THREE_CHANNEL)) {
+			model = Stardist2D.fromPretained(selectedModel, new File("models").getAbsolutePath(), false);
+    	} else {
+        	model = StardistAbstract.init(selectedModel);
+    	}
     	try {
-    		if (selectModelFolder.getValue() != null)
-    			runProtocolBlockModelLocally(null);
-    		else {
-    			ModelDescriptor md = ModelDescriptorFactory.readFromLocalFile(selectModelFolder.getValue() + File.separator + Constants.RDF_FNAME);
-    			runProtocolBlockModelLocally(md);
-    		}
-    	} catch(Exception ex) {
-    		//MessageDialog.showDialog(MODEL_EXECUTION_HEADER, Types.stackTrace(ex), MessageDialog.ERROR_MESSAGE);
+        	runStardistOnFramesStack(rai, model);
+    		model.close();
+    	} catch (Exception ex) {
+    		model.close();
+    		throw new RunModelException(Types.stackTrace(ex));
     	}
     }
     
-    /**
-     * MEthod executed when the Protocol specifies that the model has to be run on locally
-     * @param model
-     * 	specs of the model
-     * @throws Exception if any error happens during the execution of the model locally
-     */
-    private <T extends RealType<T> & NativeType<T>>
-    void runProtocolBlockModelLocally(ModelDescriptor model) throws Exception {
-    	if (Thread.interrupted())
-            throw new InterruptedException("Interrupted before model loading");
-		Runner runner = Runner.create(model);
-		try {
-			runner.load();
-			Map<String, Object> map = new HashMap<String, Object>();
-			map.put(runner.getDescriptor().getInputTensors().get(0).getName(), selectImage.getValue());
-			List<Tensor<T>> list = new IcyGui().convertToInputTensors(map, runner.getDescriptor());
-			List<Tensor<T>> outs = runner.run(list);
-			for (Tensor<T> tt : outs) {
-				if (!GuiUtils.isEDTAlive())
-        			return;
-				Sequence im = SequenceRaiManager.convert(tt.getData(), tt.getAxesOrderString());
-				this.outputImage.setValue(im);
-			}
-		} catch (LoadModelException | RunModelException | IOException e) {
-			e.printStackTrace();
+    private void installStardist(boolean weightsInstalled, boolean envInstalled) throws IOException, InterruptedException, RuntimeException, MambaInstallException, ArchiveException, URISyntaxException {
+    	if (!envInstalled)
+    		Cellpose.installRequirements((str) -> System.out.println(str));
+    	if (!weightsInstalled) {
+    		Consumer<Double> cons = (dd) -> {
+    			dd = Math.round(dd * 1000) / 10.0;
+    			System.out.println("Downloading " + selectModelFolder.getValue() + ": " + dd + "%");
+    		};
+    		Stardist2D.donwloadPretrained(this.selectModelFolder.getValue(), new File("models").getAbsolutePath(), cons);
+    	}
+    		
+    }
+    
+    private <T extends RealType<T> & NativeType<T>, R extends RealType<R> & NativeType<R>>
+    void runStardistOnFramesStack(RandomAccessibleInterval<R> rai, StardistAbstract model) throws RunModelException {
+    	long[] dims = rai.dimensionsAsLongArray();
+		RandomAccessibleInterval<T> outMaskRai = Cast.unchecked(ArrayImgs.floats(new long[] {dims[0], dims[1], dims[3]}));
+		for (int i = 0; i < rai.dimensionsAsLongArray()[3]; i ++) {
+	    	List<Tensor<R>> inList = new ArrayList<Tensor<R>>();
+	    	Tensor<R> inIm = Tensor.build("input", "xyc", Views.hyperSlice(rai, 3, i));
+	    	inList.add(inIm);
+	    	
+	    	List<Tensor<T>> outputList = new ArrayList<Tensor<T>>();
+	    	Tensor<T> outMask = Tensor.build("mask", "xy", Views.hyperSlice(outMaskRai, 2, i));
+	    	outputList.add(outMask);
+	    	
+	    	model.run(inList, outputList);
 		}
+		Sequence im = SequenceRaiManager.convert(outMaskRai, "xyz");
+		this.outputImage.setValue(im);
+    }
+    
+    private boolean weightsInstalled() {
+    	String model = this.selectModelFolder.getValue();
+    	if (model.equals(CUSTOM_STR)) {
+    		return true;
+    	}
+    	try {
+			Stardist2D pretrained = Stardist2D.fromPretained(model, new File("models").getAbsolutePath(), false);
+			if (pretrained == null)
+				return false;
+		} catch (Exception e) {
+			return false;
+		}
+    	return true;
     }
 }
