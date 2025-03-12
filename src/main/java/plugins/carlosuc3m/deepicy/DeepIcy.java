@@ -219,7 +219,9 @@ public class DeepIcy extends PluginActionable implements Block
 		Runner runner = Runner.create(model);
 		try {
 			runner.load();
-			List<Tensor<T>> list = new IcyGui().getInputTensors(runner.getDescriptor());
+			Map<String, Object> map = new HashMap<String, Object>();
+			map.put(runner.getDescriptor().getInputTensors().get(0).getName(), selectImage.getValue());
+			List<Tensor<T>> list = new IcyGui().convertToInputTensors(map, runner.getDescriptor());
 			List<Tensor<T>> outs = runner.run(list);
 			for (Tensor<T> tt : outs) {
 				if (!GuiUtils.isEDTAlive())
