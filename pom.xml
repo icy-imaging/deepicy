@@ -10,7 +10,7 @@
     </parent>
 
     <artifactId>deepicy</artifactId>
-    <version>0.0.0.4b</version>
+    <version>0.0.0.5b</version>
 
     <name>DPLugin to run Deep Learning models in Icy</name>
     <description>This project holds the code allowing Icy to load and process pre-trained deep learning models.
@@ -44,15 +44,20 @@
     </build>
 
     <dependencies>
-		<dependency>
+		<!-- <dependency>
 			<groupId>io.bioimage</groupId>
 			<artifactId>dl-modelrunner</artifactId>
 			<version>0.5.11-SNAPSHOT</version>
+		</dependency> -->
+		<dependency>
+  			<groupId>org.bioimageanalysis.icy</groupId>
+  			<artifactId>dl-modelrunner</artifactId>
+  			<version>0.5.11.9b</version>
 		</dependency>
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>imglib2-icy</artifactId>
-  			<version>7.1.4</version>
+  			<version>7.1.5</version>
 		</dependency>
 		<dependency>
 			<groupId>org.bioimageanalysis.icy</groupId>
@@ -80,6 +85,11 @@
 		    <groupId>com.nativelibs4java</groupId>
 		    <artifactId>ochafik-swing</artifactId>
 		    <version>0.12</version>
+		</dependency>
+		<dependency>
+		    <groupId>org.apache.commons</groupId>
+		    <artifactId>commons-compress</artifactId>
+		    <version>1.27.1</version>
 		</dependency>
     </dependencies>
     
