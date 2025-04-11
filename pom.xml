@@ -52,7 +52,7 @@
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>dl-modelrunner</artifactId>
-  			<version>0.5.11.9b</version>
+  			<version>0.5.11.10b</version>
 		</dependency>
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>

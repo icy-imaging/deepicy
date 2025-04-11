@@ -25,12 +25,12 @@ import net.imglib2.type.numeric.RealType;
 public class Runner extends RunnerAdapter {
 
 	private Runner(ModelDescriptor descriptor) throws IOException, LoadEngineException {
-		super(descriptor);
+		super(descriptor, Runner.class.getClassLoader());
 	}
 
 	private Runner(ModelDescriptor descriptor, String enginesPath) 
 			throws IOException, LoadEngineException {
-		super(descriptor, enginesPath);
+		super(descriptor, enginesPath, Runner.class.getClassLoader());
 	}
 	
 	public static Runner create(ModelDescriptor descriptor) throws IOException, LoadEngineException {
