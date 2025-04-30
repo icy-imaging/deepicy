@@ -4,6 +4,7 @@ package org.bioimageanalysis.icy.deepicy.engines;
 import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map.Entry;
 
 import javax.swing.SwingUtilities;
@@ -23,6 +24,8 @@ import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 
 public class Runner extends RunnerAdapter {
+	
+	List<String> inputNames;
 
 	private Runner(ModelDescriptor descriptor) throws IOException, LoadEngineException {
 		super(descriptor, Runner.class.getClassLoader());
@@ -51,6 +54,8 @@ public class Runner extends RunnerAdapter {
 				try {
 					rai = DecodeNumpy.loadNpy(input.getValue());
 					Sequence image = SequenceRaiManager.convert(rai, input.getKey().getAxesOrder());
+					String imTitle = new File(input.getValue()).getName();
+					image.setName(imTitle.substring(0, imTitle.length() - ".npy".length()));
 					SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(image));
 				} catch (IOException e) {
 					throw new RuntimeException("Unexpected error reading .npy file.");

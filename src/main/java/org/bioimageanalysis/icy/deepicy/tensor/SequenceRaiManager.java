@@ -3,6 +3,9 @@ package org.bioimageanalysis.icy.deepicy.tensor;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.tensor.Utils;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.img.Img;
+import net.imglib2.img.array.ArrayImgFactory;
+import net.imglib2.loops.LoopBuilder;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.view.Views;
@@ -16,7 +19,7 @@ public class SequenceRaiManager {
 	Sequence convert(RandomAccessibleInterval<T> rai, String axesOrder) {
 		String newImAxesOrder = removeExtraDims(rai, ICY_AXES_ORDER, axesOrder);
 		rai = transposeToAxesOrder(rai, axesOrder, newImAxesOrder);
-		return ImgLib2IcyFunctions.wrap(rai);
+		return ImgLib2IcyFunctions.wrap(intervalToImg(rai));
 	}
 
 	public static <T extends RealType<T> & NativeType<T>>
@@ -80,4 +83,14 @@ public class SequenceRaiManager {
 		}
 		return Utils.rearangeAxes(rai, transformation);
 	}
+	
+	public static <T extends RealType<T> & NativeType<T>> Img<T> intervalToImg(final RandomAccessibleInterval<T> interval)
+		{
+		    // create an Img of the same dimensions & pixel type:
+		    Img<T> img = new ArrayImgFactory<T>(interval.getType()).create( interval );
+		    // copy every pixel from the view into the new Img:
+		    LoopBuilder.setImages( interval, img )
+		               .forEachPixel( (in, out) -> out.set( in ) );
+		    return img;
+		}
 }

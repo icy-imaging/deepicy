@@ -1,5 +1,6 @@
 package plugins.carlosuc3m.deepicy;
 
+import java.awt.Dimension;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -122,6 +123,7 @@ public class DeepIcy extends PluginActionable implements Block
 			throw new RuntimeException("Unable to create 'models' folder inside ImageJ/Fiji directory. Please create it yourself.");
 		SwingUtilities.invokeLater(() -> {
 			Gui gui = new Gui(new IcyGui());
+            gui.setPreferredSize(new Dimension(600, 700));
 	    	IcyFrame frame = new IcyFrame("deepIcy");
             frame.add(gui);
             frame.pack();

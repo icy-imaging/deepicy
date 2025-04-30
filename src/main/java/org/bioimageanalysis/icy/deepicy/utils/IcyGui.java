@@ -23,6 +23,7 @@ import io.bioimage.modelrunner.tensor.Tensor;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
+import net.imglib2.view.Views;
 import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
 
 public class IcyGui implements GuiAdapter {
@@ -63,8 +64,16 @@ public class IcyGui implements GuiAdapter {
 	}
 
 	@Override
-	public <T extends RealType<T> & NativeType<T>> void displayRai(RandomAccessibleInterval<T> rai, String axesOrder) {
+	public List<String> getInputImageNames() {
+		List<String> names = new ArrayList<String>();
+		names.add(Icy.getMainInterface().getActiveSequence().getName());
+		return names;
+	}
+
+	@Override
+	public <T extends RealType<T> & NativeType<T>> void displayRai(RandomAccessibleInterval<T> rai, String axesOrder, String imTitle) {
 		Sequence im = SequenceRaiManager.convert(rai, axesOrder);
+		im.setName(imTitle);
 		SwingUtilities.invokeLater(() -> Icy.getMainInterface().addSequence(im));
 		
 	}
@@ -93,7 +102,7 @@ public class IcyGui implements GuiAdapter {
 	}
 	
 	private static <T extends RealType<T> & NativeType<T>> Tensor<T> buildTensor(Sequence imp, TensorSpec tensorSpec) {
-		RandomAccessibleInterval<T> rai = ImgLib2IcyFunctions.wrap(imp);
+		RandomAccessibleInterval<T> rai = Views.dropSingletonDimensions((RandomAccessibleInterval<T>) ImgLib2IcyFunctions.wrap(imp));
 		String axesOrder = "xy";
 		if (imp.getDimension5D().getSizeC() != 1)
 			axesOrder += "c";
