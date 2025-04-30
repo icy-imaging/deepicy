@@ -8,6 +8,7 @@ import net.imglib2.img.array.ArrayImgFactory;
 import net.imglib2.loops.LoopBuilder;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
+import net.imglib2.util.Cast;
 import net.imglib2.view.Views;
 import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
 
@@ -24,7 +25,7 @@ public class SequenceRaiManager {
 
 	public static <T extends RealType<T> & NativeType<T>>
 	RandomAccessibleInterval<T> convert(Sequence imp, String axesOrder) {
-		RandomAccessibleInterval<T> rai = ImgLib2IcyFunctions.wrap(imp);
+		RandomAccessibleInterval<T> rai = Views.dropSingletonDimensions(Cast.unchecked(ImgLib2IcyFunctions.wrap(imp)));
 		String impAxesOrder = "";
 		String[] ijAxesOrder = ICY_AXES_ORDER.split("");
 		int[] dims = new int[5];

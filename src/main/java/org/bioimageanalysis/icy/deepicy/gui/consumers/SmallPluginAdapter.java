@@ -51,7 +51,7 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 		if (imp == null)
 			return null;
 		RandomAccessibleInterval<T> rai = 
-				SequenceRaiManager.convert(imp, "xyczt");
+				SequenceRaiManager.convert(imp, "xyczb");
 		// We only allow multichannel, single slice images. If there are several frames, 
 		// they will be processed sequentially
 		if (imp.getDimension5D().sizeT == 1) {
