@@ -18,6 +18,8 @@ import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 
 import icy.gui.dialog.MessageDialog;
 import icy.gui.frame.IcyFrame;
+import icy.gui.frame.IcyFrameEvent;
+import icy.gui.frame.IcyFrameListener;
 import icy.main.Icy;
 import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
@@ -125,6 +127,31 @@ public class DeepIcy extends PluginActionable implements Block
 			Gui gui = new Gui(new IcyGui());
             gui.setPreferredSize(new Dimension(600, 700));
 	    	IcyFrame frame = new IcyFrame("deepIcy");
+	    	frame.addFrameListener(new IcyFrameListener() {
+
+				@Override
+				public void icyFrameClosed(IcyFrameEvent e) {
+					gui.onClose();
+				}
+
+				@Override
+				public void icyFrameOpened(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameClosing(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameIconified(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameDeiconified(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameActivated(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameDeactivated(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameInternalized(IcyFrameEvent e) {}
+				@Override
+				public void icyFrameExternalized(IcyFrameEvent e) {}
+				
+	    	});
             frame.add(gui);
             frame.pack();
             frame.setVisible(true);
