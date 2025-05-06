@@ -48,12 +48,12 @@
 			<groupId>io.bioimage</groupId>
 			<artifactId>dl-modelrunner</artifactId>
 			<version>0.5.11-SNAPSHOT</version>
-		</dependency> -->
+		</dependency>
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>dl-modelrunner</artifactId>
   			<version>0.5.11.16b</version>
-		</dependency>
+		</dependency> -->
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>imglib2-icy</artifactId>

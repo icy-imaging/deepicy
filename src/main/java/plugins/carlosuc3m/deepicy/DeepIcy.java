@@ -12,7 +12,6 @@ import java.util.stream.Collectors;
 import javax.swing.SwingUtilities;
 
 import org.bioimageanalysis.icy.deepicy.engines.Runner;
-import org.bioimageanalysis.icy.deepicy.gui.GuiUtils;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 
@@ -31,6 +30,7 @@ import io.bioimage.modelrunner.bioimageio.description.ModelDescriptorFactory;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.gui.Gui;
+import io.bioimage.modelrunner.gui.GuiUtils;
 import io.bioimage.modelrunner.tensor.Tensor;
 import io.bioimage.modelrunner.utils.Constants;
 import net.imglib2.type.NativeType;
@@ -253,6 +253,7 @@ public class DeepIcy extends PluginActionable implements Block
 			List<Tensor<T>> list = new IcyGui().convertToInputTensors(map, runner.getDescriptor());
 			List<Tensor<T>> outs = runner.run(list);
 			for (Tensor<T> tt : outs) {
+				// TODO why isEDTAlive??
 				if (!GuiUtils.isEDTAlive())
         			return;
 				Sequence im = SequenceRaiManager.convert(tt.getData(), tt.getAxesOrderString());
