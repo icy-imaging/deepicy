@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.utils;
 
+import java.awt.Color;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -36,6 +37,21 @@ public class IcyGui implements GuiAdapter {
 	@Override
 	public String getSoftwareDescription() {
 		return "The Icy Plugin for AI";
+	}
+	
+	@Override
+	public Color getTitleColor() {
+		return Color.white;
+	}
+	
+	@Override
+	public Color getSubtitleColor() {
+		return Color.white;
+	}
+	
+	@Override
+	public Color getHeaderColor() {
+		return Color.gray;
 	}
 
 	@Override

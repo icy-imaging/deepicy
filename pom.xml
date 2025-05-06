@@ -10,7 +10,7 @@
     </parent>
 
     <artifactId>deepicy</artifactId>
-    <version>0.0.0.8b</version>
+    <version>0.0.0.11b</version>
 
     <name>DPLugin to run Deep Learning models in Icy</name>
     <description>This project holds the code allowing Icy to load and process pre-trained deep learning models.
@@ -44,16 +44,16 @@
     </build>
 
     <dependencies>
-		<dependency>
+		<!-- <dependency>
 			<groupId>io.bioimage</groupId>
 			<artifactId>dl-modelrunner</artifactId>
 			<version>0.5.11-SNAPSHOT</version>
-		</dependency>
-		<!-- <dependency>
+		</dependency> -->
+		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>dl-modelrunner</artifactId>
-  			<version>0.5.11.11b</version>
-		</dependency> -->
+  			<version>0.5.11.16b</version>
+		</dependency>
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>imglib2-icy</artifactId>

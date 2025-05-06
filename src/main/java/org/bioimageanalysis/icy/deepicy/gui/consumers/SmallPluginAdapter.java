@@ -11,6 +11,7 @@ import icy.gui.main.ActiveSequenceListener;
 import icy.main.Icy;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceEvent;
+import icy.sequence.SequenceListener;
 import io.bioimage.modelrunner.gui.custom.ConsumerInterface;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
@@ -20,7 +21,9 @@ import net.imglib2.view.Views;
 /**
  * @author Carlos Garcia
  */
-public abstract class SmallPluginAdapter extends ConsumerInterface implements ActiveSequenceListener {
+public abstract class SmallPluginAdapter extends ConsumerInterface implements ActiveSequenceListener, SequenceListener {
+	
+	private Sequence focusedSequence;
 
 	public abstract void setComponents(List<JComponent> components);
 
@@ -115,8 +118,16 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
 	@Override
 	public void sequenceActivated(Sequence sequence) {
+		if (focusedSequence != null)
+			focusedSequence.removeListener(this);
 		changeOnFocusGained(sequence);
-		
+		sequence.addListener(this);
+		focusedSequence = sequence;
+	}
+
+	@Override
+	public void sequenceChanged(SequenceEvent event) {
+		changeOnFocusGained(event.getSequence());
 	}
 
 	@Override
@@ -126,5 +137,9 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
 	@Override
 	public void activeSequenceChanged(SequenceEvent event) {
+	}
+
+	@Override
+	public void sequenceClosed(Sequence sequence) {		
 	}
 }

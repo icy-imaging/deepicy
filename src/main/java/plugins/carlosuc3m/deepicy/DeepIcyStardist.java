@@ -26,7 +26,6 @@ import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.gui.custom.StardistGUI;
-import io.bioimage.modelrunner.model.special.cellpose.Cellpose;
 import io.bioimage.modelrunner.model.special.stardist.Stardist2D;
 import io.bioimage.modelrunner.model.special.stardist.StardistAbstract;
 import io.bioimage.modelrunner.tensor.Tensor;
@@ -38,6 +37,7 @@ import net.imglib2.util.Cast;
 import net.imglib2.view.Views;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
+import plugins.adufour.ezplug.EzVarFloat;
 import plugins.adufour.ezplug.EzVarText;
 import plugins.adufour.vars.lang.VarSequence;
 
@@ -57,6 +57,14 @@ public class DeepIcyStardist extends PluginActionable implements Block
 	 * Protocol Block GUI component that allows the user selecting the wanted model
 	 */
     private EzVarText selectModelFolder;
+	/**
+	 * Protocol Block GUI component that allows the user selecting the wanted model
+	 */
+    private EzVarFloat maxPercentile;
+	/**
+	 * Protocol Block GUI component that allows the user selecting the wanted model
+	 */
+    private EzVarFloat minPercentile;
     /**
      * Protocol Block GUI component that allows the user select the input image to which the model is applied
      */
@@ -137,9 +145,13 @@ public class DeepIcyStardist extends PluginActionable implements Block
 		selectImage = new VarSequence("Input image", null);
 		selectModelFolder = new EzVarText("StarDist model", 
 				new String[] {ONE_CHANNEL, THREE_CHANNEL, CUSTOM_STR}, 0, true);
+		minPercentile = new EzVarFloat("Min Percentile (normalization)", 1, 0, 100, 0.1f);
+		maxPercentile = new EzVarFloat("Max Percentile (normalization)", 99.8f, 0, 100, 0.1f);
 		isProtocolBlock = true;
 		inputMap.add("inputImage", selectImage);
 		inputMap.add("stardistModel", selectModelFolder.getVariable());
+		inputMap.add("minPercentile", minPercentile.getVariable());
+		inputMap.add("maxPercentile", maxPercentile.getVariable());
 	}
 
 	@Override
@@ -150,10 +162,10 @@ public class DeepIcyStardist extends PluginActionable implements Block
     
     private < T extends RealType< T > & NativeType< T > > void runStardist() throws IOException, RunModelException, LoadModelException, InterruptedException, RuntimeException, MambaInstallException, ArchiveException, URISyntaxException {
     	installStardist(weightsInstalled(), StardistAbstract.isInstalled());
-    	RandomAccessibleInterval<T> rai = SequenceRaiManager.convert(selectImage.getValue(), "xycz");
-    	if (rai == null) {
+    	if (selectImage.getValue() == null) {
     		throw new IOException("No image open");
     	}
+    	RandomAccessibleInterval<T> rai = SequenceRaiManager.convert(selectImage.getValue(), "xycz");
     	String selectedModel = this.selectModelFolder.getValue();
     	StardistAbstract model = null;
     	if (selectedModel.equals(ONE_CHANNEL) || selectedModel.equals(THREE_CHANNEL)) {
@@ -161,6 +173,8 @@ public class DeepIcyStardist extends PluginActionable implements Block
     	} else {
         	model = StardistAbstract.init(selectedModel);
     	}
+    	model.scaleRangeMaxPercentile = this.maxPercentile.getValue();
+    	model.scaleRangeMinPercentile = this.minPercentile.getValue();
     	try {
         	runStardistOnFramesStack(rai, model);
     		model.close();
@@ -172,7 +186,7 @@ public class DeepIcyStardist extends PluginActionable implements Block
     
     private void installStardist(boolean weightsInstalled, boolean envInstalled) throws IOException, InterruptedException, RuntimeException, MambaInstallException, ArchiveException, URISyntaxException {
     	if (!envInstalled)
-    		Cellpose.installRequirements((str) -> System.out.println(str));
+    		StardistAbstract.installRequirements((str) -> System.out.println(str));
     	if (!weightsInstalled) {
     		Consumer<Double> cons = (dd) -> {
     			dd = Math.round(dd * 1000) / 10.0;
