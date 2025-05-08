@@ -11,19 +11,11 @@ import java.util.stream.Collectors;
 
 import javax.swing.SwingUtilities;
 
+import org.bioimageanalysis.icy.Icy;
 import org.bioimageanalysis.icy.deepicy.engines.Runner;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 
-import icy.gui.dialog.MessageDialog;
-import icy.gui.frame.IcyFrame;
-import icy.gui.frame.IcyFrameEvent;
-import icy.gui.frame.IcyFrameListener;
-import icy.main.Icy;
-import icy.plugin.PluginLauncher;
-import icy.plugin.PluginLoader;
-import icy.plugin.abstract_.PluginActionable;
-import icy.sequence.Sequence;
 import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptorFactory;
@@ -35,6 +27,14 @@ import io.bioimage.modelrunner.tensor.Tensor;
 import io.bioimage.modelrunner.utils.Constants;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
+import org.bioimageanalysis.icy.extension.plugin.PluginLauncher;
+import org.bioimageanalysis.icy.extension.plugin.PluginLoader;
+import org.bioimageanalysis.icy.extension.plugin.abstract_.PluginActionable;
+import org.bioimageanalysis.icy.gui.dialog.MessageDialog;
+import org.bioimageanalysis.icy.gui.frame.IcyFrame;
+import org.bioimageanalysis.icy.gui.frame.IcyFrameEvent;
+import org.bioimageanalysis.icy.gui.frame.IcyFrameListener;
+import org.bioimageanalysis.icy.model.sequence.Sequence;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarText;
@@ -163,7 +163,7 @@ public class DeepIcy extends PluginActionable implements Block
     public static void main(String[] args)
     {
         Icy.main(args);
-        PluginLauncher.start(PluginLoader.getPlugin(DeepIcy.class.getName()));
+		PluginLauncher.start(PluginLoader.getPlugin(DeepIcy.class.getName()));
     }
 
 	@Override
@@ -217,7 +217,7 @@ public class DeepIcy extends PluginActionable implements Block
 	private boolean checkImageIsSelected() {
 		if (this.selectImage.getValue() != null)
 			return true;
-		MessageDialog.showDialog(IMAGE_NOT_SELECTED_HEADER, IMAGE_NOT_SELECTED_MSG, 
+		MessageDialog.showDialog(IMAGE_NOT_SELECTED_HEADER, IMAGE_NOT_SELECTED_MSG,
 				MessageDialog.ERROR_MESSAGE);
 		return false;
 	}

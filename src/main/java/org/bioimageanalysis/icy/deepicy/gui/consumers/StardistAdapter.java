@@ -1,12 +1,12 @@
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
+import org.bioimageanalysis.icy.model.sequence.Sequence;
+
 import java.util.List;
 
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
-
-import icy.sequence.Sequence;
 
 /**
  * @author Carlos Garcia

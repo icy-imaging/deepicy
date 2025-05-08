@@ -5,18 +5,18 @@ import java.util.List;
 
 import javax.swing.JComponent;
 
+import org.bioimageanalysis.icy.Icy;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
-import icy.gui.main.ActiveSequenceListener;
-import icy.main.Icy;
-import icy.sequence.Sequence;
-import icy.sequence.SequenceEvent;
-import icy.sequence.SequenceListener;
 import io.bioimage.modelrunner.gui.custom.ConsumerInterface;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.view.Views;
+import org.bioimageanalysis.icy.gui.listener.ActiveSequenceListener;
+import org.bioimageanalysis.icy.model.sequence.Sequence;
+import org.bioimageanalysis.icy.model.sequence.SequenceEvent;
+import org.bioimageanalysis.icy.model.sequence.SequenceListener;
 
 /**
  * @author Carlos Garcia

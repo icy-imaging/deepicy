@@ -1,6 +1,5 @@
 package org.bioimageanalysis.icy.deepicy.tensor;
 
-import icy.sequence.Sequence;
 import io.bioimage.modelrunner.tensor.Utils;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.Img;
@@ -10,6 +9,7 @@ import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.util.Cast;
 import net.imglib2.view.Views;
+import org.bioimageanalysis.icy.model.sequence.Sequence;
 import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
 
 public class SequenceRaiManager {

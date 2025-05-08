@@ -6,8 +6,8 @@ import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 
-import icy.sequence.Sequence;
 import io.bioimage.modelrunner.gui.custom.CellposeGUI;
+import org.bioimageanalysis.icy.model.sequence.Sequence;
 
 
 /**

@@ -11,17 +11,10 @@ import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
 
 import org.apache.commons.compress.archivers.ArchiveException;
+import org.bioimageanalysis.icy.Icy;
 import org.bioimageanalysis.icy.deepicy.gui.consumers.CellposeAdapter;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
-import icy.gui.frame.IcyFrame;
-import icy.gui.frame.IcyFrameEvent;
-import icy.gui.frame.IcyFrameListener;
-import icy.main.Icy;
-import icy.plugin.PluginLauncher;
-import icy.plugin.PluginLoader;
-import icy.plugin.abstract_.PluginActionable;
-import icy.sequence.Sequence;
 import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
 import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.exceptions.RunModelException;
@@ -35,6 +28,13 @@ import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.util.Cast;
 import net.imglib2.view.Views;
+import org.bioimageanalysis.icy.extension.plugin.PluginLauncher;
+import org.bioimageanalysis.icy.extension.plugin.PluginLoader;
+import org.bioimageanalysis.icy.extension.plugin.abstract_.PluginActionable;
+import org.bioimageanalysis.icy.gui.frame.IcyFrame;
+import org.bioimageanalysis.icy.gui.frame.IcyFrameEvent;
+import org.bioimageanalysis.icy.gui.frame.IcyFrameListener;
+import org.bioimageanalysis.icy.model.sequence.Sequence;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarFloat;
@@ -164,7 +164,6 @@ public class DeepIcyCellpose extends PluginActionable implements Block
     
     /**
      * MEthod executed when the Protocol specifies that the model has to be run on locally
-     * @param model
      * 	specs of the model
      * @throws Exception if any error happens during the execution of the model locally
      */

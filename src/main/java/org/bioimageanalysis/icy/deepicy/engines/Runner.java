@@ -9,11 +9,9 @@ import java.util.Map.Entry;
 
 import javax.swing.SwingUtilities;
 
+import org.bioimageanalysis.icy.Icy;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
-import icy.file.Loader;
-import icy.main.Icy;
-import icy.sequence.Sequence;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.exceptions.LoadEngineException;
@@ -22,6 +20,8 @@ import io.bioimage.modelrunner.numpy.DecodeNumpy;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
+import org.bioimageanalysis.icy.io.Loader;
+import org.bioimageanalysis.icy.model.sequence.Sequence;
 
 public class Runner extends RunnerAdapter {
 	

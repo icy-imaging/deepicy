@@ -10,11 +10,10 @@ import java.util.Map;
 
 import javax.swing.SwingUtilities;
 
+import org.bioimageanalysis.icy.Icy;
 import org.bioimageanalysis.icy.deepicy.engines.Runner;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
-import icy.main.Icy;
-import icy.sequence.Sequence;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.TensorSpec;
 import io.bioimage.modelrunner.exceptions.LoadEngineException;
@@ -25,6 +24,7 @@ import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 import net.imglib2.view.Views;
+import org.bioimageanalysis.icy.model.sequence.Sequence;
 import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
 
 public class IcyGui implements GuiAdapter {

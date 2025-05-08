@@ -6,28 +6,16 @@
     <parent>
         <groupId>org.bioimageanalysis.icy</groupId>
         <artifactId>pom-icy</artifactId>
-        <version>2.1.6</version>
+        <version>3.0.0-a.4</version>
     </parent>
 
     <artifactId>deepicy</artifactId>
-    <version>0.0.0.11b</version>
+    <version>0.0.0-b.11</version>
 
     <name>DPLugin to run Deep Learning models in Icy</name>
-    <description>This project holds the code allowing Icy to load and process pre-trained deep learning models.
-	</description>
+    <description>This project holds the code allowing Icy to load and process pre-trained deep learning models.</description>
 
     <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-javadoc-plugin</artifactId>
-                <configuration>
-                    <additionalOptions>
-                        <additionalOption>-Xdoclint:none</additionalOption>
-                    </additionalOptions>
-                </configuration>
-            </plugin>
-        </plugins>
   		<resources>
     		<resource>
       			<directory>src/main/resources</directory>
@@ -48,37 +36,37 @@
 			<groupId>io.bioimage</groupId>
 			<artifactId>dl-modelrunner</artifactId>
 			<version>0.5.11-SNAPSHOT</version>
+		</dependency>-->
+		<dependency>
+			<groupId>org.bioimageanalysis.icy</groupId>
+			<artifactId>ezplug</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.bioimageanalysis.icy</groupId>
+			<artifactId>protocols</artifactId>
 		</dependency>
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>dl-modelrunner</artifactId>
-  			<version>0.5.11.16b</version>
-		</dependency> -->
+  			<version>0.5.11-b.16</version>
+		</dependency>
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>imglib2-icy</artifactId>
-  			<version>7.1.6</version>
 		</dependency>
 		<dependency>
 			<groupId>org.bioimageanalysis.icy</groupId>
 			<artifactId>workbooks</artifactId>
 		</dependency>
 		<dependency>
-		    <groupId>org.apache.commons</groupId>
-		    <artifactId>commons-compress</artifactId>
-		    <version>1.24.0</version>
+			<groupId>org.bioimageanalysis.icy</groupId>
+			<artifactId>apache-commons-compress</artifactId>
 		</dependency>
 
 		<!-- Native shared memory APIs -->
 		<dependency>
-			<groupId>net.java.dev.jna</groupId>
-			<artifactId>jna-platform</artifactId>
-			<version>5.13.0</version>
-		</dependency>
-		<dependency>
-			<groupId>net.java.dev.jna</groupId>
+			<groupId>org.bioimageanalysis.icy</groupId>
 			<artifactId>jna</artifactId>
-			<version>5.13.0</version>
 		</dependency>
 		<!-- Dep for development -->
 		<dependency>
@@ -86,21 +74,5 @@
 		    <artifactId>ochafik-swing</artifactId>
 		    <version>0.12</version>
 		</dependency>
-		<dependency>
-		    <groupId>org.apache.commons</groupId>
-		    <artifactId>commons-compress</artifactId>
-		    <version>1.27.1</version>
-		</dependency>
     </dependencies>
-    
-    <repositories>
-        <repository>
-            <id>icy</id>
-            <url>https://icy-nexus.pasteur.fr/repository/Icy/</url>
-        </repository>
-		<repository>
-		  <id>scijava.public</id>
-		  <url>https://maven.scijava.org/content/groups/public</url>
-		</repository>
-    </repositories>
 </project>

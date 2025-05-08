@@ -3,8 +3,8 @@ package org.bioimageanalysis.icy.deepicy.tensor;
 
 import java.util.HashMap;
 
-import icy.sequence.Sequence;
 import ij.measure.ResultsTable;
+import org.bioimageanalysis.icy.model.sequence.Sequence;
 
 /**
  * Class that manages the shape of nd4j arrays
