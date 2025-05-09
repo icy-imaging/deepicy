@@ -127,6 +127,8 @@ public class DeepIcy extends PluginActionable implements Block
 			Gui gui = new Gui(new IcyGui());
             gui.setPreferredSize(new Dimension(600, 700));
 	    	IcyFrame frame = new IcyFrame("deepIcy");
+	    	Runnable callback = () -> frame.dispose();
+	    	gui.setCancelCallback(callback);
 	    	frame.addFrameListener(new IcyFrameListener() {
 
 				@Override
