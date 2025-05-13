@@ -120,6 +120,10 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 	public void sequenceActivated(Sequence sequence) {
 		if (focusedSequence != null)
 			focusedSequence.removeListener(this);
+		if (sequence == null) {
+			focusedSequence = null;
+			return;
+		}
 		changeOnFocusGained(sequence);
 		sequence.addListener(this);
 		focusedSequence = sequence;
