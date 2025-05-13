@@ -247,8 +247,7 @@ public class DeepIcy extends PluginActionable implements Block
     void runProtocolBlockModelLocally(ModelDescriptor model) throws Exception {
     	if (Thread.interrupted())
             throw new InterruptedException("Interrupted before model loading");
-		Runner runner = Runner.create(model);
-		try {
+		try (Runner runner = Runner.create(model)) {
 			runner.load();
 			Map<String, Object> map = new HashMap<String, Object>();
 			map.put(runner.getDescriptor().getInputTensors().get(0).getName(), selectImage.getValue());
