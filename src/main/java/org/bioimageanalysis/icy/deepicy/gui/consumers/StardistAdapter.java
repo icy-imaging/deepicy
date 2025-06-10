@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 
 import javax.swing.DefaultComboBoxModel;
@@ -63,6 +64,11 @@ public class StardistAdapter extends SmallPluginAdapter {
 	        if (selected.equals("your custom model"))
 	        	cbox.setSelectedIndex(2);
 		}
+	}
+
+	@Override
+	public void notifyParams(LinkedHashMap<String, String> args) {
+		// empty method
 	}
 
 }

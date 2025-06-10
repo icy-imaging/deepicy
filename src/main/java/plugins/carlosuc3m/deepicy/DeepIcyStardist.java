@@ -192,7 +192,7 @@ public class DeepIcyStardist extends PluginActionable implements Block
     			dd = Math.round(dd * 1000) / 10.0;
     			System.out.println("Downloading " + selectModelFolder.getValue() + ": " + dd + "%");
     		};
-    		Stardist2D.donwloadPretrained(this.selectModelFolder.getValue(), new File("models").getAbsolutePath(), cons);
+    		Stardist2D.downloadPretrained(this.selectModelFolder.getValue(), new File("models").getAbsolutePath(), cons);
     	}
     		
     }

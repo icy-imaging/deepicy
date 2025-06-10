@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 
 import javax.swing.DefaultComboBoxModel;
@@ -62,6 +63,11 @@ public class CellposeAdapter extends SmallPluginAdapter {
 				|| (imp.getDimension5D().sizeC != 1 && imp.getDimension5D().sizeC == 3)) {
 	        cbox.setModel(new DefaultComboBoxModel<>(CellposeGUI.RGB_LIST));
 		}
+	}
+
+	@Override
+	public void notifyParams(LinkedHashMap<String, String> args) {
+		// empty method
 	}
 
 }

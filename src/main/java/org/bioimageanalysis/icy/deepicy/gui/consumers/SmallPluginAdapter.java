@@ -55,12 +55,7 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 			return null;
 		RandomAccessibleInterval<T> rai = 
 				SequenceRaiManager.convert(imp, "xyczb");
-		// We only allow multichannel, single slice images. If there are several frames, 
-		// they will be processed sequentially
-		if (imp.getDimension5D().sizeT == 1) {
-			return Views.hyperSlice(Views.hyperSlice(rai, 4, 0), 3, 0);
-		}
-		return Views.hyperSlice(rai, 3, 0);
+		return rai;
 	}
 
 	@Override
