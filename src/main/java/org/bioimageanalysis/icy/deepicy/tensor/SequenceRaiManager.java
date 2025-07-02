@@ -18,13 +18,30 @@ public class SequenceRaiManager {
 
 	public static <T extends RealType<T> & NativeType<T>>
 	Sequence convert(RandomAccessibleInterval<T> rai, String axesOrder) {
-		String newImAxesOrder = removeExtraDims(rai, ICY_AXES_ORDER, axesOrder);
-		rai = transposeToAxesOrder(rai, axesOrder, newImAxesOrder);
+		axesOrder = axesOrder.toLowerCase().replaceAll("t", "b");
+		rai = convertToAxesOrder(rai, axesOrder, ICY_AXES_ORDER);
 		return ImgLib2IcyFunctions.wrap(intervalToImg(rai));
 	}
 
 	public static <T extends RealType<T> & NativeType<T>>
+	RandomAccessibleInterval<T> convertToAxesOrder(RandomAccessibleInterval<T> rai, String axesOrder, String targetAxesOrder) {
+		int ogLength = axesOrder.length();
+		for (int i = ogLength - 1; i >= 0; i --) {
+			if (targetAxesOrder.indexOf(axesOrder.split("")[i]) != -1)
+				continue;
+			axesOrder = axesOrder.substring(0, i) + axesOrder.substring(i + 1, axesOrder.length());
+			rai = Views.hyperSlice(rai, i, 0);
+		}
+		String newImAxesOrder = addExtraDims(axesOrder, targetAxesOrder);
+		for (int i = 0; i < (newImAxesOrder.length() - axesOrder.length()); i ++)
+			rai = Views.addDimension(rai, 0, 0);
+		rai = transposeToAxesOrder(rai, newImAxesOrder, ICY_AXES_ORDER);
+		return rai;
+	}
+
+	public static <T extends RealType<T> & NativeType<T>>
 	RandomAccessibleInterval<T> convert(Sequence imp, String axesOrder) {
+		axesOrder = axesOrder.toLowerCase().replace("t", "b");
 		RandomAccessibleInterval<T> rai = Views.dropSingletonDimensions(Cast.unchecked(ImgLib2IcyFunctions.wrap(imp)));
 		String impAxesOrder = "";
 		String[] ijAxesOrder = ICY_AXES_ORDER.split("");
@@ -38,7 +55,7 @@ public class SequenceRaiManager {
 			if (dims[i] != 1)
 				impAxesOrder += ijAxesOrder[i];
 		}
-		String newImAxesOrder = addExtraDims(rai, impAxesOrder, axesOrder);
+		String newImAxesOrder = addExtraDims(impAxesOrder, axesOrder);
 		for (int i = 0; i < newImAxesOrder.length() - impAxesOrder.length(); i ++)
 			rai = Views.addDimension(rai, 0, 0);
 		rai = transposeToAxesOrder(rai, newImAxesOrder, axesOrder);
@@ -47,7 +64,7 @@ public class SequenceRaiManager {
 
 	public static <T extends RealType<T> & NativeType<T>>
 	RandomAccessibleInterval<T> permute(RandomAccessibleInterval<T> rai, String ogAxesOrder, String targetAxesOrder) {
-		String newImAxesOrder = addExtraDims(rai, ogAxesOrder, targetAxesOrder);
+		String newImAxesOrder = addExtraDims(ogAxesOrder, targetAxesOrder);
 		for (int i = 0; i < newImAxesOrder.length() - ogAxesOrder.length(); i ++)
 			rai = Views.addDimension(rai, 0, 0);
 		
@@ -55,18 +72,9 @@ public class SequenceRaiManager {
 	}
 	
 	private static <T extends RealType<T> & NativeType<T>>
-	String removeExtraDims(RandomAccessibleInterval<T> rai, String ogAxes, String targetAxes) {
-		String nAxes = "";
-		for (String ax : ogAxes.split("")) {
-			if (!targetAxes.contains(ax))
-				continue;
-			nAxes += ax;
-		}
-		return nAxes;
-	}
-	
-	private static <T extends RealType<T> & NativeType<T>>
-	String addExtraDims(RandomAccessibleInterval<T> rai, String ogAxes, String targetAxes) {
+	String addExtraDims(String ogAxes, String targetAxes) {
+		ogAxes = ogAxes.toLowerCase().replace("t", "b");
+		targetAxes = targetAxes.toLowerCase().replace("t", "b");
 		for (String ax : targetAxes.split("")) {
 			if (ogAxes.contains(ax))
 				continue;
