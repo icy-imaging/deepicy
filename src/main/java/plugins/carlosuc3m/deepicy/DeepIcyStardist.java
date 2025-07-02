@@ -25,7 +25,7 @@ import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
 import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.exceptions.RunModelException;
-import io.bioimage.modelrunner.gui.custom.StardistGUI;
+import io.bioimage.modelrunner.gui.custom.StarDistPluginUI;
 import io.bioimage.modelrunner.model.special.stardist.Stardist2D;
 import io.bioimage.modelrunner.model.special.stardist.StardistAbstract;
 import io.bioimage.modelrunner.tensor.Tensor;
@@ -100,7 +100,7 @@ public class DeepIcyStardist extends PluginActionable implements Block
 			throw new RuntimeException("Unable to create 'models' folder inside Icy directory. Please create it yourself.");
 		StardistAdapter adapter = new StardistAdapter();
 	    SwingUtilities.invokeLater(() -> {
-	    	StardistGUI gui = new StardistGUI(adapter);
+	    	StarDistPluginUI gui = new StarDistPluginUI(adapter);
 	    	IcyFrame frame = new IcyFrame("deepIcy StarDist");
 	    	frame.addFrameListener(new IcyFrameListener() {
 

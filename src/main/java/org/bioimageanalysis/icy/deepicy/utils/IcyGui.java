@@ -130,4 +130,9 @@ public class IcyGui implements GuiAdapter {
 		return Tensor.build(tensorSpec.getName(), tensorSpec.getAxesOrder(), nRai);
 	}
 
+	@Override
+	public void notifyModelUsed(String modelAbsPath) {
+		// Not useful here
+	}
+
 }

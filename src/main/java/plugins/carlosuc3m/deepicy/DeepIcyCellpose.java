@@ -25,7 +25,6 @@ import icy.sequence.Sequence;
 import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
 import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.exceptions.RunModelException;
-import io.bioimage.modelrunner.gui.custom.CellposeGUI;
 import io.bioimage.modelrunner.gui.custom.CellposePluginUI;
 import io.bioimage.modelrunner.model.special.cellpose.Cellpose;
 import io.bioimage.modelrunner.tensor.Tensor;
@@ -181,8 +180,8 @@ public class DeepIcyCellpose extends PluginActionable implements Block
     		selectedModel = Cellpose.findPretrainedModelInstalled(selectedModel, new File("models").getAbsolutePath());
     	Cellpose cellpose = Cellpose.init(selectedModel);
 		cellpose.loadModel();
-		cellpose.setChannels(new int[] {CellposeGUI.CHANNEL_MAP.get(this.cytoColor.getValue()), 
-    			CellposeGUI.CHANNEL_MAP.get(nucleiColor.getValue())});
+		cellpose.setChannels(new int[] {CellposePluginUI.CHANNEL_MAP.get(this.cytoColor.getValue()), 
+				CellposePluginUI.CHANNEL_MAP.get(nucleiColor.getValue())});
 		
 		if (diameter.getValue() > 0)
 			cellpose.setDiameter(this.diameter.getValue());

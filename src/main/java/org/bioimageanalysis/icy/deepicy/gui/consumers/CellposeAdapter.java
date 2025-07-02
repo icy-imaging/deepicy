@@ -8,7 +8,7 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 
 import icy.sequence.Sequence;
-import io.bioimage.modelrunner.gui.custom.CellposeGUI;
+import io.bioimage.modelrunner.gui.custom.CellposePluginUI;
 
 
 /**
@@ -56,12 +56,12 @@ public class CellposeAdapter extends SmallPluginAdapter {
 	private void updateComboBox(Sequence imp, JComboBox<String> cbox) {
 		if (cbox == null) return;
 		if (imp != null && imp.getDimension5D().sizeC == 3 && cbox.getItemCount() != 2) {
-	        cbox.setModel(new DefaultComboBoxModel<>(CellposeGUI.RGB_LIST));
+	        cbox.setModel(new DefaultComboBoxModel<>(CellposePluginUI.RGB_LIST));
 		} else if (imp != null && imp.getDimension5D().sizeC == 1 && cbox.getItemCount() != 1) {
-	        cbox.setModel(new DefaultComboBoxModel<>(CellposeGUI.GRAYSCALE_LIST));
+	        cbox.setModel(new DefaultComboBoxModel<>(CellposePluginUI.GRAYSCALE_LIST));
 		} else if (imp == null 
 				|| (imp.getDimension5D().sizeC != 1 && imp.getDimension5D().sizeC == 3)) {
-	        cbox.setModel(new DefaultComboBoxModel<>(CellposeGUI.RGB_LIST));
+	        cbox.setModel(new DefaultComboBoxModel<>(CellposePluginUI.RGB_LIST));
 		}
 	}
 
