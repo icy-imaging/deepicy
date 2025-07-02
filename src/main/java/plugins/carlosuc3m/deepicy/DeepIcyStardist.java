@@ -130,6 +130,7 @@ public class DeepIcyStardist extends PluginActionable implements Block
 	    	gui.setCancelCallback(() -> frame.dispose());
             frame.add(gui);
             frame.pack();
+            frame.setSize(500, 300);
             frame.setVisible(true);
 	        addIcyFrame(frame);
 	    });
