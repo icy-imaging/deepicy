@@ -4,7 +4,9 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
@@ -29,6 +31,7 @@ import io.bioimage.modelrunner.gui.custom.CellposePluginUI;
 import io.bioimage.modelrunner.model.special.cellpose.Cellpose;
 import io.bioimage.modelrunner.tensor.Tensor;
 import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.img.array.ArrayImgFactory;
 import net.imglib2.img.array.ArrayImgs;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
@@ -178,27 +181,38 @@ public class DeepIcyCellpose extends PluginActionable implements Block
     	if (selectedModel.equals("cyto3") || selectedModel.equals("cyto2") 
     			|| selectedModel.equals("cyto") || selectedModel.equals("nuclei"))
     		selectedModel = Cellpose.findPretrainedModelInstalled(selectedModel, new File("models").getAbsolutePath());
-    	Cellpose cellpose = Cellpose.init(selectedModel);
-		cellpose.loadModel();
-		cellpose.setChannels(new int[] {CellposePluginUI.CHANNEL_MAP.get(this.cytoColor.getValue()), 
-				CellposePluginUI.CHANNEL_MAP.get(nucleiColor.getValue())});
-		
-		if (diameter.getValue() > 0)
-			cellpose.setDiameter(this.diameter.getValue());
-    	
+    	Cellpose cellpose = null;
     	try {
-    		runCellposeOnFramesStack(rai, cellpose);
+        	cellpose = Cellpose.init(selectedModel);
+    		cellpose.loadModel();
+    		cellpose.setChannels(new int[] {CellposePluginUI.CHANNEL_MAP.get(this.cytoColor.getValue()), 
+    				CellposePluginUI.CHANNEL_MAP.get(nucleiColor.getValue())});
+    		
+    		if (diameter.getValue() > 0)
+    			cellpose.setDiameter(this.diameter.getValue());
+    		Map<String, RandomAccessibleInterval<T>> out = runCellposeOnFramesStack(cellpose, rai, cytoColor.getValue(), nucleiColor.getValue());
     		cellpose.close();
+    		Sequence im = SequenceRaiManager.convert(out.get("labels"), "xy");
+    		this.outputImage.setValue(im);
     	} catch (Exception ex) {
     		cellpose.close();
     		throw new RunModelException(Types.stackTrace(ex));
     	}
     }
     
-    private <T extends RealType<T> & NativeType<T>, R extends RealType<R> & NativeType<R>>
-    void runCellposeOnFramesStack(RandomAccessibleInterval<R> rai, Cellpose model) throws RunModelException {
-    	long[] dims = rai.dimensionsAsLongArray();
-		RandomAccessibleInterval<T> outMaskRai = Cast.unchecked(ArrayImgs.unsignedShorts(new long[] {dims[0], dims[1], dims[3]}));
+    private static <T extends RealType<T> & NativeType<T>, R extends RealType<R> & NativeType<R>>
+    Map<String, RandomAccessibleInterval<T>> runCellposeOnFramesStack(Cellpose model, RandomAccessibleInterval<R> rai, String cytoColor, String nucleiColor) throws RunModelException {
+    	model.setChannels(new int[] {CellposePluginUI.CHANNEL_MAP.get(cytoColor), CellposePluginUI.CHANNEL_MAP.get(nucleiColor)});
+    	rai = addDimsToInput(rai, cytoColor.equals("gray") ? 1 : 3);
+    	long[] inDims = rai.dimensionsAsLongArray();
+    	long[] outDims = new long[] {inDims[0], inDims[1], inDims[3]};
+		RandomAccessibleInterval<T> outMaskRai = Cast.unchecked(ArrayImgs.unsignedShorts(outDims));
+		RandomAccessibleInterval<T> output1 = Cast.unchecked(ArrayImgs.unsignedBytes(new long[] {inDims[0], inDims[1], 3, inDims[3]}));
+		RandomAccessibleInterval<T> output2 = Cast.unchecked(ArrayImgs.floats(new long[] {2, inDims[0], inDims[1], inDims[3]}));
+		RandomAccessibleInterval<T> output3 = Cast.unchecked(ArrayImgs.floats(new long[] {inDims[0], inDims[1], inDims[3]}));
+		RandomAccessibleInterval<T> output4 = Cast.unchecked(ArrayImgs.floats(new long[] {inDims[0], inDims[1], 3, inDims[3]}));
+		RandomAccessibleInterval<T> styles = null;
+		
 		for (int i = 0; i < rai.dimensionsAsLongArray()[3]; i ++) {
 	    	List<Tensor<R>> inList = new ArrayList<Tensor<R>>();
 	    	Tensor<R> inIm = Tensor.build("input", "xyc", Views.hyperSlice(rai, 3, i));
@@ -207,11 +221,66 @@ public class DeepIcyCellpose extends PluginActionable implements Block
 	    	List<Tensor<T>> outputList = new ArrayList<Tensor<T>>();
 	    	Tensor<T> outMask = Tensor.build("labels", "xy", Views.hyperSlice(outMaskRai, 2, i));
 	    	outputList.add(outMask);
+	    	Tensor<T> flows0 = Tensor.build("flows_0", "xyc", Views.hyperSlice(output1, 3, i));
+	    	outputList.add(flows0);
+	    	Tensor<T> flows1 = Tensor.build("flows_1", "cxy", Views.hyperSlice(output2, 3, i));
+	    	outputList.add(flows1);
+	    	Tensor<T> flows2 = Tensor.build("flows_2", "xy", Views.hyperSlice(output3, 2, i));
+	    	outputList.add(flows2);
+	    	Tensor<T> st = Tensor.buildEmptyTensor("styles", "i");
+	    	outputList.add(st);
+	    	Tensor<T> dn = Tensor.build("image_dn", "xyc", Views.hyperSlice(output4, 3, i));
+	    	outputList.add(dn);
 	    	
 	    	model.run(inList, outputList);
+	    	if (styles == null) {
+	    		long[] stylesDims = new long[outputList.get(4).getData().dimensionsAsLongArray().length + 1];
+	    		int dd = 0;
+	    		for (long dim : outputList.get(4).getData().dimensionsAsLongArray())
+	    			stylesDims[dd ++] = dim;
+	    		stylesDims[dd] = rai.dimensionsAsLongArray()[3];
+	    		styles = new ArrayImgFactory<T>(outputList.get(4).getData().getType()).create(outDims);
+	    	}
+	    	RandomAccessibleInterval<T> slice = Views.hyperSlice(styles, styles.dimensionsAsLongArray().length - 1, i);
+	    	slice = outputList.get(4).getData();
 		}
-		Sequence im = SequenceRaiManager.convert(outMaskRai, "xyz");
-		this.outputImage.setValue(im);
+		Map<String, RandomAccessibleInterval<T>> map = new HashMap<String, RandomAccessibleInterval<T>>();
+		map.put("labels", outMaskRai);
+		map.put("flows_0", output1);
+		map.put("flows_1", output2);
+		map.put("flows_2", output3);
+		map.put("image_dn", output4);
+		map.put("styles", styles);
+    	return map;
+    }
+    
+    private static <R extends RealType<R> & NativeType<R>>
+    RandomAccessibleInterval<R> addDimsToInput(RandomAccessibleInterval<R> rai, int nChannels) {
+    	long[] dims = rai.dimensionsAsLongArray();
+    	if (dims.length == 2 && nChannels == 1)
+    		return Views.addDimension(Views.addDimension(rai, 0, 0), 0, 0);
+    	else if (dims.length == 2)
+    		throw new IllegalArgumentException("Cyto and nuclei specified for RGB image and image provided is grayscale.");
+    	else if (dims.length == 3 && dims[2] == nChannels)
+    		return Views.addDimension(rai, 0, 0);
+    	else if (dims.length == 3 && nChannels == 1)
+    		return Views.permute(Views.addDimension(rai, 0, 0), 2, 3);
+    	else if (dims.length >= 3 && dims[2] == 1 && nChannels == 3)
+    		throw new IllegalArgumentException("Expected RGB (3 channels) image and got instead grayscale image (1 channel).");
+    	else if (dims.length == 4 && dims[2] == nChannels)
+    		return rai;
+    	else if (dims.length == 5 && dims[2] == nChannels && dims[4] != 1)
+    		return Views.hyperSlice(rai, 3, 0);
+    	else if (dims.length == 5 && dims[2] == nChannels && dims[4] == 1)
+    		return Views.hyperSlice(Views.permute(rai, 3, 4), 3, 0);
+    	else if (dims.length == 4 && dims[2] != nChannels && nChannels == 1) {
+    		rai = Views.hyperSlice(rai, 2, 0);
+    		rai = Views.addDimension(rai, 0, 0);
+    		return Views.permute(rai, 2, 3);
+    	} else if (dims.length == 5 && dims[2] != nChannels)
+    		throw new IllegalArgumentException("Expected grayscale (1 channel) image and got instead RGB image (3 channels).");
+    	else
+    		throw new IllegalArgumentException("Unsupported dimensions for Cellpose model");
     }
     
     private void installCellpose(boolean wwInstalled, boolean envInstalled) throws IOException, InterruptedException, RuntimeException, MambaInstallException, ArchiveException, URISyntaxException {
