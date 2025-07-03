@@ -166,11 +166,13 @@ public class DeepIcyStardist extends PluginActionable implements Block
     	if (selectImage.getValue() == null) {
     		throw new IOException("No image open");
     	}
-    	RandomAccessibleInterval<T> rai = SequenceRaiManager.convert(selectImage.getValue(), "xycz");
+    	RandomAccessibleInterval<T> rai = SequenceRaiManager.convert(selectImage.getValue(), "xyczb");
     	String selectedModel = this.selectModelFolder.getValue();
     	StardistAbstract model = null;
     	try {
-	    	if (selectedModel.equals(ONE_CHANNEL) || selectedModel.equals(THREE_CHANNEL)) {
+	    	if (selectedModel.equals(ONE_CHANNEL)) {
+				model = Stardist2D.fromPretained(StarDistPluginUI.DEFAULT_1_CHANNEL_MODEL, new File("models").getAbsolutePath(), false);
+	    	} else if (selectedModel.equals(StarDistPluginUI.DEFAULT_3_CHANNEL_MODEL)) {
 				model = Stardist2D.fromPretained(selectedModel, new File("models").getAbsolutePath(), false);
 	    	} else {
 	        	model = StardistAbstract.init(selectedModel);
@@ -178,7 +180,11 @@ public class DeepIcyStardist extends PluginActionable implements Block
 	    	model.scaleRangeMaxPercentile = this.maxPercentile.getValue();
 	    	model.scaleRangeMinPercentile = this.minPercentile.getValue();
 	    	RandomAccessibleInterval<T> out = runStardistOnFramesStack(model, rai);
-	    	Sequence im = SequenceRaiManager.convert(out, "xyz");
+	    	Sequence im;
+	    	if (model.is2D())
+	    		im = SequenceRaiManager.convert(out, "xycb");
+	    	else
+	    		im = SequenceRaiManager.convert(out, "xyczb");
 			this.outputImage.setValue(im);
     		model.close();
     	} catch (Exception ex) {
@@ -266,7 +272,10 @@ public class DeepIcyStardist extends PluginActionable implements Block
     	String model = this.selectModelFolder.getValue();
     	if (model.equals(CUSTOM_STR)) {
     		return true;
-    	}
+    	} else if (model.equals(ONE_CHANNEL))
+    		model = StarDistPluginUI.DEFAULT_1_CHANNEL_MODEL;
+    	else if (model.equals(THREE_CHANNEL))
+    		model = StarDistPluginUI.DEFAULT_3_CHANNEL_MODEL;
     	try {
 			Stardist2D pretrained = Stardist2D.fromPretained(model, new File("models").getAbsolutePath(), false);
 			if (pretrained == null)

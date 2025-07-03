@@ -176,7 +176,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block
     	if (selectImage.getValue() == null) {
     		throw new IOException("No image open");
     	}
-    	RandomAccessibleInterval<T> rai = SequenceRaiManager.convert(selectImage.getValue(), "xycz");
+    	RandomAccessibleInterval<T> rai = SequenceRaiManager.convert(selectImage.getValue(), "xyczb");
     	String selectedModel = this.selectModelFolder.getValue();
     	if (selectedModel.equals("cyto3") || selectedModel.equals("cyto2") 
     			|| selectedModel.equals("cyto") || selectedModel.equals("nuclei"))
@@ -192,7 +192,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block
     			cellpose.setDiameter(this.diameter.getValue());
     		Map<String, RandomAccessibleInterval<T>> out = runCellposeOnFramesStack(cellpose, rai, cytoColor.getValue(), nucleiColor.getValue());
     		cellpose.close();
-    		Sequence im = SequenceRaiManager.convert(out.get("labels"), "xy");
+    		Sequence im = SequenceRaiManager.convert(out.get("labels"), "xyb");
     		this.outputImage.setValue(im);
     	} catch (Exception ex) {
     		cellpose.close();
