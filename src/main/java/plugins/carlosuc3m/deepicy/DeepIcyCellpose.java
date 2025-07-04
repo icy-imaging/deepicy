@@ -214,6 +214,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block
 		RandomAccessibleInterval<T> styles = null;
 		
 		for (int i = 0; i < rai.dimensionsAsLongArray()[3]; i ++) {
+			System.out.println("Processing " + (i + 1) + "/" + rai.dimensionsAsLongArray()[3]);
 	    	List<Tensor<R>> inList = new ArrayList<Tensor<R>>();
 	    	Tensor<R> inIm = Tensor.build("input", "xyc", Views.hyperSlice(rai, 3, i));
 	    	inList.add(inIm);

@@ -217,6 +217,7 @@ public class DeepIcyStardist extends PluginActionable implements Block
     		outDims = new long[] {inDims[0], inDims[1], 1, inDims[3], inDims[4]};
 		RandomAccessibleInterval<T> outMaskRai = Cast.unchecked(ArrayImgs.floats(outDims));
 		for (int i = 0; i < inDims[inDims.length - 1]; i ++) {
+			System.out.println("Processing " + (i + 1) + "/" + inDims[inDims.length - 1]);
 	    	List<Tensor<R>> inList = new ArrayList<Tensor<R>>();
 	    	Tensor<R> inIm = Tensor.build("input", model.is2D() ? "xyc" : "xycz", Views.hyperSlice(rai, inDims.length - 1, i));
 	    	inList.add(inIm);
