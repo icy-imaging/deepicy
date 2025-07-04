@@ -144,8 +144,8 @@ public class DeepIcyStardist extends PluginActionable implements Block
 	@Override
 	public void declareInput(VarList inputMap) {
 		selectImage = new VarSequence("Input image", null);
-		selectModelFolder = new EzVarText("StarDist model", 
-				new String[] {ONE_CHANNEL, THREE_CHANNEL, CUSTOM_STR}, 0, true);
+		String[] modelFolderArr = new String[] {ONE_CHANNEL, THREE_CHANNEL, CUSTOM_STR};
+		selectModelFolder = new EzVarText("StarDist model", modelFolderArr, 0, true);
 		minPercentile = new EzVarFloat("Min Percentile (normalization)", 1, 0, 100, 0.1f);
 		maxPercentile = new EzVarFloat("Max Percentile (normalization)", 99.8f, 0, 100, 0.1f);
 		isProtocolBlock = true;
