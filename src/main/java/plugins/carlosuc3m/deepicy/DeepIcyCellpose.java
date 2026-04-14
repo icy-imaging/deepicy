@@ -2,7 +2,6 @@ package plugins.carlosuc3m.deepicy;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,7 +11,8 @@ import java.util.function.Consumer;
 
 import javax.swing.SwingUtilities;
 
-import org.apache.commons.compress.archivers.ArchiveException;
+import org.apposed.appose.BuildException;
+import org.apposed.appose.util.Messages;
 import org.bioimageanalysis.icy.deepicy.gui.consumers.CellposeAdapter;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
@@ -24,10 +24,9 @@ import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
-import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
-import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.gui.custom.CellposePluginUI;
+import io.bioimage.modelrunner.model.python.DLModelPytorch;
 import io.bioimage.modelrunner.model.special.cellpose.Cellpose;
 import io.bioimage.modelrunner.tensor.Tensor;
 import net.imglib2.RandomAccessibleInterval;
@@ -196,7 +195,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block
     		this.outputImage.setValue(im);
     	} catch (Exception ex) {
     		cellpose.close();
-    		throw new RunModelException(Types.stackTrace(ex));
+    		throw new RunModelException(Messages.stackTrace(ex));
     	}
     }
     
@@ -284,7 +283,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block
     		throw new IllegalArgumentException("Unsupported dimensions for Cellpose model");
     }
     
-    private void installCellpose(boolean wwInstalled, boolean envInstalled) throws IOException, InterruptedException, RuntimeException, MambaInstallException, ArchiveException, URISyntaxException {
+    private void installCellpose(boolean wwInstalled, boolean envInstalled) throws InterruptedException, RuntimeException, BuildException {
     	if (wwInstalled && envInstalled)
     		return;
     	if (!wwInstalled)
@@ -321,7 +320,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block
 		}
     }
     
-    private void installEnv() throws IOException, InterruptedException, RuntimeException, MambaInstallException, ArchiveException, URISyntaxException {
-		Cellpose.installRequirements((str) -> System.out.println(str));
+    private void installEnv() throws InterruptedException, RuntimeException, BuildException {
+    	DLModelPytorch.installDefaultRequirements((str) -> System.out.println(str));
     }
 }

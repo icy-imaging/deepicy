@@ -71,4 +71,10 @@ public class StardistAdapter extends SmallPluginAdapter {
 		// empty method
 	}
 
+	@Override
+	public void updateGUI() {
+		// TODO Auto-generated method stub
+		
+	}
+
 }

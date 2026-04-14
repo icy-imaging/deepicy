@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import javax.swing.SwingUtilities;
 
+import org.apposed.appose.util.Messages;
 import org.bioimageanalysis.icy.deepicy.engines.Runner;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
@@ -24,7 +25,6 @@ import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
-import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptorFactory;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
@@ -233,7 +233,7 @@ public class DeepIcy extends PluginActionable implements Block
     			runProtocolBlockModelLocally(md);
     		}
     	} catch(Exception ex) {
-    		MessageDialog.showDialog(MODEL_EXECUTION_HEADER, Types.stackTrace(ex), MessageDialog.ERROR_MESSAGE);
+    		MessageDialog.showDialog(MODEL_EXECUTION_HEADER, Messages.stackTrace(ex), MessageDialog.ERROR_MESSAGE);
     	}
     }
     

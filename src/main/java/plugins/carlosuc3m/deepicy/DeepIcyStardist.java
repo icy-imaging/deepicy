@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
 
 import org.apache.commons.compress.archivers.ArchiveException;
+import org.apposed.appose.util.Messages;
 import org.bioimageanalysis.icy.deepicy.gui.consumers.StardistAdapter;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
@@ -21,8 +22,6 @@ import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
-import io.bioimage.modelrunner.apposed.appose.MambaInstallException;
-import io.bioimage.modelrunner.apposed.appose.Types;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.gui.custom.StarDistPluginUI;
@@ -86,7 +85,7 @@ public class DeepIcyStardist extends PluginActionable implements Block
     	if (this.isProtocolBlock)
 			try {
 				this.runStardist();
-			} catch (IOException | RunModelException | LoadModelException | InterruptedException | RuntimeException | MambaInstallException | ArchiveException | URISyntaxException e) {
+			} catch (IOException | RunModelException | LoadModelException | InterruptedException | RuntimeException e) {
 				e.printStackTrace();
 			}
 		else
@@ -161,7 +160,7 @@ public class DeepIcyStardist extends PluginActionable implements Block
 		outputMap.add("outputImageSelector", outputImage);
 	}
     
-    private < T extends RealType< T > & NativeType< T > > void runStardist() throws IOException, RunModelException, LoadModelException, InterruptedException, RuntimeException, MambaInstallException, ArchiveException, URISyntaxException {
+    private < T extends RealType< T > & NativeType< T > > void runStardist() throws IOException, RunModelException, LoadModelException, InterruptedException, RuntimeException {
     	installStardist(weightsInstalled(), StardistAbstract.isInstalled());
     	if (selectImage.getValue() == null) {
     		throw new IOException("No image open");
@@ -189,11 +188,11 @@ public class DeepIcyStardist extends PluginActionable implements Block
     		model.close();
     	} catch (Exception ex) {
     		model.close();
-    		throw new RunModelException(Types.stackTrace(ex));
+    		throw new RunModelException(Messages.stackTrace(ex));
     	}
     }
     
-    private void installStardist(boolean weightsInstalled, boolean envInstalled) throws IOException, InterruptedException, RuntimeException, MambaInstallException, ArchiveException, URISyntaxException {
+    private void installStardist(boolean weightsInstalled, boolean envInstalled) throws IOException, InterruptedException, RuntimeException {
     	if (!envInstalled)
     		StardistAbstract.installRequirements((str) -> System.out.println(str));
     	if (!weightsInstalled) {

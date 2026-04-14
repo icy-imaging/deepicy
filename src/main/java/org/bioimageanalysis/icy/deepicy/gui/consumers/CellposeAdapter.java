@@ -70,4 +70,10 @@ public class CellposeAdapter extends SmallPluginAdapter {
 		// empty method
 	}
 
+	@Override
+	public void updateGUI() {
+		// TODO Auto-generated method stub
+		
+	}
+
 }
