@@ -67,6 +67,18 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
         }
     }
 
+	@Override
+	protected <T extends RealType<T> & NativeType<T>> RandomAccessibleInterval<T> convertIntoRai(Object objIm) {
+    	Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
+        Sequence imp = (Sequence) objIm;
+        if (imp == null)
+            return null;
+        RandomAccessibleInterval<T> rai =
+                SequenceRaiManager.convert(imp, "xyczb");
+        this.selectedImage = imp;
+        return rai;
+	}
+
     @Override
     public <T extends RealType<T> & NativeType<T>> RandomAccessibleInterval<T> getFocusedImageAsRai() {
     	Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
