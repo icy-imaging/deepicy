@@ -2,17 +2,16 @@ package plugins.carlosuc3m.deepicy;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import javax.swing.SwingUtilities;
 
-import org.apache.commons.compress.archivers.ArchiveException;
-import org.apposed.appose.util.Messages;
+import org.apposed.appose.BuildException;
 import org.bioimageanalysis.icy.deepicy.gui.consumers.StardistAdapter;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
+import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 
 import icy.gui.frame.IcyFrame;
 import icy.gui.frame.IcyFrameEvent;
@@ -22,17 +21,14 @@ import icy.plugin.PluginLauncher;
 import icy.plugin.PluginLoader;
 import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
-import io.bioimage.modelrunner.exceptions.LoadModelException;
 import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.gui.custom.StarDistPluginUI;
-import io.bioimage.modelrunner.model.special.stardist.Stardist2D;
-import io.bioimage.modelrunner.model.special.stardist.StardistAbstract;
+import io.bioimage.modelrunner.model.python.envs.PixiEnvironmentManager;
+import io.bioimage.modelrunner.model.special.stardist.StarDist;
 import io.bioimage.modelrunner.tensor.Tensor;
 import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.img.array.ArrayImgs;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
-import net.imglib2.util.Cast;
 import net.imglib2.view.Views;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
@@ -59,11 +55,7 @@ public class DeepIcyStardist extends PluginActionable implements Block
 	/**
 	 * Protocol Block GUI component that allows the user selecting the wanted model
 	 */
-    private EzVarFloat maxPercentile;
-	/**
-	 * Protocol Block GUI component that allows the user selecting the wanted model
-	 */
-    private EzVarFloat minPercentile;
+    private EzVarFloat threshold;
     /**
      * Protocol Block GUI component that allows the user select the input image to which the model is applied
      */
@@ -85,21 +77,20 @@ public class DeepIcyStardist extends PluginActionable implements Block
     	if (this.isProtocolBlock)
 			try {
 				this.runStardist();
-			} catch (IOException | RunModelException | LoadModelException | InterruptedException | RuntimeException e) {
+			} catch (Exception e) {
 				e.printStackTrace();
 			}
 		else
     		display();
     }
-
-    public void display()
-    {
+    
+    private void display() {
 		File modelsDir = new File("models");
 		if (!modelsDir.isDirectory() && !modelsDir.mkdir())
 			throw new RuntimeException("Unable to create 'models' folder inside Icy directory. Please create it yourself.");
 		StardistAdapter adapter = new StardistAdapter();
 	    SwingUtilities.invokeLater(() -> {
-	    	StarDistPluginUI gui = new StarDistPluginUI(adapter);
+	    	StarDistPluginUI gui = new StarDistPluginUI(adapter, new IcyGui());
 	    	IcyFrame frame = new IcyFrame("deepIcy StarDist");
 	    	frame.addFrameListener(new IcyFrameListener() {
 
@@ -126,14 +117,16 @@ public class DeepIcyStardist extends PluginActionable implements Block
 				public void icyFrameExternalized(IcyFrameEvent e) {}
 				
 	    	});
-	    	gui.setCancelCallback(() -> frame.dispose());
+	    	// TODO remove gui.setCancelCallback(() -> frame.dispose());
             frame.add(gui);
             frame.pack();
-            frame.setSize(500, 300);
             frame.setVisible(true);
+            frame.setResizable(true);
+            frame.setSize(550, 700);
 	        addIcyFrame(frame);
 	    });
     }
+    
     public static void main(String[] args)
     {
         Icy.main(args);
@@ -145,13 +138,11 @@ public class DeepIcyStardist extends PluginActionable implements Block
 		selectImage = new VarSequence("Input image", null);
 		String[] modelFolderArr = new String[] {ONE_CHANNEL, THREE_CHANNEL, CUSTOM_STR};
 		selectModelFolder = new EzVarText("StarDist model", modelFolderArr, 0, true);
-		minPercentile = new EzVarFloat("Min Percentile (normalization)", 1, 0, 100, 0.1f);
-		maxPercentile = new EzVarFloat("Max Percentile (normalization)", 99.8f, 0, 100, 0.1f);
+		threshold = new EzVarFloat("Detection Threshold", 0.5f, 0, 1, 0.01f);
 		isProtocolBlock = true;
 		inputMap.add("inputImage", selectImage);
 		inputMap.add("stardistModel", selectModelFolder.getVariable());
-		inputMap.add("minPercentile", minPercentile.getVariable());
-		inputMap.add("maxPercentile", maxPercentile.getVariable());
+		inputMap.add("minPercentile", threshold.getVariable());
 	}
 
 	@Override
@@ -160,131 +151,84 @@ public class DeepIcyStardist extends PluginActionable implements Block
 		outputMap.add("outputImageSelector", outputImage);
 	}
     
-    private < T extends RealType< T > & NativeType< T > > void runStardist() throws IOException, RunModelException, LoadModelException, InterruptedException, RuntimeException {
-    	installStardist(weightsInstalled(), StardistAbstract.isInstalled());
+    /**
+     * MEthod executed when the Protocol specifies that the model has to be run on locally
+     * @param model
+     * 	specs of the model
+     * @throws Exception if any error happens during the execution of the model locally
+     */
+    private <T extends RealType<T> & NativeType<T>>
+    void runStardist() throws Exception {
+    	installStarDist();
     	if (selectImage.getValue() == null) {
     		throw new IOException("No image open");
     	}
     	RandomAccessibleInterval<T> rai = SequenceRaiManager.convert(selectImage.getValue(), "xyczb");
-    	String selectedModel = this.selectModelFolder.getValue();
-    	StardistAbstract model = null;
-    	try {
-	    	if (selectedModel.equals(ONE_CHANNEL)) {
-				model = Stardist2D.fromPretained(StarDistPluginUI.DEFAULT_1_CHANNEL_MODEL, new File("models").getAbsolutePath(), false);
-	    	} else if (selectedModel.equals(StarDistPluginUI.DEFAULT_3_CHANNEL_MODEL)) {
-				model = Stardist2D.fromPretained(selectedModel, new File("models").getAbsolutePath(), false);
-	    	} else {
-	        	model = StardistAbstract.init(selectedModel);
-	    	}
-	    	model.scaleRangeMaxPercentile = this.maxPercentile.getValue();
-	    	model.scaleRangeMinPercentile = this.minPercentile.getValue();
-	    	RandomAccessibleInterval<T> out = runStardistOnFramesStack(model, rai);
-	    	Sequence im;
-	    	if (model.is2D())
-	    		im = SequenceRaiManager.convert(out, "xycb");
-	    	else
-	    		im = SequenceRaiManager.convert(out, "xyczb");
-			this.outputImage.setValue(im);
-    		model.close();
-    	} catch (Exception ex) {
-    		model.close();
-    		throw new RunModelException(Messages.stackTrace(ex));
+    	
+    	try (StarDist model = StarDist.fromFile(getInstallFolder(), null)){
+    		RandomAccessibleInterval<T> out = runStarDistOnFramesStack(model, rai);
+    		Sequence im = SequenceRaiManager.convert(out, "xycb");
+    		this.outputImage.setValue(im);
     	}
     }
     
-    private void installStardist(boolean weightsInstalled, boolean envInstalled) throws IOException, InterruptedException, RuntimeException {
-    	if (!envInstalled)
-    		StardistAbstract.installRequirements((str) -> System.out.println(str));
-    	if (!weightsInstalled) {
-    		Consumer<Double> cons = (dd) -> {
-    			dd = Math.round(dd * 1000) / 10.0;
-    			System.out.println("Downloading " + selectModelFolder.getValue() + ": " + dd + "%");
-    		};
-    		Stardist2D.downloadPretrained(this.selectModelFolder.getValue(), new File("models").getAbsolutePath(), cons);
-    	}
-    		
-    }
-	
     private static <T extends RealType<T> & NativeType<T>, R extends RealType<R> & NativeType<R>>
-    RandomAccessibleInterval<T> runStardistOnFramesStack(StardistAbstract model, RandomAccessibleInterval<R> rai) throws RunModelException {
-    	rai = addDimsToInput(rai, model);
+    RandomAccessibleInterval<T> runStarDistOnFramesStack(StarDist model, RandomAccessibleInterval<R> rai) throws RunModelException {
+    	rai = addDimsToInput(rai, model.getNChannels());
     	long[] inDims = rai.dimensionsAsLongArray();
-    	long[] outDims;
-    	if (model.is2D())
-    		outDims = new long[] {inDims[0], inDims[1], 1, inDims[3]};
-    	else
-    		outDims = new long[] {inDims[0], inDims[1], 1, inDims[3], inDims[4]};
-		RandomAccessibleInterval<T> outMaskRai = Cast.unchecked(ArrayImgs.floats(outDims));
-		for (int i = 0; i < inDims[inDims.length - 1]; i ++) {
-			System.out.println("Processing " + (i + 1) + "/" + inDims[inDims.length - 1]);
-	    	List<Tensor<R>> inList = new ArrayList<Tensor<R>>();
-	    	Tensor<R> inIm = Tensor.build("input", model.is2D() ? "xyc" : "xycz", Views.hyperSlice(rai, inDims.length - 1, i));
-	    	inList.add(inIm);
+		
+		List<List<Tensor<T>>> batchedOuts = new ArrayList<>();
+		for (int i = 0; i < rai.dimensionsAsLongArray()[3]; i ++) {
+			System.out.println("Processing " + (i + 1) + "/" + rai.dimensionsAsLongArray()[3]);
+	    	Tensor<R> inIm = Tensor.build("input", "xyc", Views.hyperSlice(rai, 3, i));
 	    	
-	    	List<Tensor<T>> outputList = new ArrayList<Tensor<T>>();
-	    	Tensor<T> outMask = Tensor.build("mask", model.is2D() ? "xyc" : "xycz", Views.hyperSlice(outMaskRai, outDims.length - 1, i));
-	    	outputList.add(outMask);
+	    	List<Tensor<T>> singleOuts = model.inference(inIm);
 	    	
-	    	model.run(inList, outputList);
+	    	if (batchedOuts.size() == 0) {
+	    		for (int j = 0; j < singleOuts.size(); j ++) {
+	    			batchedOuts.add(new ArrayList<Tensor<T>>());
+	    		}
+	    	}
+    		for (int j = 0; j < singleOuts.size(); j ++) {
+    			batchedOuts.get(j).add(singleOuts.get(j));
+    		}
+	    	
 		}
-    	return outMaskRai;
+    	return Views.stack(batchedOuts.get(0).stream().map(tt -> tt.getData()).collect(Collectors.toList()));
     }
     
     private static <R extends RealType<R> & NativeType<R>>
-    RandomAccessibleInterval<R> addDimsToInput(RandomAccessibleInterval<R> rai, StardistAbstract model) {
-    	int nChannels = model.getNChannels();
-    	boolean is2d = model.is2D();
+    RandomAccessibleInterval<R> addDimsToInput(RandomAccessibleInterval<R> rai, int nChannels) {
     	long[] dims = rai.dimensionsAsLongArray();
-    	if (dims.length == 2 && nChannels == 1 && is2d)
+    	if (dims.length == 2 && nChannels == 1)
     		return Views.addDimension(Views.addDimension(rai, 0, 0), 0, 0);
-    	else if (dims.length == 3 && dims[2] == nChannels && is2d)
+    	else if (dims.length == 2)
+    		throw new IllegalArgumentException("Cyto and nuclei specified for RGB image and image provided is grayscale.");
+    	else if (dims.length == 3 && dims[2] == nChannels)
     		return Views.addDimension(rai, 0, 0);
-    	else if (dims.length == 4 && dims[2] == nChannels && is2d)
+    	else if (dims.length == 3 && nChannels == 1)
+    		return Views.permute(Views.addDimension(rai, 0, 0), 2, 3);
+    	else if (dims.length >= 3 && dims[2] == 1 && nChannels == 3)
+    		throw new IllegalArgumentException("Expected RGB (3 channels) image and got instead grayscale image (1 channel).");
+    	else if (dims.length == 4 && dims[2] == nChannels)
     		return rai;
-    	else if (dims.length == 5 && dims[2] == nChannels && is2d && dims[4] > 1)
+    	else if (dims.length == 5 && dims[2] == nChannels && dims[4] != 1)
     		return Views.hyperSlice(rai, 3, 0);
-    	else if (dims.length == 5 && dims[2] == nChannels && is2d && dims[4] == 1)
-    		return Views.hyperSlice(rai, 4, 0);
-    	else if (dims.length == 3 && dims[2] != nChannels && nChannels == 1 && !is2d) {
-    		rai = Views.permute(Views.addDimension(rai, 0, 0), 2, 3);
-    		return Views.addDimension(rai, 0, 0);
-    	} else if (dims.length == 4 && dims[2] != nChannels && nChannels == 1 && !is2d)
-    		return Views.permute(Views.permute(Views.addDimension(rai, 0, 0), 3, 4), 2, 3);
-    	else if (dims.length == 4 && dims[2] == nChannels && !is2d)
-    		return Views.addDimension(rai, 0, 0);
-    	else if (dims.length == 5 && dims[2] == nChannels && !is2d)
-    		return rai;
-    	else if (dims.length == 3 && dims[2] != nChannels && is2d)
-    		throw new IllegalArgumentException(String.format("Number of channels required for this model is: %s."
-    				+ " The number of channels (third dimension) in the image provided: %s.", nChannels, dims[2]));
-    	else if (dims.length == 3 && dims[2] != nChannels && is2d)
-    		throw new IllegalArgumentException(String.format("Number of channels required for this model is: %s."
-    				+ " The number of channels (third dimension) in the image provided: %s.", nChannels, dims[2]));
-    	else if (dims.length == 2 && nChannels > 1)
-    		throw new IllegalArgumentException(String.format("Model requires %s channels", nChannels));
-    	else if (dims.length == 2 && !is2d)
-    		throw new IllegalArgumentException("Model is 3d, 2d image provided");
+    	else if (dims.length == 5 && dims[2] == nChannels && dims[4] == 1)
+    		return Views.hyperSlice(Views.permute(rai, 3, 4), 3, 0);
+    	else if (dims.length == 4 && dims[2] != nChannels && nChannels == 1) {
+    		rai = Views.hyperSlice(rai, 2, 0);
+    		rai = Views.addDimension(rai, 0, 0);
+    		return Views.permute(rai, 2, 3);
+    	} else if (dims.length == 5 && dims[2] != nChannels)
+    		throw new IllegalArgumentException("Expected grayscale (1 channel) image and got instead RGB image (3 channels).");
     	else
-    		throw new IllegalArgumentException(
-    				String.format("Unsupported dimensions for %s model with %s channels. Dimension order should be (X, Y, C, Z, B or T)"
-    						, is2d ? "2D" : "3D", nChannels));
+    		throw new IllegalArgumentException("Unsupported dimensions for Cellpose model");
     }
     
-    private boolean weightsInstalled() {
-    	String model = this.selectModelFolder.getValue();
-    	if (model.equals(CUSTOM_STR)) {
-    		return true;
-    	} else if (model.equals(ONE_CHANNEL))
-    		model = StarDistPluginUI.DEFAULT_1_CHANNEL_MODEL;
-    	else if (model.equals(THREE_CHANNEL))
-    		model = StarDistPluginUI.DEFAULT_3_CHANNEL_MODEL;
-    	try {
-			Stardist2D pretrained = Stardist2D.fromPretained(model, new File("models").getAbsolutePath(), false);
-			if (pretrained == null)
-				return false;
-		} catch (Exception e) {
-			return false;
-		}
-    	return true;
+    private void installStarDist() throws InterruptedException, RuntimeException, BuildException {
+    	if (!StarDist.isInstalled()) {
+        	PixiEnvironmentManager.installRequirements(StarDist.resolvePytorchEnv() ,(str) -> System.out.println(str));
+    	}
     }
 }

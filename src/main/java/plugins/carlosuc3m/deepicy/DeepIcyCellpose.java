@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import javax.swing.SwingUtilities;
 
@@ -26,11 +27,10 @@ import icy.plugin.abstract_.PluginActionable;
 import icy.sequence.Sequence;
 import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.gui.custom.CellposePluginUI;
-import io.bioimage.modelrunner.model.python.DLModelPytorch;
+import io.bioimage.modelrunner.model.python.envs.PixiEnvironmentManager;
 import io.bioimage.modelrunner.model.special.cellpose.Cellpose;
 import io.bioimage.modelrunner.tensor.Tensor;
 import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.img.array.ArrayImgFactory;
 import net.imglib2.img.array.ArrayImgs;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
@@ -204,53 +204,31 @@ public class DeepIcyCellpose extends PluginActionable implements Block
     	model.setChannels(new int[] {CellposePluginUI.CHANNEL_MAP.get(cytoColor), CellposePluginUI.CHANNEL_MAP.get(nucleiColor)});
     	rai = addDimsToInput(rai, cytoColor.equals("gray") ? 1 : 3);
     	long[] inDims = rai.dimensionsAsLongArray();
-    	long[] outDims = new long[] {inDims[0], inDims[1], inDims[3]};
-		RandomAccessibleInterval<T> outMaskRai = Cast.unchecked(ArrayImgs.unsignedShorts(outDims));
-		RandomAccessibleInterval<T> output1 = Cast.unchecked(ArrayImgs.unsignedBytes(new long[] {inDims[0], inDims[1], 3, inDims[3]}));
-		RandomAccessibleInterval<T> output2 = Cast.unchecked(ArrayImgs.floats(new long[] {2, inDims[0], inDims[1], inDims[3]}));
-		RandomAccessibleInterval<T> output3 = Cast.unchecked(ArrayImgs.floats(new long[] {inDims[0], inDims[1], inDims[3]}));
-		RandomAccessibleInterval<T> output4 = Cast.unchecked(ArrayImgs.floats(new long[] {inDims[0], inDims[1], 3, inDims[3]}));
-		RandomAccessibleInterval<T> styles = null;
 		
+		List<List<Tensor<T>>> batchedOuts = new ArrayList<>();
 		for (int i = 0; i < rai.dimensionsAsLongArray()[3]; i ++) {
 			System.out.println("Processing " + (i + 1) + "/" + rai.dimensionsAsLongArray()[3]);
-	    	List<Tensor<R>> inList = new ArrayList<Tensor<R>>();
 	    	Tensor<R> inIm = Tensor.build("input", "xyc", Views.hyperSlice(rai, 3, i));
-	    	inList.add(inIm);
 	    	
-	    	List<Tensor<T>> outputList = new ArrayList<Tensor<T>>();
-	    	Tensor<T> outMask = Tensor.build("labels", "xy", Views.hyperSlice(outMaskRai, 2, i));
-	    	outputList.add(outMask);
-	    	Tensor<T> flows0 = Tensor.build("flows_0", "xyc", Views.hyperSlice(output1, 3, i));
-	    	outputList.add(flows0);
-	    	Tensor<T> flows1 = Tensor.build("flows_1", "cxy", Views.hyperSlice(output2, 3, i));
-	    	outputList.add(flows1);
-	    	Tensor<T> flows2 = Tensor.build("flows_2", "xy", Views.hyperSlice(output3, 2, i));
-	    	outputList.add(flows2);
-	    	Tensor<T> st = Tensor.buildEmptyTensor("styles", "i");
-	    	outputList.add(st);
-	    	Tensor<T> dn = Tensor.build("image_dn", "xyc", Views.hyperSlice(output4, 3, i));
-	    	outputList.add(dn);
+	    	List<Tensor<T>> singleOuts = model.inference(inIm);
 	    	
-	    	model.run(inList, outputList);
-	    	if (styles == null) {
-	    		long[] stylesDims = new long[outputList.get(4).getData().dimensionsAsLongArray().length + 1];
-	    		int dd = 0;
-	    		for (long dim : outputList.get(4).getData().dimensionsAsLongArray())
-	    			stylesDims[dd ++] = dim;
-	    		stylesDims[dd] = rai.dimensionsAsLongArray()[3];
-	    		styles = new ArrayImgFactory<T>(outputList.get(4).getData().getType()).create(outDims);
+	    	if (batchedOuts.size() == 0) {
+	    		for (int j = 0; j < singleOuts.size(); j ++) {
+	    			batchedOuts.add(new ArrayList<Tensor<T>>());
+	    		}
 	    	}
-	    	RandomAccessibleInterval<T> slice = Views.hyperSlice(styles, styles.dimensionsAsLongArray().length - 1, i);
-	    	slice = outputList.get(4).getData();
+    		for (int j = 0; j < singleOuts.size(); j ++) {
+    			batchedOuts.get(j).add(singleOuts.get(j));
+    		}
+	    	
 		}
 		Map<String, RandomAccessibleInterval<T>> map = new HashMap<String, RandomAccessibleInterval<T>>();
-		map.put("labels", outMaskRai);
-		map.put("flows_0", output1);
-		map.put("flows_1", output2);
-		map.put("flows_2", output3);
-		map.put("image_dn", output4);
-		map.put("styles", styles);
+		map.put("labels", Views.stack(batchedOuts.get(0).stream().map(tt -> tt.getData()).collect(Collectors.toList())));
+		map.put("flows_0", Views.stack(batchedOuts.get(1).stream().map(tt -> tt.getData()).collect(Collectors.toList())));
+		map.put("flows_1", Views.stack(batchedOuts.get(2).stream().map(tt -> tt.getData()).collect(Collectors.toList())));
+		map.put("flows_2", Views.stack(batchedOuts.get(3).stream().map(tt -> tt.getData()).collect(Collectors.toList())));
+		map.put("image_dn", Views.stack(batchedOuts.get(5).stream().map(tt -> tt.getData()).collect(Collectors.toList())));
+		map.put("styles", Views.stack(batchedOuts.get(4).stream().map(tt -> tt.getData()).collect(Collectors.toList())));
     	return map;
     }
     
@@ -320,7 +298,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block
 		}
     }
     
-    private void installEnv() throws InterruptedException, RuntimeException, BuildException {
-    	DLModelPytorch.installDefaultRequirements((str) -> System.out.println(str));
+    private void installEnv() throws InterruptedException, BuildException {
+    	PixiEnvironmentManager.installRequirements(Cellpose.resolvePytorchEnv(), (str) -> System.out.println(str));
     }
 }

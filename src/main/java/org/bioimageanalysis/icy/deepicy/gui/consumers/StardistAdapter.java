@@ -1,69 +1,120 @@
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 
+import icy.main.Icy;
 import icy.sequence.Sequence;
+import io.bioimage.modelrunner.gui.custom.yolo.YoloImageDisplayPanel;
+import io.bioimage.modelrunner.gui.custom.yolo.YoloImageSelectionEntry;
+import io.bioimage.modelrunner.gui.custom.yolo.YoloOpenImageComboBoxModel;
+import net.imglib2.RandomAccessibleInterval;
+import net.imglib2.type.NativeType;
+import net.imglib2.type.numeric.RealType;
+import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
 
 /**
  * @author Carlos Garcia
  */
 public class StardistAdapter extends SmallPluginAdapter {
 	
-	private JComboBox<String> cbox;
+	private JButton focusBtn;
+	
+	private JComboBox<YoloImageSelectionEntry> openImages;
+	
+	private YoloImageDisplayPanel imagePreview;
 	
 	public StardistAdapter() {
         super();
 	}
 
-	@SuppressWarnings("unchecked")
 	@Override
 	public void setComponents(List<JComponent> components) {
-		this.componentsGui = components;
-		if (varNames != null && varNames.indexOf("Select a model:") != -1) {
-			this.cbox = (JComboBox<String>) componentsGui.get(varNames.indexOf("Select a model:"));
+		for (Object comp : components) {
+			if (comp instanceof YoloImageDisplayPanel)
+				imagePreview = (YoloImageDisplayPanel) comp;
+			else if (comp instanceof JComboBox && ((JComboBox) comp).getModel() instanceof YoloOpenImageComboBoxModel)
+				openImages = (JComboBox<YoloImageSelectionEntry>) comp;
+			else if (comp instanceof JButton && ((JButton) comp).getText().equals("Focus")) {
+				focusBtn = (JButton) comp;
+				focusBtn.addActionListener(e -> focusSelected());
+			}
+		}
+		if (imagePreview != null && openImages != null) {
+			openImages.addActionListener(e -> updateSequencePreview());
 		}
 	}
 
-	@SuppressWarnings("unchecked")
 	@Override
 	public void setVarNames(List<String> componentNames) {
-		this.varNames = componentNames;
-		if (componentsGui != null && varNames.indexOf("Select a model:") != -1) {
-			this.cbox = (JComboBox<String>) componentsGui.get(varNames.indexOf("Select a model:"));
-		}
+		// TODO
 	}
 
 	@Override
 	protected void changeOnFocusGained(Sequence imp) {
-		updateComboBox(imp);		
+		updateSequenceSelectComboBox(imp);
 	}
 	
-	private void updateComboBox(Sequence imp) {
-		if (cbox == null) return;
-		String firstItem = cbox.getItemAt(0);
-		String selected = (String) cbox.getSelectedItem();
-		int nItems = cbox.getItemCount();
-		if (imp != null && imp.getDimension5D().sizeC == 3
-				&& (nItems != 2 || !firstItem.equals("StarDist H&E Nuclei Segmentation"))) {
-	        cbox.setModel(new DefaultComboBoxModel<>(new String[] {"StarDist H&E Nuclei Segmentation", "your custom model"}));
-	        if (selected.equals("your custom model"))
-	        	cbox.setSelectedIndex(1);
-		} else if (imp != null && imp.getDimension5D().sizeC == 1
-				&& (nItems != 2 || !firstItem.equals("StarDist Fluorescence Nuclei Segmentation"))) {
-	        cbox.setModel(new DefaultComboBoxModel<>(new String[] {"StarDist Fluorescence Nuclei Segmentation", "your custom model"}));
-	        if (selected.equals("your custom model"))
-	        	cbox.setSelectedIndex(1);
-		} else if (imp == null 
-				|| (imp.getDimension5D().sizeC != 1 && imp.getDimension5D().sizeC == 3 && nItems != 3)) {
-	        cbox.setModel(new DefaultComboBoxModel<>(new String[] {"StarDist Fluorescence Nuclei Segmentation", "StarDist H&E Nuclei Segmentation", "your custom model"}));
-	        if (selected.equals("your custom model"))
-	        	cbox.setSelectedIndex(2);
+	private void updateSequenceSelectComboBox(Sequence imp) {
+		if (openImages == null) return;
+		if (imp == null) {
+			YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
+			Set<String> liveIds = new HashSet<>();
+			  for (Sequence seq : Icy.getMainInterface().getSequences()) {
+			      liveIds.add(seq.getId() + "");
+			  }
+			  model.retainIds(liveIds);
+			  if (model.getSize() > 0)
+				  updateSequencePreview();
+		} else if (((YoloOpenImageComboBoxModel) openImages.getModel()).getIndexById(imp.getId() + "") == -1) {
+			YoloImageSelectionEntry entry = new YoloImageSelectionEntry(imp.getId() + "", imp.getName(), imp);
+			YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
+			model.addElement(entry);
+			if (model.getSize() == 1) {
+				model.setSelectedItem(entry);
+				updateSequencePreview((Sequence)entry.getImage(), entry.getTitle());
+			}
 		}
+		
+	}
+	
+	private <T extends RealType<T> & NativeType<T>>
+	void updateSequencePreview() {
+		if (imagePreview == null) return;
+		YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
+		if (model.getSize() == 0 || (YoloImageSelectionEntry) model.getSelectedItem() == null) {
+			updateSequencePreview(null, null);
+		} else {
+			YoloImageSelectionEntry item = (YoloImageSelectionEntry) model.getSelectedItem();
+			updateSequencePreview((Sequence) item.getImage(), item.getTitle());
+		}
+	}
+	
+	private <T extends RealType<T> & NativeType<T>>
+	void updateSequencePreview(Sequence imp, String title) {
+		if (imagePreview == null) return;
+		if (imp == null && (openImages.getModel().getSize() == 0 || openImages.getModel().getSelectedItem() == null)) {
+			imagePreview.clearImage();;
+		} else if (imp == null) {
+			YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
+			Sequence seq = (Sequence) ((YoloImageSelectionEntry) model.getSelectedItem()).getImage();
+			imagePreview.setImage((RandomAccessibleInterval<T>) ImgLib2IcyFunctions.wrap(seq), title);
+		} else {
+			imagePreview.setImage((RandomAccessibleInterval<T>) ImgLib2IcyFunctions.wrap(imp), title);
+		}
+	}
+	
+	private void focusSelected() {
+		YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
+		Sequence seq = (Sequence) ((YoloImageSelectionEntry) model.getSelectedItem()).getImage();
+		seq.getFirstViewer().requestFocus();
 	}
 
 	@Override

@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
+import java.awt.geom.Point2D;
 import java.io.File;
 import java.util.List;
 
@@ -9,6 +10,7 @@ import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
 import icy.gui.main.ActiveSequenceListener;
 import icy.main.Icy;
+import icy.roi.ROI;
 import icy.sequence.Sequence;
 import icy.sequence.SequenceEvent;
 import icy.sequence.SequenceListener;
@@ -16,15 +18,18 @@ import io.bioimage.modelrunner.gui.custom.ConsumerInterface;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
-import net.imglib2.view.Views;
+import plugins.kernel.roi.roi2d.ROI2DRectangle;
+import io.bioimage.modelrunner.model.detection.Detection;
 
 /**
  * @author Carlos Garcia
  */
 public abstract class SmallPluginAdapter extends ConsumerInterface implements ActiveSequenceListener, SequenceListener {
 	
-	private Sequence focusedSequence;
-
+	protected Sequence selectedImage;
+	
+	protected boolean timeIsBatch;
+	
 	public abstract void setComponents(List<JComponent> components);
 
 	public abstract void setVarNames(List<String> componentNames);
@@ -41,11 +46,27 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 	}
 
 	@Override
-	public <T extends RealType<T> & NativeType<T>> void display(RandomAccessibleInterval<T> rai, String axes,
+	public <T extends RealType<T> & NativeType<T>> void displayImage(RandomAccessibleInterval<T> rai, String axes,
 			String name) {
 		Sequence imp = SequenceRaiManager.convert(rai, axes);
 		imp.setName(name);
 		Icy.getMainInterface().addSequence(imp);
+	}
+
+	@Override
+	public void displayDetections(List<Detection> detections) {
+		for (Detection detect : detections) {
+			int b = detect.getBatchIndex();
+			if (!timeIsBatch && b != selectedImage.getPositionZ() && b != selectedImage.getPositionT()) {
+				selectedImage.setPositionZ(b);
+				selectedImage.setPositionT(0);
+			} else if (timeIsBatch && b != selectedImage.getPositionT()) {
+				selectedImage.setPositionT(b);
+				selectedImage.setPositionZ(0);
+			}
+			
+			selectedImage.addROI(new ROI2DRectangle(detect.getX1(), detect.getY1(), detect.getX2(), detect.getY2()));
+		}
 	}
 
 	@Override
@@ -55,6 +76,7 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 			return null;
 		RandomAccessibleInterval<T> rai = 
 				SequenceRaiManager.convert(imp, "xyczb");
+		this.selectedImage = imp;
 		return rai;
 	}
 
@@ -113,15 +135,13 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
 	@Override
 	public void sequenceActivated(Sequence sequence) {
-		if (focusedSequence != null)
-			focusedSequence.removeListener(this);
+		System.out.println("seq activated");
 		if (sequence == null) {
-			focusedSequence = null;
+			changeOnFocusGained(null);
 			return;
 		}
 		changeOnFocusGained(sequence);
 		sequence.addListener(this);
-		focusedSequence = sequence;
 	}
 
 	@Override
@@ -139,6 +159,9 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 	}
 
 	@Override
-	public void sequenceClosed(Sequence sequence) {		
+	public void sequenceClosed(Sequence sequence) {
+		System.out.println("closed");
+		sequence.removeListener(this);
+		changeOnFocusGained(null);
 	}
 }

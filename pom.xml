@@ -10,7 +10,7 @@
     </parent>
 
     <artifactId>deepicy</artifactId>
-    <version>0.0.0.15b</version>
+    <version>0.0.0.16b</version>
 
     <name>DPLugin to run Deep Learning models in Icy</name>
     <description>This project holds the code allowing Icy to load and process pre-trained deep learning models.
@@ -52,9 +52,23 @@
 		<dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>dl-modelrunner</artifactId>
-  			<version>0.5.11.21b</version>
+  			<version>0.6.4.0b</version>
 		</dependency> -->
 		<dependency>
+  			<groupId>org.bioimageanalysis.icy</groupId>
+  			<artifactId>dl-modelrunner</artifactId>
+  			<version>0.6.4.0b</version>
+		</dependency>
+		<dependency>
+  			<groupId>org.bioimageanalysis.icy</groupId>
+  			<artifactId>imglib2-icy</artifactId>
+  			<version>7.1.6</version>
+		</dependency>
+		<dependency>
+			<groupId>org.bioimageanalysis.icy</groupId>
+			<artifactId>workbooks</artifactId>
+		</dependency>
+		<!-- <dependency>
   			<groupId>org.bioimageanalysis.icy</groupId>
   			<artifactId>imglib2-icy</artifactId>
   			<version>7.1.6</version>
@@ -67,7 +81,7 @@
 		    <groupId>org.apache.commons</groupId>
 		    <artifactId>commons-compress</artifactId>
 		    <version>1.24.0</version>
-		</dependency>
+		</dependency> -->
 
 		<!-- Native shared memory APIs -->
 		<dependency>
@@ -91,6 +105,11 @@
 		    <artifactId>commons-compress</artifactId>
 		    <version>1.27.1</version>
 		</dependency>
+		<dependency>
+	    	<groupId>org.apposed</groupId>
+	    	<artifactId>appose</artifactId>
+	    	<version>0.11.0</version>
+	  	</dependency>
     </dependencies>
     
     <repositories>

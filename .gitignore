@@ -14,6 +14,7 @@ setting.xml
 
 # models directory
 /models/
+/datasets/
 /models2/
 /downloads/
 /engines/
