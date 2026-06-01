@@ -92,6 +92,11 @@
     </build>
 
     <dependencies>
+        <dependency>
+            <groupId>fr.icy.extensions</groupId>
+            <artifactId>protocols</artifactId>
+            <version>${fr.icy.extensions.protocols.version}</version>
+        </dependency>
 		<dependency>
   			<groupId>io.bioimage</groupId>
   			<artifactId>dl-modelrunner</artifactId>

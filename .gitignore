@@ -6,6 +6,12 @@
 .classpath
 .project
 
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+
 # icy specific files
 /plugins/
 /workspace/
