@@ -48,7 +48,11 @@ public class StardistAdapter extends SmallPluginAdapter {
             openImages.addActionListener(e -> updateSequencePreview());
         }
         if (openImages != null) {
-        	updateSequenceSelectComboBox(null);
+        	for (Sequence imp : Icy.getMainInterface().getSequences()) {
+                YoloImageSelectionEntry entry = new YoloImageSelectionEntry(imp.getId() + "", imp.getName(), imp);
+                YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
+                model.addElement(entry);
+            }
         }
     }
 
