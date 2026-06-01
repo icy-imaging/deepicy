@@ -4,30 +4,78 @@
     xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>org.bioimageanalysis.icy</groupId>
+        <groupId>fr.icy</groupId>
         <artifactId>pom-icy</artifactId>
-        <version>2.1.6</version>
+        <version>3.0.0-a.7</version>
     </parent>
 
+    <groupId>fr.icy.extensions</groupId>
     <artifactId>deepicy</artifactId>
-    <version>0.0.0.16b</version>
+    <version>0.0.0-b.0</version>
 
     <name>DPLugin to run Deep Learning models in Icy</name>
     <description>This project holds the code allowing Icy to load and process pre-trained deep learning models.
 	</description>
+    <url>https://icy.bioimageanalysis.org</url>
+    <inceptionYear>2024</inceptionYear>
+
+    <scm>
+        <url>https://gitlab.pasteur.fr/bia/icy/extensions/kernel</url>
+        <tag>v${project.version}</tag>
+    </scm>
+
+    <issueManagement>
+        <system>GitLab Issues</system>
+        <url>https://gitlab.pasteur.fr/bia/icy/extensions/kernel/-/issues</url>
+    </issueManagement>
+    <ciManagement>
+        <system>GitLab CI</system>
+        <url>https://gitlab.pasteur.fr/bia/icy/extensions/kernel/-/pipelines</url>
+    </ciManagement>
+
+    <organization>
+        <name>Institut Pasteur</name>
+        <url>https://www.pasteur.fr/</url>
+    </organization>
+
+    <licenses>
+        <license>
+            <name>GNU LGPLv3</name>
+            <url>https://www.gnu.org/licenses/lgpl-3.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>tmusset</id>
+            <name>Thomas Musset</name>
+            <organization>Institut Pasteur</organization>
+            <organizationUrl>https://pasteur.fr</organizationUrl>
+            <url>https://icy.bioimageanalysis.org/author/tmusset/</url>
+        </developer>
+    </developers>
+
+    <contributors>
+        <contributor>
+            <name>Thomas Musset</name>
+            <properties><id>Azargas</id></properties>
+        </contributor>
+    </contributors>
+
+    <mailingLists>
+        <mailingList>
+            <name>Icy</name>
+            <post>icy.team@pasteur.fr</post>
+        </mailingList>
+    </mailingLists>
+
+    <properties>
+        <license.licenseName>GNU LGPLv3</license.licenseName>
+        <license.copyrightOwners>Institut Pasteur</license.copyrightOwners>
+    </properties>
 
     <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-javadoc-plugin</artifactId>
-                <configuration>
-                    <additionalOptions>
-                        <additionalOption>-Xdoclint:none</additionalOption>
-                    </additionalOptions>
-                </configuration>
-            </plugin>
-        </plugins>
   		<resources>
     		<resource>
       			<directory>src/main/resources</directory>
@@ -44,66 +92,15 @@
     </build>
 
     <dependencies>
-		<!-- <dependency>
-			<groupId>io.bioimage</groupId>
-			<artifactId>dl-modelrunner</artifactId>
-			<version>0.5.11</version>
-		</dependency>
 		<dependency>
-  			<groupId>org.bioimageanalysis.icy</groupId>
+  			<groupId>io.bioimage</groupId>
   			<artifactId>dl-modelrunner</artifactId>
-  			<version>0.6.4.0b</version>
-		</dependency> -->
-		<dependency>
-  			<groupId>org.bioimageanalysis.icy</groupId>
-  			<artifactId>dl-modelrunner</artifactId>
-  			<version>0.6.4.0b</version>
+  			<version>0.6.4-SNAPSHOT</version>
 		</dependency>
 		<dependency>
-  			<groupId>org.bioimageanalysis.icy</groupId>
-  			<artifactId>imglib2-icy</artifactId>
-  			<version>7.1.6</version>
-		</dependency>
-		<dependency>
-			<groupId>org.bioimageanalysis.icy</groupId>
-			<artifactId>workbooks</artifactId>
-		</dependency>
-		<!-- <dependency>
-  			<groupId>org.bioimageanalysis.icy</groupId>
-  			<artifactId>imglib2-icy</artifactId>
-  			<version>7.1.6</version>
-		</dependency>
-		<dependency>
-			<groupId>org.bioimageanalysis.icy</groupId>
-			<artifactId>workbooks</artifactId>
-		</dependency>
-		<dependency>
-		    <groupId>org.apache.commons</groupId>
-		    <artifactId>commons-compress</artifactId>
-		    <version>1.24.0</version>
-		</dependency> -->
-
-		<!-- Native shared memory APIs -->
-		<dependency>
-			<groupId>net.java.dev.jna</groupId>
-			<artifactId>jna-platform</artifactId>
-			<version>5.13.0</version>
-		</dependency>
-		<dependency>
-			<groupId>net.java.dev.jna</groupId>
-			<artifactId>jna</artifactId>
-			<version>5.13.0</version>
-		</dependency>
-		<!-- Dep for development -->
-		<dependency>
-		    <groupId>com.nativelibs4java</groupId>
-		    <artifactId>ochafik-swing</artifactId>
-		    <version>0.12</version>
-		</dependency>
-		<dependency>
-		    <groupId>org.apache.commons</groupId>
-		    <artifactId>commons-compress</artifactId>
-		    <version>1.27.1</version>
+  			<groupId>fr.icy.extensions</groupId>
+  			<artifactId>imglib2</artifactId>
+  			<version>8.0.0-a.7</version>
 		</dependency>
 		<dependency>
 	    	<groupId>org.apposed</groupId>
@@ -111,15 +108,4 @@
 	    	<version>0.11.0</version>
 	  	</dependency>
     </dependencies>
-    
-    <repositories>
-        <repository>
-            <id>icy</id>
-            <url>https://icy-nexus.pasteur.fr/repository/Icy/</url>
-        </repository>
-		<repository>
-		  <id>scijava.public</id>
-		  <url>https://maven.scijava.org/content/groups/public</url>
-		</repository>
-    </repositories>
 </project>
