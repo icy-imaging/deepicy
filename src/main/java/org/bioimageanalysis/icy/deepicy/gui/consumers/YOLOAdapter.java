@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
 import fr.icy.Icy;
+import fr.icy.extension.ExtensionLoader;
 import fr.icy.model.sequence.Sequence;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloImageDisplayPanel;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloImageSelectionEntry;
@@ -121,7 +122,7 @@ public class YOLOAdapter extends SmallPluginAdapter {
 
     @Override
     public void notifyParams(LinkedHashMap<String, String> args) {
-        // empty method
+    	Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
     }
 
     @Override

@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
 import fr.icy.Icy;
+import fr.icy.extension.ExtensionLoader;
 import fr.icy.extension.kernel.roi.roi2d.ROI2DRectangle;
 import fr.icy.gui.listener.ActiveSequenceListener;
 import fr.icy.model.sequence.Sequence;
@@ -68,6 +69,7 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
     @Override
     public <T extends RealType<T> & NativeType<T>> RandomAccessibleInterval<T> getFocusedImageAsRai() {
+    	Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
         Sequence imp = Icy.getMainInterface().getActiveSequence();
         if (imp == null)
             return null;

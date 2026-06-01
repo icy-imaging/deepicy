@@ -1,5 +1,6 @@
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
+import fr.icy.extension.ExtensionLoader;
 import fr.icy.model.sequence.Sequence;
 import io.bioimage.modelrunner.gui.custom.CellposePluginUI;
 
@@ -66,7 +67,7 @@ public class CellposeAdapter extends SmallPluginAdapter {
 
     @Override
     public void notifyParams(LinkedHashMap<String, String> args) {
-        // empty method
+    	Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
     }
 
     @Override
