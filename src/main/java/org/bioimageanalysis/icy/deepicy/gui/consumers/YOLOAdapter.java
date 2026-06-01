@@ -48,6 +48,9 @@ public class YOLOAdapter extends SmallPluginAdapter {
         if (imagePreview != null && openImages != null) {
             openImages.addActionListener(e -> updateSequencePreview());
         }
+        if (openImages != null) {
+        	updateSequenceSelectComboBox(null);
+        }
     }
 
     @Override
