@@ -9,6 +9,7 @@ import io.bioimage.modelrunner.gui.custom.yolo.YoloOpenImageComboBoxModel;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
+import org.bioimageanalysis.icy.deepicy.utils.Constants;
 import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
 
 import javax.swing.*;
@@ -31,6 +32,7 @@ public class YOLOAdapter extends SmallPluginAdapter {
 
     public YOLOAdapter() {
         super();
+        System.setProperty("jdll.deepicy.version", Constants.DEEPICY_VERSION);
     }
 
     @Override
