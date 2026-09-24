@@ -21,6 +21,7 @@ import org.apposed.appose.BuildException;
 import org.apposed.appose.util.Messages;
 import org.bioimageanalysis.icy.deepicy.gui.consumers.CellposeAdapter;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
+import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 import plugins.adufour.blocks.lang.Block;
 import plugins.adufour.blocks.util.VarList;
 import plugins.adufour.ezplug.EzVarFloat;
@@ -93,7 +94,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block {
             throw new RuntimeException("Unable to create 'models' folder inside Icy directory. Please create it yourself.");
         CellposeAdapter adapter = new CellposeAdapter();
         SwingUtilities.invokeLater(() -> {
-            CellposePluginUI gui = new CellposePluginUI(adapter);
+            CellposePluginUI gui = new CellposePluginUI(adapter, new IcyGui());
             IcyFrame frame = new IcyFrame("deepIcy Cellpose");
             frame.addFrameListener(new IcyFrameListener() {
 
@@ -135,12 +136,11 @@ public class DeepIcyCellpose extends PluginActionable implements Block {
                 }
 
             });
-            gui.setCancelCallback(() -> frame.dispose());
             frame.add(gui);
             frame.pack();
             frame.setVisible(true);
             frame.setResizable(true);
-            frame.setSize(400, 200);
+            frame.setSize(550, 700);
             addIcyFrame(frame);
         });
     }

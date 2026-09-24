@@ -62,8 +62,9 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
                 selectedImage.setPositionT(b);
                 selectedImage.setPositionZ(0);
             }
-
-            selectedImage.addROI(new ROI2DRectangle(detect.getX1(), detect.getY1(), detect.getX2(), detect.getY2()));
+            ROI2DRectangle roi = new ROI2DRectangle(detect.getX1(), detect.getY1(), detect.getX2(), detect.getY2());
+            roi.setName(getFocusedImageName());
+            selectedImage.addROI(roi);
         }
     }
 
