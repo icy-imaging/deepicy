@@ -1,3 +1,21 @@
+/*
+ * Copyright (c) 2010-2026. Institut Pasteur.
+ *
+ * This file is part of Icy.
+ * Icy is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Icy is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Icy. If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package plugins.carlosuc3m.deepicy;
 
 import fr.icy.Icy;
@@ -9,6 +27,7 @@ import fr.icy.gui.frame.IcyFrame;
 import fr.icy.gui.frame.IcyFrameEvent;
 import fr.icy.gui.frame.IcyFrameListener;
 import fr.icy.model.sequence.Sequence;
+import fr.icy.shared.logging.CustomLevel;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptor;
 import io.bioimage.modelrunner.bioimageio.description.ModelDescriptorFactory;
 import io.bioimage.modelrunner.exceptions.LoadModelException;
@@ -38,6 +57,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 /**
@@ -48,6 +68,8 @@ import java.util.stream.Collectors;
  * @author Carlos Garcia Lopez de Haro and Daniel Felipe Gonzalez Obando
  */
 public class DeepIcy extends PluginActionable implements Block {
+    private static final Logger LOGGER = Logger.getLogger(DeepIcy.class.getName());
+
     /**
      * Differentiates whether the plugin is being executed in GUI mode or in Protocol Block mode
      */
@@ -175,7 +197,7 @@ public class DeepIcy extends PluginActionable implements Block {
         });
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         Icy.main(args);
         PluginLauncher.start(ExtensionLoader.getPlugin(DeepIcy.class.getName()));
     }
@@ -234,7 +256,7 @@ public class DeepIcy extends PluginActionable implements Block {
         if (this.selectImage.getValue() != null)
             return true;
         MessageDialog.showDialog(IMAGE_NOT_SELECTED_HEADER, IMAGE_NOT_SELECTED_MSG,
-                MessageDialog.ERROR_MESSAGE);
+                JOptionPane.ERROR_MESSAGE);
         return false;
     }
 
@@ -248,7 +270,7 @@ public class DeepIcy extends PluginActionable implements Block {
             }
         }
         catch (Exception ex) {
-            MessageDialog.showDialog(MODEL_EXECUTION_HEADER, Messages.stackTrace(ex), MessageDialog.ERROR_MESSAGE);
+            MessageDialog.showDialog(MODEL_EXECUTION_HEADER, Messages.stackTrace(ex), JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -277,7 +299,7 @@ public class DeepIcy extends PluginActionable implements Block {
             }
         }
         catch (LoadModelException | RunModelException | IOException e) {
-            e.printStackTrace();
+            LOGGER.log(CustomLevel.ERROR, "Error running model locally.", e);
         }
     }
 }

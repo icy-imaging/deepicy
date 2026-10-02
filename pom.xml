@@ -6,31 +6,30 @@
     <parent>
         <groupId>fr.icy</groupId>
         <artifactId>pom-icy</artifactId>
-        <version>3.0.0-a.7</version>
+        <version>3.0.0-a.8-SNAPSHOT</version>
     </parent>
 
-    <groupId>fr.icy.extensions</groupId>
-    <artifactId>deepicy</artifactId>
-    <version>0.0.0-b.0</version>
+    <groupId>fr.icy.extension</groupId>
+    <artifactId>deep-icy</artifactId>
+    <version>0.0.0-b.0-SNAPSHOT</version>
 
-    <name>DPLugin to run Deep Learning models in Icy</name>
-    <description>This project holds the code allowing Icy to load and process pre-trained deep learning models.
-	</description>
-    <url>https://icy.bioimageanalysis.org</url>
+    <name>PLugin to run Deep Learning models in Icy</name>
+    <description>This project holds the code allowing Icy to load and process pre-trained deep learning models</description>
+    <url>http://icy.fr</url>
     <inceptionYear>2024</inceptionYear>
 
     <scm>
-        <url>https://gitlab.pasteur.fr/bia/icy/extensions/kernel</url>
+        <url>https://gitlab.pasteur.fr/bia/icy/extensions/deep-icy</url>
         <tag>v${project.version}</tag>
     </scm>
 
     <issueManagement>
         <system>GitLab Issues</system>
-        <url>https://gitlab.pasteur.fr/bia/icy/extensions/kernel/-/issues</url>
+        <url>https://gitlab.pasteur.fr/bia/icy/extensions/deep-icy/-/issues</url>
     </issueManagement>
     <ciManagement>
         <system>GitLab CI</system>
-        <url>https://gitlab.pasteur.fr/bia/icy/extensions/kernel/-/pipelines</url>
+        <url>https://gitlab.pasteur.fr/bia/icy/extensions/deep-icy/-/pipelines</url>
     </ciManagement>
 
     <organization>
@@ -48,6 +47,13 @@
 
     <developers>
         <developer>
+            <id>carlosuc3m</id>
+            <name>Carlos Javier Garcia Lopez de Haro</name>
+            <organization>Universidad Carlos III de Madrid</organization>
+            <organizationUrl>https://www.uc3m.es</organizationUrl>
+            <url>https://github.com/carlosuc3m</url>
+        </developer>
+        <developer>
             <id>tmusset</id>
             <name>Thomas Musset</name>
             <organization>Institut Pasteur</organization>
@@ -57,6 +63,9 @@
     </developers>
 
     <contributors>
+        <contributor>
+            <name>Carlos Javier Garcia Lopez de Haro</name>
+        </contributor>
         <contributor>
             <name>Thomas Musset</name>
             <properties><id>Azargas</id></properties>
@@ -93,9 +102,9 @@
 
     <dependencies>
         <dependency>
-            <groupId>fr.icy.extensions</groupId>
+            <groupId>fr.icy.extension</groupId>
             <artifactId>protocols</artifactId>
-            <version>${fr.icy.extensions.protocols.version}</version>
+            <version>${fr.icy.extension.protocols.version}</version>
         </dependency>
 		<dependency>
   			<groupId>io.bioimage</groupId>
@@ -103,9 +112,9 @@
   			<version>0.6.4-SNAPSHOT</version>
 		</dependency>
 		<dependency>
-  			<groupId>fr.icy.extensions</groupId>
+  			<groupId>fr.icy.extension</groupId>
   			<artifactId>imglib2</artifactId>
-  			<version>8.0.0-a.7</version>
+  			<version>${fr.icy.extension.imglib2.version}</version>
 		</dependency>
 		<dependency>
 	    	<groupId>org.apposed</groupId>

@@ -1,3 +1,21 @@
+/*
+ * Copyright (c) 2010-2026. Institut Pasteur.
+ *
+ * This file is part of Icy.
+ * Icy is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Icy is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Icy. If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package plugins.carlosuc3m.deepicy;
 
 import fr.icy.Icy;
@@ -8,6 +26,7 @@ import fr.icy.gui.frame.IcyFrame;
 import fr.icy.gui.frame.IcyFrameEvent;
 import fr.icy.gui.frame.IcyFrameListener;
 import fr.icy.model.sequence.Sequence;
+import fr.icy.shared.logging.CustomLevel;
 import io.bioimage.modelrunner.exceptions.RunModelException;
 import io.bioimage.modelrunner.gui.custom.UNetPluginUI;
 import io.bioimage.modelrunner.model.python.envs.PixiEnvironmentManager;
@@ -32,6 +51,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 /**
@@ -41,6 +61,8 @@ import java.util.stream.Collectors;
  * @author Carlos Garcia Lopez de Haro
  */
 public class DeepIcyUNet extends PluginActionable implements Block {
+    private static final Logger LOGGER = Logger.getLogger(DeepIcyUNet.class.getName());
+
     /**
      * Differentiates whether the plugin is being executed in GUI mode or in Protocol Block mode
      */
@@ -71,7 +93,7 @@ public class DeepIcyUNet extends PluginActionable implements Block {
                 this.runStardist();
             }
             catch (Exception e) {
-                e.printStackTrace();
+                LOGGER.log(CustomLevel.ERROR, "Error running Stardist.", e);
             }
         else
             display();
@@ -136,7 +158,7 @@ public class DeepIcyUNet extends PluginActionable implements Block {
         });
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         Icy.main(args);
         PluginLauncher.start(ExtensionLoader.getPlugin(DeepIcyUNet.class.getName()));
     }
@@ -162,7 +184,6 @@ public class DeepIcyUNet extends PluginActionable implements Block {
     /**
      * MEthod executed when the Protocol specifies that the model has to be run on locally
      *
-     * @param model specs of the model
      * @throws Exception if any error happens during the execution of the model locally
      */
     private <T extends RealType<T> & NativeType<T>>
@@ -187,7 +208,8 @@ public class DeepIcyUNet extends PluginActionable implements Block {
 
         List<List<Tensor<T>>> batchedOuts = new ArrayList<>();
         for (int i = 0; i < rai.dimensionsAsLongArray()[3]; i++) {
-            System.out.println("Processing " + (i + 1) + "/" + rai.dimensionsAsLongArray()[3]);
+            if (LOGGER.isLoggable(CustomLevel.INFO))
+                LOGGER.log(CustomLevel.INFO, "Processing " + (i + 1) + "/" + rai.dimensionsAsLongArray()[3]);
             Tensor<R> inIm = Tensor.build("input", "xyc", Views.hyperSlice(rai, 3, i));
 
             List<Tensor<T>> singleOuts = model.inference(inIm);
@@ -237,7 +259,10 @@ public class DeepIcyUNet extends PluginActionable implements Block {
 
     private void installStarDist() throws InterruptedException, RuntimeException, BuildException {
         if (!StarDist.isInstalled()) {
-            PixiEnvironmentManager.installRequirements(StarDist.resolvePytorchEnv(), (str) -> System.out.println(str));
+            PixiEnvironmentManager.installRequirements(StarDist.resolvePytorchEnv(), (str) -> {
+                if (LOGGER.isLoggable(CustomLevel.DEBUG))
+                    LOGGER.log(CustomLevel.DEBUG, str);
+            });
         }
     }
 }
