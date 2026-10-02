@@ -1,3 +1,21 @@
+/*
+ * Copyright (c) 2010-2026. Institut Pasteur.
+ *
+ * This file is part of Icy.
+ * Icy is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Icy is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Icy. If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
 import fr.icy.Icy;
@@ -7,6 +25,7 @@ import fr.icy.gui.listener.ActiveSequenceListener;
 import fr.icy.model.sequence.Sequence;
 import fr.icy.model.sequence.SequenceEvent;
 import fr.icy.model.sequence.SequenceListener;
+import fr.icy.shared.logging.CustomLevel;
 import io.bioimage.modelrunner.gui.custom.ConsumerInterface;
 import io.bioimage.modelrunner.model.detection.Detection;
 import net.imglib2.RandomAccessibleInterval;
@@ -17,11 +36,13 @@ import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 import javax.swing.*;
 import java.io.File;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * @author Carlos Garcia
  */
 public abstract class SmallPluginAdapter extends ConsumerInterface implements ActiveSequenceListener, SequenceListener {
+    private static final Logger LOGGER = Logger.getLogger(SmallPluginAdapter.class.getName());
 
     protected Sequence selectedImage;
 
@@ -149,7 +170,8 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
     @Override
     public void sequenceActivated(Sequence sequence) {
-        System.out.println("seq activated");
+        if (LOGGER.isLoggable(CustomLevel.DEBUG))
+            LOGGER.log(CustomLevel.DEBUG, "seq activated");
         if (sequence == null) {
             changeOnFocusGained(null);
             return;
@@ -174,7 +196,8 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
     @Override
     public void sequenceClosed(Sequence sequence) {
-        System.out.println("closed");
+        if (LOGGER.isLoggable(CustomLevel.DEBUG))
+            LOGGER.log(CustomLevel.DEBUG, "closed");
         sequence.removeListener(this);
         changeOnFocusGained(null);
     }
