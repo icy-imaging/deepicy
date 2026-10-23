@@ -4,6 +4,8 @@ import fr.icy.Icy;
 import fr.icy.extension.ExtensionLoader;
 import fr.icy.extension.kernel.roi.roi2d.ROI2DRectangle;
 import fr.icy.gui.listener.ActiveSequenceListener;
+import fr.icy.io.Loader;
+import fr.icy.model.sequence.MetaDataUtil;
 import fr.icy.model.sequence.Sequence;
 import fr.icy.model.sequence.SequenceEvent;
 import fr.icy.model.sequence.SequenceListener;
@@ -16,6 +18,7 @@ import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
 import javax.swing.*;
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -67,6 +70,44 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
             roi.setColor(detect.getColor());
             roi.setShowName(true);
             selectedImage.addROI(roi);
+        }
+    }
+
+    @Override
+    public int getImageFileChannels(File imageFile) throws IOException {
+        if (imageFile == null || !imageFile.isFile()) {
+            throw new IOException("Image file does not exist: " + imageFile);
+        }
+        ClassLoader previous = Thread.currentThread().getContextClassLoader();
+        Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
+        try {
+            return MetaDataUtil.getSizeC(Loader.getOMEXMLMetaData(imageFile.getAbsolutePath()), 0);
+        } catch (Exception error) {
+            throw new IOException("Could not inspect image channels: " + imageFile, error);
+        } finally {
+            Thread.currentThread().setContextClassLoader(previous);
+        }
+    }
+
+    @Override
+    public <T extends RealType<T> & NativeType<T>> RandomAccessibleInterval<T> openImageAsRai(File imageFile)
+            throws IOException {
+        if (imageFile == null || !imageFile.isFile()) {
+            throw new IOException("Image file does not exist: " + imageFile);
+        }
+        ClassLoader previous = Thread.currentThread().getContextClassLoader();
+        Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
+        try (Sequence sequence = Loader.loadSequence(imageFile.getAbsolutePath(), 0, false)) {
+            if (sequence == null) throw new IOException("Icy could not open image: " + imageFile);
+            // The Icy adapter materializes and retains the native plane arrays,
+            // so closing the sequence's file provider does not invalidate the RAI.
+            return SequenceRaiManager.convert(sequence, "xyczb");
+        } catch (IOException error) {
+            throw error;
+        } catch (Exception error) {
+            throw new IOException("Could not load image: " + imageFile, error);
+        } finally {
+            Thread.currentThread().setContextClassLoader(previous);
         }
     }
 
