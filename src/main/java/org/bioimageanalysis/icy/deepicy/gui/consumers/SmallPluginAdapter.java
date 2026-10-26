@@ -10,6 +10,7 @@ import fr.icy.model.sequence.Sequence;
 import fr.icy.model.sequence.SequenceEvent;
 import fr.icy.model.sequence.SequenceListener;
 import io.bioimage.modelrunner.gui.custom.ConsumerInterface;
+import io.bioimage.modelrunner.gui.custom.PreviewReader;
 import io.bioimage.modelrunner.model.detection.Detection;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
@@ -86,6 +87,32 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
             return MetaDataUtil.getSizeC(Loader.getOMEXMLMetaData(imageFile.getAbsolutePath()), 0);
         } catch (Exception error) {
             throw new IOException("Could not inspect image channels: " + imageFile, error);
+        } finally {
+            Thread.currentThread().setContextClassLoader(previous);
+        }
+    }
+
+    @Override
+    public PreviewReader openPreviewReader(File imageFile) throws IOException {
+        ClassLoader previous = Thread.currentThread().getContextClassLoader();
+        Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
+        try { return new IcyPreviewReader(imageFile); }
+        finally { Thread.currentThread().setContextClassLoader(previous); }
+    }
+
+    @Override
+    public <T extends RealType<T> & NativeType<T>> RandomAccessibleInterval<T> openImagePreviewAsRai(File imageFile)
+            throws IOException {
+        ClassLoader previous = Thread.currentThread().getContextClassLoader();
+        Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
+        try {
+            fr.icy.model.image.IcyBufferedImage plane = Loader.loadImage(imageFile.getAbsolutePath(), 0, 0, 0);
+            if (plane == null) throw new IOException("Icy could not open preview: " + imageFile);
+            return net.imglib2.util.Cast.unchecked(plugins.tinevez.imglib2icy.ImgLib2IcyFunctions.wrap(plane));
+        } catch (IOException error) {
+            throw error;
+        } catch (Exception error) {
+            throw new IOException("Could not load image preview: " + imageFile, error);
         } finally {
             Thread.currentThread().setContextClassLoader(previous);
         }
