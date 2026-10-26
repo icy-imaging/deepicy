@@ -6,11 +6,7 @@ import fr.icy.model.sequence.Sequence;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloImageDisplayPanel;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloImageSelectionEntry;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloOpenImageComboBoxModel;
-import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.type.NativeType;
-import net.imglib2.type.numeric.RealType;
 import org.bioimageanalysis.icy.deepicy.utils.Constants;
-import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
 
 import javax.swing.*;
 import java.util.HashSet;
@@ -93,9 +89,8 @@ public class YOLOAdapter extends SmallPluginAdapter {
 
     }
 
-    private <T extends RealType<T> & NativeType<T>>
-    void updateSequencePreview() {
-        if (imagePreview == null) return;
+    private void updateSequencePreview() {
+        if (imagePreview == null || !openImages.isEnabled()) return;
         YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
         if (model.getSize() == 0 || (YoloImageSelectionEntry) model.getSelectedItem() == null) {
             updateSequencePreview(null, null);
@@ -106,9 +101,8 @@ public class YOLOAdapter extends SmallPluginAdapter {
         }
     }
 
-    private <T extends RealType<T> & NativeType<T>>
-    void updateSequencePreview(Sequence imp, String title) {
-        if (imagePreview == null) return;
+    private void updateSequencePreview(Sequence imp, String title) {
+        if (imagePreview == null || !openImages.isEnabled()) return;
         if (imp == null && (openImages.getModel().getSize() == 0 || openImages.getModel().getSelectedItem() == null)) {
             imagePreview.clearImage();
             ;
@@ -116,10 +110,10 @@ public class YOLOAdapter extends SmallPluginAdapter {
         else if (imp == null) {
             YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
             Sequence seq = (Sequence) ((YoloImageSelectionEntry) model.getSelectedItem()).getImage();
-            imagePreview.setImage((RandomAccessibleInterval<T>) ImgLib2IcyFunctions.wrap(seq), title);
+            imagePreview.setImageReader(new IcyPreviewReader(seq), title);
         }
         else {
-            imagePreview.setImage((RandomAccessibleInterval<T>) ImgLib2IcyFunctions.wrap(imp), title);
+            imagePreview.setImageReader(new IcyPreviewReader(imp), title);
         }
     }
 
@@ -136,8 +130,8 @@ public class YOLOAdapter extends SmallPluginAdapter {
 
     @Override
     public void updateGUI() {
-        // TODO Auto-generated method stub
-
+        if (SwingUtilities.isEventDispatchThread()) updateSequencePreview();
+        else SwingUtilities.invokeLater(this::updateSequencePreview);
     }
 
 }

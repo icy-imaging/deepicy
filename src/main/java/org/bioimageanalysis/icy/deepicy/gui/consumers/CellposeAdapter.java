@@ -17,10 +17,6 @@ import io.bioimage.modelrunner.gui.custom.cellpose.CellposeChannels;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloImageDisplayPanel;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloImageSelectionEntry;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloOpenImageComboBoxModel;
-import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.type.NativeType;
-import net.imglib2.type.numeric.RealType;
-import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 import org.bioimageanalysis.icy.deepicy.utils.Constants;
 
 /**
@@ -83,7 +79,7 @@ public class CellposeAdapter extends SmallPluginAdapter {
         return entry instanceof YoloImageSelectionEntry ? (Sequence) ((YoloImageSelectionEntry) entry).getImage() : null;
     }
 
-    private <T extends RealType<T> & NativeType<T>> void updatePreview() {
+    private void updatePreview() {
         if (preview == null || !openImages.isEnabled()) return;
         Sequence sequence = selectedSequence();
         int channels = sequence == null ? 1 : sequence.getDimension5D().sizeC;
@@ -91,8 +87,7 @@ public class CellposeAdapter extends SmallPluginAdapter {
             preview.clearBoxes();
             if (sequence == null) preview.clearImage();
             else {
-                RandomAccessibleInterval<T> image = SequenceRaiManager.convert(sequence, "xyczb");
-                preview.setImage(image, sequence.getName());
+                preview.setImageReader(new IcyPreviewReader(sequence), sequence.getName());
             }
             CellposeChannels.configure(cytoplasm, nuclei, channels);
             previewed = sequence;

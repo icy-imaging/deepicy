@@ -17,21 +17,25 @@ import java.util.List;
 import fr.icy.extension.ExtensionLoader;
 import fr.icy.io.Loader;
 import fr.icy.io.SequenceFileImporter;
+import fr.icy.model.colormodel.IcyColorModel;
 import fr.icy.model.image.IcyBufferedImage;
 import fr.icy.model.image.IcyBufferedImageUtil;
 import fr.icy.model.lut.LUT;
 import fr.icy.model.sequence.MetaDataUtil;
+import fr.icy.model.sequence.Sequence;
 import io.bioimage.modelrunner.gui.custom.PreviewReader;
 import ome.xml.meta.OMEXMLMetadata;
 
 /** One metadata/region reader, used only by background preview workers. */
 final class IcyPreviewReader implements PreviewReader {
     private final SequenceFileImporter importer;
+    private final Sequence sequence;
     private final Info info;
     private LUT displayLut;
     private boolean closed;
 
     IcyPreviewReader(File file) throws IOException {
+        sequence = null;
         SequenceFileImporter opened = null;
         try {
             opened = Loader.getSequenceFileImporter(file.getAbsolutePath(), true);
@@ -52,6 +56,14 @@ final class IcyPreviewReader implements PreviewReader {
         }
     }
 
+    IcyPreviewReader(Sequence sequence) {
+        this.sequence = sequence;
+        importer = null;
+        info = new Info(sequence.getSizeX(), sequence.getSizeY(), sequence.getSizeC(),
+                sequence.getSizeZ(), sequence.getSizeT(), 0);
+        displayLut = sequence.hasUserLUT() ? sequence.getUserLUT() : sequence.createCompatibleLUT();
+    }
+
     @Override public Info info() { return info; }
 
     @Override public synchronized BufferedImage read(int z, int t, int level, Rectangle region) throws IOException {
@@ -59,6 +71,8 @@ final class IcyPreviewReader implements PreviewReader {
         ClassLoader previous = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
         try {
+            IcyBufferedImage plane = sequence == null ? null : sequence.getImage(t, z);
+            if (sequence != null && plane == null) throw new IOException("The selected Z/T plane is missing.");
             long scale = 1L << level;
             int nativeLevel = 0;
             for (int available : info.nativeLevels) if (available <= level) nativeLevel = Math.max(nativeLevel, available);
@@ -77,9 +91,12 @@ final class IcyPreviewReader implements PreviewReader {
                     for (int x = region.x; x < region.x + region.width;) {
                         if (Thread.currentThread().isInterrupted()) throw new InterruptedException("Preview cancelled");
                         int w = Math.min(span, region.x + region.width - x);
-                        try (IcyBufferedImage pixels = importer.getImage(0, nativeLevel, new Rectangle(x, y, w, h), z, t)) {
+                        Rectangle chunk = new Rectangle(x, y, w, h);
+                        try (IcyBufferedImage pixels = plane == null
+                                ? importer.getImage(0, nativeLevel, chunk, z, t)
+                                : IcyBufferedImageUtil.getSubImage(plane, chunk)) {
                             if (pixels == null) throw new IOException("Icy returned no preview pixels.");
-                            if (displayLut == null) displayLut = pixels.createCompatibleLUT(true);
+                            if (displayLut == null) displayLut = createDisplayLut(pixels);
                             BufferedImage rgb = IcyBufferedImageUtil.toBufferedImage(pixels, BufferedImage.TYPE_INT_RGB, displayLut);
                             graphics.drawImage(rgb, x - region.x, y - region.y, w, h, null);
                         }
@@ -97,12 +114,18 @@ final class IcyPreviewReader implements PreviewReader {
         } finally { Thread.currentThread().setContextClassLoader(previous); }
     }
 
+    static LUT createDisplayLut(IcyBufferedImage pixels) {
+        pixels.updateChannelsBounds();
+        // createCompatibleLUT(true) resets both colors and bounds to data-type defaults.
+        return new LUT(IcyColorModel.createInstance(pixels.getIcyColorModel(), true, true));
+    }
+
     @Override public synchronized void close() throws IOException {
         if (closed) return;
         closed = true;
         ClassLoader previous = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
-        try { importer.close(); }
+        try { if (importer != null) importer.close(); }
         catch (Exception error) { throw new IOException("Could not close preview reader", error); }
         finally { Thread.currentThread().setContextClassLoader(previous); }
     }
