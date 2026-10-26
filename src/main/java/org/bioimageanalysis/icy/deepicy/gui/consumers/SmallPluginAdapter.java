@@ -57,15 +57,17 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
     public void displayDetections(List<Detection> detections) {
         for (Detection detect : detections) {
             int b = detect.getBatchIndex();
-            if (!timeIsBatch && b != selectedImage.getPositionZ() && b != selectedImage.getPositionT()) {
+            if (detect.getZIndex() < 0 && !timeIsBatch && b != selectedImage.getPositionZ() && b != selectedImage.getPositionT()) {
                 selectedImage.setPositionZ(b);
                 selectedImage.setPositionT(0);
             }
-            else if (timeIsBatch && b != selectedImage.getPositionT()) {
+            else if (detect.getTimeIndex() < 0 && timeIsBatch && b != selectedImage.getPositionT()) {
                 selectedImage.setPositionT(b);
                 selectedImage.setPositionZ(0);
             }
             ROI2DRectangle roi = new ROI2DRectangle(detect.getX1(), detect.getY1(), detect.getX2(), detect.getY2());
+            if (detect.getZIndex() >= 0) roi.setZ(detect.getZIndex());
+            if (detect.getTimeIndex() >= 0) roi.setT(detect.getTimeIndex());
             roi.setName(detect.getClassName() + " " +  String.format("%.2f", detect.getConfidence()));
             roi.setColor(detect.getColor());
             roi.setShowName(true);
