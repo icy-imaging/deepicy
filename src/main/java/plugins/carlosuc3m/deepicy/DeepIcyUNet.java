@@ -89,6 +89,7 @@ public class DeepIcyUNet extends PluginActionable implements Block {
 
                 @Override
                 public void icyFrameClosed(IcyFrameEvent e) {
+                    adapter.close();
                     gui.close();
                 }
 

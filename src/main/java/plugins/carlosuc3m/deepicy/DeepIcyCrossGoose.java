@@ -30,7 +30,7 @@ public class DeepIcyCrossGoose extends PluginActionable {
         SwingUtilities.invokeLater(() -> {
             CrossGoosePluginUI gui = new CrossGoosePluginUI(adapter, new IcyGui());
             IcyFrame frame = new IcyFrame("deepIcy Cross-GOOSE");
-            frame.addFrameListener(closeListener(gui));
+            frame.addFrameListener(closeListener(gui, adapter));
             frame.add(gui);
             frame.pack();
             frame.setVisible(true);
@@ -40,9 +40,9 @@ public class DeepIcyCrossGoose extends PluginActionable {
         });
     }
 
-    private static IcyFrameListener closeListener(CrossGoosePluginUI gui) {
+    private static IcyFrameListener closeListener(CrossGoosePluginUI gui, StardistAdapter adapter) {
         return new IcyFrameListener() {
-            @Override public void icyFrameClosed(IcyFrameEvent event) { gui.close(); }
+            @Override public void icyFrameClosed(IcyFrameEvent event) { adapter.close(); gui.close(); }
             @Override public void icyFrameOpened(IcyFrameEvent event) { }
             @Override public void icyFrameClosing(IcyFrameEvent event) { }
             @Override public void icyFrameIconified(IcyFrameEvent event) { }

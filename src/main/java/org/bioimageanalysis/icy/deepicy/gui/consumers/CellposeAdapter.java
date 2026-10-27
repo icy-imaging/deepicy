@@ -1,14 +1,11 @@
 package org.bioimageanalysis.icy.deepicy.gui.consumers;
 
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
-import javax.swing.SwingUtilities;
 
 import fr.icy.Icy;
 import fr.icy.extension.ExtensionLoader;
@@ -16,7 +13,6 @@ import fr.icy.model.sequence.Sequence;
 import io.bioimage.modelrunner.gui.custom.cellpose.CellposeChannels;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloImageDisplayPanel;
 import io.bioimage.modelrunner.gui.custom.yolo.YoloImageSelectionEntry;
-import io.bioimage.modelrunner.gui.custom.yolo.YoloOpenImageComboBoxModel;
 import org.bioimageanalysis.icy.deepicy.utils.Constants;
 
 /**
@@ -27,8 +23,7 @@ public class CellposeAdapter extends SmallPluginAdapter {
     private JComboBox<String> cytoplasm;
     private JComboBox<String> nuclei;
     private YoloImageDisplayPanel preview;
-    private Sequence previewed;
-    private int previewChannels;
+    private OpenImagePreviewController imageController;
 
     public CellposeAdapter() {
         super();
@@ -42,69 +37,29 @@ public class CellposeAdapter extends SmallPluginAdapter {
         preview = (YoloImageDisplayPanel) components.get(3);
         cytoplasm = (JComboBox<String>) components.get(4);
         nuclei = (JComboBox<String>) components.get(5);
-        openImages.addActionListener(e -> updatePreview());
-        ((JButton) components.get(2)).addActionListener(e -> {
-            Sequence sequence = selectedSequence();
-            if (sequence != null && sequence.getFirstViewer() != null) sequence.getFirstViewer().requestFocus();
-        });
-        refreshImages(null);
-        changeOnFocusGained(Icy.getMainInterface().getActiveSequence());
+        imageController = new OpenImagePreviewController(openImages, preview,
+                () -> Icy.getMainInterface().getSequences(), () -> Icy.getMainInterface().getActiveSequence(),
+                sequence -> {
+                    int channels = sequence == null ? 1 : sequence.getSizeC();
+                    CellposeChannels.configure(cytoplasm, nuclei, channels);
+                });
+        ((JButton) components.get(2)).addActionListener(e -> imageController.focusSelected());
     }
 
     @Override
     protected void changeOnFocusGained(Sequence sequence) {
-        onEventThread(() -> refreshImages(sequence));
-    }
-
-    private void refreshImages(Sequence activated) {
-        if (openImages == null) return;
-        YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
-        boolean newlyOpened = activated != null && model.getIndexById(activated.getId() + "") < 0;
-        Set<String> live = new HashSet<>();
-        for (Sequence sequence : Icy.getMainInterface().getSequences()) {
-            String id = sequence.getId() + "";
-            live.add(id);
-            if (model.getIndexById(id) < 0) model.addElement(new YoloImageSelectionEntry(id, sequence.getName(), sequence));
-        }
-        model.retainIds(live);
-        if (newlyOpened && openImages.isEnabled()) {
-            int index = model.getIndexById(activated.getId() + "");
-            if (index >= 0) model.setSelectedItem(model.getElementAt(index));
-        }
-        if (openImages.isEnabled()) updatePreview();
-    }
-
-    private Sequence selectedSequence() {
-        Object entry = openImages.getSelectedItem();
-        return entry instanceof YoloImageSelectionEntry ? (Sequence) ((YoloImageSelectionEntry) entry).getImage() : null;
-    }
-
-    private void updatePreview() {
-        if (preview == null || !openImages.isEnabled()) return;
-        Sequence sequence = selectedSequence();
-        int channels = sequence == null ? 1 : sequence.getDimension5D().sizeC;
-        if (sequence != previewed) {
-            preview.clearBoxes();
-            if (sequence == null) preview.clearImage();
-            else {
-                preview.setImageReader(new IcyPreviewReader(sequence), sequence.getName());
-            }
-            CellposeChannels.configure(cytoplasm, nuclei, channels);
-            previewed = sequence;
-            previewChannels = channels;
-        } else if (previewChannels != channels) {
-            CellposeChannels.configure(cytoplasm, nuclei, channels);
-            previewChannels = channels;
-        }
+        if (imageController != null) imageController.refresh();
     }
 
     @Override
     public void updateGUI() {
-        onEventThread(() -> {
-            // Switching back from file-system mode must restore the selected Icy preview.
-            previewed = null;
-            refreshImages(null);
-        });
+        if (imageController != null) imageController.restore();
+    }
+
+    @Override
+    public void close() {
+        if (imageController != null) imageController.close();
+        super.close();
     }
 
     @Override
@@ -115,8 +70,4 @@ public class CellposeAdapter extends SmallPluginAdapter {
         Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
     }
 
-    private static void onEventThread(Runnable action) {
-        if (SwingUtilities.isEventDispatchThread()) action.run();
-        else SwingUtilities.invokeLater(action);
-    }
 }

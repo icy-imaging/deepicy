@@ -9,10 +9,8 @@ import io.bioimage.modelrunner.gui.custom.yolo.YoloOpenImageComboBoxModel;
 import org.bioimageanalysis.icy.deepicy.utils.Constants;
 
 import javax.swing.*;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
 
 
 /**
@@ -20,11 +18,9 @@ import java.util.Set;
  */
 public class YOLOAdapter extends SmallPluginAdapter {
 
-    private JButton focusBtn;
-
     private JComboBox<YoloImageSelectionEntry> openImages;
-
     private YoloImageDisplayPanel imagePreview;
+    private OpenImagePreviewController imageController;
 
     public YOLOAdapter() {
         super();
@@ -32,26 +28,23 @@ public class YOLOAdapter extends SmallPluginAdapter {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public void setComponents(List<JComponent> components) {
+        JButton focus = null;
         for (Object comp : components) {
             if (comp instanceof YoloImageDisplayPanel)
                 imagePreview = (YoloImageDisplayPanel) comp;
             else if (comp instanceof JComboBox && ((JComboBox) comp).getModel() instanceof YoloOpenImageComboBoxModel)
                 openImages = (JComboBox<YoloImageSelectionEntry>) comp;
             else if (comp instanceof JButton && ((JButton) comp).getText().equals("Focus")) {
-                focusBtn = (JButton) comp;
-                focusBtn.addActionListener(e -> focusSelected());
+                focus = (JButton) comp;
             }
         }
         if (imagePreview != null && openImages != null) {
-            openImages.addActionListener(e -> updateSequencePreview());
-        }
-        if (openImages != null) {
-        	for (Sequence imp : Icy.getMainInterface().getSequences()) {
-                YoloImageSelectionEntry entry = new YoloImageSelectionEntry(imp.getId() + "", imp.getName(), imp);
-                YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
-                model.addElement(entry);
-            }
+            imageController = new OpenImagePreviewController(openImages, imagePreview,
+                    () -> Icy.getMainInterface().getSequences(), () -> Icy.getMainInterface().getActiveSequence(),
+                    sequence -> { });
+            if (focus != null) focus.addActionListener(e -> imageController.focusSelected());
         }
     }
 
@@ -62,65 +55,7 @@ public class YOLOAdapter extends SmallPluginAdapter {
 
     @Override
     protected void changeOnFocusGained(Sequence imp) {
-        updateSequenceSelectComboBox(imp);
-    }
-
-    private void updateSequenceSelectComboBox(Sequence imp) {
-        if (openImages == null) return;
-        if (imp == null) {
-            YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
-            Set<String> liveIds = new HashSet<>();
-            for (Sequence seq : Icy.getMainInterface().getSequences()) {
-                liveIds.add(seq.getId() + "");
-            }
-            model.retainIds(liveIds);
-            if (model.getSize() > 0)
-                updateSequencePreview();
-        }
-        else if (((YoloOpenImageComboBoxModel) openImages.getModel()).getIndexById(imp.getId() + "") == -1) {
-            YoloImageSelectionEntry entry = new YoloImageSelectionEntry(imp.getId() + "", imp.getName(), imp);
-            YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
-            model.addElement(entry);
-            if (model.getSize() == 1) {
-                model.setSelectedItem(entry);
-                updateSequencePreview((Sequence) entry.getImage(), entry.getTitle());
-            }
-        }
-
-    }
-
-    private void updateSequencePreview() {
-        if (imagePreview == null || !openImages.isEnabled()) return;
-        YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
-        if (model.getSize() == 0 || (YoloImageSelectionEntry) model.getSelectedItem() == null) {
-            updateSequencePreview(null, null);
-        }
-        else {
-            YoloImageSelectionEntry item = (YoloImageSelectionEntry) model.getSelectedItem();
-            updateSequencePreview((Sequence) item.getImage(), item.getTitle());
-        }
-    }
-
-    private void updateSequencePreview(Sequence imp, String title) {
-        if (imagePreview == null || !openImages.isEnabled()) return;
-        if (imp == null && (openImages.getModel().getSize() == 0 || openImages.getModel().getSelectedItem() == null)) {
-            imagePreview.clearImage();
-            ;
-        }
-        else if (imp == null) {
-            YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
-            Sequence seq = (Sequence) ((YoloImageSelectionEntry) model.getSelectedItem()).getImage();
-            imagePreview.setImageReader(new IcyPreviewReader(seq), title);
-        }
-        else {
-            imagePreview.setImageReader(new IcyPreviewReader(imp), title);
-        }
-    }
-
-    private void focusSelected() {
-        YoloOpenImageComboBoxModel model = (YoloOpenImageComboBoxModel) openImages.getModel();
-        Sequence seq = (Sequence) ((YoloImageSelectionEntry) model.getSelectedItem()).getImage();
-        seq.getFirstViewer().requestFocus();
+        if (imageController != null) imageController.refresh();
     }
 
     @Override
@@ -130,8 +65,13 @@ public class YOLOAdapter extends SmallPluginAdapter {
 
     @Override
     public void updateGUI() {
-        if (SwingUtilities.isEventDispatchThread()) updateSequencePreview();
-        else SwingUtilities.invokeLater(this::updateSequencePreview);
+        if (imageController != null) imageController.restore();
+    }
+
+    @Override
+    public void close() {
+        if (imageController != null) imageController.close();
+        super.close();
     }
 
 }

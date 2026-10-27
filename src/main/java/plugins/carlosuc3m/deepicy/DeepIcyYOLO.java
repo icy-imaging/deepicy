@@ -121,6 +121,7 @@ public class DeepIcyYOLO extends PluginActionable implements Block {
 
                 @Override
                 public void icyFrameClosed(IcyFrameEvent e) {
+                    adapter.close();
                     gui.close();
                 }
 

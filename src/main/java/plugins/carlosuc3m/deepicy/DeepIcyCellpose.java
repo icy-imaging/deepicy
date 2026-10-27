@@ -100,6 +100,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block {
 
                 @Override
                 public void icyFrameClosed(IcyFrameEvent e) {
+                    adapter.close();
                     gui.close();
                 }
 

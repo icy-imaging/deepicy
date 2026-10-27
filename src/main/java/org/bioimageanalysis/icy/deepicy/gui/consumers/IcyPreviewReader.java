@@ -13,6 +13,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import fr.icy.extension.ExtensionLoader;
 import fr.icy.io.Loader;
@@ -66,8 +67,14 @@ final class IcyPreviewReader implements PreviewReader {
 
     @Override public Info info() { return info; }
 
-    @Override public synchronized BufferedImage read(int z, int t, int level, Rectangle region) throws IOException {
+    @Override public BufferedImage read(int z, int t, int level, Rectangle region) throws IOException {
+        return read(z, t, level, region, () -> false);
+    }
+
+    @Override public synchronized BufferedImage read(int z, int t, int level, Rectangle region,
+            BooleanSupplier cancelled) throws IOException {
         if (closed) throw new IOException("Preview reader is closed.");
+        if (cancelled.getAsBoolean()) return null;
         ClassLoader previous = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
         try {
@@ -89,6 +96,7 @@ final class IcyPreviewReader implements PreviewReader {
                 for (int y = region.y; y < region.y + region.height;) {
                     int h = Math.min(span, region.y + region.height - y);
                     for (int x = region.x; x < region.x + region.width;) {
+                        if (cancelled.getAsBoolean()) return null;
                         if (Thread.currentThread().isInterrupted()) throw new InterruptedException("Preview cancelled");
                         int w = Math.min(span, region.x + region.width - x);
                         Rectangle chunk = new Rectangle(x, y, w, h);

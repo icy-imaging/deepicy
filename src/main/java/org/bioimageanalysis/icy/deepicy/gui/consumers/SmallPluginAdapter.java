@@ -4,6 +4,7 @@ import fr.icy.Icy;
 import fr.icy.extension.ExtensionLoader;
 import fr.icy.extension.kernel.roi.roi2d.ROI2DRectangle;
 import fr.icy.gui.listener.ActiveSequenceListener;
+import fr.icy.gui.listener.GlobalSequenceListener;
 import fr.icy.io.Loader;
 import fr.icy.model.sequence.MetaDataUtil;
 import fr.icy.model.sequence.Sequence;
@@ -25,11 +26,13 @@ import java.util.List;
 /**
  * @author Carlos Garcia
  */
-public abstract class SmallPluginAdapter extends ConsumerInterface implements ActiveSequenceListener, SequenceListener {
+public abstract class SmallPluginAdapter extends ConsumerInterface
+        implements ActiveSequenceListener, GlobalSequenceListener, SequenceListener, AutoCloseable {
 
     protected Sequence selectedImage;
 
     protected boolean timeIsBatch;
+    private volatile boolean closed;
 
     public abstract void setComponents(List<JComponent> components);
 
@@ -39,6 +42,14 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
     public SmallPluginAdapter() {
         Icy.getMainInterface().addActiveSequenceListener(this);
+        Icy.getMainInterface().addGlobalSequenceListener(this);
+    }
+
+    @Override
+    public void close() {
+        closed = true;
+        Icy.getMainInterface().removeActiveSequenceListener(this);
+        Icy.getMainInterface().removeGlobalSequenceListener(this);
     }
 
     @Override
@@ -219,18 +230,12 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
     @Override
     public void sequenceActivated(Sequence sequence) {
-        System.out.println("seq activated");
-        if (sequence == null) {
-            changeOnFocusGained(null);
-            return;
-        }
-        changeOnFocusGained(sequence);
-        sequence.addListener(this);
+        refreshSelection(sequence);
     }
 
     @Override
     public void sequenceChanged(SequenceEvent event) {
-        changeOnFocusGained(event.getSequence());
+        refreshSelection(event.getSequence());
     }
 
     @Override
@@ -240,12 +245,21 @@ public abstract class SmallPluginAdapter extends ConsumerInterface implements Ac
 
     @Override
     public void activeSequenceChanged(SequenceEvent event) {
+        refreshSelection(event.getSequence());
+    }
+
+    @Override
+    public void sequenceOpened(Sequence sequence) {
+        SwingUtilities.invokeLater(() -> refreshSelection(sequence));
     }
 
     @Override
     public void sequenceClosed(Sequence sequence) {
-        System.out.println("closed");
-        sequence.removeListener(this);
-        changeOnFocusGained(null);
+        // Let Icy finish choosing the next active viewer before replacing a closed selection.
+        SwingUtilities.invokeLater(() -> refreshSelection(null));
+    }
+
+    private void refreshSelection(Sequence sequence) {
+        if (!closed) changeOnFocusGained(sequence);
     }
 }
