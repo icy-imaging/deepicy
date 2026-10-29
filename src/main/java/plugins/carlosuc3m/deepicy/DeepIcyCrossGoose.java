@@ -23,6 +23,9 @@ import java.io.IOException;
 
 import javax.swing.SwingUtilities;
 
+import fr.icy.extension.plugin.annotation_.IcyPluginCategory;
+import fr.icy.extension.plugin.annotation_.IcyPluginName;
+import fr.icy.extension.plugin.annotation_.IcyPluginTags;
 import org.bioimageanalysis.icy.deepicy.gui.consumers.StardistAdapter;
 import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 
@@ -36,6 +39,9 @@ import fr.icy.gui.frame.IcyFrameListener;
 import io.bioimage.modelrunner.gui.custom.CrossGoosePluginUI;
 
 /** Launches the Cross-GOOSE inference and training interface in Icy. */
+@IcyPluginName("DeepIcy Cross Goose")
+@IcyPluginCategory("DeepIcy")
+@IcyPluginTags({"Deep", "DL", "DeepLearning", "Cross Goose"})
 public class DeepIcyCrossGoose extends PluginActionable {
 
     @Override

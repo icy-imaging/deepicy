@@ -23,6 +23,9 @@ import java.io.IOException;
 
 import javax.swing.SwingUtilities;
 
+import fr.icy.extension.plugin.annotation_.IcyPluginCategory;
+import fr.icy.extension.plugin.annotation_.IcyPluginName;
+import fr.icy.extension.plugin.annotation_.IcyPluginTags;
 import org.bioimageanalysis.icy.deepicy.gui.consumers.DenoisingAdapter;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
@@ -54,6 +57,9 @@ import plugins.adufour.ezplug.EzVarText;
 import plugins.adufour.vars.lang.VarSequence;
 
 /** Launches JDLL denoising in Icy and exposes it as a Protocol block. */
+@IcyPluginName("DeepIcy Denoising")
+@IcyPluginCategory("DeepIcy")
+@IcyPluginTags({"Deep", "DL", "DeepLearning", "Denoising"})
 public class DeepIcyDenoising extends PluginActionable implements Block {
 
     private boolean protocolBlock;

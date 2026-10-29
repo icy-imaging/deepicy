@@ -22,6 +22,9 @@ import fr.icy.Icy;
 import fr.icy.extension.ExtensionLoader;
 import fr.icy.extension.plugin.PluginLauncher;
 import fr.icy.extension.plugin.abstract_.PluginActionable;
+import fr.icy.extension.plugin.annotation_.IcyPluginCategory;
+import fr.icy.extension.plugin.annotation_.IcyPluginName;
+import fr.icy.extension.plugin.annotation_.IcyPluginTags;
 import fr.icy.gui.frame.IcyFrame;
 import fr.icy.gui.frame.IcyFrameEvent;
 import fr.icy.gui.frame.IcyFrameListener;
@@ -69,6 +72,9 @@ import java.util.logging.Logger;
  *
  * @author Carlos Garcia Lopez de Haro
  */
+@IcyPluginName("DeepIcy YOLO")
+@IcyPluginCategory("DeepIcy")
+@IcyPluginTags({"Deep", "DL", "DeepLearning", "YOLO"})
 public class DeepIcyYOLO extends PluginActionable implements Block {
     private static final Logger LOGGER = Logger.getLogger(DeepIcyYOLO.class.getName());
 

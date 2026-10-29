@@ -22,6 +22,9 @@ import fr.icy.Icy;
 import fr.icy.extension.ExtensionLoader;
 import fr.icy.extension.plugin.PluginLauncher;
 import fr.icy.extension.plugin.abstract_.PluginActionable;
+import fr.icy.extension.plugin.annotation_.IcyPluginCategory;
+import fr.icy.extension.plugin.annotation_.IcyPluginName;
+import fr.icy.extension.plugin.annotation_.IcyPluginTags;
 import fr.icy.gui.frame.IcyFrame;
 import fr.icy.gui.frame.IcyFrameEvent;
 import fr.icy.gui.frame.IcyFrameListener;
@@ -60,6 +63,9 @@ import java.util.stream.Collectors;
  *
  * @author Carlos Garcia Lopez de Haro
  */
+@IcyPluginName("DeepIcy Stardist")
+@IcyPluginCategory("DeepIcy")
+@IcyPluginTags({"Deep", "DL", "DeepLearning", "Stardist"})
 public class DeepIcyStardist extends PluginActionable implements Block {
     private static final Logger LOGGER = Logger.getLogger(DeepIcyStardist.class.getName());
 
