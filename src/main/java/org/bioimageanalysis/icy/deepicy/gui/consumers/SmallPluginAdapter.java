@@ -58,6 +58,11 @@ public abstract class SmallPluginAdapter extends ConsumerInterface
     }
 
     @Override
+    public String getImageFormatDocumentationUrl() {
+        return "https://gitlab.pasteur.fr/bia/icy/extensions/deep-icy/-/blob/main/docs/image-formats.md";
+    }
+
+    @Override
     public <T extends RealType<T> & NativeType<T>> void displayImage(RandomAccessibleInterval<T> rai, String axes,
                                                                      String name) {
         Sequence imp = SequenceRaiManager.convert(rai, axes);
