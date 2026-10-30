@@ -146,7 +146,7 @@ public class DeepIcyCellpose extends PluginActionable implements Block {
         });
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         Icy.main(args);
         PluginLauncher.start(ExtensionLoader.getPlugin(DeepIcyCellpose.class.getName()));
     }

@@ -1,6 +1,7 @@
 package plugins.carlosuc3m.deepicy;
 
 import java.io.File;
+import java.io.IOException;
 
 import javax.swing.SwingUtilities;
 
@@ -54,7 +55,7 @@ public class DeepIcyCrossGoose extends PluginActionable {
         };
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         Icy.main(args);
         PluginLauncher.start(ExtensionLoader.getPlugin(DeepIcyCrossGoose.class.getName()));
     }

@@ -175,7 +175,7 @@ public class DeepIcy extends PluginActionable implements Block {
         });
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         Icy.main(args);
         PluginLauncher.start(ExtensionLoader.getPlugin(DeepIcy.class.getName()));
     }
@@ -233,8 +233,7 @@ public class DeepIcy extends PluginActionable implements Block {
     private boolean checkImageIsSelected() {
         if (this.selectImage.getValue() != null)
             return true;
-        MessageDialog.showDialog(IMAGE_NOT_SELECTED_HEADER, IMAGE_NOT_SELECTED_MSG,
-                MessageDialog.ERROR_MESSAGE);
+        MessageDialog.showDialog(IMAGE_NOT_SELECTED_HEADER, IMAGE_NOT_SELECTED_MSG);
         return false;
     }
 
@@ -248,7 +247,7 @@ public class DeepIcy extends PluginActionable implements Block {
             }
         }
         catch (Exception ex) {
-            MessageDialog.showDialog(MODEL_EXECUTION_HEADER, Messages.stackTrace(ex), MessageDialog.ERROR_MESSAGE);
+            MessageDialog.showDialog(MODEL_EXECUTION_HEADER, Messages.stackTrace(ex));
         }
     }
 
