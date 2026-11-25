@@ -18,6 +18,8 @@ import io.bioimage.modelrunner.model.detection.Detection;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
+import ome.xml.meta.OMEXMLMetadata;
+import ome.xml.model.primitives.PositiveInteger;
 import org.bioimageanalysis.icy.deepicy.tensor.SequenceRaiManager;
 
 import javax.swing.*;
@@ -113,18 +115,38 @@ public abstract class SmallPluginAdapter extends ConsumerInterface
 
     @Override
     public int getImageFileChannels(File imageFile) throws IOException {
+        return getImageFileChannelInfo(imageFile).count;
+    }
+
+    @Override
+    public ImageChannels getImageFileChannelInfo(File imageFile) throws IOException {
         if (imageFile == null || !imageFile.isFile()) {
             throw new IOException("Image file does not exist: " + imageFile);
         }
         ClassLoader previous = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
         try {
-            return MetaDataUtil.getSizeC(Loader.getOMEXMLMetaData(imageFile.getAbsolutePath()), 0);
+            OMEXMLMetadata metadata = Loader.getOMEXMLMetaData(imageFile.getAbsolutePath());
+            return channelInfo(MetaDataUtil.getSizeC(metadata, 0), metadata);
         } catch (Exception error) {
             throw new IOException("Could not inspect image channels: " + imageFile, error);
         } finally {
             Thread.currentThread().setContextClassLoader(previous);
         }
+    }
+
+    static ImageChannels channelInfo(int count, OMEXMLMetadata metadata) {
+        boolean rgb = false;
+        if (count == 3 && metadata != null && metadata.getImageCount() > 0 && metadata.getChannelCount(0) > 0) {
+            PositiveInteger samples = metadata.getChannelSamplesPerPixel(0, 0);
+            rgb = samples != null && samples.getValue() == 3;
+            if (!rgb && metadata.getChannelCount(0) == 3) {
+                rgb = "red".equalsIgnoreCase(metadata.getChannelName(0, 0))
+                        && "green".equalsIgnoreCase(metadata.getChannelName(0, 1))
+                        && "blue".equalsIgnoreCase(metadata.getChannelName(0, 2));
+            }
+        }
+        return new ImageChannels(count, rgb);
     }
 
     @Override

@@ -40,7 +40,8 @@ public class CellposeAdapter extends SmallPluginAdapter {
         imageController = new OpenImagePreviewController(openImages, preview,
                 () -> Icy.getMainInterface().getSequences(), () -> Icy.getMainInterface().getActiveSequence(),
                 sequence -> {
-                    int channels = sequence == null ? 1 : sequence.getSizeC();
+                    ImageChannels channels = sequence == null || sequence.getSizeC() == 0 ? new ImageChannels(1, false)
+                            : channelInfo(sequence.getSizeC(), sequence.getOMEXMLMetadata());
                     CellposeChannels.configure(cytoplasm, nuclei, channels);
                 });
         ((JButton) components.get(2)).addActionListener(e -> imageController.focusSelected());
