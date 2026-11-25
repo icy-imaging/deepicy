@@ -1,6 +1,7 @@
 package org.bioimageanalysis.icy.deepicy.tensor;
 
 import fr.icy.model.sequence.Sequence;
+import fr.icy.model.image.IcyBufferedImage;
 import io.bioimage.modelrunner.tensor.Utils;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.img.Img;
@@ -8,6 +9,9 @@ import net.imglib2.img.array.ArrayImgFactory;
 import net.imglib2.loops.LoopBuilder;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
+import net.imglib2.type.numeric.IntegerType;
+import net.imglib2.type.numeric.integer.IntType;
+import net.imglib2.type.numeric.integer.UnsignedIntType;
 import net.imglib2.util.Cast;
 import net.imglib2.view.Views;
 import plugins.tinevez.imglib2icy.ImgLib2IcyFunctions;
@@ -18,9 +22,45 @@ public class SequenceRaiManager {
 
     public static <T extends RealType<T> & NativeType<T>>
     Sequence convert(RandomAccessibleInterval<T> rai, String axesOrder) {
-        axesOrder = axesOrder.toLowerCase().replaceAll("t", "b");
+        axesOrder = axesOrder.toLowerCase(java.util.Locale.ROOT);
+        // Stacked StarDist outputs carry a singleton model batch alongside the source time axis.
+        int batch = axesOrder.indexOf('b'), time = axesOrder.indexOf('t');
+        if (batch >= 0 && time >= 0) {
+            int singleton = rai.dimension(batch) == 1 ? batch : time;
+            if (rai.dimension(singleton) != 1) throw new IllegalArgumentException("Icy cannot display independent batch and time axes.");
+            rai = Views.hyperSlice(rai, singleton, rai.min(singleton));
+            axesOrder = axesOrder.substring(0, singleton) + axesOrder.substring(singleton + 1);
+        }
+        axesOrder = axesOrder.replace('t', 'b');
         rai = convertToAxesOrder(rai, axesOrder, ICY_AXES_ORDER);
+        // Icy's virtual ImgLib2 wrapper supports uint8, uint16 and float32 only.
+        if (rai.getType() instanceof IntType || rai.getType() instanceof UnsignedIntType)
+            return integerSequence(rai, rai.getType() instanceof IntType);
         return ImgLib2IcyFunctions.wrap(intervalToImg(rai));
+    }
+
+    private static <T extends RealType<T>> Sequence integerSequence(RandomAccessibleInterval<T> image, boolean signed) {
+        image = Views.zeroMin(image);
+        int w = Math.toIntExact(image.dimension(0)), h = Math.toIntExact(image.dimension(1));
+        int channels = Math.toIntExact(image.dimension(2));
+        Sequence result = new Sequence();
+        result.beginUpdate();
+        try {
+            for (int t = 0; t < image.dimension(4); t++) {
+                RandomAccessibleInterval<T> frame = Views.hyperSlice(image, 4, t);
+                for (int z = 0; z < frame.dimension(3); z++) {
+                    RandomAccessibleInterval<T> plane = Views.hyperSlice(frame, 3, z);
+                    int[][] values = new int[channels][Math.multiplyExact(w, h)];
+                    for (int c = 0; c < channels; c++) {
+                        int i = 0;
+                        for (T pixel : Views.flatIterable(Views.hyperSlice(plane, 2, c)))
+                            values[c][i++] = (int)((IntegerType<?>)pixel).getIntegerLong();
+                    }
+                    result.setImage(t, z, new IcyBufferedImage(w, h, values, signed));
+                }
+            }
+        } finally { result.endUpdate(); }
+        return result;
     }
 
     public static <T extends RealType<T> & NativeType<T>>

@@ -11,6 +11,8 @@ import fr.icy.model.sequence.Sequence;
 import fr.icy.model.sequence.SequenceEvent;
 import fr.icy.model.sequence.SequenceListener;
 import io.bioimage.modelrunner.gui.custom.ConsumerInterface;
+import io.bioimage.modelrunner.gui.custom.segmentation.SegmentationRegions;
+import io.bioimage.modelrunner.tensor.Tensor;
 import io.bioimage.modelrunner.gui.custom.PreviewReader;
 import io.bioimage.modelrunner.model.detection.Detection;
 import net.imglib2.RandomAccessibleInterval;
@@ -22,6 +24,7 @@ import javax.swing.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Carlos Garcia
@@ -68,6 +71,22 @@ public abstract class SmallPluginAdapter extends ConsumerInterface
         Sequence imp = SequenceRaiManager.convert(rai, axes);
         imp.setName(name);
         Icy.getMainInterface().addSequence(imp);
+    }
+
+    @Override
+    public boolean supportsSegmentationRois() { return true; }
+
+    @Override
+    public <T extends RealType<T> & NativeType<T>> void displaySegmentation(Object source,
+            SegmentationRegions regions, Tensor<T> labels, String name, BooleanSupplier cancelled)
+            throws IOException, InterruptedException {
+        IcySegmentationRois.display((Sequence) source, regions, labels, name, cancelled);
+    }
+
+    @Override
+    public void saveSegmentationRois(File source, File destination, SegmentationRegions regions,
+            BooleanSupplier cancelled) throws IOException {
+        IcySegmentationRois.write(destination, regions, cancelled);
     }
 
     @Override

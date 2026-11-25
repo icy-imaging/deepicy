@@ -76,4 +76,15 @@ class SequenceRaiManagerTest {
             assertEquals(values[p], access.get().get(), 0);
         }
     }
+
+    @Test void singletonModelBatchAndSourceTimeDisplayAsOneIcyTimeAxis() throws Exception {
+        int[] values = {16777217,2,3,4, 10,20,30,40};
+        try (Sequence labels = SequenceRaiManager.convert(
+                net.imglib2.img.array.ArrayImgs.ints(values,1,2,2,1,2), "bxyzt")) {
+            assertEquals(2,labels.getSizeT());
+            assertEquals(1,labels.getSizeZ());
+            assertArrayEquals(new int[]{16777217,2,3,4},(int[])labels.getImage(0,0).getDataXY(0));
+            assertArrayEquals(new int[]{10,20,30,40},(int[])labels.getImage(1,0).getDataXY(0));
+        }
+    }
 }
