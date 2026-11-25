@@ -20,9 +20,10 @@ Dense segmentation keeps each backend's existing normalization and precision.
 
 ## Segmentation inference outputs
 
-In Cellpose, StarDist, U-Net and Cross-GOOSE, use the arrows beside **Run** to
-choose **ROIs**, **Label image** or **ROIs + labels**, then click the center to run
-the model. DeepIcy remembers separate choices for open images and files.
+In Cellpose, StarDist, U-Net and Cross-GOOSE, click **Generate labels + ROIs**
+to produce both outputs. Use the chevrons on that button to switch to
+**Generate labels** or **Generate ROIs**. The taller of the three bars marks
+the selected action. DeepIcy remembers separate choices for open images and files.
 Cellpose's intermediate-output checkbox controls its flow and restoration images
 independently of this choice.
 

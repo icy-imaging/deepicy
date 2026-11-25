@@ -79,8 +79,13 @@ class IcySegmentationRoisTest {
         window.setSize(550, 700);
         layoutTree(window);
         YoloActionPanel actions = inference.getActionPanel();
+        JButton run = actions.getRunButton();
+        Container carousel = run.getParent();
+        assertSame(actions, carousel.getParent());
+        Point runCenter = SwingUtilities.convertPoint(run, run.getWidth()/2, run.getHeight()/2, window);
+        assertSame(run, SwingUtilities.getDeepestComponentAt(window, runCenter.x, runCenter.y));
         int arrows = 0;
-        for (Component c : actions.getComponents()) {
+        for (Component c : carousel.getComponents()) {
             if (!(c instanceof JButton)) continue;
             String name = c.getAccessibleContext().getAccessibleName();
             if (!"Previous output".equals(name) && !"Next output".equals(name)) continue;
