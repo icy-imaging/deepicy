@@ -3,7 +3,6 @@ package plugins.carlosuc3m.deepicy;
 import fr.icy.Icy;
 import fr.icy.extension.ExtensionLoader;
 import fr.icy.extension.plugin.PluginLauncher;
-import fr.icy.extension.plugin.abstract_.PluginActionable;
 import fr.icy.gui.frame.IcyFrame;
 import fr.icy.gui.frame.IcyFrameEvent;
 import fr.icy.gui.frame.IcyFrameListener;
@@ -49,7 +48,7 @@ import java.util.function.Consumer;
  *
  * @author Carlos Garcia Lopez de Haro
  */
-public class DeepIcyYOLO extends PluginActionable implements Block {
+public class DeepIcyYOLO extends DeepIcyPlugin implements Block {
     /**
      * Differentiates whether the plugin is being executed in GUI mode or in Protocol Block mode
      */

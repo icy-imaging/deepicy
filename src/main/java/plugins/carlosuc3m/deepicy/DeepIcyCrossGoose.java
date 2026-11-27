@@ -11,14 +11,13 @@ import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 import fr.icy.Icy;
 import fr.icy.extension.ExtensionLoader;
 import fr.icy.extension.plugin.PluginLauncher;
-import fr.icy.extension.plugin.abstract_.PluginActionable;
 import fr.icy.gui.frame.IcyFrame;
 import fr.icy.gui.frame.IcyFrameEvent;
 import fr.icy.gui.frame.IcyFrameListener;
 import io.bioimage.modelrunner.gui.custom.CrossGoosePluginUI;
 
 /** Launches the Cross-GOOSE inference and training interface in Icy. */
-public class DeepIcyCrossGoose extends PluginActionable {
+public class DeepIcyCrossGoose extends DeepIcyPlugin {
 
     @Override
     public void run() {

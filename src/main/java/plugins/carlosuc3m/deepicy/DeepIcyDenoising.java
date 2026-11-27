@@ -12,7 +12,6 @@ import org.bioimageanalysis.icy.deepicy.utils.IcyGui;
 import fr.icy.Icy;
 import fr.icy.extension.ExtensionLoader;
 import fr.icy.extension.plugin.PluginLauncher;
-import fr.icy.extension.plugin.abstract_.PluginActionable;
 import fr.icy.gui.frame.IcyFrame;
 import fr.icy.gui.frame.IcyFrameEvent;
 import fr.icy.gui.frame.IcyFrameListener;
@@ -36,7 +35,7 @@ import plugins.adufour.ezplug.EzVarText;
 import plugins.adufour.vars.lang.VarSequence;
 
 /** Launches JDLL denoising in Icy and exposes it as a Protocol block. */
-public class DeepIcyDenoising extends PluginActionable implements Block {
+public class DeepIcyDenoising extends DeepIcyPlugin implements Block {
 
     private boolean protocolBlock;
     private VarSequence inputImage;
