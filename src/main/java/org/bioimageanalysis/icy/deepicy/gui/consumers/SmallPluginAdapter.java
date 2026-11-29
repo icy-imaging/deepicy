@@ -46,6 +46,8 @@ public abstract class SmallPluginAdapter extends ConsumerInterface
     protected abstract void changeOnFocusGained(Sequence imp);
 
     public SmallPluginAdapter() {
+        io.bioimage.modelrunner.gui.custom.training.TrainingAnnotations.register(
+                new IcyTrainingAnnotations());
         Icy.getMainInterface().addActiveSequenceListener(this);
         Icy.getMainInterface().addGlobalSequenceListener(this);
     }
@@ -107,6 +109,7 @@ public abstract class SmallPluginAdapter extends ConsumerInterface
             if (detect.getZIndex() >= 0) roi.setZ(detect.getZIndex());
             if (detect.getTimeIndex() >= 0) roi.setT(detect.getTimeIndex());
             roi.setName(detect.getClassName() + " " +  String.format("%.2f", detect.getConfidence()));
+            roi.setProperty("deepicy.detection_class_id", Integer.toString(detect.getClassId()));
             roi.setColor(detect.getColor());
             roi.setShowName(true);
             selectedImage.addROI(roi);
@@ -197,9 +200,9 @@ public abstract class SmallPluginAdapter extends ConsumerInterface
         }
     }
 
-	@Override
-	protected <T extends RealType<T> & NativeType<T>> RandomAccessibleInterval<T> convertIntoRai(Object objIm) {
-    	Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
+    @Override
+    protected <T extends RealType<T> & NativeType<T>> RandomAccessibleInterval<T> convertIntoRai(Object objIm) {
+        Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
         Sequence imp = (Sequence) objIm;
         if (imp == null)
             return null;
@@ -207,11 +210,11 @@ public abstract class SmallPluginAdapter extends ConsumerInterface
                 SequenceRaiManager.convert(imp, "xyczb");
         this.selectedImage = imp;
         return rai;
-	}
+    }
 
     @Override
     public <T extends RealType<T> & NativeType<T>> RandomAccessibleInterval<T> getFocusedImageAsRai() {
-    	Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
+        Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());
         Sequence imp = Icy.getMainInterface().getActiveSequence();
         if (imp == null)
             return null;

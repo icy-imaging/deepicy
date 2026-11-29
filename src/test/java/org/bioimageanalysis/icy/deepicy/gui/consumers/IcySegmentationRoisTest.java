@@ -150,6 +150,69 @@ class IcySegmentationRoisTest {
         }
     }
 
+    @Test
+    void trainingFindsXmlInParallelLabelsDirectoryBeforeRasterMasks() throws Exception {
+        io.bioimage.modelrunner.gui.custom.training.TrainingAnnotations.register(new IcyTrainingAnnotations());
+        Path dataset = Files.createDirectory(home.resolve("parallel-annotations"));
+        Path images = Files.createDirectories(dataset.resolve("images"));
+        Path masks = Files.createDirectories(dataset.resolve("masks"));
+        Path labels = Files.createDirectories(dataset.resolve("labels"));
+        BufferedImage pixels = new BufferedImage(32, 32, BufferedImage.TYPE_BYTE_GRAY);
+        for (String name : new String[]{"edited", "raster", "secondary"}) {
+            ImageIO.write(pixels, "png", images.resolve(name + ".png").toFile());
+            Path maskDirectory = name.equals("secondary") ? labels : masks;
+            ImageIO.write(pixels, "png", maskDirectory.resolve(name + "_labels.png").toFile());
+        }
+        Files.writeString(labels.resolve("secondary.geojson"), "{\"type\":\"FeatureCollection\",\"features\":[]}");
+        Document document = XMLUtil.createDocument(true);
+        org.w3c.dom.Element rois = XMLUtil.addElement(XMLUtil.getRootElement(document), "rois");
+        new fr.icy.extension.kernel.roi.roi2d.ROI2DEllipse(5, 6, 11, 8)
+                .saveToXML(XMLUtil.addElement(rois, "roi"));
+        assertTrue(XMLUtil.saveDocument(document, labels.resolve("edited.xml").toFile()));
+
+        List<List<String>> pairs = io.bioimage.modelrunner.gui.custom.training.SegmentationDatasetPreparer
+                .discoverSourcePairs(dataset.toFile(), home.resolve("indexes")).get("train");
+        assertEquals(3, pairs.size());
+        assertEquals(images.resolve("edited.png").toString(), pairs.get(0).get(0));
+        assertTrue(pairs.get(0).get(1).endsWith(".jroi"));
+        assertTrue(Files.isRegularFile(Path.of(pairs.get(0).get(1))));
+        assertEquals(masks.resolve("raster_labels.png").toString(), pairs.get(1).get(1));
+        assertEquals(labels.resolve("secondary_labels.png").toString(), pairs.get(2).get(1));
+    }
+
+    @Test
+    void trainingReadsClosedAreasAndRectanglesWithPerImageFallback() throws Exception {
+        io.bioimage.modelrunner.gui.custom.training.TrainingAnnotations.register(
+                new IcyTrainingAnnotations());
+        File image = home.resolve("field.png").toFile(), xml = home.resolve("field.xml").toFile();
+        ImageIO.write(new BufferedImage(32, 32, BufferedImage.TYPE_BYTE_GRAY), "png", image);
+        Document doc = XMLUtil.createDocument(true);
+        org.w3c.dom.Element rois = XMLUtil.addElement(XMLUtil.getRootElement(doc), "rois");
+        ROI rectangle = new fr.icy.extension.kernel.roi.roi2d.ROI2DRectangle(3, 3, 8, 9);
+        rectangle.saveToXML(XMLUtil.addElement(rois, "roi"));
+        assertTrue(XMLUtil.saveDocument(doc, xml));
+        assertNull(
+                io.bioimage.modelrunner.gui.custom.training.TrainingAnnotations.resolve(
+                        image, null, false, false));
+        assertEquals(
+                1,
+                io.bioimage.modelrunner.gui.custom.training.TrainingAnnotations.resolve(
+                                image, null, false, true)
+                        .annotations
+                        .eligible(true)
+                        .size());
+        ROI ellipse = new fr.icy.extension.kernel.roi.roi2d.ROI2DEllipse(15, 15, 4, 6);
+        ellipse.saveToXML(XMLUtil.addElement(rois, "roi"));
+        assertTrue(XMLUtil.saveDocument(doc, xml));
+        assertEquals(
+                2,
+                io.bioimage.modelrunner.gui.custom.training.TrainingAnnotations.resolve(
+                                image, null, true, false)
+                        .annotations
+                        .eligible(false)
+                        .size());
+    }
+
     private void checkPlane(int[] data, int w, int h, String name) throws Exception {
         Tensor<IntType> labels = Tensor.build("labels","xy",ArrayImgs.ints(data,w,h));
         File source = Files.createFile(Files.createDirectory(home.resolve(name)).resolve("input.tif")).toFile();
@@ -166,12 +229,12 @@ class IcySegmentationRoisTest {
                 int label = Integer.parseInt(roi.getProperty("deepicy.label"));
                 BooleanMask2D mask = roi.getBooleanMask2D(0,0,0,true);
                 for (int y=0; y<mask.bounds.height; y++) for (int x=0; x<mask.bounds.width; x++) {
-                    if (mask.mask[y*mask.bounds.width+x]) {
-                        int i = (y+mask.bounds.y)*w + x+mask.bounds.x;
-                        assertEquals(0,actual[i]);
-                        actual[i] = label;
+                        if (mask.mask[y*mask.bounds.width+x]) {
+                            int i = (y+mask.bounds.y)*w + x+mask.bounds.x;
+                            assertEquals(0,actual[i]);
+                            actual[i] = label;
+                        }
                     }
-                }
             }
             assertArrayEquals(data,actual);
             assertFalse(new File(source.getParentFile(),"input.xml").exists());
