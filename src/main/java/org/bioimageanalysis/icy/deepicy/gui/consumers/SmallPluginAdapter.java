@@ -153,6 +153,11 @@ public abstract class SmallPluginAdapter extends ConsumerInterface
     }
 
     @Override
+    public io.bioimage.modelrunner.gui.custom.ImageCalibration getImageCalibration(Object image) {
+        return image instanceof Sequence ? IcyPreviewReader.calibration(((Sequence) image).getOMEXMLMetadata()) : null;
+    }
+
+    @Override
     public PreviewReader openPreviewReader(File imageFile) throws IOException {
         ClassLoader previous = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(ExtensionLoader.getLoader());

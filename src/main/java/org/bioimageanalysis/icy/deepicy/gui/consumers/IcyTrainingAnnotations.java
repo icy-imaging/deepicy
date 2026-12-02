@@ -67,7 +67,7 @@ final class IcyTrainingAnnotations implements TrainingAnnotationReader {
                 if (bounds.isEmpty()) throw new IOException("ROI outside image: " + roi.getName());
                 if (output.detection) {
                     region.setDetectionBounds(roi.getBounds5D().toRectangle2D());
-                    continue;
+                    if (region.rectangle) continue;
                 }
                 int firstZ = Math.max(0, (int) roi.getBounds5D().getZ());
                 int stopZ = Math.min(output.depth, (int) Math.ceil(roi.getBounds5D().getMaxZ()));

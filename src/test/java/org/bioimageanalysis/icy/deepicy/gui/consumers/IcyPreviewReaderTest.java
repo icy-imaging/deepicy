@@ -22,6 +22,12 @@ import fr.icy.model.lut.LUT;
 import fr.icy.system.UserUtil;
 import fr.icy.system.preferences.GeneralPreferences;
 import fr.icy.system.preferences.IcyPreferences;
+import fr.icy.common.type.DataType;
+import fr.icy.model.sequence.MetaDataUtil;
+import io.bioimage.modelrunner.gui.custom.ImageCalibration;
+import ome.units.UNITS;
+import ome.units.quantity.Length;
+import ome.xml.meta.OMEXMLMetadata;
 
 class IcyPreviewReaderTest {
     @TempDir static Path home;
@@ -37,6 +43,20 @@ class IcyPreviewReaderTest {
 
     @AfterAll static void restoreHome() {
         System.setProperty("user.home", previousHome);
+    }
+
+    @Test void inferenceCalibrationRequiresMeasuredXYAndConvertsTheUnits() throws Exception {
+        OMEXMLMetadata metadata = MetaDataUtil.generateMetaData(4,4,1,3,1,DataType.UBYTE,true);
+        metadata.setPixelsPhysicalSizeX(new Length(500,UNITS.NANOMETER),0);
+        metadata.setPixelsPhysicalSizeY(null,0);
+        assertNull(IcyPreviewReader.calibration(metadata));
+        metadata.setPixelsPhysicalSizeY(new Length(.5,UNITS.MICROMETER),0);
+        metadata.setPixelsPhysicalSizeZ(new Length(.002,UNITS.MILLIMETER),0);
+        ImageCalibration calibration = IcyPreviewReader.calibration(metadata);
+        assertEquals(.5,calibration.x,1e-10);
+        assertEquals(2.,calibration.z,1e-10);
+        assertTrue(calibration.label(true).contains("µm/slice"));
+        assertFalse(calibration.label(false).contains("Z"));
     }
 
     @Test void lowIntensitySixteenBitPixelsUseTheirDataRangeForDisplay() throws Exception {

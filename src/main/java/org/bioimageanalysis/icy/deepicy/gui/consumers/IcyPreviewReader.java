@@ -25,6 +25,9 @@ import fr.icy.model.lut.LUT;
 import fr.icy.model.sequence.MetaDataUtil;
 import fr.icy.model.sequence.Sequence;
 import io.bioimage.modelrunner.gui.custom.PreviewReader;
+import io.bioimage.modelrunner.gui.custom.ImageCalibration;
+import ome.units.UNITS;
+import ome.units.quantity.Length;
 import ome.xml.meta.OMEXMLMetadata;
 
 /** One metadata/region reader, used only by background preview workers. */
@@ -32,6 +35,7 @@ final class IcyPreviewReader implements PreviewReader {
     private final SequenceFileImporter importer;
     private final Sequence sequence;
     private final Info info;
+    private final ImageCalibration calibration;
     private LUT displayLut;
     private boolean closed;
 
@@ -43,6 +47,7 @@ final class IcyPreviewReader implements PreviewReader {
             if (opened == null || !opened.open(file.getAbsolutePath(), 0))
                 throw new IOException("Icy cannot open preview: " + file);
             OMEXMLMetadata metadata = opened.getOMEXMLMetaData();
+            calibration = calibration(metadata);
             int width = MetaDataUtil.getSizeX(metadata, 0), height = MetaDataUtil.getSizeY(metadata, 0);
             List<Integer> levels = new ArrayList<>();
             for (int level = 0; level <= 30 && (1L << level) <= Math.max(width, height); level++)
@@ -60,12 +65,26 @@ final class IcyPreviewReader implements PreviewReader {
     IcyPreviewReader(Sequence sequence) {
         this.sequence = sequence;
         importer = null;
+        calibration = calibration(sequence.getOMEXMLMetadata());
         info = new Info(sequence.getSizeX(), sequence.getSizeY(), sequence.getSizeC(),
                 sequence.getSizeZ(), sequence.getSizeT(), 0);
         displayLut = sequence.hasUserLUT() ? sequence.getUserLUT() : sequence.createCompatibleLUT();
     }
 
     @Override public Info info() { return info; }
+
+    static ImageCalibration calibration(OMEXMLMetadata metadata) {
+        if (metadata == null || metadata.getImageCount() == 0) return null;
+        return ImageCalibration.measured(microns(metadata.getPixelsPhysicalSizeX(0)),
+                microns(metadata.getPixelsPhysicalSizeY(0)), microns(metadata.getPixelsPhysicalSizeZ(0)));
+    }
+
+    private static double microns(Length length) {
+        Number value = length == null ? null : length.value(UNITS.MICROMETER);
+        return value == null ? Double.NaN : value.doubleValue();
+    }
+
+    @Override public ImageCalibration calibration() { return calibration; }
 
     @Override public BufferedImage read(int z, int t, int level, Rectangle region) throws IOException {
         return read(z, t, level, region, () -> false);
